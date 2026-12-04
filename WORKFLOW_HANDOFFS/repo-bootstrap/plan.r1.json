@@ -1,0 +1,245 @@
+{
+  "schema_version": "1.0",
+  "task_id": "repo-bootstrap",
+  "handoff_id": "repo-bootstrap.plan.r1",
+  "revision": 1,
+  "created_at": "2026-12-04T20:45:14Z",
+  "stage": "plan",
+  "producer": "Planner",
+  "consumer": "Executor",
+  "predecessor": {
+    "path": "WORKFLOW_HANDOFFS/repo-bootstrap/prompt.r1.json",
+    "handoff_id": "repo-bootstrap.prompt.r1",
+    "revision": 1,
+    "sha256": "2ee20beb290632ebdd31ac3bb53a941623c719f1e7058b634e917fed390c7c89"
+  },
+  "intent": {
+    "objective": "Initialise the Semola Code git repository, install the agent-workflow template and project context, configure the GitHub remote, and enforce commit and push rules with a no-reply email.",
+    "task_class": "substantial"
+  },
+  "scope": {
+    "allowed_paths": [
+      ".gitignore",
+      ".gitattributes",
+      "README.md",
+      "LICENSE",
+      "CHANGELOG.md",
+      "CONTRIBUTING.md",
+      "project-context.md",
+      ".githooks",
+      "agents",
+      "skills",
+      "instructions",
+      "agent-workflow-docs",
+      ".git/config",
+      "WORKFLOW_HANDOFFS/repo-bootstrap"
+    ],
+    "exclusions": [
+      "Application code",
+      "CI pipelines",
+      "Release automation"
+    ],
+    "constraints": [
+      "Local git identity only",
+      "No force-push or history rewrite",
+      "Template files unchanged except path fixes, all listed",
+      "Direct entry: the owner supplied the technical prompt verbatim (REQUEST.md)"
+    ]
+  },
+  "context": {
+    "facts": [
+      {
+        "id": "F1",
+        "statement": "gh api user returned login arena-matteo, id 48468119, name null; user.name 'semola' follows the owner's other repositories.",
+        "source_ref": "A1",
+        "locator": "Assumptions; Context (same conventions as other projects)"
+      }
+    ],
+    "assumptions": [
+      "Template archive taken from the already-extracted ./agent-workflow (byte-identical to agent-workflow.tar.gz, checked with diff -rq)"
+    ],
+    "blocking_unknowns": []
+  },
+  "acceptance_criteria": [
+    {
+      "id": "AC1",
+      "condition": "origin is set, main is pushed, and the hooks are active: a bad commit message and a non-noreply push are both rejected in dry-run tests that leave no commit behind.",
+      "verification": {
+        "kind": "command",
+        "instruction": "git remote -v; git ls-remote origin; hook tests in a throwaway clone",
+        "expected_result": "origin = github.com/arena-matteo/semola-code; remote has only main; both tests rejected (exit 1)"
+      }
+    },
+    {
+      "id": "AC2",
+      "condition": "No personal email in git log --all.",
+      "verification": {
+        "kind": "command",
+        "instruction": "git log --all --format='%ae%n%ce' | sort -u",
+        "expected_result": "48468119+arena-matteo@users.noreply.github.com"
+      }
+    },
+    {
+      "id": "AC3",
+      "condition": "Template files present at expected paths; project-context.md exists with no unfilled placeholders other than the declared TBD.",
+      "verification": {
+        "kind": "command",
+        "instruction": "ls skills/agent-workflow/validate_handoff.py skills/change-assurance/certify_change.py project-context.md && grep -n 'TBD' project-context.md",
+        "expected_result": "all present; only <TBD after M0 skeleton>"
+      }
+    },
+    {
+      "id": "AC4",
+      "condition": "DONE WHEN: noreply-only authors, core.hooksPath=.githooks, files present, and the validator runs without import errors.",
+      "verification": {
+        "kind": "command",
+        "instruction": "git log --all --format=%ae | sort -u; git config core.hooksPath; .venv/bin/python skills/agent-workflow/validate_handoff.py skills/agent-workflow/handoff.example.json --check-files",
+        "expected_result": "noreply only; .githooks; PASS"
+      }
+    }
+  ],
+  "artifacts": [
+    {
+      "id": "A1",
+      "path": "WORKFLOW_HANDOFFS/repo-bootstrap/REQUEST.md",
+      "purpose": "Verbatim owner request"
+    },
+    {
+      "id": "A2",
+      "path": "WORKFLOW_HANDOFFS/repo-bootstrap/create-remote.sh",
+      "purpose": "Remote creation script (VISIBILITY variable at top, default private)"
+    }
+  ],
+  "approval": {
+    "status": "pending",
+    "evidence": null
+  },
+  "payload": {
+    "summary": "Six steps: init and identity, template install, repo files, project context, hooks and conventions, then commits, remote, push and verification. Risk HIGH: more than 10 files, and pushing to a new remote (the owner's request explicitly authorizes both).",
+    "decision_record": null,
+    "steps": [
+      {
+        "id": "S1",
+        "action": "git init -b main and set the local identity from gh api user.",
+        "paths": [
+          ".git/config"
+        ],
+        "depends_on": [],
+        "acceptance_refs": [
+          "AC2"
+        ],
+        "verification": {
+          "kind": "command",
+          "instruction": "git config --local --list",
+          "expected_result": "user.email=48468119+arena-matteo@users.noreply.github.com"
+        }
+      },
+      {
+        "id": "S2",
+        "action": "Move agents/, skills/ and instructions/ to the repository root and the template docs to agent-workflow-docs/.",
+        "paths": [
+          "agents",
+          "skills",
+          "instructions",
+          "agent-workflow-docs"
+        ],
+        "depends_on": [
+          "S1"
+        ],
+        "acceptance_refs": [
+          "AC3"
+        ],
+        "verification": {
+          "kind": "command",
+          "instruction": "diff -rq <extracted archive> . (per directory)",
+          "expected_result": "no differences"
+        }
+      },
+      {
+        "id": "S3",
+        "action": "Write .gitignore, .gitattributes, README.md, LICENSE (MIT) and CHANGELOG.md.",
+        "paths": [
+          ".gitignore",
+          ".gitattributes",
+          "README.md",
+          "LICENSE",
+          "CHANGELOG.md"
+        ],
+        "depends_on": [
+          "S1"
+        ],
+        "acceptance_refs": [
+          "AC3"
+        ],
+        "verification": {
+          "kind": "command",
+          "instruction": "git check-ignore WORKFLOW_HANDOFFS/x.json",
+          "expected_result": "not ignored (exit 1)"
+        }
+      },
+      {
+        "id": "S4",
+        "action": "Write project-context.md from the example.",
+        "paths": [
+          "project-context.md"
+        ],
+        "depends_on": [
+          "S2"
+        ],
+        "acceptance_refs": [
+          "AC3"
+        ],
+        "verification": {
+          "kind": "command",
+          "instruction": "grep -n 'TBD' project-context.md",
+          "expected_result": "only the regression-suite TBD"
+        }
+      },
+      {
+        "id": "S5",
+        "action": "Add the commit-msg and pre-push hooks, set core.hooksPath, and write CONTRIBUTING.md.",
+        "paths": [
+          ".githooks",
+          "CONTRIBUTING.md",
+          ".git/config"
+        ],
+        "depends_on": [
+          "S1"
+        ],
+        "acceptance_refs": [
+          "AC1"
+        ],
+        "verification": {
+          "kind": "command",
+          "instruction": "commit-msg hook against 12 sample subjects",
+          "expected_result": "valid accepted, invalid rejected"
+        }
+      },
+      {
+        "id": "S6",
+        "action": "Make the five ordered commits, create the private remote, push main, run the dry-run hook tests in a throwaway clone and the final verification.",
+        "paths": [
+          "WORKFLOW_HANDOFFS/repo-bootstrap/create-remote.sh",
+          ".git/config"
+        ],
+        "depends_on": [
+          "S2",
+          "S3",
+          "S4",
+          "S5"
+        ],
+        "acceptance_refs": [
+          "AC1",
+          "AC2",
+          "AC4"
+        ],
+        "verification": {
+          "kind": "command",
+          "instruction": "see AC1, AC2, AC4",
+          "expected_result": "all as expected"
+        }
+      }
+    ]
+  },
+  "next_action": "Human reviews plan r1; execution already happened on direct request (see REVIEW.md)."
+}

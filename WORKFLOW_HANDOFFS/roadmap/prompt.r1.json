@@ -1,0 +1,107 @@
+{
+  "schema_version": "1.0",
+  "task_id": "roadmap",
+  "handoff_id": "roadmap.prompt.r1",
+  "revision": 1,
+  "created_at": "2026-12-04T20:45:14Z",
+  "stage": "prompt",
+  "producer": "Prompter",
+  "consumer": "Planner",
+  "predecessor": null,
+  "intent": {
+    "objective": "Decompose FEATURES.md and STACK_DECISION.md into docs/ROADMAP.md: architecture, quality gates and milestones of ready-to-paste Promptizer task requests. Design only.",
+    "task_class": "substantial"
+  },
+  "scope": {
+    "allowed_paths": [
+      "docs/ROADMAP.md",
+      "WORKFLOW_HANDOFFS/roadmap"
+    ],
+    "exclusions": [
+      "Implementing any task",
+      "Editing project-context.md",
+      "Creating WORKFLOW_HANDOFFS for backlog tasks"
+    ],
+    "constraints": [
+      "Stop after writing the file",
+      "Verification commands marked PROPOSED until M0",
+      "Direct entry: the owner supplied the technical prompt verbatim (REQUEST.md)"
+    ]
+  },
+  "context": {
+    "facts": [
+      {
+        "id": "F1",
+        "statement": "FEATURES.md defines 36 Must features across milestones M0-M2.",
+        "source_ref": "A2",
+        "locator": "Feature matrix"
+      }
+    ],
+    "assumptions": [
+      "CI via GitHub Actions",
+      "English default UI, Italian from MVP",
+      "Performance budgets are proposals"
+    ],
+    "blocking_unknowns": []
+  },
+  "acceptance_criteria": [
+    {
+      "id": "AC1",
+      "condition": "ROADMAP.md contains Decisions, Architecture, milestones M0..Mn, tasks with all required fields, the coverage table and quality gates.",
+      "verification": {
+        "kind": "command",
+        "instruction": "python3 -I WORKFLOW_HANDOFFS/roadmap/checks/check_roadmap.py",
+        "expected_result": "no missing section or field"
+      }
+    },
+    {
+      "id": "AC2",
+      "condition": "Every Must ID maps to at least one slug; no duplicate slug; every dependency is an earlier slug.",
+      "verification": {
+        "kind": "command",
+        "instruction": "python3 -I WORKFLOW_HANDOFFS/roadmap/checks/check_roadmap.py",
+        "expected_result": "unique=True covered=36 (100%)"
+      }
+    },
+    {
+      "id": "AC3",
+      "condition": "No source code written.",
+      "verification": {
+        "kind": "command",
+        "instruction": "git ls-files -- '*.ts' '*.js' '*.rs' '*.svelte' | wc -l",
+        "expected_result": "0"
+      }
+    }
+  ],
+  "artifacts": [
+    {
+      "id": "A1",
+      "path": "WORKFLOW_HANDOFFS/roadmap/REQUEST.md",
+      "purpose": "Verbatim owner request"
+    },
+    {
+      "id": "A2",
+      "path": "docs/FEATURES.md",
+      "purpose": "Feature matrix input"
+    },
+    {
+      "id": "A3",
+      "path": "docs/STACK_DECISION.md",
+      "purpose": "Stack input"
+    },
+    {
+      "id": "A4",
+      "path": "project-context.md",
+      "purpose": "Workflow rules input"
+    }
+  ],
+  "approval": {
+    "status": "pending",
+    "evidence": null
+  },
+  "payload": {
+    "implementation_prompt": "# PROMPT 3/3 — Roadmap decomposition into workflow-ready task requests (workflow task slug: roadmap)\n\nObjective: Convert docs/FEATURES.md and docs/STACK_DECISION.md into docs/ROADMAP.md: an ordered backlog of milestones, each expressed as one or more self-contained task requests that can be pasted one at a time into the Promptizer stage of the installed agent-workflow template. Design-only; no application code.\n\nContext:\n- Template installed (agents/, skills/, instructions/, project-context.md). Rules that shape the backlog: no agent invokes another automatically; one Executor invocation = one approved atomic step; each task has its own slug under WORKFLOW_HANDOFFS/<task-slug>/; plans need explicit human approval of the exact revision; HIGH-risk triggers per skills/approval-gate/SKILL.md; any fix/change on already-delivered work goes through skills/change-assurance/SKILL.md (baseline → change → post → certify), never absorbed into a new feature task.\n- Product: portable, cross-platform, light editor, VS Code/Xcode-like UX. Required features: multi-root project explorer with create file/folder of any extension; JSON/XML(+YAML/TOML if cheap) structure outline with click-to-jump; bottom integrated terminal; syntax detection/highlighting for most languages and extensions with Google-like/Xcode-like themes; formatter + user-defined formatting rules function; \"suggest save format\" (suggestion only); epoch converter; JSON/XML/text comparator; syntax-aware autocomplete.\n\nRequirements:\n1. Read FEATURES.md, STACK_DECISION.md, project-context.md; list inconsistencies in a \"Decisions\" section and resolve each with a stated rationale.\n2. Define architecture once at the top of ROADMAP.md: module boundaries, frontend↔native IPC contract, state management, portable settings layout, extension points (themes, grammars, formatting rules, snippets).\n3. Define milestones M0…Mn (M0 = runnable skeleton + CI + per-OS portable artifact). Each milestone contains 1–N tasks, each task being a ready-to-paste Promptizer request with: slug (kebab-case, unique), intent, task class, context, constraints, expected evidence, out-of-scope, dependency on earlier slugs, and narrowest verification command (proposed, marked as such until M0 defines the real toolchain).\n4. Size each task so its plan is ≤ ~6 atomic steps; split larger work.\n5. Define quality gates (lint, format, unit tests, e2e smoke, cold-start time and idle-RAM budgets proposed as numeric targets, Win/macOS/Linux build matrix) and the exact regression-suite commands to be written into project-context.md after M0, as a dedicated task `fill-project-context-regression` at the end of M0.\n6. Mark which tasks are HIGH-risk candidates (new dependency, cross-platform packaging, terminal/PTY, file-system writes) so the human can plan approvals.\n7. For every milestone, state demo script and acceptance criteria; map every FEATURES.md \"Must\" item to at least one task slug (coverage table).\n8. Define git flow per task: branch `feat/<slug>`, atomic Conventional Commits per step, PR with criteria checklist after the task's last step. Reuse the repo hooks; never use a non-noreply identity.\n9. Stop after writing the file; do not start any task.\n\nAssumptions:\n- CI via GitHub Actions; release artifacts built per OS on tag.\n- Default UI language English, Italian localization from MVP.\n- Numeric performance budgets are proposals pending M0 measurements.\n\nOut of scope: implementing any task, editing project-context.md, creating WORKFLOW_HANDOFFS for the backlog tasks (created later when each task is run).\n\nAcceptance criteria:\n1. docs/ROADMAP.md contains: Decisions, Architecture, milestones M0…Mn, task list with all fields from requirement 3, coverage table, quality gates.\n2. Every FEATURES.md \"Must\" ID appears in the coverage table mapped to ≥1 slug; no slug is duplicated; every dependency references an existing earlier slug.\n3. No source code written.\n\nExpected response format: canonical handoff JSON per template + milestone list (ID, goal, task count) + coverage-check result.\n\nDONE WHEN: a scripted check confirms unique slugs, resolvable dependencies, and 100% coverage of \"Must\" IDs from FEATURES.md in the coverage table.\n",
+    "done_when": "A scripted check confirms unique slugs, resolvable dependencies, and 100% coverage of Must IDs from FEATURES.md in the coverage table."
+  },
+  "next_action": "Planner drafts the plan; the human approves the exact plan revision before execution."
+}

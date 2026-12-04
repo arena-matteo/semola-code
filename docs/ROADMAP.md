@@ -1,0 +1,1376 @@
+# Semola Code — Roadmap
+
+Status: draft, 2026-12-04. Workflow task: `roadmap`. Inputs: `docs/FEATURES.md`, `docs/STACK_DECISION.md`, `project-context.md`.
+
+This file is a backlog of **task requests**. Each fenced `TASK REQUEST` block below is self-contained and can be pasted into the Promptizer stage, one at a time, in order. Nothing here is started. A task begins only when the owner pastes it. Each task then gets its own `WORKFLOW_HANDOFFS/<slug>/`, its own plan, and a human approval of that exact plan revision.
+
+Verification commands in M0 tasks are **PROPOSED** until M0 sets up the toolchain. After `fill-project-context-regression`, the commands in project-context.md are the authoritative ones.
+
+## Decisions
+
+Inconsistencies and gaps found while reading the three inputs, each with its resolution.
+
+| # | Finding | Resolution | Rationale |
+| --- | --- | --- | --- |
+| D1 | STACK_DECISION adds **Svelte**. The original hypothesis named only TypeScript. | Use Svelte, kept thin: stores and components only, no SvelteKit. | Small runtime. The owner's other Tauri project already uses Svelte. The ADR rates the choice low-impact. |
+| D2 | FEATURES lists both "JSON/XML structure outline" and a separate "YAML/TOML structure outline" (OL-03, Could). The request says "+YAML/TOML if cheap". | OL-03 stays a Could in M2. YAML is in. TOML ships only if a tree parser needs no heavy new dependency, and the task records that decision. | "If cheap" equals Could. The KB found no confirmed first-party TOML tree parser. |
+| D3 | FEATURES complexity uses S/M/L. The workflow needs plans of at most ~6 steps. | Every L feature is split into several tasks (for example TM-01 → `m1-terminal-backend` + `m1-terminal-panel`). Every task lists its expected plan size. | Keeps each Executor invocation atomic and reviewable. |
+| D4 | project-context.md leaves the regression suite as `<TBD after M0 skeleton>`. | This roadmap defines the commands (§Quality gates). `fill-project-context-regression` writes them into project-context.md at the end of M0. | The request requires a dedicated task, and the toolchain must exist before the commands are real. |
+| D5 | FEATURES PL-03 says "targets in ROADMAP", and STACK_DECISION R2/R3 doubt the Windows and Linux numbers. | Numeric budgets are defined below as **proposals**. `m0-perf-baseline` measures them and records an owner decision to confirm or revise them. | Avoids building on third-party CI numbers (KB S13). |
+| D6 | project-context names "file-system writes outside the app data dir" as HIGH-risk. The roadmap request names "file-system writes" in general. | This roadmap flags **any** task that writes user files as a HIGH-risk candidate, data dir included. | The stricter reading is safer. The Planner can still compute a lower level with the approval gate. |
+| D7 | The roadmap request says branch `feat/<slug>`. CONTRIBUTING.md also allows `fix/` and `chore/`. | Feature tasks use `feat/<slug>`. Tooling, CI, packaging, docs and release tasks use `chore/<slug>`. Change-assurance fixes use `fix/<slug>`. | Matches both documents. The branch type follows the Conventional Commit type of the work. |
+| D8 | The KB and ADR say file access uses **custom Rust commands with a runtime scope**, not the Tauri fs plugin's static scopes. FEATURES does not say this. | Adopted as an architecture rule (§IPC contract): every path is checked in Rust against the registered roots plus the data dir. | An editor must open arbitrary user-chosen paths. Static capability scopes cannot express that (KB §f). |
+| D9 | The `kb-feature-spec` plan r1 ran without a separately recorded approval (direct owner request). | Not repeated: every backlog task requires `plan.rN.approved.json` before the Executor edits anything. A retroactive approval for `kb-feature-spec` is an owner action (see its REVIEW.md). | Keeps the audit trail honest. |
+| D10 | FEATURES milestone M1 is large (26 features). | M1 is kept as one milestone but closes with `m1-mvp-release` as its integration gate. Tasks inside M1 are ordered so the explorer, editor and terminal can be demoed incrementally. | Keeps the MVP definition from FEATURES while staying verifiable. |
+| D11 | CI needs the workflow validator (Python + jsonschema). project-context.md uses a local `.venv`. | CI installs `jsonschema>=4.23` in its own job and validates every `WORKFLOW_HANDOFFS/**/*.json` structurally (without `--check-files` for reports whose plans await approval). | Validator prerequisites are workflow tooling, not an application dependency. |
+
+## Architecture
+
+### Module boundaries
+
+```text
+src/                         TypeScript + Svelte (UI process / webview)
+  app/                       bootstrap, workbench layout, focus management
+  lib/ipc/                   typed wrappers for every Tauri command/event (only place that calls invoke)
+  lib/commands/              command registry, palette, keymap
+  lib/settings/              schema, layering, change events
+  lib/i18n/                  t(), locales/en.json, locales/it.json, CodeMirror phrases
+  lib/editor/                DocumentManager, CodeMirror setup, large-file mode
+  lib/languages/             registry (generated), detection pipeline, lazy loaders, keyword lists
+  lib/explorer/              workspace model, tree view
+  lib/outline/               syntax-tree → outline model (JSON, XML, YAML)
+  lib/terminal/              xterm.js view, PTY client, flow control
+  lib/format/                formatter registry, JSON/XML formatters, Prettier loader, rules engine (+ Worker)
+  lib/diff/                  text/JSON/XML compare modes
+  lib/tools/epoch/           epoch engine (BigInt ns) and panel
+  lib/themes/                theme loader, VS Code subset mapping, bundled themes
+src-tauri/src/               Rust (core process)
+  main.rs / lib.rs           app setup, plugin registration, command registration
+  paths.rs                   portable data-dir resolution, scope registry (roots + data dir)
+  fs_cmds.rs                 read/write (atomic), list_dir, create/rename/delete-to-trash, search
+  encoding.rs                decode/encode (encoding_rs, chardetng), EOL detection
+  watch.rs                   notify watchers per root, debounced events
+  pty.rs                     portable-pty sessions, output channel, flow control
+  settings.rs                load/save JSON files in the data dir (atomic)
+  error.rs                   IpcError {code, message, path?}
+```
+
+Rules:
+
+- The UI never touches the file system or processes directly; only `lib/ipc` calls the backend.
+- The backend holds no UI state, only resources: PTY sessions, watchers and the scope registry.
+- Pure logic (detection, outline model, epoch, rules engine, diff canonicalisation) has no Tauri dependency, so it can be unit-tested in Vitest.
+
+### Frontend ↔ native IPC contract
+
+- **Transport:** Tauri commands (request/response, JSON-serialisable, async) for actions. Events or channels for streams (KB S5). Rust types use `serde(rename_all = "camelCase")`. TS types live in `src/lib/ipc/types.ts` and are kept in sync. A contract test calls every command with a fixture.
+- **Errors:** every command returns `Result<T, IpcError>`, where `IpcError = { code: "NotFound" | "PermissionDenied" | "OutOfScope" | "Exists" | "InvalidName" | "Encoding" | "Io" | "Pty" | "Internal", message, path? }`. The UI maps codes to i18n messages.
+- **Scope:** each path argument is canonicalised in Rust. It must sit inside a registered workspace root, inside the data dir, or be a path the user explicitly picked in an OS dialog during this session. Anything else returns `OutOfScope`.
+
+| Command / event | Direction | Payload → result |
+| --- | --- | --- |
+| `get_app_info` | UI→core | → `{version, os, dataDir, dataDirIsPortable}` |
+| `read_settings` / `write_settings` | UI→core | `{file}` → JSON / `{file, json}` → `()` (atomic) |
+| `register_roots` | UI→core | `{paths[]}` → canonical paths |
+| `list_dir` | UI→core | `{path}` → `Entry[] {name, path, kind, size, mtime, hidden}` |
+| `read_file` | UI→core | `{path, encoding?}` → `{text, encoding, hadBom, eol, isBinary, size}`, or `{largeFile:true}` |
+| `read_file_chunk` | UI→core | `{path, offset, length}` → `{text, eof}` |
+| `write_file` | UI→core | `{path, text, encoding, bom, eol}` → `{size, mtime}` |
+| `create_entry` | UI→core | `{parent, name, kind}` → `Entry` |
+| `rename_entry` / `trash_entry` | UI→core | `{path, newName}` / `{path}` → `()` (M2) |
+| `search_files` | UI→core | `{roots, query, flags, include, exclude}` → streamed via channel `search://<id>` (M2) |
+| `watch_start` / `watch_stop` | UI→core | `{root}` → `watchId`; event `fs://changed {watchId, paths[], kind}` |
+| `pty_spawn` | UI→core | `{profile?, cwd, cols, rows}` → `ptyId`; channel `pty://<id>` output bytes |
+| `pty_write` / `pty_resize` / `pty_kill` / `pty_ack` | UI→core | `{ptyId, data}` / `{ptyId, cols, rows}` / `{ptyId}` / `{ptyId, bytes}` |
+
+### State management
+
+- **Svelte stores per domain:** `layout`, `settings`, `workspace`, `documents`, `ui` (palette, dialogs), `terminal`, `theme`. Stores are the single source of truth for UI state. Components only read them and call actions.
+- **DocumentManager** owns one CodeMirror `EditorState` per open document: `{id, path?, languageId, languageSource (override|detected), encoding, bom, eol, dirty, largeFile}`. Views attach to and detach from states, so tab switches and split views keep undo history.
+- **Persistence:**
+  - Settings, keybindings, themes, rules and snippets are files in the data dir.
+  - Per-workspace UI state lives in `data/state/<hash>.json`.
+  - Backups live in `data/backups/`.
+  - Every write goes through the backend atomically: temp file, then rename.
+
+### Portable settings layout
+
+Data-dir resolution order, first usable wins:
+
+1. `--data-dir <path>` CLI argument.
+2. `SEMOLA_DATA_DIR` environment variable.
+3. `<exe dir>/data/` on Windows and Linux (AppImage: the directory containing the `.AppImage`), or `<dir containing Semola Code.app>/semola-code-data/` on macOS. Used if it exists, or if it can be created and written.
+4. Otherwise the OS config dir (`%APPDATA%\SemolaCode`, `~/Library/Application Support/SemolaCode`, `$XDG_CONFIG_HOME/semola-code`), with a non-portable warning in the status bar.
+
+```text
+data/
+  settings.json            user settings (schema: src/lib/settings/schema.json)
+  keybindings.json         user keybinding overrides (M2)
+  formatting-rules.json    user formatting rules (schema-validated, versioned)
+  themes/*.json            user and imported themes
+  snippets/<langId>.json   user snippets (M2)
+  state/<workspace>.json   layout, open tabs, cursors (per workspace)
+  backups/                 hot-exit backups of unsaved buffers (M2)
+  recent.json              recent files and workspaces
+  logs/                    rotating log files
+```
+
+Workspace files are `*.semola-workspace` JSON: `{ "folders": [{"path","name"}], "settings": {} }`. They are stored wherever the user saves them, and relative paths are supported.
+
+### Extension points
+
+These are data-only extension points; no third-party code is loaded at runtime.
+
+| Point | Format | Location | Introduced by |
+| --- | --- | --- | --- |
+| Themes | VS Code color-theme JSON subset (`type`, `colors`, `tokenColors`) | bundled `src/themes/`, user `data/themes/` | `m1-themes`, `m2-theme-import` |
+| Grammars / languages | Language registry entries (id, extensions, filenames, interpreters, loader key) + `files.associations` setting. New highlighters are added in code only. | `src/lib/languages/registry.json`, settings | `m1-language-registry` |
+| Formatting rules | `formatting-rules.json` (JSON Schema, `version: 1`) | `data/` | `m2-formatting-rules-engine` |
+| Snippets | VS Code-style snippet JSON per language | `data/snippets/` | `m2-snippets` |
+| Keyword lists | JSON per language id | `src/lib/languages/keywords/` | `m1-autocomplete-basic` |
+
+## Quality gates
+
+| Gate | Command (proposed until M0) | Where |
+| --- | --- | --- |
+| Lint | `npm run lint` (ESLint + svelte plugin) · `cargo clippy --manifest-path src-tauri/Cargo.toml -- -D warnings` | PR CI, 3 OS |
+| Format | `npm run format:check` (Prettier) · `cargo fmt --manifest-path src-tauri/Cargo.toml --check` | PR CI |
+| Typecheck | `npm run typecheck` (svelte-check / tsc) | PR CI |
+| Unit tests | `npm run test -- --run` (Vitest) · `cargo test --manifest-path src-tauri/Cargo.toml` | PR CI, 3 OS |
+| E2E smoke | `npm run test:e2e` (WebDriver via tauri-driver; macOS WKWebView driver support **UNVERIFIED**, fallback: Rust-side smoke + manual macOS checklist) | PR CI on Linux and Windows; macOS per milestone |
+| Performance | `npm run perf:check` | CI on main and release tags |
+| Workflow artifacts | `.venv/bin/python skills/agent-workflow/validate_handoff.py <file>` for each new handoff | PR CI (Python job) |
+| Build matrix | `npm run tauri build` (debug on PR, release on tag) on `windows-latest`, `macos-latest` (arm64 + x64 target), `ubuntu-22.04` | CI |
+
+**Performance budgets.** These are **proposals**, to be confirmed by `m0-perf-baseline` against real measurements. Measurement method: median of 5 runs, release build, empty workspace, one empty buffer.
+
+| Metric | Linux x64 | macOS arm64 | Windows x64 |
+| --- | --- | --- | --- |
+| Cold start to editable editor | ≤ 1.0 s | ≤ 1.0 s | ≤ 1.5 s |
+| Idle RAM, whole process tree, after 10 s | ≤ 150 MB | ≤ 150 MB | ≤ 350 MB |
+| Portable artifact size (compressed, without bundled WebView2) | ≤ 15 MB | ≤ 15 MB | ≤ 15 MB |
+| Open a 10 MB text file | ≤ 2 s | ≤ 2 s | ≤ 2 s |
+
+Basis: the third-party empty-app medians (≈95–97 MB on Linux and macOS, ≈313 MB and ≈658 ms on Windows; KB S13), plus headroom for the editor.
+
+**Regression suite.** `fill-project-context-regression` writes this into project-context.md after M0:
+
+```sh
+npm ci
+npm run verify          # = lint + format:check + typecheck + test (Vitest) + cargo fmt --check + clippy + cargo test
+npm run test:e2e        # smoke suite
+npm run perf:check      # budgets (warn-only until 3 green runs, then failing)
+.venv/bin/python skills/agent-workflow/validate_handoff.py skills/agent-workflow/handoff.example.json --check-files
+```
+
+## Git flow per task
+
+1. Branch from up-to-date `main`: `feat/<slug>`, `chore/<slug>` for tooling, CI, docs and release, or `fix/<slug>` for change-assurance (see D7).
+2. The first commit holds the task's workflow artifacts: `docs(workflow): add <slug> brief, prompt and plan`. Then `plan.rN.approved.json`, once the human approves.
+3. One approved step = one Executor invocation = one atomic Conventional Commit, for example `feat(explorer): add create-entry command`. The step's report JSON goes in the same commit.
+4. The repository hooks stay active (`core.hooksPath=.githooks`). Commits and pushes use only the no-reply identity. No force-push.
+5. After the last step: push the branch and open a PR. The PR body lists the task's acceptance criteria as a checklist, each with its evidence (report paths, CI links). Squash-merge into `main` once CI is green and the owner approves. The squash subject is the task's Conventional Commit summary.
+6. Any later fix to a merged task: new `fix/<slug>` branch, same slug, `skills/change-assurance/SKILL.md` path (baseline → change → post → certify).
+
+
+## Milestones and tasks
+
+| Milestone | Goal | Tasks |
+| --- | --- | --- |
+| **M0 Skeleton** | Runnable Tauri app with workbench layout and a plain editor, portable data dir, CI on 3 OS, per-OS portable artifacts, measured performance baseline. | 8 |
+| **M1 MVP** | Daily-usable editor: multi-root explorer, tabs, highlighting and detection, themes, terminal, JSON/XML outline, epoch converter, save-format suggestion, basic autocomplete, IT/EN UI. | 24 |
+| **M2 Full** | Formatter + user-defined rules (engine and UI), JSON/XML/text comparator, split view, session restore, search, snippets, theme import, terminal profiles. | 22 |
+| **M3 Later** | Optional extras: minimap, .code-workspace import, external formatter hook, LSP client. | 4 |
+
+### M0 — Skeleton
+
+**Goal.** Runnable Tauri app with workbench layout and a plain editor, portable data dir, CI on 3 OS, per-OS portable artifacts, measured performance baseline.
+
+**Demo script.**
+
+1. Download the Linux AppImage / Windows zip / macOS zip from the draft release; unzip to a USB stick folder; launch without admin rights.
+2. Window shows activity bar, sidebar, editor, bottom panel, status bar; toggle sidebar (Ctrl/Cmd+B) and panel (Ctrl/Cmd+J).
+3. Open a text file, edit, undo/redo, save; confirm `data/settings.json` was created next to the executable.
+4. Show the CI run (3 OS green) and docs/PERFORMANCE.md.
+
+**Acceptance criteria.**
+
+- CI green on windows-latest, macos-latest, ubuntu-22.04.
+- Draft release contains portable artifacts for the 3 OS with SHA-256 sums.
+- No file written outside the data dir during the demo (checked with a fresh profile).
+- Cold start and idle RAM measured per OS and recorded; budgets confirmed or revised by owner decision.
+- project-context.md regression commands filled (no `TBD after M0`).
+
+#### T01 `m0-tauri-scaffold` — Tauri 2 + Svelte + TypeScript scaffold
+
+Risk: **HIGH-risk candidate — new dependencies (Tauri, Svelte, Vite, ESLint, Vitest, Rust crates)**. Features: UI-01 (host only). Expected plan size: 5 steps. Branch: `chore/m0-tauri-scaffold`.
+
+```text
+TASK REQUEST — paste into Promptizer
+Slug: m0-tauri-scaffold
+Intent: Create the runnable application skeleton: Tauri 2 shell (src-tauri/), Svelte + TypeScript front end (src/), and the developer toolchain (lint, format, typecheck, unit tests for TS and Rust).
+Task class: substantial
+Context: Stack per docs/STACK_DECISION.md (ADR-0001). Architecture and module layout per docs/ROADMAP.md §Architecture. Repo has no application code yet. Project rules: project-context.md. Audit trail: WORKFLOW_HANDOFFS/m0-tauri-scaffold/.
+Constraints: Pin exact versions and commit lockfiles (package-lock.json, Cargo.lock). Record each new dependency with license in docs/DEPENDENCIES.md. Empty window titled 'Semola Code'. Strict CSP, no remote content. npm scripts: dev, build, lint, format:check, typecheck, test, verify. Plan ≤ 6 atomic steps, one Conventional Commit per step on branch chore/m0-tauri-scaffold, no-reply identity only, manual handoffs, human approval of the exact plan revision before any edit.
+Expected evidence: `npm run verify` output (lint, format:check, typecheck, vitest, cargo fmt/clippy/test all green); screenshot or log of the window launching on the developer OS; docs/DEPENDENCIES.md listing every added package with license.
+Out of scope: CI, packaging, any editor feature, portable data dir. Fixes to delivered work go through skills/change-assurance/SKILL.md, not this task.
+Depends on: none
+Narrowest verification: npm run verify (PROPOSED until M0 defines the toolchain)
+HIGH-risk triggers: new dependencies (Tauri, Svelte, Vite, ESLint, Vitest, Rust crates)
+```
+
+#### T02 `m0-portable-data-dir` — Portable data directory and settings file
+
+Risk: **HIGH-risk candidate — file-system writes**. Features: PL-01. Expected plan size: 4 steps. Branch: `feat/m0-portable-data-dir`.
+
+```text
+TASK REQUEST — paste into Promptizer
+Slug: m0-portable-data-dir
+Intent: Resolve the portable data directory and read/write settings.json from it; expose get_data_dir/read_settings/write_settings IPC commands.
+Task class: substantial
+Context: Resolution order defined in docs/ROADMAP.md §Portable settings layout. KB §a decisions 1-2. Project rules: project-context.md. Audit trail: WORKFLOW_HANDOFFS/m0-portable-data-dir/.
+Constraints: Never write to the OS user profile unless the fallback is used, and then show a warning. Atomic writes (temp file + rename). Unit tests for every resolution branch using temp dirs. Plan ≤ 6 atomic steps, one Conventional Commit per step on branch feat/m0-portable-data-dir, no-reply identity only, manual handoffs, human approval of the exact plan revision before any edit.
+Expected evidence: Rust unit tests for resolution order (--data-dir, SEMOLA_DATA_DIR, exe-adjacent data/, macOS beside-.app dir, read-only fallback); settings round-trip test.
+Out of scope: Settings layering and UI (m1-settings-layering), session files. Fixes to delivered work go through skills/change-assurance/SKILL.md, not this task.
+Depends on: m0-tauri-scaffold
+Narrowest verification: cargo test --manifest-path src-tauri/Cargo.toml data_dir (PROPOSED until M0 defines the toolchain)
+HIGH-risk triggers: file-system writes
+```
+
+#### T03 `m0-workbench-layout` — Workbench layout shell
+
+Risk: **not a HIGH-risk candidate (Planner computes LOW/MEDIUM)**. Features: UI-01. Expected plan size: 4 steps. Branch: `feat/m0-workbench-layout`.
+
+```text
+TASK REQUEST — paste into Promptizer
+Slug: m0-workbench-layout
+Intent: Build the static workbench: activity bar, collapsible left sidebar, tabbed editor area placeholder, bottom panel with tab strip, status bar; resizable splitters.
+Task class: substantial
+Context: UX reference VS Code/Xcode (KB §a, S65). Layout store per docs/ROADMAP.md §State management. Project rules: project-context.md. Audit trail: WORKFLOW_HANDOFFS/m0-workbench-layout/.
+Constraints: No third-party layout library unless justified in the plan. Keyboard toggles: sidebar Ctrl/Cmd+B, panel Ctrl/Cmd+J. Strings go through a t() stub so m1-i18n-foundation can translate them. Plan ≤ 6 atomic steps, one Conventional Commit per step on branch feat/m0-workbench-layout, no-reply identity only, manual handoffs, human approval of the exact plan revision before any edit.
+Expected evidence: Vitest component tests for layout store (toggle, resize clamp); e2e smoke screenshot showing the five regions.
+Out of scope: Real content in sidebar/panel; persistence of sizes (m1-layout-persistence). Fixes to delivered work go through skills/change-assurance/SKILL.md, not this task.
+Depends on: m0-tauri-scaffold
+Narrowest verification: npm run test -- --run layout (PROPOSED until M0 defines the toolchain)
+HIGH-risk triggers: none expected
+```
+
+#### T04 `m0-editor-core` — CodeMirror 6 editor with open/save
+
+Risk: **HIGH-risk candidate — new dependencies (@codemirror/*); file-system writes; tauri-plugin-dialog**. Features: ED-01, ED-02. Expected plan size: 5 steps. Branch: `feat/m0-editor-core`.
+
+```text
+TASK REQUEST — paste into Promptizer
+Slug: m0-editor-core
+Intent: Mount a CodeMirror 6 editor in the editor area; open a file via the OS dialog and save it back through Rust read_file/write_file commands; undo/redo, line numbers, folding, bracket matching.
+Task class: substantial
+Context: KB §c (CodeMirror 6 chosen), IPC contract in docs/ROADMAP.md §IPC contract. Project rules: project-context.md. Audit trail: WORKFLOW_HANDOFFS/m0-editor-core/.
+Constraints: UTF-8 only at this stage (encoding handled in m1-encoding-eol). Atomic save. Document model in src/lib/editor/documents.ts per §State management. Plan ≤ 6 atomic steps, one Conventional Commit per step on branch feat/m0-editor-core, no-reply identity only, manual handoffs, human approval of the exact plan revision before any edit.
+Expected evidence: Rust tests for read_file/write_file (atomic write, permission error mapping); vitest for document model; e2e smoke: open fixture, type, save, re-read bytes.
+Out of scope: Tabs, highlighting, encodings, large files. Fixes to delivered work go through skills/change-assurance/SKILL.md, not this task.
+Depends on: m0-workbench-layout, m0-portable-data-dir
+Narrowest verification: npm run test:e2e -- --spec editor-open-save (PROPOSED until M0 defines the toolchain)
+HIGH-risk triggers: new dependencies (@codemirror/*); file-system writes; tauri-plugin-dialog
+```
+
+#### T05 `m0-ci-pipeline` — GitHub Actions CI on Windows/macOS/Linux
+
+Risk: **HIGH-risk candidate — CI configuration (build matrix)**. Features: PL-02. Expected plan size: 3 steps. Branch: `chore/m0-ci-pipeline`.
+
+```text
+TASK REQUEST — paste into Promptizer
+Slug: m0-ci-pipeline
+Intent: Add a CI workflow running `npm run verify` and a debug build on windows-latest, macos-latest and ubuntu-22.04 for every PR and push to main; plus a workflow-handoff validation job.
+Task class: substantial
+Context: Quality gates in docs/ROADMAP.md §Quality gates. AppImage GLIBC note: build Linux on Ubuntu 22.04 (KB S4). Project rules: project-context.md. Audit trail: WORKFLOW_HANDOFFS/m0-ci-pipeline/.
+Constraints: Pinned action versions (commit SHA). Cache npm and cargo. No secrets required. Job names stable so they can become required checks. Plan ≤ 6 atomic steps, one Conventional Commit per step on branch chore/m0-ci-pipeline, no-reply identity only, manual handoffs, human approval of the exact plan revision before any edit.
+Expected evidence: Green CI run URL on the PR for all three OS jobs; workflow file passes `actionlint` (if available) or a YAML parse check.
+Out of scope: Release artifacts (m0-portable-packaging), perf gates (m0-perf-baseline). Fixes to delivered work go through skills/change-assurance/SKILL.md, not this task.
+Depends on: m0-editor-core
+Narrowest verification: gh run list --branch chore/m0-ci-pipeline --limit 1
+HIGH-risk triggers: CI configuration (build matrix)
+```
+
+#### T06 `m0-portable-packaging` — Per-OS portable artifacts on tag
+
+Risk: **HIGH-risk candidate — cross-platform packaging; release step**. Features: PL-01, PL-02. Expected plan size: 5 steps. Branch: `chore/m0-portable-packaging`.
+
+```text
+TASK REQUEST — paste into Promptizer
+Slug: m0-portable-packaging
+Intent: Produce portable artifacts on tag v*: Windows x64 zip (bare exe + data/ placeholder), Windows zip with fixed WebView2 runtime (spike result decides if shipped), macOS arm64+x64 zipped .app, Linux x64 AppImage + tar.gz; attach to a draft GitHub Release.
+Task class: substantial
+Context: KB §b portable packaging; STACK_DECISION risks R1, R7, R8. Tauri bundler produces installers by default; portable layout must be assembled. Project rules: project-context.md. Audit trail: WORKFLOW_HANDOFFS/m0-portable-packaging/.
+Constraints: Spike first: verify the bare Tauri exe starts on a clean Windows 11 VM and record the result in docs/STACK_DECISION.md (Status update). Release is a draft only; publishing needs explicit owner action. No code signing in this task. Plan ≤ 6 atomic steps, one Conventional Commit per step on branch chore/m0-portable-packaging, no-reply identity only, manual handoffs, human approval of the exact plan revision before any edit.
+Expected evidence: Draft release with 4-5 artifacts and SHA-256 sums; spike log for Windows bare exe; each artifact launched once on its OS (owner manual check list).
+Out of scope: Code signing/notarization, auto-update, installers. Fixes to delivered work go through skills/change-assurance/SKILL.md, not this task.
+Depends on: m0-ci-pipeline
+Narrowest verification: gh release view <tag> --json assets
+HIGH-risk triggers: cross-platform packaging; release step
+```
+
+#### T07 `m0-perf-baseline` — Cold-start and idle-RAM measurement + budgets
+
+Risk: **not a HIGH-risk candidate (Planner computes LOW/MEDIUM)**. Features: PL-03. Expected plan size: 4 steps. Branch: `chore/m0-perf-baseline`.
+
+```text
+TASK REQUEST — paste into Promptizer
+Slug: m0-perf-baseline
+Intent: Add a repeatable measurement script (cold start to first editable editor, idle RAM of the whole process tree after 10 s, artifact size) and record per-OS baselines; turn the budgets in §Quality gates into a CI check with tolerance.
+Task class: substantial
+Context: Budgets are proposals pending these measurements (docs/ROADMAP.md §Quality gates). STACK_DECISION risks R2, R3. Project rules: project-context.md. Audit trail: WORKFLOW_HANDOFFS/m0-perf-baseline/.
+Constraints: App emits a 'ready' timestamp when the editor is focusable; script reads it. Measurements: 5 runs, report median. CI gate warns (not fails) until three green runs exist, then fails. Plan ≤ 6 atomic steps, one Conventional Commit per step on branch chore/m0-perf-baseline, no-reply identity only, manual handoffs, human approval of the exact plan revision before any edit.
+Expected evidence: docs/PERFORMANCE.md table per OS (median of 5); CI job output; decision note if a budget is changed.
+Out of scope: Optimisations. Fixes to delivered work go through skills/change-assurance/SKILL.md, not this task.
+Depends on: m0-portable-packaging
+Narrowest verification: npm run perf:check (PROPOSED until M0 defines the toolchain)
+HIGH-risk triggers: none expected
+```
+
+#### T08 `fill-project-context-regression` — Fill regression-suite commands in project-context.md
+
+Risk: **not a HIGH-risk candidate (Planner computes LOW/MEDIUM)**. Features: — (enabling task). Expected plan size: 2 steps. Branch: `chore/fill-project-context-regression`.
+
+```text
+TASK REQUEST — paste into Promptizer
+Slug: fill-project-context-regression
+Intent: Replace `<TBD after M0 skeleton>` in project-context.md with the real regression-suite commands established in M0 (§Quality gates → Regression suite).
+Task class: small_change
+Context: project-context.md Safety and Preservation section; commands defined by m0-tauri-scaffold, m0-ci-pipeline, m0-perf-baseline. Project rules: project-context.md. Audit trail: WORKFLOW_HANDOFFS/fill-project-context-regression/.
+Constraints: Only that bullet changes. Every command listed must have been run green on main once; paste its output tail as evidence. Plan ≤ 6 atomic steps, one Conventional Commit per step on branch chore/fill-project-context-regression, no-reply identity only, manual handoffs, human approval of the exact plan revision before any edit.
+Expected evidence: Diff of project-context.md limited to the regression bullet; output of each command.
+Out of scope: Any other project-context change. Fixes to delivered work go through skills/change-assurance/SKILL.md, not this task.
+Depends on: m0-perf-baseline
+Narrowest verification: grep -c 'TBD after M0' project-context.md  # expect 0
+HIGH-risk triggers: none expected
+```
+
+### M1 — MVP
+
+**Goal.** Daily-usable editor: multi-root explorer, tabs, highlighting and detection, themes, terminal, JSON/XML outline, epoch converter, save-format suggestion, basic autocomplete, IT/EN UI.
+
+**Demo script.**
+
+1. Open two folders as roots; create `.env.local`, `Dockerfile`, `notes/today.md` from the explorer.
+2. Paste JSON into an untitled tab: language switches to JSON, outline appears; click a nested key, cursor jumps; save suggests `.json`.
+3. Open an XML file, navigate via outline; switch theme Semola Classic Dark; switch UI to Italian.
+4. Open the terminal, run `git --version`/`dir`; open the Epoch tool, paste 1733313600123456789 (ns), change zone to Asia/Tokyo.
+5. Type in a Python file: keyword completions appear; regex find/replace; multi-cursor edit.
+6. Open a 100 MB generated file: large-file banner, UI responsive.
+
+**Acceptance criteria.**
+
+- All M1 tasks PASS with reports; regression suite green on 3 OS.
+- Every M1 Must feature demonstrable in the script above.
+- Perf budgets met on 3 OS.
+- IT and EN catalogs complete (parity test).
+- Draft release v0.1.0 exists.
+
+#### T09 `m1-i18n-foundation` — i18n catalogs EN/IT
+
+Risk: **not a HIGH-risk candidate (Planner computes LOW/MEDIUM)**. Features: ED-15. Expected plan size: 4 steps. Branch: `feat/m1-i18n-foundation`.
+
+```text
+TASK REQUEST — paste into Promptizer
+Slug: m1-i18n-foundation
+Intent: Introduce the i18n layer: EN (default) and IT catalogs, t() with interpolation, locale setting, CodeMirror phrases translation (KB S17); convert all existing UI strings.
+Task class: substantial
+Context: KB §a i18n; ED-15. Project rules: project-context.md. Audit trail: WORKFLOW_HANDOFFS/m1-i18n-foundation/.
+Constraints: Catalogs are JSON under src/lib/i18n/locales/. A test fails if a key exists in one locale only or if UI source contains a hard-coded user-facing string outside t() (lint rule or test). Plan ≤ 6 atomic steps, one Conventional Commit per step on branch feat/m1-i18n-foundation, no-reply identity only, manual handoffs, human approval of the exact plan revision before any edit.
+Expected evidence: Vitest: catalog parity test, interpolation test; screenshot in IT.
+Out of scope: Other languages. Fixes to delivered work go through skills/change-assurance/SKILL.md, not this task.
+Depends on: m0-workbench-layout
+Narrowest verification: npm run test -- --run i18n (PROPOSED; real command per project-context.md after M0)
+HIGH-risk triggers: none expected
+```
+
+#### T10 `m1-settings-layering` — Layered settings model
+
+Risk: **not a HIGH-risk candidate (Planner computes LOW/MEDIUM)**. Features: ED-11. Expected plan size: 4 steps. Branch: `feat/m1-settings-layering`.
+
+```text
+TASK REQUEST — paste into Promptizer
+Slug: m1-settings-layering
+Intent: Implement settings resolution default < user < workspace < language-specific with schema validation and change events.
+Task class: substantial
+Context: KB §a settings (S68); data dir from m0-portable-data-dir. Project rules: project-context.md. Audit trail: WORKFLOW_HANDOFFS/m1-settings-layering/.
+Constraints: Settings schema in src/lib/settings/schema.json is the single source for defaults and UI. Objects merge, primitives/arrays replace. Invalid user values fall back to default with a visible warning. Plan ≤ 6 atomic steps, one Conventional Commit per step on branch feat/m1-settings-layering, no-reply identity only, manual handoffs, human approval of the exact plan revision before any edit.
+Expected evidence: Vitest table tests for precedence and merge rules; schema validation tests.
+Out of scope: Settings UI. Fixes to delivered work go through skills/change-assurance/SKILL.md, not this task.
+Depends on: m0-portable-data-dir
+Narrowest verification: npm run test -- --run settings (PROPOSED; real command per project-context.md after M0)
+HIGH-risk triggers: none expected
+```
+
+#### T11 `m1-settings-ui` — Settings UI
+
+Risk: **HIGH-risk candidate — file-system writes**. Features: ED-11. Expected plan size: 3 steps. Branch: `feat/m1-settings-ui`.
+
+```text
+TASK REQUEST — paste into Promptizer
+Slug: m1-settings-ui
+Intent: Settings editor generated from the schema with search, plus 'Open settings.json'.
+Task class: substantial
+Context: m1-settings-layering schema. Project rules: project-context.md. Audit trail: WORKFLOW_HANDOFFS/m1-settings-ui/.
+Constraints: Labels and descriptions via i18n keys. Plan ≤ 6 atomic steps, one Conventional Commit per step on branch feat/m1-settings-ui, no-reply identity only, manual handoffs, human approval of the exact plan revision before any edit.
+Expected evidence: Vitest component tests; e2e: change tab size in UI, verify settings.json.
+Out of scope: Keybinding editor. Fixes to delivered work go through skills/change-assurance/SKILL.md, not this task.
+Depends on: m1-settings-layering, m1-i18n-foundation
+Narrowest verification: npm run test:e2e -- --spec settings-ui (PROPOSED; real command per project-context.md after M0)
+HIGH-risk triggers: file-system writes
+```
+
+#### T12 `m1-command-palette` — Command registry, palette and default keybindings
+
+Risk: **not a HIGH-risk candidate (Planner computes LOW/MEDIUM)**. Features: ED-08, ED-09. Expected plan size: 4 steps. Branch: `feat/m1-command-palette`.
+
+```text
+TASK REQUEST — paste into Promptizer
+Slug: m1-command-palette
+Intent: Command registry (id, title i18n key, handler, when), fuzzy command palette (Ctrl/Cmd+Shift+P), default per-OS keymap.
+Task class: substantial
+Context: KB §a; ED-08, ED-09. Project rules: project-context.md. Audit trail: WORKFLOW_HANDOFFS/m1-command-palette/.
+Constraints: Every user action added later must register a command. Keymap is data (JSON) so ED-10 can override it. Plan ≤ 6 atomic steps, one Conventional Commit per step on branch feat/m1-command-palette, no-reply identity only, manual handoffs, human approval of the exact plan revision before any edit.
+Expected evidence: Vitest: fuzzy ranking, keymap per OS, conflict detection; e2e: run a command from the palette.
+Out of scope: User overrides (m2-keybinding-overrides). Fixes to delivered work go through skills/change-assurance/SKILL.md, not this task.
+Depends on: m1-i18n-foundation
+Narrowest verification: npm run test -- --run commands (PROPOSED; real command per project-context.md after M0)
+HIGH-risk triggers: none expected
+```
+
+#### T13 `m1-tabs-documents` — Document manager and tabs
+
+Risk: **not a HIGH-risk candidate (Planner computes LOW/MEDIUM)**. Features: ED-06, ED-02. Expected plan size: 5 steps. Branch: `feat/m1-tabs-documents`.
+
+```text
+TASK REQUEST — paste into Promptizer
+Slug: m1-tabs-documents
+Intent: Multiple open documents with one EditorState each; tab strip with dirty marker, reorder, close/close others, preview tab; close-with-unsaved prompt.
+Task class: substantial
+Context: §State management (DocumentManager). ED-06. Project rules: project-context.md. Audit trail: WORKFLOW_HANDOFFS/m1-tabs-documents/.
+Constraints: Switching tabs preserves selection, scroll and undo history. Plan ≤ 6 atomic steps, one Conventional Commit per step on branch feat/m1-tabs-documents, no-reply identity only, manual handoffs, human approval of the exact plan revision before any edit.
+Expected evidence: Vitest for DocumentManager; e2e: open 3 files, edit one, close prompts.
+Out of scope: Split view, session restore. Fixes to delivered work go through skills/change-assurance/SKILL.md, not this task.
+Depends on: m0-editor-core, m1-command-palette
+Narrowest verification: npm run test -- --run documents (PROPOSED; real command per project-context.md after M0)
+HIGH-risk triggers: none expected
+```
+
+#### T14 `m1-encoding-eol` — Encoding and EOL handling
+
+Risk: **HIGH-risk candidate — new dependencies (encoding_rs, chardetng); file-system writes**. Features: ED-13, ED-14. Expected plan size: 5 steps. Branch: `feat/m1-encoding-eol`.
+
+```text
+TASK REQUEST — paste into Promptizer
+Slug: m1-encoding-eol
+Intent: Backend decodes files with BOM sniffing, UTF-8 validation and chardetng fallback (encoding_rs); returns encoding + EOL; save re-encodes and applies EOL; 'Reopen with encoding' and 'Change EOL' commands.
+Task class: substantial
+Context: KB §a (S66, S67); ED-13, ED-14. Project rules: project-context.md. Audit trail: WORKFLOW_HANDOFFS/m1-encoding-eol/.
+Constraints: UTF-16 save needs a custom encoder (encoding_rs has none). Binary files (NUL in first 8 KB) open read-only with a notice. Plan ≤ 6 atomic steps, one Conventional Commit per step on branch feat/m1-encoding-eol, no-reply identity only, manual handoffs, human approval of the exact plan revision before any edit.
+Expected evidence: Rust tests over fixture files (UTF-8, UTF-8 BOM, UTF-16LE/BE, windows-1252, Shift_JIS, CRLF, mixed EOL).
+Out of scope: Status bar UI (m1-status-bar). Fixes to delivered work go through skills/change-assurance/SKILL.md, not this task.
+Depends on: m1-tabs-documents
+Narrowest verification: cargo test --manifest-path src-tauri/Cargo.toml encoding (PROPOSED; real command per project-context.md after M0)
+HIGH-risk triggers: new dependencies (encoding_rs, chardetng); file-system writes
+```
+
+#### T15 `m1-status-bar` — Status bar items
+
+Risk: **not a HIGH-risk candidate (Planner computes LOW/MEDIUM)**. Features: ED-17. Expected plan size: 3 steps. Branch: `feat/m1-status-bar`.
+
+```text
+TASK REQUEST — paste into Promptizer
+Slug: m1-status-bar
+Intent: Status bar showing language, encoding, EOL, indentation, Ln/Col, selection count; each clickable to its picker/command.
+Task class: small_change
+Context: ED-17. Project rules: project-context.md. Audit trail: WORKFLOW_HANDOFFS/m1-status-bar/.
+Constraints: Items register via a small API so later features can add items. Plan ≤ 6 atomic steps, one Conventional Commit per step on branch feat/m1-status-bar, no-reply identity only, manual handoffs, human approval of the exact plan revision before any edit.
+Expected evidence: Vitest component tests; e2e click EOL item converts CRLF→LF.
+Out of scope: Language picker logic (m1-language-picker). Fixes to delivered work go through skills/change-assurance/SKILL.md, not this task.
+Depends on: m1-encoding-eol
+Narrowest verification: npm run test -- --run statusbar (PROPOSED; real command per project-context.md after M0)
+HIGH-risk triggers: none expected
+```
+
+#### T16 `m1-editing-essentials` — Multi-cursor and find/replace
+
+Risk: **not a HIGH-risk candidate (Planner computes LOW/MEDIUM)**. Features: ED-03, ED-04. Expected plan size: 4 steps. Branch: `feat/m1-editing-essentials`.
+
+```text
+TASK REQUEST — paste into Promptizer
+Slug: m1-editing-essentials
+Intent: Enable and bind multi-cursor/column selection and the in-file find/replace panel with case, whole word, regex and preserve-case.
+Task class: substantial
+Context: KB §a (S64); ED-03, ED-04. Project rules: project-context.md. Audit trail: WORKFLOW_HANDOFFS/m1-editing-essentials/.
+Constraints: Preserve-case replace is not built into CodeMirror (UNVERIFIED): implement as a replace transform with tests. Find panel strings translated. Plan ≤ 6 atomic steps, one Conventional Commit per step on branch feat/m1-editing-essentials, no-reply identity only, manual handoffs, human approval of the exact plan revision before any edit.
+Expected evidence: Vitest: preserve-case transform table; e2e: regex replace-all on fixture.
+Out of scope: Search across files. Fixes to delivered work go through skills/change-assurance/SKILL.md, not this task.
+Depends on: m1-tabs-documents
+Narrowest verification: npm run test -- --run find (PROPOSED; real command per project-context.md after M0)
+HIGH-risk triggers: none expected
+```
+
+#### T17 `m1-large-file-mode` — Large-file mode
+
+Risk: **not a HIGH-risk candidate (Planner computes LOW/MEDIUM)**. Features: ED-16. Expected plan size: 4 steps. Branch: `feat/m1-large-file-mode`.
+
+```text
+TASK REQUEST — paste into Promptizer
+Slug: m1-large-file-mode
+Intent: Above a size threshold (setting, default 20 MB, PROPOSED) open in plain mode: no highlighting/outline/autocomplete, banner, chunked read; never block the UI.
+Task class: substantial
+Context: KB §a decision 4; ED-16. Project rules: project-context.md. Audit trail: WORKFLOW_HANDOFFS/m1-large-file-mode/.
+Constraints: Threshold and behaviour validated with a 100 MB fixture generated at test time (not committed). Plan ≤ 6 atomic steps, one Conventional Commit per step on branch feat/m1-large-file-mode, no-reply identity only, manual handoffs, human approval of the exact plan revision before any edit.
+Expected evidence: e2e: open generated 100 MB file, UI responsive (input latency check), banner visible; timing recorded.
+Out of scope: Editing files larger than available memory. Fixes to delivered work go through skills/change-assurance/SKILL.md, not this task.
+Depends on: m1-encoding-eol
+Narrowest verification: npm run test:e2e -- --spec large-file (PROPOSED; real command per project-context.md after M0)
+HIGH-risk triggers: none expected
+```
+
+#### T18 `m1-explorer-multiroot` — Multi-root project explorer
+
+Risk: **HIGH-risk candidate — file-system writes (workspace file); path-scope security**. Features: FX-01. Expected plan size: 5 steps. Branch: `feat/m1-explorer-multiroot`.
+
+```text
+TASK REQUEST — paste into Promptizer
+Slug: m1-explorer-multiroot
+Intent: Explorer tree in the sidebar with multiple root folders (add/remove), lazy directory listing, open on click; save/load .semola-workspace files.
+Task class: substantial
+Context: KB §f (S40); FX-01. Runtime path scope enforced in Rust (§IPC contract). Project rules: project-context.md. Audit trail: WORKFLOW_HANDOFFS/m1-explorer-multiroot/.
+Constraints: Rust list_dir returns entries sorted folders-first, case-insensitive; hidden files shown (setting). Roots registered into the backend allow-list; any path outside roots or the data dir is rejected. Plan ≤ 6 atomic steps, one Conventional Commit per step on branch feat/m1-explorer-multiroot, no-reply identity only, manual handoffs, human approval of the exact plan revision before any edit.
+Expected evidence: Rust tests for list_dir and scope enforcement (including ../ and symlink escape); e2e: add two roots, open file from each.
+Out of scope: Create/rename/delete. Fixes to delivered work go through skills/change-assurance/SKILL.md, not this task.
+Depends on: m1-tabs-documents
+Narrowest verification: cargo test --manifest-path src-tauri/Cargo.toml scope && npm run test:e2e -- --spec explorer (PROPOSED; real command per project-context.md after M0)
+HIGH-risk triggers: file-system writes (workspace file); path-scope security
+```
+
+#### T19 `m1-explorer-create` — Create file/folder with any extension
+
+Risk: **HIGH-risk candidate — file-system writes**. Features: FX-02. Expected plan size: 4 steps. Branch: `feat/m1-explorer-create`.
+
+```text
+TASK REQUEST — paste into Promptizer
+Slug: m1-explorer-create
+Intent: New File / New Folder actions (context menu, toolbar, command) accepting any name including dotfiles and no extension; validate OS-reserved names; open new file in a tab.
+Task class: substantial
+Context: KB §f decision 3; FX-02. Project rules: project-context.md. Audit trail: WORKFLOW_HANDOFFS/m1-explorer-create/.
+Constraints: Name validation shared between TS (instant feedback) and Rust (authoritative). Never overwrite an existing path. Plan ≤ 6 atomic steps, one Conventional Commit per step on branch feat/m1-explorer-create, no-reply identity only, manual handoffs, human approval of the exact plan revision before any edit.
+Expected evidence: Rust tests: reserved names on Windows rules, existing-path refusal; e2e: create `.env.local`, `Makefile`, `a.b.c.yaml`, folder `x/y`.
+Out of scope: Rename/delete/move. Fixes to delivered work go through skills/change-assurance/SKILL.md, not this task.
+Depends on: m1-explorer-multiroot
+Narrowest verification: cargo test --manifest-path src-tauri/Cargo.toml create_entry (PROPOSED; real command per project-context.md after M0)
+HIGH-risk triggers: file-system writes
+```
+
+#### T20 `m1-file-watching` — File watching
+
+Risk: **HIGH-risk candidate — new dependencies (notify, debouncer)**. Features: FX-04. Expected plan size: 4 steps. Branch: `feat/m1-file-watching`.
+
+```text
+TASK REQUEST — paste into Promptizer
+Slug: m1-file-watching
+Intent: notify-based watcher per root with debouncing and ignore globs; tree refresh; reload clean buffers, prompt for dirty ones.
+Task class: substantial
+Context: KB §f (S38); FX-04. Project rules: project-context.md. Audit trail: WORKFLOW_HANDOFFS/m1-file-watching/.
+Constraints: Ignore .git, node_modules, target by default (setting). Fall back to PollWatcher when native watch fails. Plan ≤ 6 atomic steps, one Conventional Commit per step on branch feat/m1-file-watching, no-reply identity only, manual handoffs, human approval of the exact plan revision before any edit.
+Expected evidence: Rust test with temp dir events; e2e: external edit reloads clean buffer.
+Out of scope: Search index. Fixes to delivered work go through skills/change-assurance/SKILL.md, not this task.
+Depends on: m1-explorer-multiroot
+Narrowest verification: cargo test --manifest-path src-tauri/Cargo.toml watch (PROPOSED; real command per project-context.md after M0)
+HIGH-risk triggers: new dependencies (notify, debouncer)
+```
+
+#### T21 `m1-language-registry` — Language registry and detection
+
+Risk: **not a HIGH-risk candidate (Planner computes LOW/MEDIUM)**. Features: SX-02. Expected plan size: 4 steps. Branch: `feat/m1-language-registry`.
+
+```text
+TASK REQUEST — paste into Promptizer
+Slug: m1-language-registry
+Intent: Generated language registry (id, name, extensions, filenames, interpreters, loader key, preferred save extension) from Linguist languages.yml (MIT) trimmed to supported languages; detection pipeline override → filename → extension → shebang → content sniff → plain text.
+Task class: substantial
+Context: KB §d decisions 2-3; SX-02. Project rules: project-context.md. Audit trail: WORKFLOW_HANDOFFS/m1-language-registry/.
+Constraints: Registry generation script is dev-only and its output is committed with the Linguist commit hash. Attribution in docs/DEPENDENCIES.md. Plan ≤ 6 atomic steps, one Conventional Commit per step on branch feat/m1-language-registry, no-reply identity only, manual handoffs, human approval of the exact plan revision before any edit.
+Expected evidence: Vitest table test: ≥ 150 filename/extension/shebang cases → expected language id.
+Out of scope: Highlighting packages. Fixes to delivered work go through skills/change-assurance/SKILL.md, not this task.
+Depends on: m1-tabs-documents
+Narrowest verification: npm run test -- --run detect (PROPOSED; real command per project-context.md after M0)
+HIGH-risk triggers: none expected
+```
+
+#### T22 `m1-syntax-highlighting` — Syntax highlighting for ~50 languages
+
+Risk: **HIGH-risk candidate — new dependencies (@codemirror/lang-*, legacy-modes)**. Features: SX-01. Expected plan size: 5 steps. Branch: `feat/m1-syntax-highlighting`.
+
+```text
+TASK REQUEST — paste into Promptizer
+Slug: m1-syntax-highlighting
+Intent: Lazy-load CodeMirror language support per registry entry (first-party lang-* packages + legacy-modes long tail); coverage report.
+Task class: substantial
+Context: KB §d decision 1; SX-01. Target list: top ~50 languages plus config/data formats (list fixed in the plan). Project rules: project-context.md. Audit trail: WORKFLOW_HANDOFFS/m1-syntax-highlighting/.
+Constraints: Each language loads on first use (dynamic import). Bundle-size delta recorded. Coverage test asserts every registry entry resolves to a highlighter or is explicitly plain-text. Plan ≤ 6 atomic steps, one Conventional Commit per step on branch feat/m1-syntax-highlighting, no-reply identity only, manual handoffs, human approval of the exact plan revision before any edit.
+Expected evidence: Coverage report (n languages highlighted); bundle-size before/after; perf gate still green.
+Out of scope: Themes, outline. Fixes to delivered work go through skills/change-assurance/SKILL.md, not this task.
+Depends on: m1-language-registry
+Narrowest verification: npm run test -- --run highlight-coverage (PROPOSED; real command per project-context.md after M0)
+HIGH-risk triggers: new dependencies (@codemirror/lang-*, legacy-modes)
+```
+
+#### T23 `m1-language-picker` — Manual language selection
+
+Risk: **not a HIGH-risk candidate (Planner computes LOW/MEDIUM)**. Features: SX-03. Expected plan size: 3 steps. Branch: `feat/m1-language-picker`.
+
+```text
+TASK REQUEST — paste into Promptizer
+Slug: m1-language-picker
+Intent: Language picker (status bar + command) and per-file association override persisted in workspace settings.
+Task class: small_change
+Context: SX-03. Project rules: project-context.md. Audit trail: WORKFLOW_HANDOFFS/m1-language-picker/.
+Constraints: Override wins over detection everywhere (highlighting, outline, autocomplete, save suggestion). Plan ≤ 6 atomic steps, one Conventional Commit per step on branch feat/m1-language-picker, no-reply identity only, manual handoffs, human approval of the exact plan revision before any edit.
+Expected evidence: Vitest; e2e: set .txt file to JSON, outline appears.
+Out of scope: anything not named in Intent. Fixes to delivered work go through skills/change-assurance/SKILL.md, not this task.
+Depends on: m1-syntax-highlighting, m1-status-bar, m1-settings-layering
+Narrowest verification: npm run test -- --run language-picker (PROPOSED; real command per project-context.md after M0)
+HIGH-risk triggers: none expected
+```
+
+#### T24 `m1-themes` — Theme engine and four bundled themes
+
+Risk: **not a HIGH-risk candidate (Planner computes LOW/MEDIUM)**. Features: TH-01, TH-02. Expected plan size: 5 steps. Branch: `feat/m1-themes`.
+
+```text
+TASK REQUEST — paste into Promptizer
+Slug: m1-themes
+Intent: Theme file format (VS Code theme JSON subset) → shell CSS variables + CodeMirror theme/HighlightStyle; bundle Semola Light/Dark (Google-like) and Semola Classic Light/Dark (Xcode-like); follow OS appearance.
+Task class: substantial
+Context: KB §k; TH-01, TH-02. Project rules: project-context.md. Audit trail: WORKFLOW_HANDOFFS/m1-themes/.
+Constraints: Original palettes only. Contrast test: text/background ≥ 4.5:1 for editor foreground and comments (threshold UNVERIFIED, see KB). Themes are JSON under src/themes and in data/themes for user themes. Plan ≤ 6 atomic steps, one Conventional Commit per step on branch feat/m1-themes, no-reply identity only, manual handoffs, human approval of the exact plan revision before any edit.
+Expected evidence: Vitest: theme parser + contrast test; screenshots of four themes.
+Out of scope: VS Code theme import UI (m2-theme-import). Fixes to delivered work go through skills/change-assurance/SKILL.md, not this task.
+Depends on: m1-syntax-highlighting, m1-settings-layering
+Narrowest verification: npm run test -- --run themes (PROPOSED; real command per project-context.md after M0)
+HIGH-risk triggers: none expected
+```
+
+#### T25 `m1-terminal-backend` — PTY backend
+
+Risk: **HIGH-risk candidate — terminal/PTY and process spawning; new dependencies (portable-pty)**. Features: TM-01. Expected plan size: 5 steps. Branch: `feat/m1-terminal-backend`.
+
+```text
+TASK REQUEST — paste into Promptizer
+Slug: m1-terminal-backend
+Intent: portable-pty session manager in Rust: spawn default shell per OS (§Architecture), write, resize, kill; stream output over a Tauri channel with watermark flow control.
+Task class: substantial
+Context: KB §e (S34, S35, S36); TM-01. Project rules: project-context.md. Audit trail: WORKFLOW_HANDOFFS/m1-terminal-backend/.
+Constraints: Windows requires 10 1809+ (ConPTY). Login shell on macOS/Linux. Sessions killed on window close. No shell command strings from the front end other than profile path/args. Plan ≤ 6 atomic steps, one Conventional Commit per step on branch feat/m1-terminal-backend, no-reply identity only, manual handoffs, human approval of the exact plan revision before any edit.
+Expected evidence: Rust integration test spawning `echo` via the default shell on each CI OS; flow-control unit test.
+Out of scope: UI. Fixes to delivered work go through skills/change-assurance/SKILL.md, not this task.
+Depends on: m0-ci-pipeline
+Narrowest verification: cargo test --manifest-path src-tauri/Cargo.toml pty (PROPOSED; real command per project-context.md after M0)
+HIGH-risk triggers: terminal/PTY and process spawning; new dependencies (portable-pty)
+```
+
+#### T26 `m1-terminal-panel` — Terminal panel UI
+
+Risk: **HIGH-risk candidate — new dependencies (@xterm/*); terminal/PTY**. Features: TM-01. Expected plan size: 4 steps. Branch: `feat/m1-terminal-panel`.
+
+```text
+TASK REQUEST — paste into Promptizer
+Slug: m1-terminal-panel
+Intent: xterm.js terminal in the bottom panel (fit, search, web-links, unicode11), connected to the PTY backend; copy/paste, theme colours, cwd = active root.
+Task class: substantial
+Context: KB §e decisions 2-3. Project rules: project-context.md. Audit trail: WORKFLOW_HANDOFFS/m1-terminal-panel/.
+Constraints: WebGL addon off by default. Terminal created lazily on first open (startup budget). Plan ≤ 6 atomic steps, one Conventional Commit per step on branch feat/m1-terminal-panel, no-reply identity only, manual handoffs, human approval of the exact plan revision before any edit.
+Expected evidence: e2e: open panel, run `echo semola`, see output on each CI OS.
+Out of scope: Multiple terminals/profiles. Fixes to delivered work go through skills/change-assurance/SKILL.md, not this task.
+Depends on: m1-terminal-backend, m1-themes
+Narrowest verification: npm run test:e2e -- --spec terminal (PROPOSED; real command per project-context.md after M0)
+HIGH-risk triggers: new dependencies (@xterm/*); terminal/PTY
+```
+
+#### T27 `m1-outline-json-xml` — JSON/XML structure outline
+
+Risk: **not a HIGH-risk candidate (Planner computes LOW/MEDIUM)**. Features: OL-01, OL-02. Expected plan size: 5 steps. Branch: `feat/m1-outline-json-xml`.
+
+```text
+TASK REQUEST — paste into Promptizer
+Slug: m1-outline-json-xml
+Intent: Outline view in the sidebar built from the Lezer syntax tree for JSON and XML; click-to-jump selects the node; cursor movement highlights the node.
+Task class: substantial
+Context: KB §g; OL-01, OL-02. Project rules: project-context.md. Audit trail: WORKFLOW_HANDOFFS/m1-outline-json-xml/.
+Constraints: Debounced refresh (300 ms, PROPOSED); disabled in large-file mode; tree model {label, kind, from, to, children}. Plan ≤ 6 atomic steps, one Conventional Commit per step on branch feat/m1-outline-json-xml, no-reply identity only, manual handoffs, human approval of the exact plan revision before any edit.
+Expected evidence: Vitest: tree model from fixtures (nested JSON, XML with attributes/namespaces); e2e: click node moves cursor to expected offset.
+Out of scope: YAML/TOML. Fixes to delivered work go through skills/change-assurance/SKILL.md, not this task.
+Depends on: m1-syntax-highlighting, m0-workbench-layout
+Narrowest verification: npm run test -- --run outline (PROPOSED; real command per project-context.md after M0)
+HIGH-risk triggers: none expected
+```
+
+#### T28 `m1-suggest-save-format` — Suggest save format
+
+Risk: **not a HIGH-risk candidate (Planner computes LOW/MEDIUM)**. Features: SF-01. Expected plan size: 3 steps. Branch: `feat/m1-suggest-save-format`.
+
+```text
+TASK REQUEST — paste into Promptizer
+Slug: m1-suggest-save-format
+Intent: On save of an untitled or mismatched-extension buffer, pre-fill and suggest the detected language's preferred extension with Accept / Keep / Never; never rename automatically.
+Task class: small_change
+Context: KB §j; SF-01. Project rules: project-context.md. Audit trail: WORKFLOW_HANDOFFS/m1-suggest-save-format/.
+Constraints: Only for confident detection (user override, shebang, strong sniff). Setting files.suggestSaveFormat. Plan ≤ 6 atomic steps, one Conventional Commit per step on branch feat/m1-suggest-save-format, no-reply identity only, manual handoffs, human approval of the exact plan revision before any edit.
+Expected evidence: Vitest decision table (detected × current extension × confidence); e2e: untitled JSON → dialog pre-filled `.json`.
+Out of scope: anything not named in Intent. Fixes to delivered work go through skills/change-assurance/SKILL.md, not this task.
+Depends on: m1-language-registry, m1-explorer-create
+Narrowest verification: npm run test -- --run suggest-save (PROPOSED; real command per project-context.md after M0)
+HIGH-risk triggers: none expected
+```
+
+#### T29 `m1-epoch-converter` — Epoch converter
+
+Risk: **not a HIGH-risk candidate (Planner computes LOW/MEDIUM)**. Features: EP-01. Expected plan size: 4 steps. Branch: `feat/m1-epoch-converter`.
+
+```text
+TASK REQUEST — paste into Promptizer
+Slug: m1-epoch-converter
+Intent: Bottom-panel 'Epoch' tool: s/ms/µs/ns ↔ human date with unit auto-detect, IANA time zone selector, live 'now', copy buttons; reverse conversion from date+zone.
+Task class: substantial
+Context: KB §l; EP-01. Project rules: project-context.md. Audit trail: WORKFLOW_HANDOFFS/m1-epoch-converter/.
+Constraints: BigInt nanosecond arithmetic; no Temporal dependency; feature-detect Intl.supportedValuesOf. Plan ≤ 6 atomic steps, one Conventional Commit per step on branch feat/m1-epoch-converter, no-reply identity only, manual handoffs, human approval of the exact plan revision before any edit.
+Expected evidence: Vitest table tests incl. negative epochs, 19-digit ns, DST transitions in Europe/Rome and America/New_York.
+Out of scope: Convert selection (m2-epoch-selection). Fixes to delivered work go through skills/change-assurance/SKILL.md, not this task.
+Depends on: m1-i18n-foundation, m0-workbench-layout
+Narrowest verification: npm run test -- --run epoch (PROPOSED; real command per project-context.md after M0)
+HIGH-risk triggers: none expected
+```
+
+#### T30 `m1-autocomplete-basic` — Syntax-aware autocomplete (keywords, buffer, tree symbols)
+
+Risk: **not a HIGH-risk candidate (Planner computes LOW/MEDIUM)**. Features: AC-01. Expected plan size: 4 steps. Branch: `feat/m1-autocomplete-basic`.
+
+```text
+TASK REQUEST — paste into Promptizer
+Slug: m1-autocomplete-basic
+Intent: Completion sources selected by active language: keyword lists, buffer words, syntax-tree symbols (JSON keys, XML tags/attributes, CSS properties).
+Task class: substantial
+Context: KB §h decision 1; AC-01. Project rules: project-context.md. Audit trail: WORKFLOW_HANDOFFS/m1-autocomplete-basic/.
+Constraints: Keyword lists as JSON per language id; disabled in large-file mode; setting to turn off. Plan ≤ 6 atomic steps, one Conventional Commit per step on branch feat/m1-autocomplete-basic, no-reply identity only, manual handoffs, human approval of the exact plan revision before any edit.
+Expected evidence: Vitest per source; e2e: typing in Python file suggests `def`.
+Out of scope: Snippets, LSP. Fixes to delivered work go through skills/change-assurance/SKILL.md, not this task.
+Depends on: m1-language-picker
+Narrowest verification: npm run test -- --run autocomplete (PROPOSED; real command per project-context.md after M0)
+HIGH-risk triggers: none expected
+```
+
+#### T31 `m1-layout-persistence` — Layout persistence
+
+Risk: **HIGH-risk candidate — file-system writes**. Features: UI-02. Expected plan size: 2 steps. Branch: `feat/m1-layout-persistence`.
+
+```text
+TASK REQUEST — paste into Promptizer
+Slug: m1-layout-persistence
+Intent: Persist sidebar/panel visibility and sizes per workspace in the data dir.
+Task class: small_change
+Context: UI-02. Project rules: project-context.md. Audit trail: WORKFLOW_HANDOFFS/m1-layout-persistence/.
+Constraints: Stored in data/state/<workspace-hash>.json. Plan ≤ 6 atomic steps, one Conventional Commit per step on branch feat/m1-layout-persistence, no-reply identity only, manual handoffs, human approval of the exact plan revision before any edit.
+Expected evidence: Vitest; e2e restart keeps sizes.
+Out of scope: Open tabs (m2-session-restore). Fixes to delivered work go through skills/change-assurance/SKILL.md, not this task.
+Depends on: m1-explorer-multiroot
+Narrowest verification: npm run test -- --run layout-persist (PROPOSED; real command per project-context.md after M0)
+HIGH-risk triggers: file-system writes
+```
+
+#### T32 `m1-mvp-release` — MVP hardening and v0.1.0 draft release
+
+Risk: **HIGH-risk candidate — release step**. Features: — (enabling task). Expected plan size: 4 steps. Branch: `chore/m1-mvp-release`.
+
+```text
+TASK REQUEST — paste into Promptizer
+Slug: m1-mvp-release
+Intent: Run the full regression suite and perf gates on all OS, fix-list triage, update CHANGELOG, tag v0.1.0 and produce draft release artifacts.
+Task class: substantial
+Context: Milestone M1 demo script and acceptance criteria in docs/ROADMAP.md. Project rules: project-context.md. Audit trail: WORKFLOW_HANDOFFS/m1-mvp-release/.
+Constraints: Defects found here go through change-assurance on the owning task; this task only records, tags and drafts. Plan ≤ 6 atomic steps, one Conventional Commit per step on branch chore/m1-mvp-release, no-reply identity only, manual handoffs, human approval of the exact plan revision before any edit.
+Expected evidence: Regression output on 3 OS; perf table; demo checklist ticked by the owner; draft release URL.
+Out of scope: New features. Fixes to delivered work go through skills/change-assurance/SKILL.md, not this task.
+Depends on: m1-settings-ui, m1-editing-essentials, m1-large-file-mode, m1-file-watching, m1-terminal-panel, m1-outline-json-xml, m1-suggest-save-format, m1-epoch-converter, m1-autocomplete-basic, m1-layout-persistence
+Narrowest verification: npm run verify && npm run test:e2e && npm run perf:check (PROPOSED; real command per project-context.md after M0)
+HIGH-risk triggers: release step
+```
+
+### M2 — Full
+
+**Goal.** Formatter + user-defined rules (engine and UI), JSON/XML/text comparator, split view, session restore, search, snippets, theme import, terminal profiles.
+
+**Demo script.**
+
+1. Format a messy JSON, XML and TypeScript file; create a regexReplace rule in the rules UI, preview, apply on save.
+2. Compare two JSON files whose keys are reordered: zero semantic changes; change a value: one change with JSON Patch export.
+3. Compare two XML files with different attribute order: zero changes; text diff inline and side-by-side.
+4. Split view, kill the app with a dirty buffer, relaunch: session and buffer restored.
+5. Search in files with regex; quick-open a file; second terminal with a custom profile; import a VS Code theme.
+
+**Acceptance criteria.**
+
+- All M2 tasks PASS; regression suite green on 3 OS; perf budgets met.
+- Every Must feature (FEATURES.md) is covered and demonstrated.
+- Draft release v1.0.0 exists.
+
+#### T33 `m2-formatter-core` — Formatter framework + JSON/XML formatters
+
+Risk: **HIGH-risk candidate — new dependencies (jsonc-parser)**. Features: FM-01. Expected plan size: 5 steps. Branch: `feat/m2-formatter-core`.
+
+```text
+TASK REQUEST — paste into Promptizer
+Slug: m2-formatter-core
+Intent: Formatter registry per language, 'Format Document/Selection' commands, format-on-save setting; JSON via jsonc-parser format(); XML via in-house tree-based pretty-printer.
+Task class: substantial
+Context: KB §i decision 1; FM-01. Project rules: project-context.md. Audit trail: WORKFLOW_HANDOFFS/m2-formatter-core/.
+Constraints: Formatters are pure functions text→edits; idempotence test for each. Plan ≤ 6 atomic steps, one Conventional Commit per step on branch feat/m2-formatter-core, no-reply identity only, manual handoffs, human approval of the exact plan revision before any edit.
+Expected evidence: Vitest: fixtures and idempotence for JSON/XML; e2e format command.
+Out of scope: Prettier, rules. Fixes to delivered work go through skills/change-assurance/SKILL.md, not this task.
+Depends on: m1-mvp-release
+Narrowest verification: npm run test -- --run format-core (PROPOSED; real command per project-context.md after M0)
+HIGH-risk triggers: new dependencies (jsonc-parser)
+```
+
+#### T34 `m2-formatter-prettier` — Prettier standalone formatters
+
+Risk: **HIGH-risk candidate — new dependencies (prettier)**. Features: FM-01. Expected plan size: 3 steps. Branch: `feat/m2-formatter-prettier`.
+
+```text
+TASK REQUEST — paste into Promptizer
+Slug: m2-formatter-prettier
+Intent: Lazy-load Prettier standalone + plugins for JS/TS/CSS/HTML/Markdown/YAML/GraphQL and register them.
+Task class: substantial
+Context: KB §i (S47, S48). Project rules: project-context.md. Audit trail: WORKFLOW_HANDOFFS/m2-formatter-prettier/.
+Constraints: Loaded only on first format of such a language; bundle split verified; options mapped from settings/EditorConfig later. Plan ≤ 6 atomic steps, one Conventional Commit per step on branch feat/m2-formatter-prettier, no-reply identity only, manual handoffs, human approval of the exact plan revision before any edit.
+Expected evidence: Vitest per language fixture; startup perf unchanged (gate).
+Out of scope: Prettier config file discovery. Fixes to delivered work go through skills/change-assurance/SKILL.md, not this task.
+Depends on: m2-formatter-core
+Narrowest verification: npm run test -- --run format-prettier (PROPOSED; real command per project-context.md after M0)
+HIGH-risk triggers: new dependencies (prettier)
+```
+
+#### T35 `m2-formatting-rules-engine` — User-defined formatting rules engine
+
+Risk: **HIGH-risk candidate — file-system writes**. Features: FM-02. Expected plan size: 5 steps. Branch: `feat/m2-formatting-rules-engine`.
+
+```text
+TASK REQUEST — paste into Promptizer
+Slug: m2-formatting-rules-engine
+Intent: Declarative data/formatting-rules.json (JSON Schema) with rule types trimTrailingWhitespace, insertFinalNewline, indent, regexReplace, maxBlankLines, sortJsonKeys, caseTransform; applied after the language formatter in order, on format and/or save.
+Task class: substantial
+Context: KB §i decision 3; FM-02. Project rules: project-context.md. Audit trail: WORKFLOW_HANDOFFS/m2-formatting-rules-engine/.
+Constraints: regexReplace runs in a Worker with a time limit; invalid rules are reported, never crash. Schema versioned (`version: 1`). Plan ≤ 6 atomic steps, one Conventional Commit per step on branch feat/m2-formatting-rules-engine, no-reply identity only, manual handoffs, human approval of the exact plan revision before any edit.
+Expected evidence: Vitest per rule type + ordering + schema validation errors + regex timeout.
+Out of scope: UI. Fixes to delivered work go through skills/change-assurance/SKILL.md, not this task.
+Depends on: m2-formatter-core
+Narrowest verification: npm run test -- --run rules-engine (PROPOSED; real command per project-context.md after M0)
+HIGH-risk triggers: file-system writes
+```
+
+#### T36 `m2-formatting-rules-ui` — Formatting rules editor UI
+
+Risk: **not a HIGH-risk candidate (Planner computes LOW/MEDIUM)**. Features: FM-03. Expected plan size: 4 steps. Branch: `feat/m2-formatting-rules-ui`.
+
+```text
+TASK REQUEST — paste into Promptizer
+Slug: m2-formatting-rules-ui
+Intent: Form UI to list/add/edit/reorder/enable rules with live preview on the active buffer; 'Open as JSON'.
+Task class: substantial
+Context: FM-03. Project rules: project-context.md. Audit trail: WORKFLOW_HANDOFFS/m2-formatting-rules-ui/.
+Constraints: UI writes the same file via the engine API; round-trip preserves unknown fields. Plan ≤ 6 atomic steps, one Conventional Commit per step on branch feat/m2-formatting-rules-ui, no-reply identity only, manual handoffs, human approval of the exact plan revision before any edit.
+Expected evidence: Vitest component tests; e2e: create regexReplace rule, preview, save, format applies it.
+Out of scope: anything not named in Intent. Fixes to delivered work go through skills/change-assurance/SKILL.md, not this task.
+Depends on: m2-formatting-rules-engine
+Narrowest verification: npm run test:e2e -- --spec rules-ui (PROPOSED; real command per project-context.md after M0)
+HIGH-risk triggers: none expected
+```
+
+#### T37 `m2-editorconfig` — EditorConfig support
+
+Risk: **not a HIGH-risk candidate (Planner computes LOW/MEDIUM)**. Features: FM-04. Expected plan size: 3 steps. Branch: `feat/m2-editorconfig`.
+
+```text
+TASK REQUEST — paste into Promptizer
+Slug: m2-editorconfig
+Intent: Read .editorconfig files (closest wins) and apply indent, EOL, charset, trim, final newline as implicit low-priority rules and editor settings.
+Task class: substantial
+Context: KB §i (S49); FM-04. Project rules: project-context.md. Audit trail: WORKFLOW_HANDOFFS/m2-editorconfig/.
+Constraints: Parser follows the spec globs; tests from the spec examples. Plan ≤ 6 atomic steps, one Conventional Commit per step on branch feat/m2-editorconfig, no-reply identity only, manual handoffs, human approval of the exact plan revision before any edit.
+Expected evidence: Vitest glob and precedence tests.
+Out of scope: anything not named in Intent. Fixes to delivered work go through skills/change-assurance/SKILL.md, not this task.
+Depends on: m2-formatting-rules-engine
+Narrowest verification: npm run test -- --run editorconfig (PROPOSED; real command per project-context.md after M0)
+HIGH-risk triggers: none expected
+```
+
+#### T38 `m2-diff-text` — Text comparator
+
+Risk: **HIGH-risk candidate — new dependencies (@codemirror/merge)**. Features: DF-01. Expected plan size: 4 steps. Branch: `feat/m2-diff-text`.
+
+```text
+TASK REQUEST — paste into Promptizer
+Slug: m2-diff-text
+Intent: Compare view using @codemirror/merge: side-by-side and inline, sources = two tabs, tab vs file, clipboard; ignore whitespace/EOL toggles.
+Task class: substantial
+Context: KB §m decision 1; DF-01. Project rules: project-context.md. Audit trail: WORKFLOW_HANDOFFS/m2-diff-text/.
+Constraints: Opens as a special tab; read-only sides unless explicitly enabled. Plan ≤ 6 atomic steps, one Conventional Commit per step on branch feat/m2-diff-text, no-reply identity only, manual handoffs, human approval of the exact plan revision before any edit.
+Expected evidence: Vitest for source selection; e2e: compare two fixtures, chunk count matches.
+Out of scope: Semantic modes. Fixes to delivered work go through skills/change-assurance/SKILL.md, not this task.
+Depends on: m1-mvp-release
+Narrowest verification: npm run test:e2e -- --spec diff-text (PROPOSED; real command per project-context.md after M0)
+HIGH-risk triggers: new dependencies (@codemirror/merge)
+```
+
+#### T39 `m2-diff-json-semantic` — Semantic JSON diff
+
+Risk: **HIGH-risk candidate — new dependencies (jsondiffpatch)**. Features: DF-02. Expected plan size: 4 steps. Branch: `feat/m2-diff-json-semantic`.
+
+```text
+TASK REQUEST — paste into Promptizer
+Slug: m2-diff-json-semantic
+Intent: JSON mode: canonicalise (sorted keys per JCS, normalised numbers, whitespace-insensitive) then diff; structural change list (jsondiffpatch) with paths; export RFC 6902.
+Task class: substantial
+Context: KB §m decision 2 (S60, S62). Project rules: project-context.md. Audit trail: WORKFLOW_HANDOFFS/m2-diff-json-semantic/.
+Constraints: Option 'array order matters' default on. Plan ≤ 6 atomic steps, one Conventional Commit per step on branch feat/m2-diff-json-semantic, no-reply identity only, manual handoffs, human approval of the exact plan revision before any edit.
+Expected evidence: Vitest: key-reordered documents → zero changes; known changes → expected JSON Patch.
+Out of scope: anything not named in Intent. Fixes to delivered work go through skills/change-assurance/SKILL.md, not this task.
+Depends on: m2-diff-text, m2-formatter-core
+Narrowest verification: npm run test -- --run diff-json (PROPOSED; real command per project-context.md after M0)
+HIGH-risk triggers: new dependencies (jsondiffpatch)
+```
+
+#### T40 `m2-diff-xml-semantic` — Semantic XML diff
+
+Risk: **not a HIGH-risk candidate (Planner computes LOW/MEDIUM)**. Features: DF-03. Expected plan size: 4 steps. Branch: `feat/m2-diff-xml-semantic`.
+
+```text
+TASK REQUEST — paste into Promptizer
+Slug: m2-diff-xml-semantic
+Intent: XML mode: canonical attribute order (C14N-like), optional whitespace-only text collapse and trim, optional sibling sort; pretty-print then diff.
+Task class: substantial
+Context: KB §m decision 3 (S63). Project rules: project-context.md. Audit trail: WORKFLOW_HANDOFFS/m2-diff-xml-semantic/.
+Constraints: Default options documented; namespaces preserved. Plan ≤ 6 atomic steps, one Conventional Commit per step on branch feat/m2-diff-xml-semantic, no-reply identity only, manual handoffs, human approval of the exact plan revision before any edit.
+Expected evidence: Vitest: attribute-reordered/whitespace-different XML → zero changes; real change detected.
+Out of scope: anything not named in Intent. Fixes to delivered work go through skills/change-assurance/SKILL.md, not this task.
+Depends on: m2-diff-text, m2-formatter-core
+Narrowest verification: npm run test -- --run diff-xml (PROPOSED; real command per project-context.md after M0)
+HIGH-risk triggers: none expected
+```
+
+#### T41 `m2-split-view` — Split editor groups
+
+Risk: **not a HIGH-risk candidate (Planner computes LOW/MEDIUM)**. Features: ED-07. Expected plan size: 4 steps. Branch: `feat/m2-split-view`.
+
+```text
+TASK REQUEST — paste into Promptizer
+Slug: m2-split-view
+Intent: Two editor groups side by side, move/copy tab between groups, focus commands.
+Task class: substantial
+Context: ED-07. Project rules: project-context.md. Audit trail: WORKFLOW_HANDOFFS/m2-split-view/.
+Constraints: Same document in two groups shares one state (two views). Plan ≤ 6 atomic steps, one Conventional Commit per step on branch feat/m2-split-view, no-reply identity only, manual handoffs, human approval of the exact plan revision before any edit.
+Expected evidence: Vitest; e2e split and edit in both views.
+Out of scope: More than two groups. Fixes to delivered work go through skills/change-assurance/SKILL.md, not this task.
+Depends on: m1-mvp-release
+Narrowest verification: npm run test -- --run split (PROPOSED; real command per project-context.md after M0)
+HIGH-risk triggers: none expected
+```
+
+#### T42 `m2-session-restore` — Session restore, hot exit and auto save
+
+Risk: **HIGH-risk candidate — file-system writes**. Features: ED-12, ED-19. Expected plan size: 5 steps. Branch: `feat/m2-session-restore`.
+
+```text
+TASK REQUEST — paste into Promptizer
+Slug: m2-session-restore
+Intent: Persist open workspace, tabs, cursors; back up unsaved buffers to data/backups on exit and restore them; auto save modes.
+Task class: substantial
+Context: KB §a (S64); ED-12, ED-19. Project rules: project-context.md. Audit trail: WORKFLOW_HANDOFFS/m2-session-restore/.
+Constraints: Backups written atomically; restored only after integrity check; removed after save. Plan ≤ 6 atomic steps, one Conventional Commit per step on branch feat/m2-session-restore, no-reply identity only, manual handoffs, human approval of the exact plan revision before any edit.
+Expected evidence: e2e: kill app with dirty buffer, relaunch, content restored.
+Out of scope: anything not named in Intent. Fixes to delivered work go through skills/change-assurance/SKILL.md, not this task.
+Depends on: m2-split-view
+Narrowest verification: npm run test:e2e -- --spec session (PROPOSED; real command per project-context.md after M0)
+HIGH-risk triggers: file-system writes
+```
+
+#### T43 `m2-search-in-files` — Find in files
+
+Risk: **HIGH-risk candidate — file-system writes (replace in files); new dependencies (regex, ignore crates)**. Features: ED-05. Expected plan size: 5 steps. Branch: `feat/m2-search-in-files`.
+
+```text
+TASK REQUEST — paste into Promptizer
+Slug: m2-search-in-files
+Intent: Workspace search (Rust, streaming results) with regex, case, whole word, include/exclude globs; results tree; replace in files with preview.
+Task class: substantial
+Context: ED-05. Project rules: project-context.md. Audit trail: WORKFLOW_HANDOFFS/m2-search-in-files/.
+Constraints: Respects ignore globs; cancellable; binary files skipped. Plan ≤ 6 atomic steps, one Conventional Commit per step on branch feat/m2-search-in-files, no-reply identity only, manual handoffs, human approval of the exact plan revision before any edit.
+Expected evidence: Rust tests on fixture tree; e2e search and open result.
+Out of scope: Index. Fixes to delivered work go through skills/change-assurance/SKILL.md, not this task.
+Depends on: m1-mvp-release
+Narrowest verification: cargo test --manifest-path src-tauri/Cargo.toml search (PROPOSED; real command per project-context.md after M0)
+HIGH-risk triggers: file-system writes (replace in files); new dependencies (regex, ignore crates)
+```
+
+#### T44 `m2-quick-open` — Quick open and go to line
+
+Risk: **not a HIGH-risk candidate (Planner computes LOW/MEDIUM)**. Features: ED-18. Expected plan size: 3 steps. Branch: `feat/m2-quick-open`.
+
+```text
+TASK REQUEST — paste into Promptizer
+Slug: m2-quick-open
+Intent: Ctrl/Cmd+P fuzzy file open across roots; Ctrl+G go to line[:col].
+Task class: small_change
+Context: ED-18. Project rules: project-context.md. Audit trail: WORKFLOW_HANDOFFS/m2-quick-open/.
+Constraints: File list cached and invalidated by watcher events. Plan ≤ 6 atomic steps, one Conventional Commit per step on branch feat/m2-quick-open, no-reply identity only, manual handoffs, human approval of the exact plan revision before any edit.
+Expected evidence: Vitest fuzzy ranking; e2e.
+Out of scope: anything not named in Intent. Fixes to delivered work go through skills/change-assurance/SKILL.md, not this task.
+Depends on: m2-search-in-files
+Narrowest verification: npm run test -- --run quick-open (PROPOSED; real command per project-context.md after M0)
+HIGH-risk triggers: none expected
+```
+
+#### T45 `m2-explorer-file-ops` — Rename, delete to trash, move
+
+Risk: **HIGH-risk candidate — file-system writes (destructive: delete/move); new dependencies (trash crate)**. Features: FX-03. Expected plan size: 5 steps. Branch: `feat/m2-explorer-file-ops`.
+
+```text
+TASK REQUEST — paste into Promptizer
+Slug: m2-explorer-file-ops
+Intent: Explorer rename, delete to OS trash, drag-move, copy path, reveal in OS file manager; open tabs follow renames.
+Task class: substantial
+Context: FX-03. Project rules: project-context.md. Audit trail: WORKFLOW_HANDOFFS/m2-explorer-file-ops/.
+Constraints: Delete always to trash; confirmation dialog; scope-enforced. Plan ≤ 6 atomic steps, one Conventional Commit per step on branch feat/m2-explorer-file-ops, no-reply identity only, manual handoffs, human approval of the exact plan revision before any edit.
+Expected evidence: Rust tests; e2e rename keeps tab open.
+Out of scope: anything not named in Intent. Fixes to delivered work go through skills/change-assurance/SKILL.md, not this task.
+Depends on: m1-mvp-release
+Narrowest verification: cargo test --manifest-path src-tauri/Cargo.toml file_ops (PROPOSED; real command per project-context.md after M0)
+HIGH-risk triggers: file-system writes (destructive: delete/move); new dependencies (trash crate)
+```
+
+#### T46 `m2-keybinding-overrides` — User keybinding overrides
+
+Risk: **not a HIGH-risk candidate (Planner computes LOW/MEDIUM)**. Features: ED-10. Expected plan size: 3 steps. Branch: `feat/m2-keybinding-overrides`.
+
+```text
+TASK REQUEST — paste into Promptizer
+Slug: m2-keybinding-overrides
+Intent: data/keybindings.json overrides with conflict detection and a simple keybinding list UI.
+Task class: substantial
+Context: ED-10. Project rules: project-context.md. Audit trail: WORKFLOW_HANDOFFS/m2-keybinding-overrides/.
+Constraints: Same JSON shape as default keymap. Plan ≤ 6 atomic steps, one Conventional Commit per step on branch feat/m2-keybinding-overrides, no-reply identity only, manual handoffs, human approval of the exact plan revision before any edit.
+Expected evidence: Vitest override/conflict tests.
+Out of scope: anything not named in Intent. Fixes to delivered work go through skills/change-assurance/SKILL.md, not this task.
+Depends on: m1-mvp-release
+Narrowest verification: npm run test -- --run keybindings (PROPOSED; real command per project-context.md after M0)
+HIGH-risk triggers: none expected
+```
+
+#### T47 `m2-terminal-profiles` — Terminal tabs and shell profiles
+
+Risk: **HIGH-risk candidate — terminal/PTY and process spawning**. Features: TM-02. Expected plan size: 4 steps. Branch: `feat/m2-terminal-profiles`.
+
+```text
+TASK REQUEST — paste into Promptizer
+Slug: m2-terminal-profiles
+Intent: Multiple terminals in the panel; profiles (path, args, env) per OS in settings; default profile selection.
+Task class: substantial
+Context: KB §e (S41); TM-02. Project rules: project-context.md. Audit trail: WORKFLOW_HANDOFFS/m2-terminal-profiles/.
+Constraints: Profiles validated: executable must exist. Plan ≤ 6 atomic steps, one Conventional Commit per step on branch feat/m2-terminal-profiles, no-reply identity only, manual handoffs, human approval of the exact plan revision before any edit.
+Expected evidence: Rust + e2e: two terminals with different profiles.
+Out of scope: anything not named in Intent. Fixes to delivered work go through skills/change-assurance/SKILL.md, not this task.
+Depends on: m1-mvp-release
+Narrowest verification: npm run test:e2e -- --spec terminal-profiles (PROPOSED; real command per project-context.md after M0)
+HIGH-risk triggers: terminal/PTY and process spawning
+```
+
+#### T48 `m2-snippets` — Snippets
+
+Risk: **not a HIGH-risk candidate (Planner computes LOW/MEDIUM)**. Features: AC-02. Expected plan size: 4 steps. Branch: `feat/m2-snippets`.
+
+```text
+TASK REQUEST — paste into Promptizer
+Slug: m2-snippets
+Intent: Built-in and user snippets (data/snippets/<languageId>.json, VS Code-style) as completion source with tab stops.
+Task class: substantial
+Context: KB §h decision 2; AC-02. Project rules: project-context.md. Audit trail: WORKFLOW_HANDOFFS/m2-snippets/.
+Constraints: Body syntax subset documented; invalid snippets reported. Plan ≤ 6 atomic steps, one Conventional Commit per step on branch feat/m2-snippets, no-reply identity only, manual handoffs, human approval of the exact plan revision before any edit.
+Expected evidence: Vitest parse/convert tests; e2e expand snippet.
+Out of scope: anything not named in Intent. Fixes to delivered work go through skills/change-assurance/SKILL.md, not this task.
+Depends on: m1-mvp-release
+Narrowest verification: npm run test -- --run snippets (PROPOSED; real command per project-context.md after M0)
+HIGH-risk triggers: none expected
+```
+
+#### T49 `m2-theme-import` — VS Code theme import
+
+Risk: **HIGH-risk candidate — file-system writes**. Features: TH-03. Expected plan size: 3 steps. Branch: `feat/m2-theme-import`.
+
+```text
+TASK REQUEST — paste into Promptizer
+Slug: m2-theme-import
+Intent: Import *-color-theme.json (colors + tokenColors subset) into data/themes with mapping report.
+Task class: substantial
+Context: KB §k decision 1; TH-03. Project rules: project-context.md. Audit trail: WORKFLOW_HANDOFFS/m2-theme-import/.
+Constraints: Unknown keys ignored and listed in the report. Plan ≤ 6 atomic steps, one Conventional Commit per step on branch feat/m2-theme-import, no-reply identity only, manual handoffs, human approval of the exact plan revision before any edit.
+Expected evidence: Vitest with two sample theme files authored for the test.
+Out of scope: anything not named in Intent. Fixes to delivered work go through skills/change-assurance/SKILL.md, not this task.
+Depends on: m1-mvp-release
+Narrowest verification: npm run test -- --run theme-import (PROPOSED; real command per project-context.md after M0)
+HIGH-risk triggers: file-system writes
+```
+
+#### T50 `m2-outline-yaml-toml` — YAML (and TOML if cheap) outline
+
+Risk: **HIGH-risk candidate — new dependencies (yaml)**. Features: OL-03. Expected plan size: 4 steps. Branch: `feat/m2-outline-yaml-toml`.
+
+```text
+TASK REQUEST — paste into Promptizer
+Slug: m2-outline-yaml-toml
+Intent: Outline for YAML via the YAML language tree or `yaml` library ranges; TOML only if a tree parser exists without new heavy deps (decision recorded).
+Task class: substantial
+Context: KB §g decision 5; OL-03. Project rules: project-context.md. Audit trail: WORKFLOW_HANDOFFS/m2-outline-yaml-toml/.
+Constraints: Reuse OL tree model. Plan ≤ 6 atomic steps, one Conventional Commit per step on branch feat/m2-outline-yaml-toml, no-reply identity only, manual handoffs, human approval of the exact plan revision before any edit.
+Expected evidence: Vitest fixtures; decision note for TOML.
+Out of scope: anything not named in Intent. Fixes to delivered work go through skills/change-assurance/SKILL.md, not this task.
+Depends on: m1-mvp-release
+Narrowest verification: npm run test -- --run outline-yaml (PROPOSED; real command per project-context.md after M0)
+HIGH-risk triggers: new dependencies (yaml)
+```
+
+#### T51 `m2-untitled-detection` — Content-based detection for untitled buffers
+
+Risk: **not a HIGH-risk candidate (Planner computes LOW/MEDIUM)**. Features: SX-04. Expected plan size: 3 steps. Branch: `feat/m2-untitled-detection`.
+
+```text
+TASK REQUEST — paste into Promptizer
+Slug: m2-untitled-detection
+Intent: Re-run content sniffing while typing in untitled buffers (debounced) and switch language when confident.
+Task class: small_change
+Context: KB §d decision 2.6; SX-04. Project rules: project-context.md. Audit trail: WORKFLOW_HANDOFFS/m2-untitled-detection/.
+Constraints: Never overrides a user selection. Plan ≤ 6 atomic steps, one Conventional Commit per step on branch feat/m2-untitled-detection, no-reply identity only, manual handoffs, human approval of the exact plan revision before any edit.
+Expected evidence: Vitest sniff table.
+Out of scope: ML model. Fixes to delivered work go through skills/change-assurance/SKILL.md, not this task.
+Depends on: m1-mvp-release
+Narrowest verification: npm run test -- --run sniff (PROPOSED; real command per project-context.md after M0)
+HIGH-risk triggers: none expected
+```
+
+#### T52 `m2-epoch-selection` — Convert selection as epoch
+
+Risk: **not a HIGH-risk candidate (Planner computes LOW/MEDIUM)**. Features: EP-02. Expected plan size: 2 steps. Branch: `feat/m2-epoch-selection`.
+
+```text
+TASK REQUEST — paste into Promptizer
+Slug: m2-epoch-selection
+Intent: Command and context-menu action converting the selected number with the epoch engine; hover shows conversion.
+Task class: small_change
+Context: EP-02. Project rules: project-context.md. Audit trail: WORKFLOW_HANDOFFS/m2-epoch-selection/.
+Constraints: Reuse engine from m1-epoch-converter. Plan ≤ 6 atomic steps, one Conventional Commit per step on branch feat/m2-epoch-selection, no-reply identity only, manual handoffs, human approval of the exact plan revision before any edit.
+Expected evidence: Vitest; e2e.
+Out of scope: anything not named in Intent. Fixes to delivered work go through skills/change-assurance/SKILL.md, not this task.
+Depends on: m1-mvp-release
+Narrowest verification: npm run test -- --run epoch-selection (PROPOSED; real command per project-context.md after M0)
+HIGH-risk triggers: none expected
+```
+
+#### T53 `m2-single-instance` — Single instance and open-with
+
+Risk: **HIGH-risk candidate — new dependencies (tauri-plugin-single-instance)**. Features: PL-04. Expected plan size: 3 steps. Branch: `feat/m2-single-instance`.
+
+```text
+TASK REQUEST — paste into Promptizer
+Slug: m2-single-instance
+Intent: Second launch forwards paths to the running instance; CLI `semola <path…>` opens files/folders.
+Task class: substantial
+Context: PL-04; Tauri single-instance plugin (S42). Project rules: project-context.md. Audit trail: WORKFLOW_HANDOFFS/m2-single-instance/.
+Constraints: Portable: no OS file-association registration in this task. Plan ≤ 6 atomic steps, one Conventional Commit per step on branch feat/m2-single-instance, no-reply identity only, manual handoffs, human approval of the exact plan revision before any edit.
+Expected evidence: e2e/manual: second launch opens file in first window on each OS.
+Out of scope: File associations. Fixes to delivered work go through skills/change-assurance/SKILL.md, not this task.
+Depends on: m1-mvp-release
+Narrowest verification: npm run test:e2e -- --spec single-instance (PROPOSED; real command per project-context.md after M0)
+HIGH-risk triggers: new dependencies (tauri-plugin-single-instance)
+```
+
+#### T54 `m2-full-release` — v1.0.0 draft release
+
+Risk: **HIGH-risk candidate — release step**. Features: — (enabling task). Expected plan size: 4 steps. Branch: `chore/m2-full-release`.
+
+```text
+TASK REQUEST — paste into Promptizer
+Slug: m2-full-release
+Intent: Full regression and perf on 3 OS, CHANGELOG, tag v1.0.0, draft release artifacts.
+Task class: substantial
+Context: Milestone M2 demo script. Project rules: project-context.md. Audit trail: WORKFLOW_HANDOFFS/m2-full-release/.
+Constraints: As m1-mvp-release. Plan ≤ 6 atomic steps, one Conventional Commit per step on branch chore/m2-full-release, no-reply identity only, manual handoffs, human approval of the exact plan revision before any edit.
+Expected evidence: Regression and perf output; owner demo checklist; draft release URL.
+Out of scope: New features. Fixes to delivered work go through skills/change-assurance/SKILL.md, not this task.
+Depends on: m2-formatter-prettier, m2-formatting-rules-ui, m2-editorconfig, m2-diff-json-semantic, m2-diff-xml-semantic, m2-session-restore, m2-quick-open, m2-explorer-file-ops, m2-keybinding-overrides, m2-terminal-profiles, m2-snippets, m2-theme-import, m2-outline-yaml-toml, m2-untitled-detection, m2-epoch-selection, m2-single-instance
+Narrowest verification: npm run verify && npm run test:e2e && npm run perf:check (PROPOSED; real command per project-context.md after M0)
+HIGH-risk triggers: release step
+```
+
+### M3 — Later
+
+**Goal.** Optional extras: minimap, .code-workspace import, external formatter hook, LSP client.
+
+**Demo script.**
+
+1. Show each extra behind its setting; show perf gate still green.
+
+**Acceptance criteria.**
+
+- Each task PASS; no regression; HIGH-risk approvals recorded for process-spawning tasks.
+
+#### T55 `m3-minimap` — Minimap
+
+Risk: **HIGH-risk candidate — new dependencies (if a minimap package is used)**. Features: ED-20. Expected plan size: 3 steps. Branch: `feat/m3-minimap`.
+
+```text
+TASK REQUEST — paste into Promptizer
+Slug: m3-minimap
+Intent: Document overview strip (setting, off in large-file mode).
+Task class: substantial
+Context: ED-20. Project rules: project-context.md. Audit trail: WORKFLOW_HANDOFFS/m3-minimap/.
+Constraints: Must not breach perf budgets. Plan ≤ 6 atomic steps, one Conventional Commit per step on branch feat/m3-minimap, no-reply identity only, manual handoffs, human approval of the exact plan revision before any edit.
+Expected evidence: Vitest; perf gate.
+Out of scope: anything not named in Intent. Fixes to delivered work go through skills/change-assurance/SKILL.md, not this task.
+Depends on: m2-full-release
+Narrowest verification: npm run test -- --run minimap (PROPOSED; real command per project-context.md after M0)
+HIGH-risk triggers: new dependencies (if a minimap package is used)
+```
+
+#### T56 `m3-import-code-workspace` — Import .code-workspace
+
+Risk: **not a HIGH-risk candidate (Planner computes LOW/MEDIUM)**. Features: FX-05. Expected plan size: 2 steps. Branch: `feat/m3-import-code-workspace`.
+
+```text
+TASK REQUEST — paste into Promptizer
+Slug: m3-import-code-workspace
+Intent: Read folders (and name) from VS Code workspace files.
+Task class: small_change
+Context: KB §f (S40); FX-05. Project rules: project-context.md. Audit trail: WORKFLOW_HANDOFFS/m3-import-code-workspace/.
+Constraints: Comments allowed (jsonc-parser). Plan ≤ 6 atomic steps, one Conventional Commit per step on branch feat/m3-import-code-workspace, no-reply identity only, manual handoffs, human approval of the exact plan revision before any edit.
+Expected evidence: Vitest fixtures.
+Out of scope: Settings/extensions sections. Fixes to delivered work go through skills/change-assurance/SKILL.md, not this task.
+Depends on: m2-full-release
+Narrowest verification: npm run test -- --run code-workspace (PROPOSED; real command per project-context.md after M0)
+HIGH-risk triggers: none expected
+```
+
+#### T57 `m3-external-formatter` — External formatter hook
+
+Risk: **HIGH-risk candidate — process spawning**. Features: FM-05. Expected plan size: 4 steps. Branch: `feat/m3-external-formatter`.
+
+```text
+TASK REQUEST — paste into Promptizer
+Slug: m3-external-formatter
+Intent: Per-language external CLI formatter via stdin/stdout with timeout.
+Task class: substantial
+Context: KB §i decision 2; FM-05. Project rules: project-context.md. Audit trail: WORKFLOW_HANDOFFS/m3-external-formatter/.
+Constraints: User-configured only; no shell interpolation; timeout and size limits. Plan ≤ 6 atomic steps, one Conventional Commit per step on branch feat/m3-external-formatter, no-reply identity only, manual handoffs, human approval of the exact plan revision before any edit.
+Expected evidence: Rust tests with a fake formatter binary.
+Out of scope: Bundled formatters. Fixes to delivered work go through skills/change-assurance/SKILL.md, not this task.
+Depends on: m2-full-release
+Narrowest verification: cargo test --manifest-path src-tauri/Cargo.toml external_formatter (PROPOSED; real command per project-context.md after M0)
+HIGH-risk triggers: process spawning
+```
+
+#### T58 `m3-lsp-client` — Optional LSP client
+
+Risk: **HIGH-risk candidate — process spawning; new dependencies**. Features: AC-03. Expected plan size: 6 steps. Branch: `feat/m3-lsp-client`.
+
+```text
+TASK REQUEST — paste into Promptizer
+Slug: m3-lsp-client
+Intent: Spawn user-configured language servers and connect completion/diagnostics/hover.
+Task class: substantial
+Context: KB §h decision 3; AC-03. Project rules: project-context.md. Audit trail: WORKFLOW_HANDOFFS/m3-lsp-client/.
+Constraints: Off by default; per-language command in settings. Plan ≤ 6 atomic steps, one Conventional Commit per step on branch feat/m3-lsp-client, no-reply identity only, manual handoffs, human approval of the exact plan revision before any edit.
+Expected evidence: Integration test with a minimal stub server.
+Out of scope: Bundled servers. Fixes to delivered work go through skills/change-assurance/SKILL.md, not this task.
+Depends on: m2-full-release
+Narrowest verification: cargo test --manifest-path src-tauri/Cargo.toml lsp && npm run test -- --run lsp (PROPOSED; real command per project-context.md after M0)
+HIGH-risk triggers: process spawning; new dependencies
+```
+
+## Coverage of Must features
+
+| Must ID | Feature | Task slug(s) |
+| --- | --- | --- |
+| PL-01 | Portable mode | `m0-portable-data-dir`, `m0-portable-packaging` |
+| PL-02 | Cross-platform builds | `m0-ci-pipeline`, `m0-portable-packaging` |
+| PL-03 | Lightweight budgets | `m0-perf-baseline` |
+| UI-01 | Workbench layout | `m0-tauri-scaffold`, `m0-workbench-layout` |
+| ED-01 | Core text editing | `m0-editor-core` |
+| ED-02 | Undo/redo | `m0-editor-core`, `m1-tabs-documents` |
+| ED-03 | Multi-cursor and column selection | `m1-editing-essentials` |
+| ED-04 | Find/replace with regex | `m1-editing-essentials` |
+| ED-06 | Tabs | `m1-tabs-documents` |
+| ED-08 | Command palette | `m1-command-palette` |
+| ED-09 | Default keybindings | `m1-command-palette` |
+| ED-11 | Settings | `m1-settings-layering`, `m1-settings-ui` |
+| ED-13 | Encoding handling | `m1-encoding-eol` |
+| ED-14 | EOL handling | `m1-encoding-eol` |
+| ED-15 | i18n IT/EN | `m1-i18n-foundation` |
+| ED-16 | Large-file handling | `m1-large-file-mode` |
+| ED-17 | Status bar | `m1-status-bar` |
+| FX-01 | Multi-root project explorer | `m1-explorer-multiroot` |
+| FX-02 | Create file/folder with any extension | `m1-explorer-create` |
+| FX-04 | File watching | `m1-file-watching` |
+| OL-01 | JSON/XML structure outline | `m1-outline-json-xml` |
+| OL-02 | Outline click-to-jump | `m1-outline-json-xml` |
+| TM-01 | Integrated terminal | `m1-terminal-backend`, `m1-terminal-panel` |
+| SX-01 | Syntax detection and highlighting: highlighting | `m1-syntax-highlighting` |
+| SX-02 | Syntax detection and highlighting: language detection | `m1-language-registry` |
+| SX-03 | Manual language selection | `m1-language-picker` |
+| TH-01 | Color themes: bundled set | `m1-themes` |
+| FM-01 | Formatter | `m2-formatter-core`, `m2-formatter-prettier` |
+| FM-02 | User-defined formatting rules | `m2-formatting-rules-engine` |
+| FM-03 | Formatting rules editor UI | `m2-formatting-rules-ui` |
+| SF-01 | Suggest save format | `m1-suggest-save-format` |
+| EP-01 | Epoch converter | `m1-epoch-converter` |
+| DF-01 | JSON/XML/text comparator: text mode | `m2-diff-text` |
+| DF-02 | JSON/XML/text comparator: semantic JSON diff | `m2-diff-json-semantic` |
+| DF-03 | JSON/XML/text comparator: semantic XML diff | `m2-diff-xml-semantic` |
+| AC-01 | Syntax-aware autocomplete | `m1-autocomplete-basic` |
+
+## HIGH-risk candidates (approval planning)
+
+| Task | Triggers |
+| --- | --- |
+| `m0-tauri-scaffold` | new dependencies (Tauri, Svelte, Vite, ESLint, Vitest, Rust crates) |
+| `m0-portable-data-dir` | file-system writes |
+| `m0-editor-core` | new dependencies (@codemirror/*); file-system writes; tauri-plugin-dialog |
+| `m0-ci-pipeline` | CI configuration (build matrix) |
+| `m0-portable-packaging` | cross-platform packaging; release step |
+| `m1-settings-ui` | file-system writes |
+| `m1-encoding-eol` | new dependencies (encoding_rs, chardetng); file-system writes |
+| `m1-explorer-multiroot` | file-system writes (workspace file); path-scope security |
+| `m1-explorer-create` | file-system writes |
+| `m1-file-watching` | new dependencies (notify, debouncer) |
+| `m1-syntax-highlighting` | new dependencies (@codemirror/lang-*, legacy-modes) |
+| `m1-terminal-backend` | terminal/PTY and process spawning; new dependencies (portable-pty) |
+| `m1-terminal-panel` | new dependencies (@xterm/*); terminal/PTY |
+| `m1-layout-persistence` | file-system writes |
+| `m1-mvp-release` | release step |
+| `m2-formatter-core` | new dependencies (jsonc-parser) |
+| `m2-formatter-prettier` | new dependencies (prettier) |
+| `m2-formatting-rules-engine` | file-system writes |
+| `m2-diff-text` | new dependencies (@codemirror/merge) |
+| `m2-diff-json-semantic` | new dependencies (jsondiffpatch) |
+| `m2-session-restore` | file-system writes |
+| `m2-search-in-files` | file-system writes (replace in files); new dependencies (regex, ignore crates) |
+| `m2-explorer-file-ops` | file-system writes (destructive: delete/move); new dependencies (trash crate) |
+| `m2-terminal-profiles` | terminal/PTY and process spawning |
+| `m2-theme-import` | file-system writes |
+| `m2-outline-yaml-toml` | new dependencies (yaml) |
+| `m2-single-instance` | new dependencies (tauri-plugin-single-instance) |
+| `m2-full-release` | release step |
+| `m3-minimap` | new dependencies (if a minimap package is used) |
+| `m3-external-formatter` | process spawning |
+| `m3-lsp-client` | process spawning; new dependencies |
+
+The Planner still computes the real level with `skills/approval-gate/SKILL.md`. The list above helps the owner plan approval time. With no approvers listed in project-context.md, one human acknowledges each trigger.

@@ -1,0 +1,173 @@
+{
+  "schema_version": "1.0",
+  "task_id": "roadmap",
+  "handoff_id": "roadmap.plan.r1",
+  "revision": 1,
+  "created_at": "2026-12-04T20:45:14Z",
+  "stage": "plan",
+  "producer": "Planner",
+  "consumer": "Executor",
+  "predecessor": {
+    "path": "WORKFLOW_HANDOFFS/roadmap/prompt.r1.json",
+    "handoff_id": "roadmap.prompt.r1",
+    "revision": 1,
+    "sha256": "926503a0893c2c147e554277fe3d99db4ca1c057d3ef2c65758a20bcafab72fa"
+  },
+  "intent": {
+    "objective": "Decompose FEATURES.md and STACK_DECISION.md into docs/ROADMAP.md: architecture, quality gates and milestones of ready-to-paste Promptizer task requests. Design only.",
+    "task_class": "substantial"
+  },
+  "scope": {
+    "allowed_paths": [
+      "docs/ROADMAP.md",
+      "WORKFLOW_HANDOFFS/roadmap"
+    ],
+    "exclusions": [
+      "Implementing any task",
+      "Editing project-context.md",
+      "Creating WORKFLOW_HANDOFFS for backlog tasks"
+    ],
+    "constraints": [
+      "Stop after writing the file",
+      "Verification commands marked PROPOSED until M0",
+      "Direct entry: the owner supplied the technical prompt verbatim (REQUEST.md)"
+    ]
+  },
+  "context": {
+    "facts": [
+      {
+        "id": "F1",
+        "statement": "FEATURES.md defines 36 Must features across milestones M0-M2.",
+        "source_ref": "A2",
+        "locator": "Feature matrix"
+      }
+    ],
+    "assumptions": [
+      "CI via GitHub Actions",
+      "English default UI, Italian from MVP",
+      "Performance budgets are proposals"
+    ],
+    "blocking_unknowns": []
+  },
+  "acceptance_criteria": [
+    {
+      "id": "AC1",
+      "condition": "ROADMAP.md contains Decisions, Architecture, milestones M0..Mn, tasks with all required fields, the coverage table and quality gates.",
+      "verification": {
+        "kind": "command",
+        "instruction": "python3 -I WORKFLOW_HANDOFFS/roadmap/checks/check_roadmap.py",
+        "expected_result": "no missing section or field"
+      }
+    },
+    {
+      "id": "AC2",
+      "condition": "Every Must ID maps to at least one slug; no duplicate slug; every dependency is an earlier slug.",
+      "verification": {
+        "kind": "command",
+        "instruction": "python3 -I WORKFLOW_HANDOFFS/roadmap/checks/check_roadmap.py",
+        "expected_result": "unique=True covered=36 (100%)"
+      }
+    },
+    {
+      "id": "AC3",
+      "condition": "No source code written.",
+      "verification": {
+        "kind": "command",
+        "instruction": "git ls-files -- '*.ts' '*.js' '*.rs' '*.svelte' | wc -l",
+        "expected_result": "0"
+      }
+    }
+  ],
+  "artifacts": [
+    {
+      "id": "A1",
+      "path": "WORKFLOW_HANDOFFS/roadmap/REQUEST.md",
+      "purpose": "Verbatim owner request"
+    },
+    {
+      "id": "A2",
+      "path": "docs/FEATURES.md",
+      "purpose": "Feature matrix input"
+    },
+    {
+      "id": "A3",
+      "path": "docs/STACK_DECISION.md",
+      "purpose": "Stack input"
+    },
+    {
+      "id": "A4",
+      "path": "project-context.md",
+      "purpose": "Workflow rules input"
+    },
+    {
+      "id": "A5",
+      "path": "WORKFLOW_HANDOFFS/roadmap/checks/check_roadmap.py",
+      "purpose": "Scripted DONE WHEN check"
+    }
+  ],
+  "approval": {
+    "status": "pending",
+    "evidence": null
+  },
+  "payload": {
+    "summary": "Three steps: Decisions and Architecture; milestones and task requests with quality gates; coverage table and scripted check. Risk LOW: docs only.",
+    "decision_record": null,
+    "steps": [
+      {
+        "id": "S1",
+        "action": "Write the Decisions (D1-D11) and Architecture sections.",
+        "paths": [
+          "docs/ROADMAP.md"
+        ],
+        "depends_on": [],
+        "acceptance_refs": [
+          "AC1"
+        ],
+        "verification": {
+          "kind": "command",
+          "instruction": "python3 -I WORKFLOW_HANDOFFS/roadmap/checks/check_roadmap.py",
+          "expected_result": "sections present"
+        }
+      },
+      {
+        "id": "S2",
+        "action": "Write milestones M0-M3 with the demo script, acceptance criteria and 58 task requests, plus the quality gates and git flow.",
+        "paths": [
+          "docs/ROADMAP.md"
+        ],
+        "depends_on": [
+          "S1"
+        ],
+        "acceptance_refs": [
+          "AC1"
+        ],
+        "verification": {
+          "kind": "command",
+          "instruction": "python3 -I WORKFLOW_HANDOFFS/roadmap/checks/check_roadmap.py",
+          "expected_result": "all fields present"
+        }
+      },
+      {
+        "id": "S3",
+        "action": "Write the coverage table and HIGH-risk list; persist and run the scripted check.",
+        "paths": [
+          "docs/ROADMAP.md",
+          "WORKFLOW_HANDOFFS/roadmap/checks/check_roadmap.py"
+        ],
+        "depends_on": [
+          "S2"
+        ],
+        "acceptance_refs": [
+          "AC2",
+          "AC3"
+        ],
+        "verification": {
+          "kind": "command",
+          "instruction": "python3 -I WORKFLOW_HANDOFFS/roadmap/checks/check_roadmap.py",
+          "expected_result": "ALL PASS"
+        }
+      }
+    ]
+  },
+  "next_action": "Human reviews plan r1; execution already happened on direct request (see REVIEW.md)."
+}
