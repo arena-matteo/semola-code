@@ -1,0 +1,134 @@
+{
+  "schema_version": "1.0",
+  "task_id": "fix-certifier-decision-record",
+  "handoff_id": "fix-certifier-decision-record.report.S1.r1",
+  "revision": 1,
+  "created_at": "2026-12-04T21:41:43Z",
+  "stage": "report",
+  "producer": "Executor",
+  "consumer": "User",
+  "predecessor": {
+    "path": "WORKFLOW_HANDOFFS/fix-certifier-decision-record/plan.r1.approved.json",
+    "handoff_id": "fix-certifier-decision-record.plan.r1.approved",
+    "revision": 1,
+    "sha256": "941bb9e1dcebae89c5e4fdfdb88a5367967cba80af74b50504e0cb1270778192"
+  },
+  "intent": {
+    "objective": "Make certify_change.py gate G2 read the Contingencies statement from the decision-record artifact named by payload.decision_record (keeping the literal-field form), add a self-test, align the docs, and propagate the fix to the master template as version 1.5.1.",
+    "task_class": "small_change"
+  },
+  "scope": {
+    "allowed_paths": [
+      "skills/change-assurance/certify_change.py",
+      "skills/change-assurance/test_certify_change.py",
+      "skills/change-assurance/SKILL.md",
+      "agents/planner.agent.md",
+      "agent-workflow-docs/CHANGELOG.md",
+      "WORKFLOW_HANDOFFS/fix-certifier-decision-record"
+    ],
+    "exclusions": [
+      "Any other template file",
+      "Application code"
+    ],
+    "constraints": [
+      "Protected paths skills/ and agents/ changed with explicit owner authorization (REQUEST.md)",
+      "Backward compatible: a literal statement in decision_record still passes",
+      "Template line endings preserved",
+      "Master template at ~/Documents/workspace/agent-workflow (outside the repo) is patched identically after a backup tarball"
+    ]
+  },
+  "context": {
+    "facts": [
+      {
+        "id": "F1",
+        "statement": "validate_handoff.py rejects a decision_record that is not an artifact ID; certify_change.py G2 regex-searches that same string, so no plan can satisfy both.",
+        "source_ref": "A2",
+        "locator": "check_lineage, decision_record handling"
+      }
+    ],
+    "assumptions": [],
+    "blocking_unknowns": []
+  },
+  "artifacts": [
+    {
+      "id": "PLAN",
+      "path": "WORKFLOW_HANDOFFS/fix-certifier-decision-record/plan.r1.approved.json",
+      "purpose": "Approved plan snapshot",
+      "sha256": "941bb9e1dcebae89c5e4fdfdb88a5367967cba80af74b50504e0cb1270778192"
+    },
+    {
+      "id": "A1",
+      "path": "WORKFLOW_HANDOFFS/fix-certifier-decision-record/REQUEST.md",
+      "purpose": "Owner request and authorized scope"
+    },
+    {
+      "id": "A2",
+      "path": "skills/change-assurance/certify_change.py",
+      "purpose": "Certifier under change"
+    }
+  ],
+  "acceptance_criteria": [
+    {
+      "id": "AC1",
+      "condition": "G2 passes when the statement is in the indexed decision-record file, gives reservations with deviations, and fails when it is missing or the file is unreadable; all earlier self-tests still pass.",
+      "verification": {
+        "kind": "command",
+        "instruction": "python3 -I skills/change-assurance/test_certify_change.py",
+        "expected_result": "Ran 17 tests, OK"
+      }
+    },
+    {
+      "id": "AC2",
+      "condition": "The new self-test fails against the 1.5.0 certifier (it detects the defect).",
+      "verification": {
+        "kind": "command",
+        "instruction": "run the new test file against the certifier from the 1.5.0 backup",
+        "expected_result": "FAILED (failures=1) on the new test only"
+      }
+    },
+    {
+      "id": "AC3",
+      "condition": "Protected-path checks from project-context.md pass, and the repo copy equals the patched master template.",
+      "verification": {
+        "kind": "command",
+        "instruction": "python3 -I skills/change-assurance/test_certify_change.py && .venv/bin/python skills/agent-workflow/validate_handoff.py skills/agent-workflow/handoff.example.json --check-files && bash -n .githooks/commit-msg .githooks/pre-push && diff -rq ../agent-workflow/skills skills",
+        "expected_result": "all exit 0; no differences"
+      }
+    }
+  ],
+  "approval": {
+    "status": "pending",
+    "evidence": null
+  },
+  "payload": {
+    "plan_ref": "PLAN",
+    "step_id": "S1",
+    "status": "PASS",
+    "changed_paths": [
+      "skills/change-assurance/certify_change.py",
+      "skills/change-assurance/test_certify_change.py",
+      "skills/change-assurance/SKILL.md",
+      "agents/planner.agent.md",
+      "agent-workflow-docs/CHANGELOG.md"
+    ],
+    "results": [
+      {
+        "criterion_ref": "AC1",
+        "status": "PASS",
+        "evidence": "python3 -I skills/change-assurance/test_certify_change.py: 'Ran 17 tests ... OK' (16 earlier tests + test_contingencies_statement_read_from_decision_record_artifact covering as-written, deviations, missing statement, unreadable file). Also, on the real m0-tauri-scaffold plan.r2.json (decision_record 'A4' -> change/THINK.r2.md), decision_text() finds the statement and G2 stays PASS."
+      },
+      {
+        "criterion_ref": "AC2",
+        "status": "PASS",
+        "evidence": "New test file run against certify_change.py from agent-workflow.backup-1.5.0-2026-12-04.tar.gz: 'FAILED (failures=1)', the only failure being test_contingencies_statement_read_from_decision_record_artifact."
+      },
+      {
+        "criterion_ref": "AC3",
+        "status": "PASS",
+        "evidence": "validate_handoff.py handoff.example.json --check-files: PASS; bash -n on both hooks: OK; diff -rq ../agent-workflow/skills skills: no differences (agents and CHANGELOG also identical). Line endings preserved (CRLF in the master; git stores LF). Execution note: the master template was patched (after backup) before these handoff files were written; the owner's message in REQUEST.md is the authorization."
+      }
+    ],
+    "next_step": null
+  },
+  "next_action": "Open a PR to main; after merge, update m0-tauri-scaffold HANDOFF.md (the defect is resolved)."
+}
