@@ -1,0 +1,44 @@
+{
+  "record_version": "1.0",
+  "change_id": "CR-001",
+  "task_id": "example-orders",
+  "kind": "change_request",
+  "trigger": {
+    "source": "manual testing of delivered step S1",
+    "description": "Order totals ignore the discount code (synthetic example)."
+  },
+  "baseline_plan": {"path": "WORKFLOW_HANDOFFS/example-orders/plan.r1.approved.json", "revision": 1},
+  "new_plan": {"path": "WORKFLOW_HANDOFFS/example-orders/plan.r2.approved.json", "revision": 2},
+  "impact": {
+    "affected_paths": ["src/orders"],
+    "expected_collateral": ["tests/orders", "docs"],
+    "invariants": ["Public order API signature is unchanged", "Existing totals without discount are identical"]
+  },
+  "insertion": {
+    "policy": "immediate",
+    "anchor_step": null,
+    "rationale": "Pending step S3 documents the behavior being changed, so the change lands before it."
+  },
+  "replan": [
+    {"step_id": "C1-BASE", "disposition": "added", "role": "baseline", "reason": "Freeze the regression baseline before touching code."},
+    {"step_id": "C2-CHANGE", "disposition": "added", "role": "change", "reason": "Apply the discount rule."},
+    {"step_id": "C3-VERIFY", "disposition": "added", "role": "verify", "reason": "Re-verify the completed step S1 after the change."},
+    {"step_id": "C4-POST", "disposition": "added", "role": "post", "reason": "Re-run the same suite and compare with the baseline."},
+    {"step_id": "C5-CERT", "disposition": "added", "role": "certify", "reason": "Run certify_change.py on the persisted evidence."},
+    {"step_id": "S1", "disposition": "reopened", "reason": "S1 owns src/orders, which the change touches."}
+  ],
+  "reverification": [{"step_id": "S1", "by_step": "C3-VERIFY"}],
+  "regression": {
+    "suite_id": "unit",
+    "command": "<test command>",
+    "baseline_run": "WORKFLOW_HANDOFFS/example-orders/change/runs/baseline.r1.json",
+    "post_run": "WORKFLOW_HANDOFFS/example-orders/change/runs/post.r1.json",
+    "coverage_map": [{"path": "src/orders", "checks": ["tests/orders/test_totals.py::test_total_without_discount"]}],
+    "coverage_waivers": [],
+    "known_failures": [],
+    "allowed_removals": []
+  },
+  "change_criteria": ["CR1"],
+  "dropped_criteria": [],
+  "rollback": "Revert the changes of C2-CHANGE; the baseline run proves the pre-change state is restorable."
+}

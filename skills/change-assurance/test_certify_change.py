@@ -1,0 +1,230 @@
+"""Self-tests for the change-assurance certifier. Run:
+python -m unittest skills/change-assurance/test_certify_change.py
+(or: python skills/change-assurance/test_certify_change.py)
+"""
+from __future__ import annotations
+
+import json
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import certify_change as cc  # noqa: E402
+
+TASK = "demo"
+BASE = f"WORKFLOW_HANDOFFS/{TASK}"
+OLD_PLAN = f"{BASE}/plan.r1.approved.json"
+NEW_PLAN = f"{BASE}/plan.r2.approved.json"
+RECORD = f"{BASE}/change/change-record.r2.json"
+
+
+def step(step_id, paths, refs, deps=()):
+    return {
+        "id": step_id, "action": f"do {step_id}", "paths": list(paths),
+        "depends_on": list(deps), "acceptance_refs": list(refs),
+        "verification": {"kind": "command", "instruction": "check", "expected_result": "ok"},
+    }
+
+
+def plan(revision, steps, criteria, artifacts=()):
+    return {
+        "stage": "plan", "task_id": TASK, "revision": revision,
+        "approval": {"status": "approved", "evidence": {"approved_revision": revision}},
+        "artifacts": list(artifacts),
+        "acceptance_criteria": [{"id": c} for c in criteria],
+        "payload": {"steps": steps, "decision_record": "Contingencies: K1..K12 apply as written in change-assurance"},
+    }
+
+
+def report(plan_path, step_id, created_at, status="PASS", changed=()):
+    return {
+        "stage": "report", "created_at": created_at, "revision": 1,
+        "artifacts": [{"id": "P", "path": plan_path}],
+        "payload": {"plan_ref": "P", "step_id": step_id, "status": status, "changed_paths": list(changed)},
+    }
+
+
+def run(phase, executed_at, tests):
+    return {
+        "phase": phase, "suite_id": "unit", "command": "<test command>", "executed_at": executed_at,
+        "tests": [{"id": i, "status": s} for i, s in tests],
+    }
+
+
+def make_documents() -> dict:
+    s1 = step("S1", ["src/orders"], ["AC1"])
+    s2 = step("S2", ["src/billing"], ["AC2"], ["S1"])
+    s3 = step("S3", ["docs"], ["AC3"], ["S2"])
+    new_steps = [
+        s1, s2,
+        step("C1-BASE", [f"{BASE}/change"], ["REG1"], ["S2"]),
+        step("C2-CHANGE", ["src/orders", "tests/orders"], ["CR1"], ["C1-BASE"]),
+        step("C3-VERIFY", ["src/orders"], ["AC1"], ["C2-CHANGE"]),
+        step("C4-POST", [f"{BASE}/change"], ["REG1"], ["C3-VERIFY"]),
+        s3,
+        step("C5-CERT", [f"{BASE}/change"], ["REG1"], ["C4-POST"]),
+    ]
+    docs = {
+        OLD_PLAN: plan(1, [s1, s2, s3], ["AC1", "AC2", "AC3"]),
+        NEW_PLAN: plan(2, new_steps, ["AC1", "AC2", "AC3", "CR1", "REG1"], [{"id": "A1", "path": RECORD}]),
+        f"{BASE}/report.S1.r1.json": report(OLD_PLAN, "S1", "2026-01-01T09:00:00Z"),
+        f"{BASE}/report.S2.r1.json": report(OLD_PLAN, "S2", "2026-01-01T09:10:00Z"),
+        f"{BASE}/report.C1-BASE.r1.json": report(NEW_PLAN, "C1-BASE", "2026-01-02T10:00:00Z", changed=[f"{BASE}/change/runs"]),
+        f"{BASE}/report.C2-CHANGE.r1.json": report(NEW_PLAN, "C2-CHANGE", "2026-01-02T10:10:00Z", changed=["src/orders/service.py", "tests/orders/test_new.py"]),
+        f"{BASE}/report.C3-VERIFY.r1.json": report(NEW_PLAN, "C3-VERIFY", "2026-01-02T10:20:00Z"),
+        f"{BASE}/report.C4-POST.r1.json": report(NEW_PLAN, "C4-POST", "2026-01-02T10:30:00Z", changed=[f"{BASE}/change/runs"]),
+        f"{BASE}/report.S3.r1.json": report(NEW_PLAN, "S3", "2026-01-02T10:40:00Z", changed=["docs/guide.md"]),
+        f"{BASE}/change/runs/baseline.r1.json": run("baseline", "2026-01-02T10:00:00Z", [("t1", "PASS"), ("t2", "PASS"), ("t3", "PASS")]),
+        f"{BASE}/change/runs/post.r1.json": run("post", "2026-01-02T10:30:00Z", [("t1", "PASS"), ("t2", "PASS"), ("t3", "PASS"), ("t4", "PASS")]),
+        RECORD: {
+            "record_version": "1.0", "change_id": "CR-001", "task_id": TASK, "kind": "change_request",
+            "trigger": {"source": "manual testing", "description": "Order totals ignore discounts."},
+            "baseline_plan": {"path": OLD_PLAN, "revision": 1},
+            "new_plan": {"path": NEW_PLAN, "revision": 2},
+            "impact": {
+                "affected_paths": ["src/orders"],
+                "expected_collateral": ["tests/orders", "docs"],
+                "invariants": ["Public order API unchanged"],
+            },
+            "insertion": {"policy": "immediate", "anchor_step": None, "rationale": "Pending S3 documents the behavior being changed."},
+            "replan": [
+                {"step_id": "C1-BASE", "disposition": "added", "role": "baseline", "reason": "Freeze baseline."},
+                {"step_id": "C2-CHANGE", "disposition": "added", "role": "change", "reason": "Apply the CR."},
+                {"step_id": "C3-VERIFY", "disposition": "added", "role": "verify", "reason": "Re-verify S1."},
+                {"step_id": "C4-POST", "disposition": "added", "role": "post", "reason": "Regression run."},
+                {"step_id": "C5-CERT", "disposition": "added", "role": "certify", "reason": "Certify."},
+                {"step_id": "S1", "disposition": "reopened", "reason": "S1 touches src/orders."},
+            ],
+            "reverification": [{"step_id": "S1", "by_step": "C3-VERIFY"}],
+            "regression": {
+                "suite_id": "unit", "command": "<test command>",
+                "baseline_run": f"{BASE}/change/runs/baseline.r1.json",
+                "post_run": f"{BASE}/change/runs/post.r1.json",
+                "coverage_map": [{"path": "src/orders", "checks": ["t1"]}],
+            },
+            "change_criteria": ["CR1"],
+            "rollback": "Revert the commit that carries C2-CHANGE.",
+        },
+    }
+    return docs
+
+
+class CertifyChange(unittest.TestCase):
+    def certify(self, mutate=None) -> dict:
+        docs = make_documents()
+        if mutate:
+            mutate(docs)
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            for relative, document in docs.items():
+                target = root / relative
+                target.parent.mkdir(parents=True, exist_ok=True)
+                target.write_text(json.dumps(document), encoding="utf-8")
+            return cc.certify(root / RECORD, root, root / BASE)
+
+    def gate_status(self, certificate: dict, gate_id: str) -> str:
+        return next(g["status"] for g in certificate["gates"] if g["id"] == gate_id)
+
+    def test_clean_change_is_certified(self):
+        certificate = self.certify()
+        self.assertEqual(certificate["verdict"], "CERTIFIED", certificate["gates"])
+
+    def test_regression_is_detected(self):
+        def mutate(docs):
+            docs[f"{BASE}/change/runs/post.r1.json"]["tests"][1]["status"] = "FAIL"
+        certificate = self.certify(mutate)
+        self.assertEqual(certificate["verdict"], "NOT_CERTIFIED")
+        self.assertEqual(self.gate_status(certificate, "G6"), "FAIL")
+
+    def test_removed_check_needs_declaration(self):
+        def drop(docs):
+            docs[f"{BASE}/change/runs/post.r1.json"]["tests"].pop(2)
+        self.assertEqual(self.gate_status(self.certify(drop), "G6"), "FAIL")
+
+        def declare(docs):
+            drop(docs)
+            docs[RECORD]["regression"]["allowed_removals"] = [{"check_id": "t3", "reason": "Obsolete by the CR."}]
+        self.assertEqual(self.certify(declare)["verdict"], "CERTIFIED_WITH_RESERVATIONS")
+
+    def test_undeclared_plan_change_is_detected(self):
+        def mutate(docs):
+            steps = docs[NEW_PLAN]["payload"]["steps"]
+            steps[-2] = {**steps[-2], "action": "silently rewritten"}
+        self.assertEqual(self.gate_status(self.certify(mutate), "G3"), "FAIL")
+
+    def test_silently_dropped_criterion_is_detected(self):
+        def mutate(docs):
+            docs[NEW_PLAN]["acceptance_criteria"] = [c for c in docs[NEW_PLAN]["acceptance_criteria"] if c["id"] != "AC2"]
+        self.assertEqual(self.gate_status(self.certify(mutate), "G3"), "FAIL")
+
+    def test_insertion_policy_is_enforced(self):
+        def mutate(docs):
+            steps = docs[NEW_PLAN]["payload"]["steps"]
+            steps.insert(2, steps.pop(6))
+        self.assertEqual(self.gate_status(self.certify(mutate), "G3"), "FAIL")
+
+    def test_missing_reverification_is_detected(self):
+        def mutate(docs):
+            docs[RECORD]["reverification"] = []
+        self.assertEqual(self.gate_status(self.certify(mutate), "G5"), "FAIL")
+
+    def test_undeclared_reopen_is_detected(self):
+        def mutate(docs):
+            docs[RECORD]["replan"] = [r for r in docs[RECORD]["replan"] if r["step_id"] != "S1"]
+        self.assertEqual(self.gate_status(self.certify(mutate), "G5"), "FAIL")
+
+    def test_baseline_must_precede_change(self):
+        def mutate(docs):
+            docs[f"{BASE}/report.C1-BASE.r1.json"]["created_at"] = "2026-01-02T10:15:00Z"
+        self.assertEqual(self.gate_status(self.certify(mutate), "G4"), "FAIL")
+
+    def test_unplanned_blast_radius_is_detected(self):
+        def mutate(docs):
+            docs[f"{BASE}/report.C2-CHANGE.r1.json"]["payload"]["changed_paths"].append("src/billing/rates.py")
+        self.assertEqual(self.gate_status(self.certify(mutate), "G8"), "FAIL")
+
+    def test_uncovered_scope_needs_characterization_or_waiver(self):
+        def uncovered(docs):
+            docs[RECORD]["regression"]["coverage_map"] = []
+        self.assertEqual(self.gate_status(self.certify(uncovered), "G7"), "FAIL")
+
+        def waived(docs):
+            uncovered(docs)
+            docs[RECORD]["regression"]["coverage_waivers"] = [{"path": "src/orders", "reason": "Legacy module, owner accepted."}]
+        self.assertEqual(self.certify(waived)["verdict"], "CERTIFIED_WITH_RESERVATIONS")
+
+    def test_contingencies_statement_is_required(self):
+        def missing(docs):
+            docs[NEW_PLAN]["payload"]["decision_record"] = "No statement."
+        self.assertEqual(self.gate_status(self.certify(missing), "G2"), "FAIL")
+
+        def deviations(docs):
+            docs[NEW_PLAN]["payload"]["decision_record"] = "Contingencies: K1..K12 with deviations: K6 waived by owner."
+        self.assertEqual(self.certify(deviations)["verdict"], "CERTIFIED_WITH_RESERVATIONS")
+
+    def test_unapproved_plan_is_rejected(self):
+        def mutate(docs):
+            docs[NEW_PLAN]["approval"] = {"status": "pending", "evidence": None}
+        self.assertEqual(self.gate_status(self.certify(mutate), "G2"), "FAIL")
+
+    def test_dirty_baseline_is_rejected(self):
+        def mutate(docs):
+            docs[f"{BASE}/change/runs/baseline.r1.json"]["tests"][0]["status"] = "FAIL"
+        self.assertEqual(self.gate_status(self.certify(mutate), "G6"), "FAIL")
+
+    def test_missing_plan_blocks(self):
+        def mutate(docs):
+            del docs[OLD_PLAN]
+        with self.assertRaises(cc.Blocked):
+            self.certify(mutate)
+
+    def test_missing_run_fails_without_crashing(self):
+        def mutate(docs):
+            del docs[f"{BASE}/change/runs/post.r1.json"]
+        self.assertEqual(self.certify(mutate)["verdict"], "NOT_CERTIFIED")
+
+
+if __name__ == "__main__":
+    unittest.main()
