@@ -1,0 +1,112 @@
+{
+  "schema_version": "1.0",
+  "task_id": "repo-bootstrap",
+  "handoff_id": "repo-bootstrap.prompt.r1",
+  "revision": 1,
+  "created_at": "2026-12-04T20:45:14Z",
+  "stage": "prompt",
+  "producer": "Prompter",
+  "consumer": "Planner",
+  "predecessor": null,
+  "intent": {
+    "objective": "Initialise the Semola Code git repository, install the agent-workflow template and project context, configure the GitHub remote, and enforce commit and push rules with a no-reply email.",
+    "task_class": "substantial"
+  },
+  "scope": {
+    "allowed_paths": [
+      ".gitignore",
+      ".gitattributes",
+      "README.md",
+      "LICENSE",
+      "CHANGELOG.md",
+      "CONTRIBUTING.md",
+      "project-context.md",
+      ".githooks",
+      "agents",
+      "skills",
+      "instructions",
+      "agent-workflow-docs",
+      ".git/config",
+      "WORKFLOW_HANDOFFS/repo-bootstrap"
+    ],
+    "exclusions": [
+      "Application code",
+      "CI pipelines",
+      "Release automation"
+    ],
+    "constraints": [
+      "Local git identity only",
+      "No force-push or history rewrite",
+      "Template files unchanged except path fixes, all listed",
+      "Direct entry: the owner supplied the technical prompt verbatim (REQUEST.md)"
+    ]
+  },
+  "context": {
+    "facts": [
+      {
+        "id": "F1",
+        "statement": "gh api user returned login arena-matteo, id 48468119, name null; user.name 'semola' follows the owner's other repositories.",
+        "source_ref": "A1",
+        "locator": "Assumptions; Context (same conventions as other projects)"
+      }
+    ],
+    "assumptions": [
+      "Template archive taken from the already-extracted ./agent-workflow (byte-identical to agent-workflow.tar.gz, checked with diff -rq)"
+    ],
+    "blocking_unknowns": []
+  },
+  "acceptance_criteria": [
+    {
+      "id": "AC1",
+      "condition": "origin is set, main is pushed, and the hooks are active: a bad commit message and a non-noreply push are both rejected in dry-run tests that leave no commit behind.",
+      "verification": {
+        "kind": "command",
+        "instruction": "git remote -v; git ls-remote origin; hook tests in a throwaway clone",
+        "expected_result": "origin = github.com/arena-matteo/semola-code; remote has only main; both tests rejected (exit 1)"
+      }
+    },
+    {
+      "id": "AC2",
+      "condition": "No personal email in git log --all.",
+      "verification": {
+        "kind": "command",
+        "instruction": "git log --all --format='%ae%n%ce' | sort -u",
+        "expected_result": "48468119+arena-matteo@users.noreply.github.com"
+      }
+    },
+    {
+      "id": "AC3",
+      "condition": "Template files present at expected paths; project-context.md exists with no unfilled placeholders other than the declared TBD.",
+      "verification": {
+        "kind": "command",
+        "instruction": "ls skills/agent-workflow/validate_handoff.py skills/change-assurance/certify_change.py project-context.md && grep -n 'TBD' project-context.md",
+        "expected_result": "all present; only <TBD after M0 skeleton>"
+      }
+    },
+    {
+      "id": "AC4",
+      "condition": "DONE WHEN: noreply-only authors, core.hooksPath=.githooks, files present, and the validator runs without import errors.",
+      "verification": {
+        "kind": "command",
+        "instruction": "git log --all --format=%ae | sort -u; git config core.hooksPath; .venv/bin/python skills/agent-workflow/validate_handoff.py skills/agent-workflow/handoff.example.json --check-files",
+        "expected_result": "noreply only; .githooks; PASS"
+      }
+    }
+  ],
+  "artifacts": [
+    {
+      "id": "A1",
+      "path": "WORKFLOW_HANDOFFS/repo-bootstrap/REQUEST.md",
+      "purpose": "Verbatim owner request"
+    }
+  ],
+  "approval": {
+    "status": "pending",
+    "evidence": null
+  },
+  "payload": {
+    "implementation_prompt": "# PROMPT 2/3 — Repo bootstrap, workflow template install, commit policy (workflow task slug: repo-bootstrap)\n\nObjective: Initialize the Semola Code git repository, install the agent-workflow template and a project context file, configure the remote, and enforce commit/push rules using a no-reply email.\n\nContext:\n- Local project dir already contains ./docs/ and WORKFLOW_HANDOFFS/ from the previous task.\n- Template archive: <AGENT_WORKFLOW_TEMPLATE_PATH> (agent-workflow.tar.gz; contents: agents/, skills/, instructions/, project-context.example.md, docs). Remote host: GitHub (use gh CLI if authenticated, else print exact manual steps).\n- Same conventions as the user's other projects.\n\nRequirements:\n1. `git init -b main`; create remote repo \"semola-code\" (visibility variable at top of script, default private); set `origin`.\n2. Configure LOCAL identity only: user.name=<GIT_USER_NAME>; user.email=<GITHUB_ID>+<GITHUB_USERNAME>@users.noreply.github.com. Verify with `git config --local --list`. Instruct to enable GitHub \"Block command line pushes that expose my email\".\n3. Install the template: extract into the repo root so that agents/, skills/, instructions/ sit at the locations the template expects (`skills/agent-workflow/validate_handoff.py`, `skills/change-assurance/certify_change.py`). Keep template docs under ./agent-workflow-docs/. Do not modify template files except to fix paths; list any change.\n4. Create ./project-context.md from project-context.example.md, filled for Semola Code: architecture line (Promptizer→Prompter→Planner→Executor, manual handoffs only), repo conventions, protected paths (`.githooks/`, `skills/`, `agents/`, `instructions/`), HIGH-risk approvers (placeholder: \"one human acknowledges each trigger\"), regression suite commands (placeholder `<TBD after M0 skeleton>`, to be filled when M0 lands), verification rules.\n5. Add `commit-msg` hook (in ./.githooks, activated via `git config core.hooksPath .githooks`) enforcing Conventional Commits (feat, fix, docs, refactor, test, chore, build, ci, perf; optional scope; imperative subject ≤72 chars).\n6. Add `pre-push` hook failing if any outgoing commit has author or committer email not matching `*@users.noreply.github.com`.\n7. Add: .gitignore (Rust, Node, Tauri, OS/editor junk, build artifacts; WORKFLOW_HANDOFFS/ is tracked, not ignored), .gitattributes (`* text=auto eol=lf`, binaries marked), README.md (name, description, status, stack placeholder, workflow usage pointer), LICENSE (MIT), CONTRIBUTING.md (commit convention, branch policy, workflow rules), CHANGELOG.md (Keep a Changelog header).\n8. Branching: `main` receives changes via PR/squash; work on `feat/*`, `fix/*`, `chore/*`. Initial commits go to main, later work on branches.\n9. Atomic commits in order: `chore: initialize repository`, `docs: add knowledge base and feature specification`, `chore: add agent-workflow template`, `docs: add project context`, `chore: add git hooks and repo conventions`.\n10. Final verification: `git log --all --format='%h %an <%ae> | %cn <%ce> | %s'` shows only the noreply email; `git remote -v`; `python skills/agent-workflow/validate_handoff.py` runs without import errors on the example handoff.\n\nAssumptions:\n- <GIT_USER_NAME>, <GITHUB_USERNAME>, <GITHUB_ID> read from `gh api user` when available; otherwise ask the user once and stop.\n- No force-push or history rewrite without explicit confirmation.\n- WORKFLOW_HANDOFFS/ audit trail is committed.\n\nOut of scope: application code, CI pipelines, release automation.\n\nAcceptance criteria:\n1. `origin` set, `main` pushed, hooks active (bad commit message rejected, non-noreply push rejected, both tested with a dry run that leaves no commit behind).\n2. No personal email in `git log --all`.\n3. Template files present at expected paths; project-context.md exists with no unfilled placeholders other than the declared TBDs.\n\nExpected response format: canonical handoff JSON per template + compact executed-command list + verification output + any manual step left to the user.\n\nDONE WHEN: `git log --all --format=%ae | sort -u` outputs only the noreply address, `git config core.hooksPath` outputs `.githooks`, and `ls project-context.md skills/agent-workflow/validate_handoff.py` succeeds.\n",
+    "done_when": "git log --all --format=%ae | sort -u outputs only the noreply address, git config core.hooksPath outputs .githooks, and ls project-context.md skills/agent-workflow/validate_handoff.py succeeds."
+  },
+  "next_action": "Planner drafts the plan; the human approves the exact plan revision before execution."
+}
