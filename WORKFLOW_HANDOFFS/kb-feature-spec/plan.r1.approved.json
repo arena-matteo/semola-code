@@ -1,0 +1,218 @@
+{
+  "schema_version": "1.0",
+  "task_id": "kb-feature-spec",
+  "handoff_id": "kb-feature-spec.plan.r1.approved",
+  "revision": 1,
+  "created_at": "2026-12-04T21:04:51Z",
+  "stage": "plan",
+  "producer": "Planner",
+  "consumer": "Executor",
+  "predecessor": {
+    "path": "WORKFLOW_HANDOFFS/kb-feature-spec/prompt.r1.json",
+    "handoff_id": "kb-feature-spec.prompt.r1",
+    "revision": 1,
+    "sha256": "45378ec7ead299a38d53b663cb8ad7a2ceee1f50debf502b7d6b107cbca34a96"
+  },
+  "intent": {
+    "objective": "Build the Semola Code knowledge base (topics a-m) and derive the feature specification and stack decision; design only, no application code.",
+    "task_class": "substantial"
+  },
+  "scope": {
+    "allowed_paths": [
+      "docs/KNOWLEDGE_BASE.md",
+      "docs/FEATURES.md",
+      "docs/STACK_DECISION.md",
+      "WORKFLOW_HANDOFFS/kb-feature-spec"
+    ],
+    "exclusions": [
+      "Application source code",
+      "Repository and remote setup",
+      "Dependency installation"
+    ],
+    "constraints": [
+      "Cite only sources actually retrieved; mark unverified claims UNVERIFIED",
+      "No fabricated versions or benchmarks",
+      "Stack hypothesis Tauri 2 + TypeScript + CodeMirror 6 + xterm.js + portable-pty is overridden only if research contradicts it",
+      "Direct entry: the owner supplied the technical prompt verbatim (REQUEST.md), so no brief stage exists"
+    ]
+  },
+  "context": {
+    "facts": [
+      {
+        "id": "F1",
+        "statement": "The owner request defines topics a-m, the three output documents, acceptance criteria and DONE WHEN.",
+        "source_ref": "A1",
+        "locator": "Requirements; Acceptance criteria; DONE WHEN"
+      }
+    ],
+    "assumptions": [
+      "Language support target: top ~50 languages/formats plus common config/data formats",
+      "UI languages: Italian and English"
+    ],
+    "blocking_unknowns": []
+  },
+  "acceptance_criteria": [
+    {
+      "id": "AC1",
+      "condition": "docs/KNOWLEDGE_BASE.md covers topics a-m, each with at least one source citation, and a Sources section with URLs.",
+      "verification": {
+        "kind": "command",
+        "instruction": "python3 -I WORKFLOW_HANDOFFS/kb-feature-spec/checks/check_docs.py",
+        "expected_result": "topic a..m: OK"
+      }
+    },
+    {
+      "id": "AC2",
+      "condition": "docs/FEATURES.md maps every user-requested feature to an ID with priority and milestone.",
+      "verification": {
+        "kind": "command",
+        "instruction": "python3 -I WORKFLOW_HANDOFFS/kb-feature-spec/checks/check_docs.py",
+        "expected_result": "every feature line OK; unique IDs; dependencies resolve"
+      }
+    },
+    {
+      "id": "AC3",
+      "condition": "docs/STACK_DECISION.md ends with one explicit recommendation.",
+      "verification": {
+        "kind": "command",
+        "instruction": "python3 -I WORKFLOW_HANDOFFS/kb-feature-spec/checks/check_docs.py",
+        "expected_result": "recommendation: OK"
+      }
+    },
+    {
+      "id": "AC4",
+      "condition": "No application source code files are created.",
+      "verification": {
+        "kind": "command",
+        "instruction": "git ls-files -- '*.ts' '*.js' '*.rs' '*.svelte' | wc -l",
+        "expected_result": "0"
+      }
+    },
+    {
+      "id": "AC5",
+      "condition": "DONE WHEN: a scripted check confirms topics a-m headings and every requested feature name.",
+      "verification": {
+        "kind": "command",
+        "instruction": "python3 -I WORKFLOW_HANDOFFS/kb-feature-spec/checks/check_docs.py",
+        "expected_result": "ALL PASS, exit 0"
+      }
+    }
+  ],
+  "artifacts": [
+    {
+      "id": "A1",
+      "path": "WORKFLOW_HANDOFFS/kb-feature-spec/REQUEST.md",
+      "purpose": "Verbatim owner request"
+    },
+    {
+      "id": "A2",
+      "path": "WORKFLOW_HANDOFFS/kb-feature-spec/checks/check_docs.py",
+      "purpose": "Scripted DONE WHEN check (verification tooling, not application code)"
+    }
+  ],
+  "approval": {
+    "status": "approved",
+    "evidence": {
+      "source_ref": "Claude Code session 1de135a1-de45-4ff5-a673-7e3a27d89e51, owner message of 2026-12-04, item 2 replying to 'Decide whether to approve the three plans after the fact'",
+      "statement": "li approvo",
+      "approved_revision": 1
+    }
+  },
+  "payload": {
+    "summary": "Five atomic steps: one per topic group (a-e, f-m), then FEATURES, STACK_DECISION and the scripted check. Risk LOW: 3 docs plus audit files; no code, config or dependency.",
+    "decision_record": null,
+    "steps": [
+      {
+        "id": "S1",
+        "action": "Retrieve sources and write KNOWLEDGE_BASE.md topics a-e (baseline features, stacks, engines, highlighting/detection, terminal).",
+        "paths": [
+          "docs/KNOWLEDGE_BASE.md"
+        ],
+        "depends_on": [],
+        "acceptance_refs": [
+          "AC1"
+        ],
+        "verification": {
+          "kind": "command",
+          "instruction": "python3 -I WORKFLOW_HANDOFFS/kb-feature-spec/checks/check_docs.py | grep -E '^topic [a-e]:'",
+          "expected_result": "topics a-e OK"
+        }
+      },
+      {
+        "id": "S2",
+        "action": "Retrieve sources and write KNOWLEDGE_BASE.md topics f-m plus the Sources table.",
+        "paths": [
+          "docs/KNOWLEDGE_BASE.md"
+        ],
+        "depends_on": [
+          "S1"
+        ],
+        "acceptance_refs": [
+          "AC1"
+        ],
+        "verification": {
+          "kind": "command",
+          "instruction": "python3 -I WORKFLOW_HANDOFFS/kb-feature-spec/checks/check_docs.py | grep -E '^topic [f-m]:'",
+          "expected_result": "topics f-m OK"
+        }
+      },
+      {
+        "id": "S3",
+        "action": "Write FEATURES.md: requested-feature map, matrix and milestones M0-M3.",
+        "paths": [
+          "docs/FEATURES.md"
+        ],
+        "depends_on": [
+          "S2"
+        ],
+        "acceptance_refs": [
+          "AC2"
+        ],
+        "verification": {
+          "kind": "command",
+          "instruction": "python3 -I WORKFLOW_HANDOFFS/kb-feature-spec/checks/check_docs.py | grep -E '^feature|^rows'",
+          "expected_result": "all OK, unique True"
+        }
+      },
+      {
+        "id": "S4",
+        "action": "Write STACK_DECISION.md (ADR-0001) with the scored comparison, rejected alternatives, risks and the recommendation.",
+        "paths": [
+          "docs/STACK_DECISION.md"
+        ],
+        "depends_on": [
+          "S2"
+        ],
+        "acceptance_refs": [
+          "AC3"
+        ],
+        "verification": {
+          "kind": "command",
+          "instruction": "python3 -I WORKFLOW_HANDOFFS/kb-feature-spec/checks/check_docs.py | grep recommendation",
+          "expected_result": "recommendation: OK"
+        }
+      },
+      {
+        "id": "S5",
+        "action": "Persist the scripted check and run it; confirm no application code exists.",
+        "paths": [
+          "WORKFLOW_HANDOFFS/kb-feature-spec/checks/check_docs.py"
+        ],
+        "depends_on": [
+          "S3",
+          "S4"
+        ],
+        "acceptance_refs": [
+          "AC4",
+          "AC5"
+        ],
+        "verification": {
+          "kind": "command",
+          "instruction": "python3 -I WORKFLOW_HANDOFFS/kb-feature-spec/checks/check_docs.py",
+          "expected_result": "ALL PASS"
+        }
+      }
+    ]
+  },
+  "next_action": "Approved retroactively: steps had already run on the owner's direct request; reports r2 reference this snapshot."
+}
