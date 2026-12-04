@@ -1,0 +1,473 @@
+# Semola Code — Knowledge Base
+
+Status: research snapshot, 2026-12-04. Workflow task: `kb-feature-spec`.
+
+Conventions used in this document:
+
+- `[Sn]` points to an entry in [Sources](#sources). Every source listed there was actually retrieved during this task.
+- **UNVERIFIED** marks a claim that the retrieved sources do not state. Treat it as a hypothesis to confirm in M0, never as a fact.
+- Versions are given only where a retrieved page showed them. Where it did not, none is given.
+
+Product frame: Semola Code is a portable (no installer, no admin rights), cross-platform (Windows, macOS, Linux), lightweight code and text editor. Its layout follows VS Code and Xcode: left sidebar, tabbed central editor, bottom panel, status bar.
+
+---
+
+## a. Baseline editor features
+
+**Summary.** VS Code documents the baseline a user expects from a modern editor [S64][S65]:
+
+- **Multi-cursor and column selection.** Alt+Click adds a cursor. Ctrl+Alt+Up/Down (Shift+Alt+Up/Down on Linux) adds cursors above or below. Ctrl+Shift+L selects all occurrences. Shift+Alt+drag makes a box selection [S64].
+- **Find and replace.** Options for match case, whole word and regular expression, plus *preserve case* on replace. Search across files supports regex and include/exclude globs [S64].
+- **Auto save and hot exit.** Auto save can be `off`, `afterDelay` (1000 ms by default), `onFocusChange` or `onWindowChange`. Hot exit keeps unsaved buffers across restarts, in a per-OS backup folder [S64].
+- **Layout.** Activity Bar, Primary Side Bar, Editor (editor groups for split view), Panel below the editor, Status Bar, Command Palette, Minimap, Breadcrumbs [S65].
+- **Settings.** Layered: default < user < workspace < workspace folder < language-specific. Objects merge key by key; primitives and arrays are replaced [S68]. The precedence order came from an extractor summary of the page: UNVERIFIED wording, but the layering itself is stated.
+- **Portable mode.** VS Code keeps all state in a `data` folder next to the executable on Windows and Linux, and in `code-portable-data` beside the `.app` on macOS. On macOS, quarantine can block that folder; the fix is `xattr -dr com.apple.quarantine` [S69].
+- **Encoding.** `encoding_rs` implements the WHATWG Encoding Standard. It does not encode UTF-16 (output is UTF-8), has no UTF-32, and treats ISO-8859-1 as windows-1252 [S66]. `chardetng` detects the encoding of legacy content and is built to pair with `encoding_rs` [S67].
+- **Large files.** CodeMirror 6 renders only the viewport plus a margin, and keeps height information for the whole document [S15]. Its demo loads "a document of a few million lines", and highlighting pauses when the parser falls behind [S16]. Ace states 4,000,000 lines as its tested upper limit [S21].
+- **i18n.** CodeMirror translates its own UI strings through the `EditorState.phrases` facet [S17]. The application shell needs its own catalog (IT/EN).
+- **Undo/redo, tabs, keybindings, command palette.** Undo/redo is CodeMirror's transaction-based history: state changes are transactions dispatched to an immutable state [S15]. Tabs, keybindings and the command palette are shell features; VS Code is the UX reference [S64][S65].
+
+**Key design decisions.**
+
+1. Settings are stored as JSON in a portable data directory. The default is `./data/` next to the executable, and it can be overridden by a CLI flag or an environment variable. The layering copies VS Code's: user, then workspace, then language-specific.
+2. Hot exit (session restore) writes buffer backups into the same portable data directory, never into the OS user profile.
+3. Encodings: UTF-8 by default, with BOM detection. Legacy detection uses `chardetng` with `encoding_rs`; saving in the original encoding is optional. UTF-16 save needs a custom encoder, because `encoding_rs` does not provide one [S66].
+4. Large files: above a configurable threshold (proposal: 20 MB, **UNVERIFIED** as a good value; measure in M0), open in "large file mode". That mode turns off highlighting, folding, minimap and autocomplete, and loads the file in chunks.
+5. EOL is detected on load (LF, CRLF or CR), shown in the status bar, and can be converted on save.
+
+**Libraries and licenses.** CodeMirror 6, MIT [S14]. `encoding_rs`, Apache-2.0 OR MIT [S66]. `chardetng`: license not shown on docs.rs, **UNVERIFIED** [S67].
+
+**Sources.** S14, S15, S16, S17, S21, S64, S65, S66, S67, S68, S69.
+
+---
+
+## b. Cross-platform lightweight stacks
+
+**Summary.**
+
+| Stack | Facts from sources | License |
+| --- | --- | --- |
+| **Tauri 2** | Uses the system webview: WebView2 on Windows, WKWebView on macOS, webkit2gtk on Linux. Rust backend (TAO + WRY). "A minimal Tauri app can be less than 600KB" [S1][S2]. WebView2 comes preinstalled on Windows 11 [S2]. Installers are MSI or NSIS, with WebView2 modes: downloadBootstrapper (default), embedBootstrapper ~1.8 MB, offlineInstaller ~127 MB, fixedVersion ~180 MB, skip [S3]. AppImage bundles its dependencies; build on Ubuntu 22.04 or Debian 12 to avoid GLIBC errors [S4]. Latest release seen: tauri v2.13.0, "28 Nov" [S7]. | Apache-2.0 / MIT [S42] (plugins workspace; core repo license **UNVERIFIED**) |
+| **Electron** | Embeds Chromium and Node.js. Install example shows Electron 45.6.1 / Chromium 156 [S8]. The performance guide gives no numbers, only practices (bundle code, defer `require`) [S8]. | **UNVERIFIED** (not on fetched pages) |
+| **Qt** | Dual licensing: Commercial, or Community Edition under LGPL/GPL. The two may not be mixed in one application [S10]. | LGPL/GPL/commercial |
+| **Flutter Desktop** | Compiles native Windows, macOS and Linux apps; desktop plugins supported [S9]. Per-platform stability status not stated. | **UNVERIFIED** |
+| **egui** | Immediate mode. "In active development", releases bring breaking changes. Multiline text editing with undo. "If you want a GUI that looks native, egui is not for you" [S11]. | MIT OR Apache-2.0 [S11] |
+| **iced** | "Currently experimental software". Built-in text inputs [S12]. | MIT [S12] |
+
+**Measured comparison (third party, GitHub CI, empty app) [S13].** The source warns about its margin of error. Debug ⇒ Release:
+
+| Metric | Tauri | Electron | Flutter |
+| --- | --- | --- | --- |
+| Build size, Windows x64 | ≈3 MB | ≈374 MB | ≈25 MB |
+| Build size, macOS arm64 | ≈5 MB | ≈268 MB | n/a |
+| Build size, Linux x64 | ≈4 MB | ≈286 MB | n/a |
+| Memory, Windows x64 | ≈451 ⇒ ≈313 MB | ≈363 ⇒ ≈282 MB | ≈891 ⇒ ≈104 MB |
+| Memory, Linux x64 | ≈272 ⇒ ≈95 MB | ≈716 ⇒ ≈595 MB | n/a |
+| Memory, macOS arm64 | ≈236 ⇒ ≈97 MB | ≈480 ⇒ ≈368 MB | n/a |
+| Start, Windows x64 | ≈2076 ⇒ ≈658 ms | ≈617 ⇒ ≈193 ms | n/a |
+| Start, Linux x64 | ≈30484 ⇒ ≈30228 ms | ≈190 ⇒ ≈111 ms | n/a |
+
+How to read the table:
+
+- Tauri is about 100× smaller to ship than Electron on every OS.
+- On Linux and macOS, Tauri uses about 3–6× less memory.
+- On Windows the memory picture flips (WebView2 processes are counted), and Electron starts faster.
+- The Linux Tauri start time of ~30 s is almost certainly a CI/headless artifact. That reading is **UNVERIFIED**, and M0 must measure start time on real hardware.
+
+**Portable packaging.**
+
+- *Tauri.* The docs cover installers and AppImage only. Running the bare `.exe` without an installer is not stated: **UNVERIFIED**, prototype in M0. On Windows 11 it should work, because WebView2 is preinstalled [S2]. For machines without WebView2, a `fixedVersion` runtime (~180 MB) next to the exe is the documented offline route [S3]. Linux uses AppImage [S4]. macOS uses a `.app` in a zip, which hits quarantine [S69 describes the same problem for VS Code].
+- *Electron.* Portable zips are proven by VS Code's portable mode [S69], at ~270–370 MB [S13].
+
+**Terminal support.** `portable-pty` (Rust) works with Tauri [S35]. `node-pty` (native C++ module) works with Electron [S36]. Qt and Flutter terminal widgets were not researched: **UNVERIFIED**.
+
+**Editor component availability.** On webview stacks (Tauri, Electron), CodeMirror 6 and Monaco are both available. Native Rust toolkits offer only basic text editing [S11][S12]: no syntax highlighting, multi-cursor or folding without major custom work. That last point is an inference from the feature lists.
+
+**Key design decisions.** The full comparison is in `docs/STACK_DECISION.md`. Tauri 2 is preferred: size ~3–5 MB, low memory on macOS and Linux, and a mature web editor component. The Windows RAM and start-time gap goes on the risk list.
+
+**Sources.** S1–S13, S35, S36, S42, S69.
+
+---
+
+## c. Editor engines
+
+**Summary.**
+
+| Engine | Facts | License |
+| --- | --- | --- |
+| **CodeMirror 6** | Modular packages (`@codemirror/state`, `view`, `commands`, languages). Immutable state, transactions, extensions [S15]. Screen-reader support, native mobile selection, bidi, multiple selections, phrase-based i18n, "responsive even on huge documents" [S14]. Needs a bundler (ES modules) [S15]. Theming via `EditorView.theme` + `HighlightStyle` [S23]. Autocomplete API (`CompletionSource`, `completeFromList`, `snippetCompletion`) [S22]. Merge view (side-by-side and unified) [S24]. The GitHub repos (`language-data`, `legacy-modes`, `merge`, the lezer grammars) were **archived on 2026-04-15 and moved to code.haverbeke.berlin** [S18][S19][S24][S45][S46]. | MIT [S14] |
+| **Monaco** | "The fully featured code editor from VS Code", generated from VS Code sources. Language services run in web workers, which fail on `file://` and need http(s). Not supported in mobile browsers. ESM build; AMD build deprecated [S20]. | MIT [S20] |
+| **Ace** | Over 120 languages and over 20 themes. Handles up to 4,000,000 lines [S21]. | BSD [S21] |
+| **tree-sitter based** | Incremental parser in pure C11 with a JavaScript (Wasm) binding [S26]. A parser, not an editor component: it would sit under CodeMirror or a native editor. | **UNVERIFIED** (not on fetched page) |
+
+Package size and latest versions could not be read (npm returned 403). They remain **UNVERIFIED** and get measured in M0 with a bundle analyzer.
+
+**Key design decisions.**
+
+1. **CodeMirror 6** is the editor engine:
+   - It is modular, so the bundle includes only what is used, which fits the "light" goal.
+   - It works over a custom protocol: Tauri serves assets from its own scheme, which avoids Monaco's `file://` worker problem. That is an inference, **UNVERIFIED**.
+   - It ships first-party merge view, autocomplete and i18n hooks.
+2. Monaco is rejected: heavier, worker-dependent, and tied to VS Code's release train. Size is **UNVERIFIED**, inferred from its scope.
+3. Ace is kept as a reference for its mode list only.
+4. **Supply-chain note:** CodeMirror sources moved off GitHub. Pin exact versions, commit the lockfile, and verify the npm package provenance in M0.
+
+**Sources.** S14–S24, S26, S45, S46.
+
+---
+
+## d. Syntax highlighting and language detection
+
+**Summary.**
+
+- **Lezer.** CodeMirror's incremental LR parser generator, MIT, error-tolerant. Produces trees used for highlighting and basic analysis [S25].
+- **Legacy modes.** `@codemirror/legacy-modes` ports the CodeMirror 5 stream modes, one module per language, used through `StreamLanguage.define` [S19].
+- **`@codemirror/language-data`.** Language metadata plus dynamic loading. `LanguageDescription.matchFilename` matches filename patterns first, then extensions [S18][S22].
+- **TextMate grammars.**
+  - Format: a plist/JSON with `scopeName`, `fileTypes`, `firstLineMatch` (e.g. `^#!/.*\bruby\b`), `patterns`, `repository`.
+  - Regexes match one line at a time; `begin`/`end` handles multi-line constructs.
+  - Scopes fall under 11 root groups (comment, constant, entity, keyword, string, …) [S27].
+- **Shiki.** Highlights with TextMate grammars, "same engine as your VS Code". Grammars come from `tm-grammars` under permissive licenses; Shiki itself is MIT, v4.6.0 [S28]. Shiki renders static HTML and is not an incremental editor highlighter (inference).
+- **tree-sitter.** Incremental, fast enough to "parse on every keystroke", with a Wasm binding [S26].
+- **Detection data.**
+  - GitHub Linguist's `languages.yml` lists, per language: `extensions`, `filenames`, `interpreters` (for shebangs), `aliases`, `tm_scope`, `ace_mode`. The file runs 10,018 lines [S29].
+  - Linguist detects by filename, then extension, then heuristics [S29]. Repo MIT; grammars keep their own licenses [S29].
+- **Content-based detection.** `vscode-languagedetection` is an ML model (from guesslang). MIT, minimum 20 characters of content [S30]. highlight.js offers auto-detection across 193 languages [S31].
+- **VS Code identifiers.** Lowercase language IDs, with `extensions`, `aliases` and the `files.associations` override [S32].
+
+**Key design decisions.**
+
+1. **Highlighting:** CodeMirror language packages (Lezer) for first-class languages, with `legacy-modes` stream languages filling the long tail. Together they cover the top ~50 languages and the common config/data formats. The exact count is checked in the M1 coverage task: **UNVERIFIED** until then. TextMate/Shiki is not used in the editor: it would need an Oniguruma Wasm engine and is not incremental.
+2. **Detection pipeline**, first match wins:
+   1. user override (per file, then `files.associations`-style globs);
+   2. exact filename (`Dockerfile`, `Makefile`, `.bashrc`);
+   3. extension, including compound ones like `.d.ts`;
+   4. shebang interpreter;
+   5. Emacs/Vim modeline (**UNVERIFIED** as worth the cost; Could);
+   6. content heuristics for untitled buffers (JSON/XML/YAML/HTML prefix sniffing first; ML model optional, later);
+   7. plain text.
+3. **Language registry.** One JSON file generated from Linguist `languages.yml` (MIT) and trimmed to supported languages. Each entry holds ID, name, extensions, filenames, interpreters, CodeMirror loader key and preferred save extension. Topic j reuses the preferred save extension.
+
+**Sources.** S18, S19, S22, S25–S32.
+
+---
+
+## e. Integrated terminal
+
+**Summary.**
+
+- **xterm.js** is a front-end terminal emulator. "Xterm.js is not `bash`": it needs a PTY backend. Addons: fit, webgl, search, web-links, unicode11, serialize, … MIT; npm package `@xterm/xterm` [S33].
+- **Flow control.** xterm.js processes about 5–35 MB/s and holds a 50 MB write buffer. The recommended scheme uses watermarks (HIGH 100000, LOW 10000 bytes) to pause and resume the PTY [S34].
+- **portable-pty** (part of wezterm) offers a cross-platform PTY behind traits (`PtySystem`, `MasterPty`, `Child`). `native_pty_system()` picks the backend. v0.9.0 [S35]. License not on docs.rs: **UNVERIFIED**.
+- **node-pty** uses ConPTY on Windows 10 1809+. Winpty support has been removed. It is a native C++ module [S36]. ConPTY API: `CreatePseudoConsole` / `ResizePseudoConsole` / `ClosePseudoConsole` [S37].
+- **Default shell (VS Code).** `$SHELL` on Linux and macOS, PowerShell on Windows. Profiles carry `path`, `args`, `env`, `icon`; settings `terminal.integrated.profiles.<os>` and `defaultProfile.<os>` [S41].
+- **PATH.** GUI apps on macOS and Linux do not inherit `$PATH` from shell dotfiles [S4]. A terminal launched from the app therefore needs a login-shell or `-l` strategy.
+
+**Key design decisions.**
+
+1. Rust side: `portable-pty` in the Tauri backend, one PTY per terminal tab. Output streams to the front end through a Tauri channel or event. Input arrives through a command. Resize runs on fit.
+2. Front end: xterm.js with the fit, search, web-links and unicode11 addons. The webgl addon is optional and off by default for low RAM: **UNVERIFIED** trade-off.
+3. Flow control: watermark ACKs from front end to backend, as in [S34].
+4. Default shell:
+   - Windows: `pwsh` if present, otherwise `powershell.exe`, otherwise `cmd.exe`. Requires Windows 10 1809+ for ConPTY [S36].
+   - macOS and Linux: `$SHELL -l`, fallback `/bin/sh`.
+   - Users can define profiles in settings.
+5. Working directory: the active workspace root.
+
+**Sources.** S4, S33–S37, S41.
+
+---
+
+## f. File explorer
+
+**Summary.**
+
+- **Multi-root workspaces (VS Code).** A `.code-workspace` JSON (comments allowed) holds `folders: [{path, name}]` plus `settings`, which override user settings. Relative paths are recommended [S40].
+- **Tauri fs plugin.**
+  - Scope-based permissions (`$HOME`, `$APPDATA`, …); `deny` overrides `allow`; `..` traversal is blocked.
+  - `watch` (debounced) and `watchImmediate` sit behind the `watch` feature.
+  - Dotfiles need `requireLiteralLeadingDot: false` [S39].
+- **`notify` crate** v9.0.0:
+  - Backends: inotify (Linux), FSEvents (macOS default), kqueue, and a `PollWatcher` that polls every 30 s by default.
+  - `recommended_watcher()` picks the backend for the OS. Debouncers are separate crates.
+  - Known issue: WSL2 changes on `/mnt/c` are not seen [S38].
+
+**Key design decisions.**
+
+1. **Workspace file.** `*.semola-workspace` (JSON): `{ "folders": [{"path","name"}], "settings": {} }`. It mirrors the VS Code shape for familiarity, and importing `.code-workspace` (folders only) is a Should.
+2. **File access.** Filesystem operations go through custom Rust commands (create, rename, delete-to-trash, read, write). The fs plugin's static scopes are not used, because an editor must open arbitrary user-chosen paths. Each opened root is registered at runtime as the allowed scope, and the Rust side enforces it. This is a **HIGH-risk** design: file-system writes.
+3. **Create file/folder.** Any name and extension is accepted, including dotfiles and files with no extension. Names are validated only against OS-reserved names and characters: Windows `CON`, `NUL`, `<>:"/\|?*` (**UNVERIFIED**, not in the fetched sources, from Windows naming rules).
+4. **Watching.** `notify` recommended watcher plus a debouncer, one watcher per root, with ignore globs (`.git`, `node_modules`, `target`). An external change reloads clean buffers and prompts for dirty ones.
+
+**Sources.** S38, S39, S40.
+
+---
+
+## g. Structure outline (JSON/XML, optionally YAML/TOML)
+
+**Summary.**
+
+- **`jsonc-parser`** (Microsoft, MIT, ESM-only):
+  - `parseTree` returns nodes with `offset`, `length`, `type` and `children`.
+  - It also provides `findNodeAtOffset`, `getNodePath`, `format` and `applyEdits`.
+  - It tolerates comments and trailing commas through options [S43].
+- **`yaml`** (eemeli, ISC): AST nodes carry `range: [start, value-end, node-end]`, and `LineCounter` maps offsets to lines [S44].
+- **Lezer grammars** for XML and JSON (MIT) give CodeMirror syntax trees with positions [S45][S46]. Both repos moved to code.haverbeke.berlin.
+- `fast-xml-parser` could not be retrieved (HTTP 403), so it is not evaluated.
+- VS Code has an Outline view. That claim comes from an extractor summary, **UNVERIFIED** in verbatim text [S65].
+
+**Key design decisions.**
+
+1. The outline is built from the **CodeMirror syntax tree** (Lezer) already in memory: `@lezer/json`, `@lezer/xml`, and the YAML language package (**UNVERIFIED** availability; fall back to `yaml` [S44]). No second parse is needed, and every node has `from`/`to` offsets for click-to-jump.
+2. Tree model: `{label, kind (object|array|key|element|attribute|scalar), from, to, children}`, refreshed on parse with a debounce (proposal: 300 ms).
+3. JSON nodes show `key: {n}` / `[n]`. XML nodes show `<tag id|name>` with an attribute count.
+4. Click jumps to the node and selects it. Moving the cursor highlights the matching tree node (reverse sync, Should). Filtering by text is a Could.
+5. TOML is a Could. No first-party CodeMirror TOML package was confirmed, and a legacy-mode stream parser has no tree. **UNVERIFIED**.
+
+**Sources.** S43–S46, S65.
+
+---
+
+## h. Syntax-aware autocomplete
+
+**Summary.** CodeMirror `@codemirror/autocomplete` [S22]:
+
+- A `CompletionSource` returns a `CompletionResult` (or a promise of one), or `null`.
+- `completeFromList(list)` serves fixed lists, and `snippetCompletion(template, completion)` adds snippet application.
+- Language data can carry `autocomplete` sources, used through the `override` option.
+
+These API details came from extractor summaries of the reference page and are **UNVERIFIED** in wording. VS Code associates snippets with a language ID [S32]. The Language Server Protocol was not researched in this task, so it is **UNVERIFIED** and deferred.
+
+**Key design decisions.**
+
+1. **Phase 1:** completion sources follow the active language, whether detected or chosen by the user:
+   - (a) language keywords, from a per-language JSON keyword list;
+   - (b) words and identifiers already in the buffer;
+   - (c) syntax-tree symbols where a Lezer grammar exists: JSON keys, XML tag and attribute names already used, CSS properties;
+   - (d) snippets, built-in and user-defined.
+2. Snippet format: VS Code-style JSON (`prefix`, `body`, `description`), stored in the portable data dir under `snippets/<languageId>.json`. Body syntax is mapped to CodeMirror `${n:placeholder}` templates. The exact syntax mapping is **UNVERIFIED**.
+3. **Phase 2 (Could):** an optional LSP client, user-configured per language as an external server command. No bundled servers, to keep the app portable and light.
+
+**Sources.** S22, S32.
+
+---
+
+## i. Formatter / pretty-printer and user-defined rules
+
+**Summary.**
+
+- **Prettier.**
+  - Has a browser standalone build (`standalone.mjs`); plugins are passed explicitly; no config-file or ignore-file loading.
+  - Languages: JS/JSX/TS/Flow, CSS/Less/SCSS, HTML, Vue, Angular, Handlebars, JSON, GraphQL, Markdown, YAML, LWC, MJML [S47][S48].
+  - Options: `printWidth` 80, `tabWidth` 2, `useTabs`, `semi`, `singleQuote`, `trailingComma` "all", `endOfLine` "lf", …
+  - EditorConfig maps onto them: `max_line_length` → `printWidth`, `indent_size` → `tabWidth`, `indent_style` → `useTabs`, `end_of_line` → `endOfLine` [S48].
+- **EditorConfig.**
+  - Properties: `indent_style`, `indent_size`, `tab_width`, `end_of_line`, `charset`, `trim_trailing_whitespace`, `insert_final_newline`, `root`.
+  - INI format with glob sections; the closest file wins [S49].
+- **`jsonc-parser`** `format()` returns edits from `{tabSize, insertSpaces, eol}` [S43].
+- **dprint** is a pluggable formatter platform with sandboxed Wasm plugins [S50]. License **UNVERIFIED**.
+- **XML pretty-printing.** No library was retrieved. Write a small in-house formatter over the Lezer XML tree: **UNVERIFIED** effort.
+
+**Key design decisions.**
+
+1. **Built-in formatters.**
+   - JSON: jsonc-parser.
+   - XML: in-house, tree-based.
+   - Web languages, Markdown and YAML: Prettier standalone, with its plugins lazy-loaded per language to keep start-up light.
+   - Others: generic rules only, step 3 below.
+2. **External formatter hook** (Should): a per-language command line (`rustfmt`, `gofmt`, `black`…) configured by the user and run with the file on stdin. It is a process spawn, so **HIGH-risk**.
+3. **User-defined formatting rules engine.** A declarative `formatting-rules.json` file in the portable data dir, validated by a JSON Schema. Each rule has:
+
+   ```json
+   { "id": "trim-trailing-ws", "languages": ["*"], "when": "onSave|onFormat",
+     "type": "trimTrailingWhitespace | insertFinalNewline | indent | regexReplace | maxBlankLines | sortJsonKeys | caseTransform",
+     "params": { ... }, "enabled": true, "order": 10 }
+   ```
+
+   - Rules run after the language formatter, in `order`.
+   - `regexReplace` uses JS RegExp with a timeout or length guard against catastrophic patterns. Timeout enforcement in the UI thread is **UNVERIFIED**; run it in a Worker.
+   - `.editorconfig` values are imported as implicit low-priority rules.
+4. **Rules UI.** A form-based editor: list, add, edit, reorder, enable/disable, and a live preview on the current buffer. It reads and writes the same JSON file. "Open as JSON" is always available.
+
+**Sources.** S43, S47, S48, S49, S50.
+
+---
+
+## j. Suggest save format
+
+**Summary.** The detection data from topic d (Linguist `extensions` with the primary first [S29], VS Code language IDs [S32]) gives a preferred extension per language.
+
+**Key design decisions.**
+
+1. Trigger: a buffer is saved (or Save As is opened) and either has no extension (untitled), or its extension maps to a language other than the detected or user-selected one.
+2. The Save dialog is pre-filled with the preferred extension of the detected language. A non-blocking inline notice also appears: "Looks like JSON — save as `.json`?" with Accept / Keep / Never for this file. **Never auto-apply**: the user's typed name always wins.
+3. Confidence gating: suggest only when detection came from the user's selection, a shebang, or strong content heuristics. Weak guesses show nothing.
+4. Setting: `files.suggestSaveFormat: true|false` (default true).
+
+**Sources.** S29, S32.
+
+---
+
+## k. Color themes
+
+**Summary.**
+
+- **VS Code theme JSON** has `type` (dark/light), `colors` (workbench IDs such as `editor.background`, `sideBar.background`, `statusBar.background`, `tab.activeBackground`) and `tokenColors` (TextMate scope rules). Colors are `#RGB`, `#RGBA`, `#RRGGBB` or `#RRGGBBAA` [S51][S52].
+- **CodeMirror theming** combines `EditorView.theme(spec, {dark})` with `HighlightStyle.define([{tag, color}])` [S23].
+- **Not retrieved.** The Material 3 color page [S53] and the Apple HIG color page [S54] loaded without content (client-side rendered). Any claim about Google or Xcode palettes is therefore **UNVERIFIED**.
+
+**Key design decisions.**
+
+1. **Theme file format.** A subset of the VS Code theme JSON:
+   - `name`, `type`, `colors` (a mapped subset of workbench IDs, for the shell CSS variables), `tokenColors` (TextMate scopes mapped to Lezer highlight tags through a fixed table, e.g. `comment` → `tags.comment`, `keyword` → `tags.keyword`, `string` → `tags.string`).
+   - Unknown keys are ignored. VS Code themes can therefore be imported as-is, approximately.
+   - Mapping coverage is **UNVERIFIED** until M2.
+2. **Bundled themes (4).** Original palettes, *inspired by* their sources:
+   - "Semola Light" and "Semola Dark", with a Google/Material feel: neutral surfaces, a single accent, rounded UI;
+   - "Semola Classic Light" and "Semola Classic Dark", with an Xcode feel: high-contrast keywords and a muted background.
+   - The themes copy no vendor color files or trademarks.
+3. **Light/dark.** Follow the OS by default, with manual override.
+4. **Contrast.** Check WCAG AA (4.5:1 for text) with a script in CI. WCAG was not retrieved, so the threshold value is **UNVERIFIED**.
+
+**Sources.** S23, S51, S52, S53, S54.
+
+---
+
+## l. Epoch converter
+
+**Summary.**
+
+- **JS `Date`** stores milliseconds since the epoch, with a range of ±8.64e15 ms [S55].
+- **`Temporal`.**
+  - `Temporal.Instant` has nanosecond precision (`epochNanoseconds`, `fromEpochNanoseconds`), and `ZonedDateTime` combines an instant, a time zone and a calendar.
+  - Status: "Limited availability" [S56]. Whether it is available in WebKitGTK and WKWebView is **UNVERIFIED**.
+- **`Intl.DateTimeFormat`** takes IANA zone names or offset IDs in `timeZone` [S57].
+- **IANA tz database:** latest 2026f (2026-10-27) [S58].
+
+**Key design decisions.**
+
+1. **Arithmetic** in `BigInt` nanoseconds, so µs and ns never lose precision. `Date` is used only for formatting, at millisecond granularity, with sub-ms digits printed from the BigInt remainder. No Temporal dependency, because webview support is uncertain.
+2. **Unit handling.** Input auto-detects the unit by magnitude: 10 digits = s, 13 = ms, 16 = µs, 19 = ns, for current-era dates. Manual override is always available.
+3. **Outputs.** ISO-8601 UTC, ISO-8601 in the selected zone, RFC 2822-like local string, relative time ("3 days ago"), and the value in all four units.
+4. **Reverse direction.** Human date (date/time picker or ISO text) plus zone gives s/ms/µs/ns.
+5. **Zone selector.** Lists zones from `Intl.supportedValuesOf('timeZone')` (named on [S57] only as a link: **UNVERIFIED** API availability in each webview). Defaults to the local zone; UTC is pinned.
+6. **Live "now".** Ticks every second (pausable). Clicking copies the value.
+7. **Placement.** Bottom panel tab "Epoch", plus the command "Convert selection as epoch".
+
+**Sources.** S55–S58.
+
+---
+
+## m. Comparator / diff (JSON, XML, plain text)
+
+**Summary.**
+
+- **`@codemirror/merge`:** `MergeView` (side-by-side) and `unifiedMergeView` (inline). MIT. Repo moved off GitHub [S24].
+- **jsdiff:**
+  - Myers O(ND) algorithm; `diffLines`, `diffWords` and `diffJson`, which sorts keys so key order does not matter.
+  - Options: `ignoreWhitespace` and `stripTrailingCr`.
+  - BSD-3-Clause [S59].
+- **jsondiffpatch:** structural deltas; array LCS with optional `objectHash`; RFC 6902 output; HTML/console formatters. MIT, ESM-only [S60].
+- **JSON Patch (RFC 6902):** six operations — add, remove, replace, move, copy, test [S61].
+- **JCS (RFC 8785):** recursive key sort by UTF-16 code units, ECMAScript number serialization, no whitespace [S62].
+- **Canonical XML 1.1:**
+  - Attributes are sorted (namespace declarations first) and tags normalized.
+  - Whitespace in character content is **kept**.
+  - Equal canonical forms imply logical equivalence; the converse is not guaranteed [S63].
+
+**Key design decisions.**
+
+1. **Text diff.** `@codemirror/merge` provides both views (side-by-side and inline), with ignore-whitespace and ignore-EOL toggles.
+2. **Semantic JSON diff.**
+   1. Parse both sides (jsonc-parser).
+   2. Canonicalize: sort keys as in JCS [S62], normalize numbers, optionally drop whitespace.
+   3. Show the canonical texts in the merge view.
+   4. List structural changes with jsondiffpatch: paths of added, removed and changed values, exportable as RFC 6902.
+   5. Option "array order matters" (default on).
+3. **Semantic XML diff.**
+   1. Parse.
+   2. Normalize: canonical attribute order per C14N [S63]; optionally collapse whitespace-only text nodes and trim text (an extension beyond C14N, which keeps whitespace); optionally sort sibling elements, off by default.
+   3. Pretty-print and diff.
+4. **Inputs.** Two open tabs, a tab and a file, or the clipboard. The language picks the default mode, and text mode is always available.
+
+**Sources.** S24, S59–S63.
+
+---
+
+## Sources
+
+All entries were retrieved on 2026-12-04. "No content" means the page answered but rendered no readable text; it is listed for transparency, and no claim rests on it.
+
+| ID | URL | Used for |
+| --- | --- | --- |
+| S1 | https://v2.tauri.app/start/ | Tauri overview, <600 KB minimal app |
+| S2 | https://v2.tauri.app/reference/webview-versions/ | Webview per OS |
+| S3 | https://v2.tauri.app/distribute/windows-installer/ | WebView2 install modes |
+| S4 | https://v2.tauri.app/distribute/appimage/ | AppImage, GLIBC baseline, PATH note |
+| S5 | https://v2.tauri.app/concept/inter-process-communication/ | Commands and events |
+| S6 | https://v2.tauri.app/security/capabilities/ | Capabilities model |
+| S7 | https://github.com/tauri-apps/tauri/releases | tauri v2.13.0 |
+| S8 | https://www.electronjs.org/ , https://www.electronjs.org/docs/latest/tutorial/performance | Electron composition, perf guidance |
+| S9 | https://docs.flutter.dev/platform-integration/desktop | Flutter desktop |
+| S10 | https://www.qt.io/licensing/ | Qt licensing |
+| S11 | https://github.com/emilk/egui | egui |
+| S12 | https://github.com/iced-rs/iced | iced |
+| S13 | https://github.com/Elanis/web-to-desktop-framework-comparison | Size/RAM/start measurements |
+| S14 | https://codemirror.net/ | CM6 features, license |
+| S15 | https://codemirror.net/docs/guide/ | CM6 architecture, viewport rendering |
+| S16 | https://codemirror.net/examples/million/ | Huge documents |
+| S17 | https://codemirror.net/examples/translate/ | Phrases i18n |
+| S18 | https://github.com/codemirror/language-data | Language metadata (archived, moved) |
+| S19 | https://github.com/codemirror/legacy-modes | Legacy stream modes |
+| S20 | https://github.com/microsoft/monaco-editor | Monaco |
+| S21 | https://github.com/ajaxorg/ace | Ace |
+| S22 | https://codemirror.net/docs/ref/ | Autocomplete API, LanguageDescription |
+| S23 | https://codemirror.net/examples/styling/ | Theming |
+| S24 | https://github.com/codemirror/merge | Merge view |
+| S25 | https://lezer.codemirror.net/ | Lezer |
+| S26 | https://tree-sitter.github.io/tree-sitter/ | tree-sitter |
+| S27 | https://macromates.com/manual/en/language_grammars | TextMate grammars |
+| S28 | https://shiki.style/ , https://shiki.style/languages | Shiki |
+| S29 | https://github.com/github-linguist/linguist , …/lib/linguist/languages.yml | Linguist detection data |
+| S30 | https://github.com/microsoft/vscode-languagedetection | ML detection |
+| S31 | https://highlightjs.org/ | highlight.js auto-detect |
+| S32 | https://code.visualstudio.com/docs/languages/identifiers | Language identifiers |
+| S33 | https://github.com/xtermjs/xterm.js | xterm.js |
+| S34 | https://xtermjs.org/docs/guides/flowcontrol/ | Flow control |
+| S35 | https://docs.rs/portable-pty/latest/portable_pty/ | portable-pty 0.9.0 |
+| S36 | https://github.com/microsoft/node-pty | node-pty, ConPTY 1809+ |
+| S37 | https://learn.microsoft.com/en-us/windows/console/creating-a-pseudoconsole-session | ConPTY API |
+| S38 | https://docs.rs/notify/latest/notify/ | notify 9.0.0 |
+| S39 | https://v2.tauri.app/plugin/file-system/ | Tauri fs plugin |
+| S40 | https://code.visualstudio.com/docs/editing/workspaces/multi-root-workspaces | Multi-root workspaces |
+| S41 | https://code.visualstudio.com/docs/terminal/basics , https://code.visualstudio.com/docs/terminal/profiles | Terminal profiles |
+| S42 | https://github.com/tauri-apps/plugins-workspace | Tauri plugins list |
+| S43 | https://github.com/microsoft/node-jsonc-parser | jsonc-parser |
+| S44 | https://eemeli.org/yaml/ | yaml (ISC) |
+| S45 | https://github.com/lezer-parser/xml | Lezer XML |
+| S46 | https://github.com/lezer-parser/json | Lezer JSON |
+| S47 | https://prettier.io/docs/browser | Prettier standalone |
+| S48 | https://prettier.io/docs/options , https://prettier.io/docs/ | Prettier options, languages |
+| S49 | https://editorconfig.org/ | EditorConfig |
+| S50 | https://dprint.dev/ | dprint |
+| S51 | https://code.visualstudio.com/api/extension-guides/color-theme | VS Code theme JSON |
+| S52 | https://code.visualstudio.com/api/references/theme-color | Workbench color IDs |
+| S53 | https://m3.material.io/styles/color/system/overview | No content (JS-rendered) |
+| S54 | https://developer.apple.com/design/human-interface-guidelines/color | No content (JS-rendered) |
+| S55 | https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Date | Date range |
+| S56 | https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Temporal | Temporal |
+| S57 | https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Intl/DateTimeFormat/DateTimeFormat | timeZone option |
+| S58 | https://www.iana.org/time-zones | tz 2026f |
+| S59 | https://github.com/kpdecker/jsdiff | jsdiff |
+| S60 | https://github.com/benjamine/jsondiffpatch | jsondiffpatch |
+| S61 | https://datatracker.ietf.org/doc/html/rfc6902 | JSON Patch |
+| S62 | https://www.rfc-editor.org/rfc/rfc8785 | JCS |
+| S63 | https://www.w3.org/TR/xml-c14n11/ | Canonical XML 1.1 |
+| S64 | https://code.visualstudio.com/docs/editing/codebasics | Baseline editing features |
+| S65 | https://code.visualstudio.com/docs/getstarted/userinterface | Layout |
+| S66 | https://docs.rs/encoding_rs/latest/encoding_rs/ | encoding_rs 0.8.44 |
+| S67 | https://docs.rs/chardetng/latest/chardetng/ | chardetng 1.0.0 |
+| S68 | https://code.visualstudio.com/docs/getstarted/settings | Settings layering |
+| S69 | https://code.visualstudio.com/docs/editor/portable | Portable mode |
+
+Attempted but not retrieved (HTTP 403), so not cited: `https://www.npmjs.com/package/@codemirror/view`, `https://www.npmjs.com/package/monaco-editor`, `https://www.npmjs.com/package/fast-xml-parser`.

@@ -1,0 +1,114 @@
+# Semola Code — Feature Specification
+
+Status: draft, 2026-12-04. Workflow task: `kb-feature-spec`. Derived from `docs/KNOWLEDGE_BASE.md` (KB topic letters in brackets) and `docs/STACK_DECISION.md`.
+
+## Legend
+
+- **Origin**: `requested` = explicitly asked for by the product owner; `baseline` = expected of any modern editor (KB §a).
+- **Priority** (MoSCoW): Must / Should / Could / Won't (this release).
+- **Complexity**: S (≤ 2 days), M (≤ 1 week), L (> 1 week) — rough, single developer, **UNVERIFIED** until M0 calibrates velocity.
+- **Milestone**: M0 Skeleton → M1 MVP → M2 Full → M3 Later.
+
+## Requested features (owner list)
+
+Every owner-requested feature, by exact name, with its matrix IDs:
+
+| Requested feature | IDs |
+| --- | --- |
+| Multi-root project explorer | FX-01 |
+| Create file/folder with any extension | FX-02 |
+| JSON/XML structure outline | OL-01, OL-02 |
+| YAML/TOML structure outline | OL-03 |
+| Integrated terminal | TM-01, TM-02 |
+| Syntax detection and highlighting | SX-01, SX-02, SX-03, SX-04 |
+| Color themes (Google-like and Xcode-like) | TH-01, TH-02, TH-03 |
+| Formatter | FM-01, FM-04 |
+| User-defined formatting rules | FM-02, FM-03 |
+| Suggest save format | SF-01 |
+| Epoch converter | EP-01, EP-02 |
+| JSON/XML/text comparator | DF-01, DF-02, DF-03 |
+| Syntax-aware autocomplete | AC-01, AC-02, AC-03 |
+| Portable, cross-platform, lightweight | PL-01, PL-02, PL-03 |
+| Italian and English UI | ED-15 |
+| VS Code / Xcode-like layout | UI-01, UI-02 |
+
+## Feature matrix
+
+| ID | Name | Description | Origin | Priority | Cx | Depends on | Milestone |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| PL-01 | Portable mode | No installer/admin; settings, sessions, themes, rules in `./data/` next to the executable, or a dir given by `--data-dir` / `SEMOLA_DATA_DIR` (KB §a, §b) | requested | Must | M | — | M0 |
+| PL-02 | Cross-platform builds | Windows x64, macOS (arm64 + x64), Linux x64 portable artifacts built in CI (KB §b) | requested | Must | L | PL-01 | M0 |
+| PL-03 | Lightweight budgets | Cold-start and idle-RAM budgets measured per OS and gated in CI (targets in ROADMAP) | requested | Must | M | PL-02 | M0 |
+| PL-04 | Single instance and open-with | Second launch forwards file paths to the running window; CLI `semola <path…>` | baseline | Should | M | PL-01 | M2 |
+| UI-01 | Workbench layout | Activity bar, left sidebar, tabbed editor area, bottom panel, status bar; resizable, collapsible (KB §a) | requested | Must | M | — | M0 |
+| UI-02 | Layout persistence | Panel sizes/visibility remembered per workspace | baseline | Should | S | UI-01, PL-01 | M1 |
+| ED-01 | Core text editing | CodeMirror 6 editor: line numbers, folding, bracket matching, auto-indent, soft wrap toggle (KB §c) | baseline | Must | S | UI-01 | M0 |
+| ED-02 | Undo/redo | Per-buffer transactional history, survives tab switches (KB §a) | baseline | Must | S | ED-01 | M0 |
+| ED-03 | Multi-cursor and column selection | Alt+Click, add cursor above/below, select all occurrences, box selection (KB §a) | baseline | Must | S | ED-01 | M1 |
+| ED-04 | Find/replace with regex | In-file find/replace: case, whole word, regex, preserve case, replace all (KB §a) | baseline | Must | M | ED-01 | M1 |
+| ED-05 | Find in files | Workspace search with regex and include/exclude globs; results in sidebar (KB §a) | baseline | Should | M | FX-01 | M2 |
+| ED-06 | Tabs | Open/close/reorder, dirty marker, close-others, middle-click close, preview tab (KB §a) | baseline | Must | M | UI-01 | M1 |
+| ED-07 | Split view | Two editor groups side by side; move tab between groups (KB §a) | baseline | Should | M | ED-06 | M2 |
+| ED-08 | Command palette | Fuzzy-searchable list of all commands with keybinding hints (KB §a) | baseline | Must | M | UI-01 | M1 |
+| ED-09 | Default keybindings | VS Code-compatible default keymap per OS | baseline | Must | S | ED-08 | M1 |
+| ED-10 | User keybinding overrides | `keybindings.json` in data dir; conflict detection | baseline | Should | M | ED-09 | M2 |
+| ED-11 | Settings | Layered JSON settings (default < user < workspace < language), settings UI with search (KB §a) | baseline | Must | M | PL-01 | M1 |
+| ED-12 | Session restore | Reopen workspace, tabs, cursor positions; hot exit backups of unsaved buffers in data dir (KB §a) | baseline | Should | M | ED-06, ED-11 | M2 |
+| ED-13 | Encoding handling | Detect BOM/UTF-8/legacy (chardetng); show and change encoding; reopen with encoding (KB §a) | baseline | Must | M | ED-01 | M1 |
+| ED-14 | EOL handling | Detect LF/CRLF/CR, show in status bar, convert (KB §a) | baseline | Must | S | ED-01 | M1 |
+| ED-15 | i18n IT/EN | All UI strings in catalogs; English default, Italian complete; CodeMirror phrases translated (KB §a) | requested | Must | M | UI-01 | M1 |
+| ED-16 | Large-file handling | Above threshold: plain mode (no highlight/outline/autocomplete), warning banner; never freeze UI (KB §a) | baseline | Must | M | ED-01, SX-01 | M1 |
+| ED-17 | Status bar | Language, encoding, EOL, indentation, cursor Ln/Col, selection count; each item clickable (KB §a) | baseline | Must | S | UI-01 | M1 |
+| ED-18 | Go to line / quick open | Ctrl+G go to line; Ctrl+P fuzzy file open across roots | baseline | Should | M | FX-01, ED-08 | M2 |
+| ED-19 | Auto save | off / afterDelay / onFocusChange (KB §a) | baseline | Could | S | ED-11 | M2 |
+| ED-20 | Minimap | Document overview strip | baseline | Could | M | ED-01 | M3 |
+| FX-01 | Multi-root project explorer | Add/remove multiple root folders; tree with lazy loading; `.semola-workspace` file (KB §f) | requested | Must | M | UI-01 | M1 |
+| FX-02 | Create file/folder with any extension | New file/folder in any folder; any name incl. dotfiles and no extension; OS-reserved names rejected (KB §f) | requested | Must | S | FX-01 | M1 |
+| FX-03 | Rename/delete/move | Rename, delete to OS trash, drag-move, copy path, reveal in OS file manager | baseline | Should | M | FX-01 | M2 |
+| FX-04 | File watching | External changes refresh tree; clean buffers reload, dirty buffers prompt (KB §f) | baseline | Must | M | FX-01 | M1 |
+| FX-05 | Import `.code-workspace` | Read folder list from VS Code workspace files (KB §f) | baseline | Could | S | FX-01 | M3 |
+| OL-01 | JSON/XML structure outline | Sidebar tree of objects/arrays/keys (JSON) and elements/attributes (XML), built from syntax tree, live-updated (KB §g) | requested | Must | M | SX-01, UI-01 | M1 |
+| OL-02 | Outline click-to-jump | Click node → cursor to source position and select; cursor move highlights node (KB §g) | requested | Must | S | OL-01 | M1 |
+| OL-03 | YAML/TOML structure outline | Same outline for YAML (and TOML if a tree parser is available) (KB §g) | requested | Could | M | OL-01 | M2 |
+| TM-01 | Integrated terminal | Bottom-panel terminal (xterm.js + portable-pty), default shell per OS, resize, copy/paste, cwd = workspace root (KB §e) | requested | Must | L | UI-01 | M1 |
+| TM-02 | Terminal tabs and profiles | Multiple terminals; shell profiles in settings (path, args, env) (KB §e) | requested | Should | M | TM-01, ED-11 | M2 |
+| SX-01 | Syntax detection and highlighting: highlighting | Highlighting for top ~50 languages + common config/data formats, lazy-loaded (KB §d) | requested | Must | L | ED-01 | M1 |
+| SX-02 | Syntax detection and highlighting: language detection | Override → filename → extension → shebang → content heuristics → plain text (KB §d) | requested | Must | M | SX-01 | M1 |
+| SX-03 | Manual language selection | Status-bar picker and command; per-file association override (KB §d) | requested | Must | S | SX-01, ED-17 | M1 |
+| SX-04 | Content-based detection for untitled buffers | Sniff JSON/XML/YAML/HTML/shell etc. while typing in untitled buffers (KB §d) | requested | Should | M | SX-02 | M2 |
+| TH-01 | Color themes: bundled set | Google-like light/dark and Xcode-like light/dark, original palettes (KB §k) | requested | Must | M | ED-01, UI-01 | M1 |
+| TH-02 | Follow OS light/dark | Auto switch with OS appearance; manual override (KB §k) | requested | Should | S | TH-01 | M1 |
+| TH-03 | VS Code theme JSON import | Load `*-color-theme.json` subset (colors + tokenColors) (KB §k) | requested | Should | M | TH-01 | M2 |
+| FM-01 | Formatter | Format document/selection: JSON, XML built-in; web/Markdown/YAML via Prettier standalone (KB §i) | requested | Must | L | SX-02 | M2 |
+| FM-02 | User-defined formatting rules | Declarative `formatting-rules.json` (schema-validated) applied on format/save (KB §i) | requested | Must | L | FM-01 | M2 |
+| FM-03 | Formatting rules editor UI | Form UI to create/edit/reorder/enable rules with live preview (KB §i) | requested | Must | M | FM-02 | M2 |
+| FM-04 | EditorConfig support | Apply `.editorconfig` indentation/EOL/charset/trim/final-newline (KB §i) | baseline | Should | M | FM-02 | M2 |
+| FM-05 | External formatter hook | Per-language external CLI formatter via stdin/stdout (KB §i) | baseline | Could | M | FM-01 | M3 |
+| SF-01 | Suggest save format | On save of untitled/mismatched file, suggest detected format's extension; never auto-apply (KB §j) | requested | Must | S | SX-02 | M1 |
+| EP-01 | Epoch converter | s/ms/µs/ns ↔ human date, unit auto-detect, timezone selector, live "now", copy (KB §l) | requested | Must | M | UI-01, ED-15 | M1 |
+| EP-02 | Convert selection as epoch | Command/context action on a selected number (KB §l) | requested | Could | S | EP-01 | M2 |
+| DF-01 | JSON/XML/text comparator: text mode | Compare two tabs/files/clipboard; side-by-side and inline; ignore whitespace/EOL (KB §m) | requested | Must | M | ED-06 | M2 |
+| DF-02 | JSON/XML/text comparator: semantic JSON diff | Key-order and whitespace-insensitive canonical diff + structural change list (KB §m) | requested | Must | M | DF-01 | M2 |
+| DF-03 | JSON/XML/text comparator: semantic XML diff | Attribute-order and whitespace-insensitive canonical diff (KB §m) | requested | Must | L | DF-01 | M2 |
+| AC-01 | Syntax-aware autocomplete | Completions from language keywords, buffer words and syntax-tree symbols for the detected or user-selected language (KB §h) | requested | Must | M | SX-02 | M1 |
+| AC-02 | Snippets | Built-in + user snippets per language (VS Code-style JSON) (KB §h) | requested | Should | M | AC-01 | M2 |
+| AC-03 | LSP client (optional) | User-configured external language servers (KB §h) | requested | Could | L | AC-01 | M3 |
+
+## Milestones
+
+| Milestone | Goal | Feature IDs |
+| --- | --- | --- |
+| **M0 Skeleton** | Runnable Tauri window with workbench layout and a plain CodeMirror editor; portable data dir; CI building portable artifacts on 3 OSes; start/RAM measured | PL-01, PL-02, PL-03, UI-01, ED-01, ED-02 |
+| **M1 MVP** | Daily-usable editor: explorer, tabs, highlighting + detection, themes, terminal, JSON/XML outline, epoch converter, suggest save format, basic autocomplete, IT/EN | UI-02, ED-03, ED-04, ED-06, ED-08, ED-09, ED-11, ED-13, ED-14, ED-15, ED-16, ED-17, FX-01, FX-02, FX-04, OL-01, OL-02, TM-01, SX-01, SX-02, SX-03, TH-01, TH-02, SF-01, EP-01, AC-01 |
+| **M2 Full** | Formatter + rules engine/UI, comparators, split view, session restore, search, snippets, theme import, terminal profiles | PL-04, ED-05, ED-07, ED-10, ED-12, ED-18, ED-19, FX-03, OL-03, TM-02, SX-04, TH-03, FM-01, FM-02, FM-03, FM-04, EP-02, DF-01, DF-02, DF-03, AC-02 |
+| **M3 Later** | Optional extras | ED-20, FX-05, FM-05, AC-03 |
+
+## Won't (this release)
+
+- Extension marketplace / third-party plugin API (runtime code loading conflicts with "light" and the security model).
+- Git integration UI, debugger, remote development.
+- Bundled language servers.
+
+## Counts
+
+57 features: Must 36 · Should 14 · Could 7. Every `requested` feature is Must except OL-03 (Could; owner said "optionally YAML/TOML"), TM-02, SX-04, TH-02, TH-03, AC-02 (Should) and EP-02, AC-03 (Could), which are refinements of a Must feature.

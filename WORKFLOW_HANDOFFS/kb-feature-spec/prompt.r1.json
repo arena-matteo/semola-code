@@ -1,0 +1,112 @@
+{
+  "schema_version": "1.0",
+  "task_id": "kb-feature-spec",
+  "handoff_id": "kb-feature-spec.prompt.r1",
+  "revision": 1,
+  "created_at": "2026-12-04T20:38:39Z",
+  "stage": "prompt",
+  "producer": "Prompter",
+  "consumer": "Planner",
+  "predecessor": null,
+  "intent": {
+    "objective": "Build the Semola Code knowledge base (topics a-m) and derive the feature specification and stack decision; design only, no application code.",
+    "task_class": "substantial"
+  },
+  "scope": {
+    "allowed_paths": [
+      "docs/KNOWLEDGE_BASE.md",
+      "docs/FEATURES.md",
+      "docs/STACK_DECISION.md",
+      "WORKFLOW_HANDOFFS/kb-feature-spec"
+    ],
+    "exclusions": [
+      "Application source code",
+      "Repository and remote setup",
+      "Dependency installation"
+    ],
+    "constraints": [
+      "Cite only sources actually retrieved; mark unverified claims UNVERIFIED",
+      "No fabricated versions or benchmarks",
+      "Stack hypothesis Tauri 2 + TypeScript + CodeMirror 6 + xterm.js + portable-pty is overridden only if research contradicts it",
+      "Direct entry: the owner supplied the technical prompt verbatim (REQUEST.md), so no brief stage exists"
+    ]
+  },
+  "context": {
+    "facts": [
+      {
+        "id": "F1",
+        "statement": "The owner request defines topics a-m, the three output documents, acceptance criteria and DONE WHEN.",
+        "source_ref": "A1",
+        "locator": "Requirements; Acceptance criteria; DONE WHEN"
+      }
+    ],
+    "assumptions": [
+      "Language support target: top ~50 languages/formats plus common config/data formats",
+      "UI languages: Italian and English"
+    ],
+    "blocking_unknowns": []
+  },
+  "acceptance_criteria": [
+    {
+      "id": "AC1",
+      "condition": "docs/KNOWLEDGE_BASE.md covers topics a-m, each with at least one source citation, and a Sources section with URLs.",
+      "verification": {
+        "kind": "command",
+        "instruction": "python3 -I WORKFLOW_HANDOFFS/kb-feature-spec/checks/check_docs.py",
+        "expected_result": "topic a..m: OK"
+      }
+    },
+    {
+      "id": "AC2",
+      "condition": "docs/FEATURES.md maps every user-requested feature to an ID with priority and milestone.",
+      "verification": {
+        "kind": "command",
+        "instruction": "python3 -I WORKFLOW_HANDOFFS/kb-feature-spec/checks/check_docs.py",
+        "expected_result": "every feature line OK; unique IDs; dependencies resolve"
+      }
+    },
+    {
+      "id": "AC3",
+      "condition": "docs/STACK_DECISION.md ends with one explicit recommendation.",
+      "verification": {
+        "kind": "command",
+        "instruction": "python3 -I WORKFLOW_HANDOFFS/kb-feature-spec/checks/check_docs.py",
+        "expected_result": "recommendation: OK"
+      }
+    },
+    {
+      "id": "AC4",
+      "condition": "No application source code files are created.",
+      "verification": {
+        "kind": "command",
+        "instruction": "git ls-files -- '*.ts' '*.js' '*.rs' '*.svelte' | wc -l",
+        "expected_result": "0"
+      }
+    },
+    {
+      "id": "AC5",
+      "condition": "DONE WHEN: a scripted check confirms topics a-m headings and every requested feature name.",
+      "verification": {
+        "kind": "command",
+        "instruction": "python3 -I WORKFLOW_HANDOFFS/kb-feature-spec/checks/check_docs.py",
+        "expected_result": "ALL PASS, exit 0"
+      }
+    }
+  ],
+  "artifacts": [
+    {
+      "id": "A1",
+      "path": "WORKFLOW_HANDOFFS/kb-feature-spec/REQUEST.md",
+      "purpose": "Verbatim owner request"
+    }
+  ],
+  "approval": {
+    "status": "pending",
+    "evidence": null
+  },
+  "payload": {
+    "implementation_prompt": "# PROMPT 1/3 — Knowledge base & feature spec (workflow task slug: kb-feature-spec)\n\nObjective: Build a local knowledge base for \"Semola Code\", a portable, cross-platform, lightweight code/text editor, and derive from it a complete feature specification (baseline editor features + custom requirements). Design/analysis only, no application code.\n\nContext:\n- Product: Semola Code. Targets: Windows, macOS, Linux. Portable (no installer or admin rights required, settings stored next to the executable or in a configurable dir). Light (low RAM/startup) and simple to use.\n- UX/GUI reference: VS Code / Xcode. Layout: left sidebar, tabbed central editor, bottom panel, status bar.\n- Empty project. Outputs under ./docs/. Workflow artifacts under WORKFLOW_HANDOFFS/kb-feature-spec/ per the agent-workflow template. Plan steps are one per topic group so each is independently verifiable.\n\nRequirements:\n1. Research via web (official docs, specs, reputable repos). For each topic record: summary, key design decisions, relevant libraries, license, source URL. Topics:\n   a. Baseline editor features: editing, multi-cursor, find/replace with regex, undo/redo, tabs, split view, command palette, keybindings, settings, session restore, encoding/EOL, large-file handling, i18n IT/EN.\n   b. Cross-platform lightweight stacks: Tauri, Electron, Qt, Flutter Desktop, native Rust (egui/iced). Compare binary size, RAM, startup, portable packaging, terminal support, editor-component availability, maintenance cost.\n   c. Editor engines: CodeMirror 6, Monaco, Ace, tree-sitter based. Compare size, performance, language coverage, theming, extensibility.\n   d. Syntax highlighting and language detection: TextMate grammars, Lezer, tree-sitter, extension/shebang/content-based detection. How to cover the majority of languages and extensions.\n   e. Integrated terminal: xterm.js + PTY (portable-pty/node-pty), cross-platform shell handling.\n   f. File explorer: multi-root workspaces, create file/folder with any extension, file watching.\n   g. Structure outline for JSON/XML (optionally YAML/TOML): navigable tree of objects/sub-objects in the left sidebar, click-to-jump to source position.\n   h. Syntax-aware autocomplete (detected or user-selected syntax): keywords, snippets, in-file symbols; optional LSP as later phase.\n   i. Formatter/pretty-printer per language + user-defined formatting rules engine (declarative rules file + UI function to create/edit rules).\n   j. \"Suggest save format\": after syntax detection, suggest (never auto-apply) the matching extension/format on save.\n   k. Color themes (Google-like and Xcode-like, light/dark), theme file format (VS Code theme JSON compatibility).\n   l. Epoch converter: s/ms/µs/ns ↔ human date, selectable timezone, live \"now\".\n   m. Comparator/diff for JSON, XML, plain text: semantic diff for JSON/XML (key-order and whitespace-insensitive option), side-by-side and inline.\n2. Write ./docs/KNOWLEDGE_BASE.md (by topic a–m, sources section).\n3. Write ./docs/FEATURES.md: matrix (ID, name, description, origin baseline|requested, MoSCoW priority, complexity S/M/L, dependencies), grouped into proposed milestones (M0 skeleton → MVP → full).\n4. Write ./docs/STACK_DECISION.md: ADR-style, scored comparison, one explicit recommendation, rejected alternatives, risk list.\n5. Cite only sources actually retrieved. Mark unverified claims \"UNVERIFIED\". No fabricated versions or benchmarks.\n\nAssumptions:\n- Stack hypothesis to validate, not mandatory: Tauri 2 + TypeScript + CodeMirror 6 + xterm.js + portable-pty. Override only if research contradicts it.\n- Language support target: top ~50 languages/formats plus common config/data formats.\n- UI languages: Italian and English.\n\nOut of scope: application source code, repo/remote setup, dependency installation.\n\nAcceptance criteria:\n1. docs/KNOWLEDGE_BASE.md covers topics a–m, each with at least one source URL.\n2. docs/FEATURES.md maps every user-requested feature to an ID with priority and milestone.\n3. docs/STACK_DECISION.md ends with one explicit recommendation.\n4. No source code files created.\n\nExpected response format: canonical handoff JSON per template + file list + 10-line summary of stack decision and MVP scope.\n\nDONE WHEN: the three docs exist, a scripted check confirms topics a–m headings exist in KNOWLEDGE_BASE.md and every requested feature name appears in FEATURES.md.\n",
+    "done_when": "The three docs exist, and a scripted check confirms that topics a-m headings exist in KNOWLEDGE_BASE.md and that every requested feature name appears in FEATURES.md."
+  },
+  "next_action": "Planner drafts the plan; the human approves the exact plan revision before execution."
+}
