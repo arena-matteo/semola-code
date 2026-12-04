@@ -1,0 +1,72 @@
+# --- Rust / Tauri ---
+target/
+src-tauri/target/
+src-tauri/gen/schemas/
+**/*.rs.bk
+*.pdb
+
+# --- Node / frontend ---
+node_modules/
+dist/
+build/
+.svelte-kit/
+.vite/
+*.tsbuildinfo
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+.pnpm-store/
+coverage/
+playwright-report/
+test-results/
+
+# --- Packaging / build artifacts ---
+*.AppImage
+*.dmg
+*.msi
+*.exe
+*.zip
+*.tar.gz
+release/
+artifacts/
+
+# --- Portable data dir created by local runs ---
+/data/
+src-tauri/data/
+
+# --- Python tooling (workflow validator) ---
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+
+# --- Env / secrets ---
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# --- OS junk ---
+.DS_Store
+._*
+Thumbs.db
+ehthumbs.db
+Desktop.ini
+$RECYCLE.BIN/
+*~
+.directory
+.Trash-*
+
+# --- Editors / IDEs ---
+.idea/
+*.iml
+*.swp
+*.swo
+.vscode/*
+!.vscode/extensions.json
+!.vscode/settings.json
+.claude/settings.local.json
+
+# WORKFLOW_HANDOFFS/ is the audit trail: tracked on purpose, never ignore it.
