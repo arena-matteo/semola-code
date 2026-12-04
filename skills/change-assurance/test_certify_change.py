@@ -121,7 +121,8 @@ class CertifyChange(unittest.TestCase):
             for relative, document in docs.items():
                 target = root / relative
                 target.parent.mkdir(parents=True, exist_ok=True)
-                target.write_text(json.dumps(document), encoding="utf-8")
+                text = document if isinstance(document, str) else json.dumps(document)
+                target.write_text(text, encoding="utf-8")
             return cc.certify(root / RECORD, root, root / BASE)
 
     def gate_status(self, certificate: dict, gate_id: str) -> str:
@@ -203,6 +204,24 @@ class CertifyChange(unittest.TestCase):
         def deviations(docs):
             docs[NEW_PLAN]["payload"]["decision_record"] = "Contingencies: K1..K12 with deviations: K6 waived by owner."
         self.assertEqual(self.certify(deviations)["verdict"], "CERTIFIED_WITH_RESERVATIONS")
+
+    def test_contingencies_statement_read_from_decision_record_artifact(self):
+        think = f"{BASE}/change/THINK.r2.md"
+
+        def indexed(statement):
+            def mutate(docs):
+                docs[NEW_PLAN]["artifacts"].append({"id": "A2", "path": think})
+                docs[NEW_PLAN]["payload"]["decision_record"] = "A2"
+                if statement is not None:
+                    docs[think] = f"# THINK r2\n\nRollback: revert.\n\n{statement}\n"
+            return mutate
+
+        as_written = "Contingencies: K1..K12 apply as written in change-assurance"
+        self.assertEqual(self.certify(indexed(as_written))["verdict"], "CERTIFIED")
+        deviation = "Contingencies: K1..K12 with deviations: K6 waived by owner."
+        self.assertEqual(self.certify(indexed(deviation))["verdict"], "CERTIFIED_WITH_RESERVATIONS")
+        self.assertEqual(self.gate_status(self.certify(indexed("No statement.")), "G2"), "FAIL")
+        self.assertEqual(self.gate_status(self.certify(indexed(None)), "G2"), "FAIL")
 
     def test_unapproved_plan_is_rejected(self):
         def mutate(docs):
