@@ -1,5 +1,11 @@
 # Changelog — Agent Workflow v2 Enhancements
 
+## [1.5.1] — Certifier reads the Contingencies statement from the decision record
+
+- Fixed a contradiction between `validate_handoff.py` and `certify_change.py`: the validator requires `payload.decision_record` to be an indexed artifact ID, while gate G2 searched that same string for the `Contingencies:` statement, so no change plan could pass both. G2 now resolves the artifact and reads the statement from the decision-record file (THINK); a literal statement in the field is still accepted for compatibility. Certifier tool id `certify_change.py/1.1`.
+- `test_certify_change.py`: new self-test for the artifact-based statement (as written, with deviations, missing, unreadable).
+- `change-assurance/SKILL.md` and `planner.agent.md`: the statement goes in the indexed decision-record file.
+
 ## [1.5.0] — Opt-in multi-agent extension and enforced contingencies
 
 - Re-added `skills/multi-agent-scalability/` as an opt-in extension: parallel sub-agents for independent steps (max 3), partial merge, deferred completion, before/during/after checklist, per-step merge gate. Requires explicit recorded user authorization, human launch of every sub-agent, human-approved replans, and is never used in the change path. No schema fields added.

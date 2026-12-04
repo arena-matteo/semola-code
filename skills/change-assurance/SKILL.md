@@ -120,7 +120,7 @@ Only Python >= 3.9 is needed (standard library). The certifier never executes co
 | Gate | Verifies |
 | --- | --- |
 | G1 | Record is complete: kind, trigger, impact, insertion, regression, change criteria, rollback |
-| G2 | Same task, higher revision, human approval of the new revision, record indexed in the plan, `Contingencies:` statement in `decision_record`, baseline digest if given |
+| G2 | Same task, higher revision, human approval of the new revision, record indexed in the plan, `Contingencies:` statement in the decision record (the indexed artifact named by `decision_record`, or the field text), baseline digest if given |
 | G3 | Declared replan equals the recomputed diff; no completed step reordered; no silent criterion loss; insertion policy respected |
 | G4 | Roles and order (pin < baseline < change < post); every non-carried step has a PASS report on the new plan; baseline taken before and post after the change |
 | G5 | Completed steps touching the impacted scope are declared reopened and re-verified after the change |
@@ -132,7 +132,7 @@ Verdicts: `NOT_CERTIFIED` (any gate FAIL, exit 1), `CERTIFIED_WITH_RESERVATIONS`
 
 ## Case catalogue (fixed responses)
 
-Every situation below has one predetermined response and owner. The Planner states in the plan's `payload.decision_record`, exactly: `Contingencies: K1..K12 apply as written in change-assurance`, or `Contingencies: K1..K12 with deviations: <list>` (deviations approved by the human before execution). Nobody improvises a response during execution. The certifier enforces the statement in gate G2 (absent → FAIL; with deviations → reservation); the content of the deviations is judged by the human approver.
+Every situation below has one predetermined response and owner. The Planner states in the decision-record artifact (THINK file) that the plan's `payload.decision_record` names by artifact ID, exactly: `Contingencies: K1..K12 apply as written in change-assurance`, or `Contingencies: K1..K12 with deviations: <list>` (deviations approved by the human before execution). Nobody improvises a response during execution. The certifier reads that indexed file (a literal statement in the field itself is also accepted) and enforces the statement in gate G2 (absent or unreadable → FAIL; with deviations → reservation); the content of the deviations is judged by the human approver.
 
 | ID | Situation | Fixed response | Owner |
 | --- | --- | --- | --- |

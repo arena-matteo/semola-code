@@ -19,7 +19,7 @@ import sys
 from datetime import datetime, timezone
 from pathlib import Path, PurePosixPath
 
-TOOL = "certify_change.py/1.0"
+TOOL = "certify_change.py/1.1"
 KINDS = {"fix", "change_request", "evolution"}
 POLICIES = {"immediate", "before_dependents", "next_milestone", "new_milestone"}
 DISPOSITIONS = {"added", "removed", "modified", "reordered", "reopened"}
@@ -189,7 +189,25 @@ def declared_flags(replan: list) -> tuple:
     return flags, roles, errors
 
 
-def check_lineage(record, old_plan, new_plan, old_path) -> dict:
+def decision_text(new_plan: dict, root: Path, g: dict) -> str:
+    """Text that must carry the Contingencies statement.
+
+    `payload.decision_record` is normally the ID of an indexed decision-record artifact
+    (THINK file), as validate_handoff.py requires; the statement is then read from that
+    file. A literal statement in the field itself is still accepted.
+    """
+    value = str((new_plan.get("payload") or {}).get("decision_record") or "")
+    artifact = next((a for a in new_plan.get("artifacts", []) if a.get("id") == value), None)
+    if artifact is None:
+        return value
+    try:
+        return resolve(root, str(PurePosixPath(artifact["path"]))).read_text(encoding="utf-8-sig")
+    except (OSError, ValueError, KeyError, Blocked) as error:
+        fail(g, f"decision record artifact {value} is unreadable: {error}")
+        return ""
+
+
+def check_lineage(record, old_plan, new_plan, old_path, root: Path) -> dict:
     g = gate("G2", "Plan lineage and approval")
     for label, plan in (("baseline", old_plan), ("new", new_plan)):
         if plan.get("stage") != "plan" or plan.get("task_id") != record["task_id"]:
@@ -212,13 +230,13 @@ def check_lineage(record, old_plan, new_plan, old_path) -> dict:
     indexed = [str(PurePosixPath(a["path"])) for a in new_plan.get("artifacts", [])]
     if record["_relative_path"] not in indexed:
         fail(g, "New plan does not index the change record as an artifact")
-    decision = str((new_plan.get("payload") or {}).get("decision_record") or "")
+    decision = decision_text(new_plan, root, g)
     if re.search(r"Contingencies:\s*K1\.\.K12 apply as written in change-assurance", decision):
         pass
     elif re.search(r"Contingencies:\s*K1\.\.K12 with deviations:\s*\S", decision):
         warn(g, "Contingency catalogue applied with declared deviations (human approval of the plan covers them)")
     else:
-        fail(g, "decision_record lacks the Contingencies statement (K1..K12 as written, or with deviations)")
+        fail(g, "decision record lacks the Contingencies statement (K1..K12 as written, or with deviations)")
     return g
 
 
@@ -502,7 +520,7 @@ def certify(record_path: Path, root: Path, task_dir: Path) -> dict:
         s for s in baseline_done
         if s in new_steps and any(intersects(p, record["impact"]["affected_paths"]) for p in new_steps[s]["paths"])
     }
-    gates.append(check_lineage(record, old_plan, new_plan, old_path))
+    gates.append(check_lineage(record, old_plan, new_plan, old_path, root))
     flags: dict = {}
     gates.append(check_replan(record, old_plan, new_plan, baseline_done, flags))
     for key in ("baseline_run", "post_run"):
