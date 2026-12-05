@@ -1,0 +1,384 @@
+{
+  "schema_version": "1.0",
+  "task_id": "roadmap",
+  "handoff_id": "roadmap.plan.r2.approved",
+  "revision": 2,
+  "created_at": "2026-12-05T11:55:16Z",
+  "stage": "plan",
+  "producer": "Planner",
+  "consumer": "Executor",
+  "predecessor": {
+    "path": "WORKFLOW_HANDOFFS/roadmap/prompt.r1.json",
+    "handoff_id": "roadmap.prompt.r1",
+    "revision": 1,
+    "sha256": "926503a0893c2c147e554277fe3d99db4ca1c057d3ef2c65758a20bcafab72fa"
+  },
+  "intent": {
+    "objective": "Decompose FEATURES.md and STACK_DECISION.md into docs/ROADMAP.md: architecture, quality gates and milestones of ready-to-paste Promptizer task requests. Design only.",
+    "task_class": "substantial"
+  },
+  "scope": {
+    "allowed_paths": [
+      "docs/ROADMAP.md",
+      "WORKFLOW_HANDOFFS/roadmap",
+      "docs/FEATURES.md",
+      "docs/KNOWLEDGE_BASE.md",
+      "WORKFLOW_HANDOFFS/kb-feature-spec/checks"
+    ],
+    "exclusions": [
+      "Implementing any task",
+      "Editing project-context.md",
+      "Creating WORKFLOW_HANDOFFS for backlog tasks"
+    ],
+    "constraints": [
+      "Stop after writing the file",
+      "Verification commands marked PROPOSED until M0",
+      "Direct entry: the owner supplied the technical prompt verbatim (REQUEST.md)",
+      "Scope extension to docs/FEATURES.md, docs/KNOWLEDGE_BASE.md and WORKFLOW_HANDOFFS/kb-feature-spec/checks is authorized only by the owner's approval of r2 (K8)"
+    ]
+  },
+  "context": {
+    "facts": [
+      {
+        "id": "F1",
+        "statement": "FEATURES.md defines 36 Must features across milestones M0-M2.",
+        "source_ref": "A2",
+        "locator": "Feature matrix"
+      },
+      {
+        "id": "F2",
+        "statement": "Owner asked for Notepad++-like text conversions (Base64 to text and back, other formats).",
+        "source_ref": "A6",
+        "locator": "Trigger"
+      }
+    ],
+    "assumptions": [
+      "CI via GitHub Actions",
+      "English default UI, Italian from MVP",
+      "Performance budgets are proposals"
+    ],
+    "blocking_unknowns": []
+  },
+  "acceptance_criteria": [
+    {
+      "id": "AC1",
+      "condition": "ROADMAP.md contains Decisions, Architecture, milestones M0..Mn, tasks with all required fields, the coverage table and quality gates.",
+      "verification": {
+        "kind": "command",
+        "instruction": "python3 -I WORKFLOW_HANDOFFS/roadmap/checks/check_roadmap.py",
+        "expected_result": "no missing section or field"
+      }
+    },
+    {
+      "id": "AC2",
+      "condition": "Every Must ID maps to at least one slug; no duplicate slug; every dependency is an earlier slug.",
+      "verification": {
+        "kind": "command",
+        "instruction": "python3 -I WORKFLOW_HANDOFFS/roadmap/checks/check_roadmap.py",
+        "expected_result": "unique=True covered=36 (100%)"
+      }
+    },
+    {
+      "id": "AC3",
+      "condition": "No source code written.",
+      "verification": {
+        "kind": "command",
+        "instruction": "git ls-files -- '*.ts' '*.js' '*.rs' '*.svelte' | wc -l",
+        "expected_result": "0"
+      }
+    },
+    {
+      "id": "CR1",
+      "condition": "KNOWLEDGE_BASE.md has topic 'n. Text conversions' citing only retrieved sources (Notepad++ MIME Tools/Converter/manual, RFC 4648, MDN).",
+      "verification": {
+        "kind": "command",
+        "instruction": "python3 -I WORKFLOW_HANDOFFS/kb-feature-spec/checks/check_docs.py",
+        "expected_result": "topic n: OK; ALL PASS"
+      }
+    },
+    {
+      "id": "CR2",
+      "condition": "FEATURES.md lists TX-01..TX-09 (and SAML Won't), maps the requested feature 'Text conversions', and updates milestone lists and counts.",
+      "verification": {
+        "kind": "command",
+        "instruction": "python3 -I WORKFLOW_HANDOFFS/kb-feature-spec/checks/check_docs.py",
+        "expected_result": "feature \"Text conversions\": OK; rows unique; ALL PASS"
+      }
+    },
+    {
+      "id": "CR3",
+      "condition": "ROADMAP.md adds tasks m1-text-conversions and m2-text-conversions-extra with all fields, D12, demos, counts and coverage of TX-01..TX-03.",
+      "verification": {
+        "kind": "command",
+        "instruction": "python3 -I WORKFLOW_HANDOFFS/roadmap/checks/check_roadmap.py",
+        "expected_result": "unique=True, 100% Must coverage, ALL PASS"
+      }
+    },
+    {
+      "id": "REG1",
+      "condition": "The spec-docs suite is green before and after the change.",
+      "verification": {
+        "kind": "command",
+        "instruction": "bash WORKFLOW_HANDOFFS/roadmap/change/checks/run_suite.sh",
+        "expected_result": "every check PASS in baseline and post"
+      }
+    }
+  ],
+  "artifacts": [
+    {
+      "id": "A1",
+      "path": "WORKFLOW_HANDOFFS/roadmap/REQUEST.md",
+      "purpose": "Verbatim owner request"
+    },
+    {
+      "id": "A2",
+      "path": "docs/FEATURES.md",
+      "purpose": "Feature matrix input"
+    },
+    {
+      "id": "A3",
+      "path": "docs/STACK_DECISION.md",
+      "purpose": "Stack input"
+    },
+    {
+      "id": "A4",
+      "path": "project-context.md",
+      "purpose": "Workflow rules input"
+    },
+    {
+      "id": "A5",
+      "path": "WORKFLOW_HANDOFFS/roadmap/checks/check_roadmap.py",
+      "purpose": "Scripted DONE WHEN check"
+    },
+    {
+      "id": "A6",
+      "path": "WORKFLOW_HANDOFFS/roadmap/change/THINK.r2.md",
+      "purpose": "Decision record r2: evidence, proposed TX group, impact, rollback, Contingencies"
+    },
+    {
+      "id": "A7",
+      "path": "WORKFLOW_HANDOFFS/roadmap/change/change-record.r2.json",
+      "purpose": "Change record EV-001"
+    }
+  ],
+  "approval": {
+    "status": "approved",
+    "evidence": {
+      "source_ref": "Claude Code session, owner message of 2026-12-05 replying to the presentation of roadmap plan r2 / EV-001 (plan.r2.json sha256 5a77d97a032bd0de14ae86dcafe5dac261faac1cf9f9a5a4ac6e83268f9f7323), which asked to approve the TX list and authorize the scope extension to docs/FEATURES.md and docs/KNOWLEDGE_BASE.md",
+      "statement": "approvo ed autorizzo. Procedi",
+      "approved_revision": 2
+    }
+  },
+  "payload": {
+    "summary": "Revision 2: evolution EV-001 (text conversions) appended after the completed S1-S3: suite, baseline, KB, FEATURES, ROADMAP, re-verification, post run, certification. Risk MEDIUM.",
+    "decision_record": "A6",
+    "steps": [
+      {
+        "id": "S1",
+        "action": "Write the Decisions (D1-D11) and Architecture sections.",
+        "paths": [
+          "docs/ROADMAP.md"
+        ],
+        "depends_on": [],
+        "acceptance_refs": [
+          "AC1"
+        ],
+        "verification": {
+          "kind": "command",
+          "instruction": "python3 -I WORKFLOW_HANDOFFS/roadmap/checks/check_roadmap.py",
+          "expected_result": "sections present"
+        }
+      },
+      {
+        "id": "S2",
+        "action": "Write milestones M0-M3 with the demo script, acceptance criteria and 58 task requests, plus the quality gates and git flow.",
+        "paths": [
+          "docs/ROADMAP.md"
+        ],
+        "depends_on": [
+          "S1"
+        ],
+        "acceptance_refs": [
+          "AC1"
+        ],
+        "verification": {
+          "kind": "command",
+          "instruction": "python3 -I WORKFLOW_HANDOFFS/roadmap/checks/check_roadmap.py",
+          "expected_result": "all fields present"
+        }
+      },
+      {
+        "id": "S3",
+        "action": "Write the coverage table and HIGH-risk list; persist and run the scripted check.",
+        "paths": [
+          "docs/ROADMAP.md",
+          "WORKFLOW_HANDOFFS/roadmap/checks/check_roadmap.py"
+        ],
+        "depends_on": [
+          "S2"
+        ],
+        "acceptance_refs": [
+          "AC2",
+          "AC3"
+        ],
+        "verification": {
+          "kind": "command",
+          "instruction": "python3 -I WORKFLOW_HANDOFFS/roadmap/checks/check_roadmap.py",
+          "expected_result": "ALL PASS"
+        }
+      },
+      {
+        "id": "C1-PIN",
+        "action": "Create change/checks/run_suite.sh (checks: kb-docs-check, roadmap-check, handoffs-valid) and run it on unchanged docs.",
+        "paths": [
+          "WORKFLOW_HANDOFFS/roadmap/change/checks"
+        ],
+        "depends_on": [
+          "S3"
+        ],
+        "acceptance_refs": [
+          "REG1"
+        ],
+        "verification": {
+          "kind": "command",
+          "instruction": "bash WORKFLOW_HANDOFFS/roadmap/change/checks/run_suite.sh",
+          "expected_result": "3 lines PASS"
+        }
+      },
+      {
+        "id": "C2-BASE",
+        "action": "Run the suite; write change/runs/baseline.r2.json from its real output.",
+        "paths": [
+          "WORKFLOW_HANDOFFS/roadmap/change/runs"
+        ],
+        "depends_on": [
+          "C1-PIN"
+        ],
+        "acceptance_refs": [
+          "REG1"
+        ],
+        "verification": {
+          "kind": "command",
+          "instruction": "bash WORKFLOW_HANDOFFS/roadmap/change/checks/run_suite.sh",
+          "expected_result": "all PASS"
+        }
+      },
+      {
+        "id": "C3-KB",
+        "action": "Add topic 'n. Text conversions' to KNOWLEDGE_BASE.md (summary, decisions, libraries/licences, sources) and the new rows in its Sources table.",
+        "paths": [
+          "docs/KNOWLEDGE_BASE.md"
+        ],
+        "depends_on": [
+          "C2-BASE"
+        ],
+        "acceptance_refs": [
+          "CR1"
+        ],
+        "verification": {
+          "kind": "command",
+          "instruction": "python3 -I WORKFLOW_HANDOFFS/kb-feature-spec/checks/check_docs.py",
+          "expected_result": "topics a-m OK (topic n checked after C4)"
+        }
+      },
+      {
+        "id": "C4-FEATURES",
+        "action": "Add TX-01..TX-09 to FEATURES.md (matrix, requested map, milestones, Won't, counts); extend check_docs.py with topic n and the requested name 'Text conversions'.",
+        "paths": [
+          "docs/FEATURES.md",
+          "WORKFLOW_HANDOFFS/kb-feature-spec/checks"
+        ],
+        "depends_on": [
+          "C3-KB"
+        ],
+        "acceptance_refs": [
+          "CR1",
+          "CR2"
+        ],
+        "verification": {
+          "kind": "command",
+          "instruction": "python3 -I WORKFLOW_HANDOFFS/kb-feature-spec/checks/check_docs.py",
+          "expected_result": "ALL PASS"
+        }
+      },
+      {
+        "id": "C5-ROADMAP",
+        "action": "Add tasks m1-text-conversions and m2-text-conversions-extra (all request fields), D12, milestone counts, demo and acceptance lines, release dependencies and coverage rows to ROADMAP.md.",
+        "paths": [
+          "docs/ROADMAP.md"
+        ],
+        "depends_on": [
+          "C4-FEATURES"
+        ],
+        "acceptance_refs": [
+          "CR3"
+        ],
+        "verification": {
+          "kind": "command",
+          "instruction": "python3 -I WORKFLOW_HANDOFFS/roadmap/checks/check_roadmap.py",
+          "expected_result": "ALL PASS, covered=39 (100%)"
+        }
+      },
+      {
+        "id": "C6-VERIFY",
+        "action": "Re-verify reopened roadmap steps S1-S3 with check_roadmap.py and the no-source-code check.",
+        "paths": [
+          "docs/ROADMAP.md"
+        ],
+        "depends_on": [
+          "C5-ROADMAP"
+        ],
+        "acceptance_refs": [
+          "AC1",
+          "AC2",
+          "AC3"
+        ],
+        "verification": {
+          "kind": "command",
+          "instruction": "python3 -I WORKFLOW_HANDOFFS/roadmap/checks/check_roadmap.py && git ls-files -- '*.ts' '*.js' '*.rs' '*.svelte' | wc -l",
+          "expected_result": "check_roadmap.py ALL PASS; 0 source files tracked on this branch"
+        }
+      },
+      {
+        "id": "C7-POST",
+        "action": "Run the same suite; write change/runs/post.r2.json from its real output.",
+        "paths": [
+          "WORKFLOW_HANDOFFS/roadmap/change/runs"
+        ],
+        "depends_on": [
+          "C6-VERIFY"
+        ],
+        "acceptance_refs": [
+          "REG1"
+        ],
+        "verification": {
+          "kind": "command",
+          "instruction": "bash WORKFLOW_HANDOFFS/roadmap/change/checks/run_suite.sh",
+          "expected_result": "all PASS, same check ids"
+        }
+      },
+      {
+        "id": "C8-CERT",
+        "action": "Run certify_change.py on change/change-record.r2.json (dry run, then --write).",
+        "paths": [
+          "WORKFLOW_HANDOFFS/roadmap/change"
+        ],
+        "depends_on": [
+          "C7-POST"
+        ],
+        "acceptance_refs": [
+          "CR1",
+          "CR2",
+          "CR3",
+          "REG1"
+        ],
+        "verification": {
+          "kind": "command",
+          "instruction": "python3 skills/change-assurance/certify_change.py WORKFLOW_HANDOFFS/roadmap/change/change-record.r2.json",
+          "expected_result": "verdict CERTIFIED"
+        }
+      }
+    ]
+  },
+  "next_action": "Executor runs the r2 steps in order, each with its check; stop at the first non-PASS."
+}
