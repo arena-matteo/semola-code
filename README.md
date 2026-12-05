@@ -22,7 +22,7 @@ next milestones: CodeMirror 6, xterm.js and portable-pty. See ADR-0001.
 
 ## Development
 
-Prerequisites: Node.js ≥ 22.22.2, Rust ≥ 1.92, and the
+Prerequisites: Node.js ≥ 22.22.2, Rust ≥ 1.94, and the
 [Tauri system prerequisites](https://v2.tauri.app/start/prerequisites/) for your OS
 (on Linux, the WebKitGTK 4.1 development packages).
 
@@ -70,6 +70,37 @@ The style is inspired by Xcode: a light navigator-like side, rounded tabs, segme
 ```
 
 Values: `"system"` (default), `"light"`, `"dark"`; anything else means `"system"`. All text meets a 4.5:1 contrast ratio in both variants. Each change is logged as `ui.colorScheme`.
+
+## Editor
+
+The editor area hosts a [CodeMirror 6](https://codemirror.net/) editor, one file at a time for now (tabs come with `m1-tabs-documents`).
+
+| Action | Windows / Linux | macOS |
+| --- | --- | --- |
+| Open a file | Ctrl+O | Cmd+O |
+| Save | Ctrl+S | Cmd+S |
+| Save as | Ctrl+Shift+S | Cmd+Shift+S |
+
+The editor has:
+- line numbers and active-line highlight;
+- undo and redo (history per opened file);
+- bracket matching;
+- folding by indentation, until languages arrive.
+
+The tab shows the file name, with a dot while there are unsaved changes. The status bar shows the cursor position, the encoding and the line-break style.
+
+**Files.**
+- Only UTF-8 text for now (other encodings come with `m1-encoding-eol`). Binary files, invalid UTF-8 and files above 10 MB are not opened, and a message says why.
+- A file keeps its UTF-8 BOM and its line breaks (LF or CRLF), so opening and saving without changes leaves its bytes as they were.
+- Saving is atomic: the new text goes to a temporary file that then replaces the old one, and the file's permissions are kept.
+
+**Access and safety.**
+- The Open and Save dialogs are opened by the Rust side. The app reads and writes only the files picked there during the session, plus its data directory. The web view has no file-system or dialog permission.
+- With unsaved changes, opening another file or closing the window asks first.
+
+**Log events.**
+- `file.dialog`, `file.open`, `file.save` and `app.closeGuard`.
+- The file text on open and save, and what is typed (batched after 1 s), go through the content API, with the same redaction and 1 MB cap as every log entry.
 
 ## Portable data directory
 

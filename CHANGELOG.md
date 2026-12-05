@@ -20,6 +20,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - The side bar and panel are resizable (pointer or keyboard, accessible splitters) and can be toggled with Ctrl/Cmd+B and Ctrl/Cmd+J.
   - Strings go through a `t()` translation stub; layout changes are logged.
   - Xcode-like style with light and dark variants that follow the system, or the optional `ui.colorScheme` setting (`system`, `light`, `dark`).
+- Editor (CodeMirror 6): open and save UTF-8 files with Ctrl/Cmd+O, Ctrl/Cmd+S and Ctrl/Cmd+Shift+S.
+  - Line numbers, undo/redo, bracket matching and indentation folding.
+  - BOM and LF/CRLF are kept, and saves are atomic. Native dialogs are opened from Rust, and only picked files are reachable.
+  - Unsaved changes are protected on open and on window close.
+  - Requires Rust 1.94 (`tauri-plugin-dialog`).
 - Activity log in `<data>/logs/`:
   - one file per launch, with lifecycle, crash, settings, environment and content events (1 MB cap with SHA-256) and terminal session files;
   - passwords, usernames and session tokens are redacted in Rust before writing;
