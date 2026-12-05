@@ -21,19 +21,20 @@
     flex: none;
     overflow: auto;
     background: var(--wb-sidebar-bg);
+    color: var(--wb-sidebar-text);
   }
   h2 {
     margin: 0;
-    padding: 8px 12px;
-    font-size: 0.75rem;
+    padding: 10px 12px 6px;
+    font-size: 11px;
     font-weight: 600;
     text-transform: uppercase;
-    letter-spacing: 0.04em;
+    letter-spacing: 0.06em;
+    color: var(--wb-sidebar-muted);
   }
   .empty {
     margin: 0;
     padding: 4px 12px;
-    font-size: 0.85rem;
-    color: var(--wb-muted);
+    color: var(--wb-sidebar-muted);
   }
 </style>

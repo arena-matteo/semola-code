@@ -28,6 +28,7 @@
           label: t(info.dataDirIsPortable ? "status.portable" : "status.notPortable"),
           title: [t("status.dataDir", { path: info.dataDir }), ...info.dataDirWarnings].join("\n"),
           warn: info.dataDirWarnings.length > 0,
+          portable: info.dataDirIsPortable,
         },
   );
 </script>
@@ -38,10 +39,13 @@
       <span
         class="item"
         class:warn={portability.warn}
+        class:not-portable={!portability.portable}
         title={portability.title}
         data-item="portability"
       >
-        {#if portability.warn}<span aria-hidden="true">⚠ </span>{/if}{portability.label}
+        <span class="dot" aria-hidden="true"></span>{#if portability.warn}<span aria-hidden="true">
+            ⚠
+          </span>{/if}{portability.label}
       </span>
     {/if}
   </div>
@@ -92,38 +96,52 @@
 <style>
   .status-bar {
     flex: none;
-    height: 22px;
+    height: 24px;
     display: flex;
     justify-content: space-between;
     align-items: stretch;
     padding: 0 6px;
     background: var(--wb-status-bg);
-    color: var(--wb-status-fg);
-    font-size: 0.75rem;
+    color: var(--wb-status-text);
+    border-top: 1px solid var(--wb-border);
+    font-size: 12px;
   }
   .left,
   .right {
     display: flex;
-    align-items: stretch;
+    align-items: center;
+    gap: 2px;
   }
   .item {
     display: flex;
     align-items: center;
+    gap: 6px;
+    height: 20px;
     padding: 0 6px;
     border: 0;
+    border-radius: 5px;
     background: none;
     color: inherit;
     font: inherit;
   }
+  .dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--wb-portable-dot);
+  }
+  .not-portable .dot {
+    background: var(--wb-not-portable-dot);
+  }
   button.item {
     cursor: pointer;
   }
+  button.item[aria-pressed="true"] {
+    color: var(--wb-accent);
+  }
   button.item:hover,
   button.item:focus-visible {
-    background: rgb(255 255 255 / 0.15);
+    background: var(--wb-segment-bg);
     outline: none;
-  }
-  .warn {
-    background: #c77700;
   }
 </style>

@@ -33,10 +33,18 @@
       title={t(view.label)}
       aria-label={t(view.label)}
       data-view={view.id}
+      style:--tint="var(--wb-icon-{view.id})"
       onclick={() => onselect(view.id)}
     >
-      <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true">
-        <path d={view.icon} fill="none" stroke="currentColor" stroke-width="1.6" />
+      <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true">
+        <path
+          d={view.icon}
+          fill="none"
+          stroke="currentColor"
+          stroke-width="1.8"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+        />
       </svg>
     </button>
   {/each}
@@ -49,26 +57,35 @@
     display: flex;
     flex-direction: column;
     align-items: center;
-    padding-top: 4px;
+    gap: 4px;
+    padding-top: 8px;
     background: var(--wb-activity-bg);
+    border-right: 1px solid var(--wb-border);
   }
   button {
-    width: 48px;
-    height: 48px;
+    width: 36px;
+    height: 36px;
+    display: grid;
+    place-items: center;
     border: 0;
-    border-left: 2px solid transparent;
+    border-radius: 8px;
     background: none;
-    color: var(--wb-activity-fg);
-    opacity: 0.6;
+    color: var(--wb-activity-icon);
     cursor: pointer;
+    transition:
+      background-color 120ms,
+      color 120ms;
   }
   button:hover,
   button:focus-visible {
-    opacity: 1;
+    color: var(--tint);
     outline: none;
   }
+  button:focus-visible {
+    box-shadow: 0 0 0 2px var(--wb-accent);
+  }
   button.active {
-    opacity: 1;
-    border-left-color: var(--wb-activity-active);
+    color: var(--tint);
+    background: var(--wb-activity-active-bg);
   }
 </style>

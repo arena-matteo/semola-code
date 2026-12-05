@@ -47,20 +47,27 @@
     display: flex;
     flex-direction: column;
     background: var(--wb-editor-bg);
+    color: var(--wb-editor-text);
   }
   .tabs {
     flex: none;
     display: flex;
+    gap: 4px;
+    padding: 5px 8px;
     background: var(--wb-tabs-bg);
     border-bottom: 1px solid var(--wb-border);
   }
   .tabs button {
-    padding: 6px 14px;
-    border: 0;
-    border-right: 1px solid var(--wb-border);
-    background: var(--wb-editor-bg);
+    padding: 4px 14px;
+    border: 1px solid var(--wb-border);
+    border-radius: 6px;
+    background: var(--wb-tab-active-bg);
+    color: var(--wb-tab-text);
     font: inherit;
-    font-size: 0.85rem;
+    box-shadow: 0 1px 1px rgb(0 0 0 / 0.06);
+  }
+  .tabs button[aria-selected="true"] {
+    border-top: 2px solid var(--wb-accent);
   }
   .content {
     flex: 1;
@@ -71,19 +78,20 @@
   }
   h1 {
     margin: 0 0 0.5rem;
+    font-size: 26px;
     font-weight: 600;
   }
   .data-dir {
-    font-size: 0.9rem;
-    color: var(--wb-muted);
+    color: var(--wb-editor-muted);
   }
   .warnings {
     margin: 0.5rem auto 0;
     padding: 0.5rem 1rem;
     list-style: none;
-    border-left: 3px solid #c77700;
-    background: #fff4e0;
-    color: #5c3700;
+    border-left: 3px solid var(--wb-warning-border);
+    border-radius: 6px;
+    background: var(--wb-warning-bg);
+    color: var(--wb-warning-text);
     text-align: left;
   }
 </style>

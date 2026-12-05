@@ -100,18 +100,30 @@
 
 <style>
   .splitter {
+    position: relative;
     flex: none;
     background: var(--wb-border);
     touch-action: none;
     z-index: 1;
   }
+  /* 1 px line, 6 px hit area. */
+  .splitter::after {
+    content: "";
+    position: absolute;
+  }
   .splitter.vertical {
-    width: 4px;
+    width: 1px;
     cursor: col-resize;
   }
+  .splitter.vertical::after {
+    inset: 0 -3px;
+  }
   .splitter.horizontal {
-    height: 4px;
+    height: 1px;
     cursor: row-resize;
+  }
+  .splitter.horizontal::after {
+    inset: -3px 0;
   }
   .splitter:hover,
   .splitter:focus-visible {

@@ -1,6 +1,7 @@
 <script lang="ts">
   import { onMount } from "svelte";
   import Workbench from "./app/Workbench.svelte";
+  import { SCHEME_SETTING, createSchemeController } from "./app/style/scheme";
   import { describeIpcError, getAppInfo, readSettings } from "./lib/ipc/app";
   import type { AppInfo } from "./lib/ipc/types";
 
@@ -8,11 +9,15 @@
   let error = $state<string | null>(null);
 
   onMount(() => {
+    // Applied before the settings arrive (follows the system), then per ui.colorScheme.
+    const scheme = createSchemeController();
     getAppInfo()
       .then((result) => (info = result))
       .catch((e: unknown) => (error = describeIpcError(e)));
-    // Settings are not used by the UI yet; reading them now records the settings.read event.
-    readSettings().catch(() => undefined);
+    readSettings()
+      .then((settings) => scheme.setSetting(settings[SCHEME_SETTING]))
+      .catch(() => undefined);
+    return () => scheme.dispose();
   });
 </script>
 
@@ -23,6 +28,8 @@
     margin: 0;
     height: 100%;
     overflow: hidden;
-    font-family: system-ui, sans-serif;
+    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", system-ui, sans-serif;
+    font-size: 13px;
+    -webkit-font-smoothing: antialiased;
   }
 </style>

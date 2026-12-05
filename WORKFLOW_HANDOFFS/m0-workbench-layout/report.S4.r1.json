@@ -1,0 +1,171 @@
+{
+  "schema_version": "1.0",
+  "task_id": "m0-workbench-layout",
+  "handoff_id": "m0-workbench-layout.report.S4.r1",
+  "revision": 1,
+  "created_at": "2026-12-05T18:53:03.936Z",
+  "stage": "report",
+  "producer": "Executor",
+  "consumer": "User",
+  "predecessor": {
+    "path": "WORKFLOW_HANDOFFS/m0-workbench-layout/plan.r2.approved.json",
+    "handoff_id": "m0-workbench-layout.plan.r2.approved",
+    "revision": 2,
+    "sha256": "1f117c65b8573754b9ee6ab88727628c9bc4bcdee6b86c0bcb79070e1df49047"
+  },
+  "intent": {
+    "objective": "Build the static workbench shell: activity bar, collapsible left sidebar, tabbed editor area placeholder, bottom panel with tab strip and status bar, with resizable accessible splitters, Ctrl/Cmd+B and Ctrl/Cmd+J toggles, strings through a t() stub and layout events in the activity log. Styled Xcode-like with light and dark palettes that follow the system (or the optional ui.colorScheme setting).",
+    "task_class": "substantial"
+  },
+  "scope": {
+    "allowed_paths": [
+      "src",
+      "vitest.config.ts",
+      "README.md",
+      "CHANGELOG.md",
+      "WORKFLOW_HANDOFFS/m0-workbench-layout"
+    ],
+    "exclusions": [
+      "Real content in sidebar, editor and panel (later tasks)",
+      "Persistence of sizes and visibility (m1-layout-persistence)",
+      "Command registry and configurable keybindings (m1-command-palette)",
+      "E2E WebDriver toolchain (not installed; declared deviation, THINK decision 8)",
+      "Fixes to delivered work (change-assurance)"
+    ],
+    "constraints": [
+      "No third-party layout library and no new dependency",
+      "Layout state in a store built on a pure, unit-tested model",
+      "Splitters accessible (role=separator, aria values, keyboard)",
+      "Strings through t()",
+      "Layout events through src/lib/log.ts, resize logged once per gesture",
+      "Plan ≤ 6 atomic steps, one Conventional Commit per step on branch feat/m0-workbench-layout, no-reply identity only, manual handoffs",
+      "Human approval of the exact plan revision before any edit",
+      "Xcode-like look with design tokens in light and dark palettes, text contrast ≥ 4.5:1, no Apple assets",
+      "Optional settings key ui.colorScheme (system|light|dark, default system)"
+    ]
+  },
+  "context": {
+    "facts": [
+      {
+        "id": "F1",
+        "statement": "VS Code layout reference (KB §a S65); module boundaries put the workbench in src/app and t() in src/lib/i18n; stores per domain include layout; every task lists its log events (D13).",
+        "source_ref": "A2",
+        "locator": "Evidence"
+      },
+      {
+        "id": "F2",
+        "statement": "No E2E toolchain is installed; spectacle is available on KDE Wayland for a screenshot.",
+        "source_ref": "A2",
+        "locator": "Evidence; Decision 8"
+      },
+      {
+        "id": "F3",
+        "statement": "The owner confirmed the r1 layout works and asked for more colors and an Xcode-like style now in T04, following the system light/dark scheme.",
+        "source_ref": "A3",
+        "locator": "Why a revision"
+      }
+    ],
+    "assumptions": [
+      "U1: Svelte 5 mount works in Vitest jsdom; otherwise S2 adds resolve.conditions ['browser'] to vitest.config.ts.",
+      "U2: spectacle -b -n -a -o captures the active window without a prompt; otherwise the owner provides the screenshot or the visual confirmation stands alone.",
+      "U3: WebKitGTK reports prefers-color-scheme from the desktop; if not, the dark palette is verified by tests and by the ui.colorScheme: dark smoke."
+    ],
+    "blocking_unknowns": []
+  },
+  "artifacts": [
+    {
+      "id": "PLAN",
+      "path": "WORKFLOW_HANDOFFS/m0-workbench-layout/plan.r2.approved.json",
+      "purpose": "Approved plan snapshot",
+      "sha256": "1f117c65b8573754b9ee6ab88727628c9bc4bcdee6b86c0bcb79070e1df49047"
+    },
+    {
+      "id": "A1",
+      "path": "WORKFLOW_HANDOFFS/m0-workbench-layout/REQUEST.md",
+      "purpose": "Owner start message and the T04 task request"
+    },
+    {
+      "id": "A2",
+      "path": "WORKFLOW_HANDOFFS/m0-workbench-layout/THINK.md",
+      "purpose": "Decision record: evidence, decisions, e2e deviation, assumptions, risk, Contingencies"
+    },
+    {
+      "id": "A3",
+      "path": "WORKFLOW_HANDOFFS/m0-workbench-layout/THINK.r2.md",
+      "purpose": "Decision record of revision 2: owner request for an Xcode-like style following the system scheme"
+    },
+    {
+      "id": "A4",
+      "path": "WORKFLOW_HANDOFFS/m0-workbench-layout/plan.r1.approved.json",
+      "purpose": "Superseded approved revision (S1-S3 done under it)"
+    }
+  ],
+  "acceptance_criteria": [
+    {
+      "id": "AC1",
+      "condition": "Layout model and store: defaults, toggles, activity-bar view switching, clamps for sidebar width and panel height (including container resize) are unit-tested; t() returns catalog strings and falls back to the key.",
+      "verification": {
+        "kind": "command",
+        "instruction": "npm run test -- --run layout",
+        "expected_result": "exit 0"
+      }
+    },
+    {
+      "id": "AC2",
+      "condition": "Workbench mounted in jsdom shows the five regions (activity bar, sidebar, editor area with a tab strip, panel with a tab strip, status bar) and two splitters with separator roles and aria values; toggling hides and shows sidebar and panel; App.svelte mounts the Workbench and the data-dir notice and portability state remain visible.",
+      "verification": {
+        "kind": "command",
+        "instruction": "npm run test -- --run layout",
+        "expected_result": "exit 0"
+      }
+    },
+    {
+      "id": "AC3",
+      "condition": "Ctrl+B / Ctrl+J (Cmd on macOS) toggle sidebar and panel through a tested matcher; splitters resize by pointer and keyboard within the clamps; layout.toggle, layout.resize, layout.view and layout.panelTab events are logged (resize once per gesture).",
+      "verification": {
+        "kind": "command",
+        "instruction": "npm run test -- --run layout",
+        "expected_result": "exit 0"
+      }
+    },
+    {
+      "id": "AC5",
+      "condition": "Xcode-like style: light and dark palettes with the same keys, every text token ≥ 4.5:1 against its backgrounds in both; resolveScheme honours ui.colorScheme (system|light|dark, invalid -> system) and prefers-color-scheme with live changes; the palette is applied as CSS variables and color-scheme on the document root; ui.colorScheme events are logged; components use only tokens.",
+      "verification": {
+        "kind": "command",
+        "instruction": "npm run test -- --run style && npm run test -- --run layout",
+        "expected_result": "exit 0"
+      }
+    },
+    {
+      "id": "AC4",
+      "condition": "npm run verify green; README and CHANGELOG updated; launch smoke: screenshots of the light and dark variants in evidence/ (account name hidden), the owner confirms the five regions, the toggles, a splitter drag and the look, and the log shows layout and ui.colorScheme events.",
+      "verification": {
+        "kind": "command",
+        "instruction": "npm run verify; launch smoke",
+        "expected_result": "exit 0; owner confirms"
+      }
+    }
+  ],
+  "approval": {
+    "status": "pending",
+    "evidence": null
+  },
+  "payload": {
+    "plan_ref": "PLAN",
+    "step_id": "S4",
+    "status": "PASS",
+    "changed_paths": [
+      "src"
+    ],
+    "results": [
+      {
+        "criterion_ref": "AC5",
+        "status": "PASS",
+        "evidence": "src/app/style/tokens.ts: light and dark palettes (30 tokens, same keys, #rrggbb only), TEXT_ON pairs, WCAG 2 contrast(); test: every text token >= 4.5:1 on its backgrounds in both palettes. src/app/style/scheme.ts: parseSchemeSetting (invalid -> system), resolveScheme, applyPalette (CSS variables --wb-*, color-scheme, data-scheme on the root), createSchemeController following prefers-color-scheme live and the optional ui.colorScheme setting, logging ui.colorScheme {scheme, source} once per change. Components restyled Xcode-like with tokens only (no hard-coded colors left in src/app/*.svelte; every var(--wb-*) used is a defined token): light activity bar with accent highlight and per-view tints, rounded editor tabs, segmented panel tabs, light/dark status bar with green/orange portability dot, 1 px splitters with 6 px hit area, system font 13 px. App applies the scheme at mount and the setting after readSettings. Tests: style-tokens 5, style-scheme 6, workbench-layout +1 (tints, dot); 'npm run test -- --run style' 11 passed, '--run layout' 35 passed; typecheck 0/0; lint clean; npm run verify exit 0 (Vitest 64, cargo test 57). Self-check run (not the S5 evidence): light via system and dark via a temporary dev settings.json (removed) both render as intended, log shows ui.colorScheme light/system then dark/setting."
+      }
+    ],
+    "next_step": "S5"
+  },
+  "next_action": "Continue with the next approved step."
+}

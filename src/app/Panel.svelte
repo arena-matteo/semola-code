@@ -59,40 +59,61 @@
     display: flex;
     flex-direction: column;
     background: var(--wb-panel-bg);
+    color: var(--wb-panel-text);
   }
   .strip {
     flex: none;
     display: flex;
     justify-content: space-between;
     align-items: center;
-    padding: 0 8px;
-  }
-  .tabs button,
-  .close {
-    border: 0;
-    background: none;
-    font: inherit;
-    font-size: 0.75rem;
-    text-transform: uppercase;
-    letter-spacing: 0.04em;
     padding: 6px 8px;
-    color: var(--wb-muted);
-    border-bottom: 1px solid transparent;
+  }
+  .tabs {
+    display: flex;
+    gap: 2px;
+    padding: 2px;
+    border-radius: 7px;
+    background: var(--wb-segment-bg);
+  }
+  .tabs button {
+    padding: 2px 12px;
+    border: 0;
+    border-radius: 5px;
+    background: none;
+    color: var(--wb-segment-muted);
+    font: inherit;
+    font-size: 12px;
     cursor: pointer;
   }
   .tabs button[aria-selected="true"] {
-    color: inherit;
-    border-bottom-color: var(--wb-accent);
+    background: var(--wb-segment-active-bg);
+    color: var(--wb-segment-text);
+    box-shadow: 0 1px 2px rgb(0 0 0 / 0.12);
+  }
+  .tabs button:focus-visible,
+  .close:focus-visible {
+    outline: 2px solid var(--wb-accent);
+    outline-offset: 1px;
   }
   .close {
-    font-size: 1rem;
+    width: 22px;
+    height: 22px;
+    border: 0;
+    border-radius: 5px;
+    background: none;
+    color: var(--wb-panel-muted);
+    font-size: 16px;
+    line-height: 1;
+    cursor: pointer;
+  }
+  .close:hover {
+    background: var(--wb-segment-bg);
   }
   .view {
     flex: 1;
     overflow: auto;
-    padding: 4px 16px;
-    font-size: 0.85rem;
-    color: var(--wb-muted);
+    padding: 4px 12px;
+    color: var(--wb-panel-muted);
   }
   .view p {
     margin: 0;

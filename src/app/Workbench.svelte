@@ -30,7 +30,7 @@
   const actions = $derived(createLayoutActions(store, log));
 
   const ACTIVITY_BAR_WIDTH = 48;
-  const SPLITTER_SIZE = 4;
+  const SPLITTER_SIZE = 1;
 
   let main: HTMLDivElement;
   let center: HTMLDivElement;
@@ -131,18 +131,6 @@
 
 <style>
   .workbench {
-    --wb-activity-bg: #2c2c2c;
-    --wb-activity-fg: #ffffff;
-    --wb-activity-active: #ffffff;
-    --wb-sidebar-bg: #f3f3f3;
-    --wb-editor-bg: #ffffff;
-    --wb-tabs-bg: #ececec;
-    --wb-panel-bg: #fafafa;
-    --wb-status-bg: #007acc;
-    --wb-status-fg: #ffffff;
-    --wb-border: #e0e0e0;
-    --wb-accent: #007acc;
-    --wb-muted: #616161;
     height: 100vh;
     display: flex;
     flex-direction: column;

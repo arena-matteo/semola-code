@@ -247,4 +247,21 @@ describe("workbench layout", () => {
     );
     expect(store.current().sidebarVisible).toBe(true);
   });
+
+  it("Xcode-like details: tinted activity icons and a colored portability dot", () => {
+    render();
+    expect(q('[data-view="explorer"]')!.style.getPropertyValue("--tint")).toBe(
+      "var(--wb-icon-explorer)",
+    );
+    expect(q('[data-view="search"]')!.style.getPropertyValue("--tint")).toBe(
+      "var(--wb-icon-search)",
+    );
+    const item = q('[data-item="portability"]')!;
+    expect(item.querySelector(".dot")).not.toBeNull();
+    expect(item.classList.contains("not-portable")).toBe(false);
+    unmount(app!);
+    target.remove();
+    render({ ...portable, dataDirIsPortable: false });
+    expect(q('[data-item="portability"]')!.classList.contains("not-portable")).toBe(true);
+  });
 });
