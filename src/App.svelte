@@ -1,5 +1,5 @@
 <script lang="ts">
-  const title = "Semola Code";
+  import { APP_TITLE as title } from "./lib/app-info";
 </script>
 
 <main class="workbench">
