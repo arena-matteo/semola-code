@@ -1,3 +1,5 @@
+pub mod data_dir;
+
 use tauri::Manager;
 
 /// Title of the main window, shared with the front end's placeholder.

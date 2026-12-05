@@ -1,0 +1,161 @@
+{
+  "schema_version": "1.0",
+  "task_id": "m0-portable-data-dir",
+  "handoff_id": "m0-portable-data-dir.report.S1.r1",
+  "revision": 1,
+  "created_at": "2026-12-05T14:59:34.891Z",
+  "stage": "report",
+  "producer": "Executor",
+  "consumer": "User",
+  "predecessor": {
+    "path": "WORKFLOW_HANDOFFS/m0-portable-data-dir/plan.r1.approved.json",
+    "handoff_id": "m0-portable-data-dir.plan.r1.approved",
+    "revision": 1,
+    "sha256": "f8efc89fa344c681d72c2cfc4e89687157b91b8d5bc54e20d403e373613b0d5a"
+  },
+  "intent": {
+    "objective": "Resolve the portable data directory (CLI, env, exe-adjacent incl. AppImage and macOS, OS fallback with warning) and read/write settings.json atomically from it, exposed through get_app_info, read_settings and write_settings IPC commands.",
+    "task_class": "substantial"
+  },
+  "scope": {
+    "allowed_paths": [
+      "src-tauri/src",
+      "src-tauri/Cargo.toml",
+      "src-tauri/Cargo.lock",
+      "src",
+      "README.md",
+      "CHANGELOG.md",
+      "WORKFLOW_HANDOFFS/m0-portable-data-dir"
+    ],
+    "exclusions": [
+      "Settings layering and UI (m1-settings-layering)",
+      "Session files",
+      "Logging (m0-activity-log)",
+      "Status bar (m1-status-bar)",
+      "Packaging (m0-portable-packaging)"
+    ],
+    "constraints": [
+      "Never write to the OS user profile unless the fallback is used, and then show a warning",
+      "Atomic writes (temp file + rename)",
+      "Unit tests for every resolution branch using temp dirs",
+      "No new dependencies",
+      "Plan ≤ 6 atomic steps, one Conventional Commit per step on branch feat/m0-portable-data-dir, no-reply identity only, manual handoffs",
+      "Human approval of the exact plan revision before any edit (HIGH-risk candidate: file-system writes)"
+    ]
+  },
+  "context": {
+    "facts": [
+      {
+        "id": "F1",
+        "statement": "Resolution order and IPC payloads are fixed by docs/ROADMAP.md §Portable settings layout and §IPC contract.",
+        "source_ref": "A1",
+        "locator": "Task request"
+      },
+      {
+        "id": "F2",
+        "statement": "APPIMAGE is the absolute path of the .AppImage file; Tauri config_dir() gives the OS config base without identifier; current_exe() is platform-dependent for symlinks.",
+        "source_ref": "A2",
+        "locator": "Evidence"
+      }
+    ],
+    "assumptions": [
+      "U1: commands registered with invoke_handler are callable by the main window under the existing core:default capability without an extra permission; checked in the S3 smoke and fixed within S3 if not."
+    ],
+    "blocking_unknowns": []
+  },
+  "artifacts": [
+    {
+      "id": "PLAN",
+      "path": "WORKFLOW_HANDOFFS/m0-portable-data-dir/plan.r1.approved.json",
+      "purpose": "Approved plan snapshot",
+      "sha256": "f8efc89fa344c681d72c2cfc4e89687157b91b8d5bc54e20d403e373613b0d5a"
+    },
+    {
+      "id": "A1",
+      "path": "WORKFLOW_HANDOFFS/m0-portable-data-dir/REQUEST.md",
+      "purpose": "Owner start message and the T02 task request"
+    },
+    {
+      "id": "A2",
+      "path": "WORKFLOW_HANDOFFS/m0-portable-data-dir/THINK.md",
+      "purpose": "Decision record: evidence, decisions, risk, rollback, Contingencies"
+    }
+  ],
+  "acceptance_criteria": [
+    {
+      "id": "AC1",
+      "condition": "Rust unit tests cover every resolution branch: --data-dir, SEMOLA_DATA_DIR, exe-adjacent data/ (Linux/Windows), AppImage, macOS beside-.app, unusable explicit dir (warning + next candidate), read-only exe dir → OS fallback (portable=false, warning).",
+      "verification": {
+        "kind": "command",
+        "instruction": "cargo test --manifest-path src-tauri/Cargo.toml data_dir",
+        "expected_result": "all data_dir tests pass"
+      }
+    },
+    {
+      "id": "AC2",
+      "condition": "Settings: missing file reads as {}, round-trip write/read, atomic write leaves no temp file, invalid JSON is an error, non-allowlisted names (../x, absolute, other) are OutOfScope.",
+      "verification": {
+        "kind": "command",
+        "instruction": "cargo test --manifest-path src-tauri/Cargo.toml settings",
+        "expected_result": "all settings tests pass"
+      }
+    },
+    {
+      "id": "AC3",
+      "condition": "get_app_info, read_settings and write_settings are registered and typed on both sides (Rust camelCase serde, src/lib/ipc/types.ts), with Vitest tests of the TS wrappers using mocked IPC.",
+      "verification": {
+        "kind": "command",
+        "instruction": "npm run test -- --run ipc && cargo test --manifest-path src-tauri/Cargo.toml",
+        "expected_result": "exit 0"
+      }
+    },
+    {
+      "id": "AC4",
+      "condition": "All gates green.",
+      "verification": {
+        "kind": "command",
+        "instruction": "npm run verify",
+        "expected_result": "exit 0"
+      }
+    },
+    {
+      "id": "AC5",
+      "condition": "Launch smoke: default dev run prints 'semola: data dir <src-tauri/target/debug/data> (portable)' and creates settings.json there only after a write; runs with --data-dir and SEMOLA_DATA_DIR use those dirs; the OS config dir (~/.config/semola-code) is not created; the owner sees the data dir in the window.",
+      "verification": {
+        "kind": "command",
+        "instruction": "launch log + ls checks recorded in evidence/",
+        "expected_result": "as stated; owner confirms"
+      }
+    },
+    {
+      "id": "AC6",
+      "condition": "README documents the data-dir resolution order, the fallback warning and the macOS quarantine note; CHANGELOG updated; DEPENDENCIES.md unchanged (no new dependency).",
+      "verification": {
+        "kind": "command",
+        "instruction": "git diff --stat main -- docs/DEPENDENCIES.md src-tauri/Cargo.toml package.json",
+        "expected_result": "no dependency change"
+      }
+    }
+  ],
+  "approval": {
+    "status": "pending",
+    "evidence": null
+  },
+  "payload": {
+    "plan_ref": "PLAN",
+    "step_id": "S1",
+    "status": "PASS",
+    "changed_paths": [
+      "src-tauri/src"
+    ],
+    "results": [
+      {
+        "criterion_ref": "AC1",
+        "status": "PASS",
+        "evidence": "src-tauri/src/data_dir.rs: pure resolve_data_dir(inputs, os, usable) plus cli_value, usable_dir (create + probe write/remove), inputs_from_env and resolve_from_env (canonical path). 'cargo test data_dir': 15 passed, covering --data-dir (absolute and relative), SEMOLA_DATA_DIR, exe-adjacent data/ (Linux and Windows), AppImage (APPIMAGE parent, Linux only), macOS semola-code-data beside the .app and outside a bundle, unusable --data-dir and SEMOLA_DATA_DIR (warning + next candidate), read-only portable dir -> OS fallback (semola-code / SemolaCode, portable=false, 'Not portable' warning), nothing usable -> error, CLI parsing, real probe (nested creation, no probe left, rejection below a file, portable dir chosen without touching the config dir). clippy -D warnings clean; npm run verify exit 0; no temp dirs left. Module registered in lib.rs; not wired yet (S3)."
+      }
+    ],
+    "next_step": "S2"
+  },
+  "next_action": "Continue with the next approved step."
+}
