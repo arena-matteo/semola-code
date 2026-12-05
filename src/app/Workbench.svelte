@@ -14,7 +14,16 @@
   import { createLayoutActions, type LogFn } from "./layout/actions";
   import { matchShortcut } from "./layout/shortcuts";
   import { layout as appLayout, type LayoutStore } from "./layout/store";
-  import { logEvent } from "../lib/log";
+  import { logContent, logEvent, type ContentKind } from "../lib/log";
+  import { documents as appDocuments, type DocumentsStore } from "../lib/editor/documents";
+  import {
+    createEditBatcher,
+    matchFileShortcut,
+    type Cursor,
+    type FileShortcut,
+  } from "../lib/editor/editor";
+  import type { EditorApi } from "./CodeEditor.svelte";
+  import type { ViewUpdate } from "@codemirror/view";
   import { isMacPlatform, shortcutLabel } from "./platform";
 
   interface Props {
@@ -24,8 +33,18 @@
     store?: LayoutStore;
     log?: LogFn;
     mac?: boolean;
+    documents?: DocumentsStore;
+    content?: (kind: ContentKind, source: string, text: string) => unknown;
   }
-  let { info, error, store = appLayout, log = logEvent, mac = isMacPlatform() }: Props = $props();
+  let {
+    info,
+    error,
+    store = appLayout,
+    log = logEvent,
+    mac = isMacPlatform(),
+    documents = appDocuments,
+    content = logContent,
+  }: Props = $props();
 
   const actions = $derived(createLayoutActions(store, log));
 
@@ -39,7 +58,39 @@
   const sidebarTitle = $derived(t("toggle.sidebar", { keys: shortcutLabel("b", mac) }));
   const panelTitle = $derived(t("toggle.panel", { keys: shortcutLabel("j", mac) }));
 
+  // The open document: editor API, cursor, and edits batched for the activity log.
+  const docs = $derived($documents);
+  let editor: EditorApi | null = null;
+  let cursor = $state<Cursor | null>(null);
+  const edits = createEditBatcher((changes) => {
+    const path = documents.current()?.path ?? "";
+    void content("edit", path, JSON.stringify(changes));
+  });
+
+  function onchange(update: ViewUpdate) {
+    edits.add(update);
+    documents.edited(update.state.doc.toString());
+  }
+
+  async function runFile(action: FileShortcut) {
+    edits.flush();
+    if (action === "open") {
+      await documents.open();
+      return;
+    }
+    if (!editor) return;
+    const text = editor.getText();
+    await (action === "save" ? documents.save(text) : documents.saveAs(text));
+    editor?.focus();
+  }
+
   function onkeydown(event: KeyboardEvent) {
+    const file = matchFileShortcut(event, mac);
+    if (file) {
+      event.preventDefault();
+      void runFile(file);
+      return;
+    }
     const shortcut = matchShortcut(event, mac);
     if (!shortcut) return;
     event.preventDefault();
@@ -70,6 +121,7 @@
       observer?.disconnect();
       window.removeEventListener("resize", measure);
       window.removeEventListener("keydown", onkeydown);
+      edits.flush();
     };
   });
 </script>
@@ -95,7 +147,17 @@
       />
     {/if}
     <div class="center" bind:this={center}>
-      <EditorArea {info} {error} />
+      <EditorArea
+        {info}
+        {error}
+        {docs}
+        openKeys={shortcutLabel("o", mac)}
+        onopen={() => void runFile("open")}
+        ondismiss={() => documents.dismissError()}
+        {onchange}
+        oncursor={(c) => (cursor = c)}
+        onready={(api) => (editor = api)}
+      />
       {#if current.panelVisible}
         <Splitter
           orientation="horizontal"
@@ -120,6 +182,8 @@
   </div>
   <StatusBar
     {info}
+    eol={docs.current?.eol ?? null}
+    cursor={docs.current ? cursor : null}
     sidebarVisible={current.sidebarVisible}
     panelVisible={current.panelVisible}
     {sidebarTitle}

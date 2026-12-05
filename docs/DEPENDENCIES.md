@@ -24,6 +24,12 @@ Last updated: 2026-12-05 by `m0-tauri-scaffold`.
 | --- | --- | --- | --- |
 | `@tauri-apps/api` | 2.13.0 | Apache-2.0 OR MIT | JS bindings to the Tauri core (IPC, window) |
 | `@tauri-apps/plugin-log` | 2.10.2 | MIT OR Apache-2.0 | JS side of the activity log (`log:default` capability) |
+| `@codemirror/state` | 6.7.6 | MIT | Editor state, transactions, `EditorState.phrases` |
+| `@codemirror/view` | 6.44.2 | MIT | Editor view, line numbers, active line, keymaps |
+| `@codemirror/commands` | 6.11.2 | MIT | Undo/redo history and the default keymap |
+| `@codemirror/language` | 6.13.1 | MIT | Folding (fold gutter, fold service) and bracket matching |
+
+The CodeMirror packages bring these transitive packages, all MIT: `@codemirror/streamparser` 6.0.0, `@lezer/common` 1.5.7, `@lezer/highlight` 1.2.5, `@lezer/lr` 1.4.13, `@marijn/find-cluster-break` 1.0.4, `crelt` 1.0.7, `style-mod` 4.1.5, `w3c-keyname` 2.2.8. The `codemirror` meta package is not used: it would also pull autocomplete, lint and search, which later tasks add when they need them.
 
 ## Front end: development
 

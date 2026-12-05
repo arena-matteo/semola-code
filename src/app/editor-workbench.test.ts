@@ -1,0 +1,215 @@
+// The editor inside the mounted workbench, with a fake backend: open, type, save, and what
+// the user sees (tab, dirty dot, status bar, banners).
+import { afterEach, beforeAll, describe, expect, it } from "vitest";
+import { flushSync, mount, unmount } from "svelte";
+import { clearMocks, mockIPC } from "@tauri-apps/api/mocks";
+import { EditorView } from "@codemirror/view";
+import Workbench from "./Workbench.svelte";
+import { createLayoutStore } from "./layout/store";
+import { createDocumentsStore, type DocumentsStore } from "../lib/editor/documents";
+import type { AppInfo, ReadResult } from "../lib/ipc/types";
+
+beforeAll(() => {
+  // jsdom has no layout: CodeMirror only needs these to exist.
+  const rect = { x: 0, y: 0, top: 0, left: 0, right: 0, bottom: 0, width: 0, height: 0 };
+  Range.prototype.getClientRects = () => [] as unknown as DOMRectList;
+  Range.prototype.getBoundingClientRect = () => ({ ...rect, toJSON: () => rect }) as DOMRect;
+});
+
+const info: AppInfo = {
+  version: "0.0.0",
+  os: "linux",
+  dataDir: "/opt/semola/data",
+  dataDirIsPortable: true,
+  dataDirWarnings: [],
+};
+
+const fixture: ReadResult = {
+  text: "\tcaffè\r\nnaïve\r\n",
+  encoding: "utf-8",
+  hadBom: true,
+  eol: "crlf",
+  isBinary: false,
+  size: 22,
+};
+
+let app: Record<string, unknown> | null = null;
+let target: HTMLElement;
+let calls: [string, Record<string, unknown>][];
+let content: [string, string, string][];
+let docs: DocumentsStore;
+let readResult: () => unknown;
+
+function render(mac = false) {
+  calls = [];
+  content = [];
+  readResult = () => fixture;
+  mockIPC((cmd, payload) => {
+    const args = (payload ?? {}) as Record<string, unknown>;
+    if (cmd === "plugin:log|log") return null;
+    calls.push([cmd, args]);
+    switch (cmd) {
+      case "pick_open_file":
+        return "/home/u/notes.txt";
+      case "read_file":
+        return readResult();
+      case "write_file":
+        return { size: 30, mtime: 1 };
+      case "set_dirty":
+        return null;
+      default:
+        throw new Error(`unexpected ${cmd}`);
+    }
+  });
+  docs = createDocumentsStore();
+  target = document.createElement("div");
+  document.body.appendChild(target);
+  app = mount(Workbench, {
+    target,
+    props: {
+      info,
+      error: null,
+      store: createLayoutStore(),
+      log: () => undefined,
+      mac,
+      documents: docs,
+      content: (kind: string, source: string, text: string) => content.push([kind, source, text]),
+    },
+  });
+  flushSync();
+}
+
+afterEach(() => {
+  if (app) unmount(app);
+  app = null;
+  target?.remove();
+  clearMocks();
+});
+
+const q = (selector: string) => target.querySelector<HTMLElement>(selector);
+const settle = async () => {
+  for (let i = 0; i < 5; i++) await new Promise((r) => setTimeout(r, 0));
+  flushSync();
+};
+const press = (init: KeyboardEventInit) =>
+  window.dispatchEvent(new KeyboardEvent("keydown", { cancelable: true, ...init }));
+const view = () => EditorView.findFromDOM(q(".cm-editor")!)!;
+
+async function openFixture() {
+  press({ key: "o", ctrlKey: true });
+  await settle();
+}
+
+describe("editor in the workbench", () => {
+  it("shows the welcome tab with an Open button until a file is opened", async () => {
+    render();
+    expect(q("#editor-tab-welcome")!.textContent).toContain("Welcome");
+    expect(q(".content")!.textContent).toContain("Open a file with Ctrl+O.");
+    q("button.open")!.click();
+    await settle();
+    expect(q("#editor-tab-welcome")).toBeNull();
+    expect(q("#editor-tab-doc")!.textContent!.trim()).toBe("notes.txt");
+    expect(q("#editor-tab-doc")!.title).toBe("/home/u/notes.txt");
+  });
+
+  it("Ctrl+O opens the file in CodeMirror with line numbers, folding and the status bar", async () => {
+    render();
+    await openFixture();
+    expect(calls.map(([c]) => c)).toEqual(["pick_open_file", "read_file"]);
+    expect(view().state.doc.toString()).toBe("\tcaffè\nnaïve\n");
+    expect(q(".cm-lineNumbers")).not.toBeNull();
+    expect(q(".cm-foldGutter")).not.toBeNull();
+    expect(q(".cm-content")!.getAttribute("aria-label")).toBe("Text of notes.txt");
+    expect(q('[data-item="cursor"]')!.textContent).toBe("Ln 1, Col 1");
+    expect(q('[data-item="encoding"]')!.textContent).toBe("UTF-8");
+    expect(q('[data-item="eol"]')!.textContent).toBe("CRLF");
+  });
+
+  it("typing marks the tab dirty; Ctrl+S saves the editor text and clears it", async () => {
+    render();
+    await openFixture();
+    const v = view();
+    v.dispatch({ changes: { from: v.state.doc.length, insert: "nuovo" } });
+    v.dispatch({ selection: { anchor: v.state.doc.length } });
+    flushSync();
+    expect(q(".dirty")).not.toBeNull();
+    expect(q('[data-item="cursor"]')!.textContent).toBe("Ln 3, Col 6");
+    expect(calls.at(-1)).toMatchObject(["set_dirty", { dirty: true }]);
+    const save = new KeyboardEvent("keydown", { key: "s", ctrlKey: true, cancelable: true });
+    window.dispatchEvent(save);
+    expect(save.defaultPrevented).toBe(true);
+    await settle();
+    expect(calls.find(([c]) => c === "write_file")).toEqual([
+      "write_file",
+      {
+        path: "/home/u/notes.txt",
+        text: "\tcaffè\nnaïve\nnuovo",
+        encoding: "utf-8",
+        bom: true,
+        eol: "crlf",
+      },
+    ]);
+    expect(q(".dirty")).toBeNull();
+    // The edit reached the content log when the save flushed the batch.
+    expect(content).toEqual([
+      ["edit", "/home/u/notes.txt", JSON.stringify([{ from: 13, to: 13, insert: "nuovo" }])],
+    ]);
+  });
+
+  it("undoing back to the saved text makes the tab clean again", async () => {
+    render();
+    await openFixture();
+    const v = view();
+    v.dispatch({ changes: { from: 0, insert: "x" } });
+    flushSync();
+    expect(q(".dirty")).not.toBeNull();
+    v.dispatch({ changes: { from: 0, to: 1 } });
+    flushSync();
+    expect(q(".dirty")).toBeNull();
+  });
+
+  it("opening another file gives a fresh editor state", async () => {
+    render();
+    await openFixture();
+    const first = view();
+    readResult = () => ({ ...fixture, text: "second\n", eol: "lf", hadBom: false });
+    await openFixture();
+    expect(view()).toBe(first); // same view, new state
+    expect(view().state.doc.toString()).toBe("second\n");
+    expect(q('[data-item="eol"]')!.textContent).toBe("LF");
+  });
+
+  it("errors and notices show in a banner that can be dismissed", async () => {
+    render();
+    readResult = () => {
+      throw { code: "PermissionDenied", message: "denied" };
+    };
+    await openFixture();
+    const banner = q('[role="alert"]')!;
+    expect(banner.textContent).toContain("Could not open notes.txt: permission denied");
+    (banner.querySelector("button") as HTMLButtonElement).click();
+    flushSync();
+    expect(q(".banner")).toBeNull();
+    readResult = () => ({ ...fixture, text: "", isBinary: true });
+    await openFixture();
+    expect(q('.banner[role="status"]')!.textContent).toContain("looks like a binary file");
+  });
+
+  it("uses Cmd on macOS and ignores Ctrl+S there", async () => {
+    render(true);
+    expect(q(".content")!.textContent).toContain("Open a file with ⌘O.");
+    press({ key: "o", ctrlKey: true });
+    await settle();
+    expect(calls).toEqual([]);
+    press({ key: "o", metaKey: true });
+    await settle();
+    expect(calls.map(([c]) => c)).toEqual(["pick_open_file", "read_file"]);
+  });
+
+  it("without a document, Ctrl+S does nothing", async () => {
+    render();
+    press({ key: "s", ctrlKey: true });
+    await settle();
+    expect(calls).toEqual([]);
+  });
+});
