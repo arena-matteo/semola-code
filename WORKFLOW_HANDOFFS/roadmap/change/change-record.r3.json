@@ -1,0 +1,192 @@
+{
+  "record_version": "1.0",
+  "change_id": "EV-002",
+  "task_id": "roadmap",
+  "kind": "evolution",
+  "trigger": {
+    "source": "owner request of 2026-12-05",
+    "description": "Log all user activity from the start (debugging and test verification); warning popup before saving decoded bytes (TX-02)."
+  },
+  "baseline_plan": {
+    "path": "WORKFLOW_HANDOFFS/roadmap/plan.r2.approved.json",
+    "revision": 2,
+    "sha256": "1fe310126948e766deac135c35d698ff2d1490aadaea55859880abdf392866c2"
+  },
+  "new_plan": {
+    "path": "WORKFLOW_HANDOFFS/roadmap/plan.r3.approved.json",
+    "revision": 3
+  },
+  "impact": {
+    "affected_paths": [
+      "docs/ROADMAP.md",
+      "docs/FEATURES.md",
+      "docs/KNOWLEDGE_BASE.md",
+      "WORKFLOW_HANDOFFS/kb-feature-spec/checks"
+    ],
+    "expected_collateral": [],
+    "invariants": [
+      "Existing feature IDs and task slugs unchanged",
+      "Every existing Must remains covered",
+      "No source code",
+      "KB topics a-n unchanged except the Sources table",
+      "Task blocks unchanged except the two release dependencies and the m1-text-conversions constraint"
+    ]
+  },
+  "insertion": {
+    "policy": "new_milestone",
+    "anchor_step": null,
+    "rationale": "Every r2 step is complete; the evolution is appended after them."
+  },
+  "replan": [
+    {
+      "step_id": "D1-BASE",
+      "disposition": "added",
+      "role": "baseline",
+      "reason": "Freeze the baseline before editing the docs."
+    },
+    {
+      "step_id": "D2-KB",
+      "disposition": "added",
+      "role": "change",
+      "reason": "Add KB topic o (activity logging)."
+    },
+    {
+      "step_id": "D3-FEATURES",
+      "disposition": "added",
+      "role": "change",
+      "reason": "Add DG-01/DG-02, the TX-02 warning and extend the KB check."
+    },
+    {
+      "step_id": "D4-ROADMAP",
+      "disposition": "added",
+      "role": "change",
+      "reason": "Add m0-activity-log, m1-log-access, D13, Logging architecture and the TX-02 constraint."
+    },
+    {
+      "step_id": "D5-VERIFY",
+      "disposition": "added",
+      "role": "verify",
+      "reason": "Re-verify the reopened steps."
+    },
+    {
+      "step_id": "D6-POST",
+      "disposition": "added",
+      "role": "post",
+      "reason": "Re-run the same suite."
+    },
+    {
+      "step_id": "D7-CERT",
+      "disposition": "added",
+      "role": "certify",
+      "reason": "Certify EV-002."
+    },
+    {
+      "step_id": "S1",
+      "disposition": "reopened",
+      "reason": "Its paths include an affected doc or check."
+    },
+    {
+      "step_id": "S2",
+      "disposition": "reopened",
+      "reason": "Its paths include an affected doc or check."
+    },
+    {
+      "step_id": "S3",
+      "disposition": "reopened",
+      "reason": "Its paths include an affected doc or check."
+    },
+    {
+      "step_id": "C3-KB",
+      "disposition": "reopened",
+      "reason": "Its paths include an affected doc or check."
+    },
+    {
+      "step_id": "C4-FEATURES",
+      "disposition": "reopened",
+      "reason": "Its paths include an affected doc or check."
+    },
+    {
+      "step_id": "C5-ROADMAP",
+      "disposition": "reopened",
+      "reason": "Its paths include an affected doc or check."
+    },
+    {
+      "step_id": "C6-VERIFY",
+      "disposition": "reopened",
+      "reason": "Its paths include an affected doc or check."
+    }
+  ],
+  "reverification": [
+    {
+      "step_id": "S1",
+      "by_step": "D5-VERIFY"
+    },
+    {
+      "step_id": "S2",
+      "by_step": "D5-VERIFY"
+    },
+    {
+      "step_id": "S3",
+      "by_step": "D5-VERIFY"
+    },
+    {
+      "step_id": "C3-KB",
+      "by_step": "D5-VERIFY"
+    },
+    {
+      "step_id": "C4-FEATURES",
+      "by_step": "D5-VERIFY"
+    },
+    {
+      "step_id": "C5-ROADMAP",
+      "by_step": "D5-VERIFY"
+    },
+    {
+      "step_id": "C6-VERIFY",
+      "by_step": "D5-VERIFY"
+    }
+  ],
+  "regression": {
+    "suite_id": "spec-docs",
+    "command": "bash WORKFLOW_HANDOFFS/roadmap/change/checks/run_suite.sh",
+    "baseline_run": "WORKFLOW_HANDOFFS/roadmap/change/runs/baseline.r3.json",
+    "post_run": "WORKFLOW_HANDOFFS/roadmap/change/runs/post.r3.json",
+    "coverage_map": [
+      {
+        "path": "docs/ROADMAP.md",
+        "checks": [
+          "roadmap-check"
+        ]
+      },
+      {
+        "path": "docs/FEATURES.md",
+        "checks": [
+          "kb-docs-check",
+          "roadmap-check"
+        ]
+      },
+      {
+        "path": "docs/KNOWLEDGE_BASE.md",
+        "checks": [
+          "kb-docs-check"
+        ]
+      },
+      {
+        "path": "WORKFLOW_HANDOFFS/kb-feature-spec/checks",
+        "checks": [
+          "kb-docs-check"
+        ]
+      }
+    ],
+    "coverage_waivers": [],
+    "known_failures": [],
+    "allowed_removals": []
+  },
+  "change_criteria": [
+    "CR4",
+    "CR5",
+    "CR6"
+  ],
+  "dropped_criteria": [],
+  "rollback": "git revert the EV-002 commits; the baseline run proves the pre-change state."
+}
