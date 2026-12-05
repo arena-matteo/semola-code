@@ -15,6 +15,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Application scaffold: Tauri 2.13 shell with a strict CSP, Svelte 5 + TypeScript front end built by Vite, desktop, Android and iOS icon sets.
 - Quality gates: ESLint, Prettier, svelte-check, Vitest and Rust unit tests, `cargo fmt` and `clippy`, all chained by `npm run verify`.
 - `docs/DEPENDENCIES.md`: every direct dependency with version and license.
+- Portable data directory: chosen from `--data-dir`, `SEMOLA_DATA_DIR`, the directory beside the executable (AppImage and macOS aware), or the OS config dir with a not-portable warning. `settings.json` is read and written atomically through the `get_app_info`, `read_settings` and `write_settings` commands, and the window shows the directory in use.
 
 ### Fixed
 
