@@ -1,0 +1,143 @@
+{
+  "schema_version": "1.0",
+  "task_id": "m0-workbench-layout",
+  "handoff_id": "m0-workbench-layout.report.S3.r1",
+  "revision": 1,
+  "created_at": "2026-12-05T18:39:36.712Z",
+  "stage": "report",
+  "producer": "Executor",
+  "consumer": "User",
+  "predecessor": {
+    "path": "WORKFLOW_HANDOFFS/m0-workbench-layout/plan.r1.approved.json",
+    "handoff_id": "m0-workbench-layout.plan.r1.approved",
+    "revision": 1,
+    "sha256": "b3bc790249bbdd57a2d532487830176e680b7c22b3104a0cf3846793b5c9100e"
+  },
+  "intent": {
+    "objective": "Build the static workbench shell: activity bar, collapsible left sidebar, tabbed editor area placeholder, bottom panel with tab strip and status bar, with resizable accessible splitters, Ctrl/Cmd+B and Ctrl/Cmd+J toggles, strings through a t() stub and layout events in the activity log.",
+    "task_class": "substantial"
+  },
+  "scope": {
+    "allowed_paths": [
+      "src",
+      "vitest.config.ts",
+      "README.md",
+      "CHANGELOG.md",
+      "WORKFLOW_HANDOFFS/m0-workbench-layout"
+    ],
+    "exclusions": [
+      "Real content in sidebar, editor and panel (later tasks)",
+      "Persistence of sizes and visibility (m1-layout-persistence)",
+      "Command registry and configurable keybindings (m1-command-palette)",
+      "E2E WebDriver toolchain (not installed; declared deviation, THINK decision 8)",
+      "Fixes to delivered work (change-assurance)"
+    ],
+    "constraints": [
+      "No third-party layout library and no new dependency",
+      "Layout state in a store built on a pure, unit-tested model",
+      "Splitters accessible (role=separator, aria values, keyboard)",
+      "Strings through t()",
+      "Layout events through src/lib/log.ts, resize logged once per gesture",
+      "Plan ≤ 6 atomic steps, one Conventional Commit per step on branch feat/m0-workbench-layout, no-reply identity only, manual handoffs",
+      "Human approval of the exact plan revision before any edit"
+    ]
+  },
+  "context": {
+    "facts": [
+      {
+        "id": "F1",
+        "statement": "VS Code layout reference (KB §a S65); module boundaries put the workbench in src/app and t() in src/lib/i18n; stores per domain include layout; every task lists its log events (D13).",
+        "source_ref": "A2",
+        "locator": "Evidence"
+      },
+      {
+        "id": "F2",
+        "statement": "No E2E toolchain is installed; spectacle is available on KDE Wayland for a screenshot.",
+        "source_ref": "A2",
+        "locator": "Evidence; Decision 8"
+      }
+    ],
+    "assumptions": [
+      "U1: Svelte 5 mount works in Vitest jsdom; otherwise S2 adds resolve.conditions ['browser'] to vitest.config.ts.",
+      "U2: spectacle -b -n -a -o captures the active window without a prompt; otherwise the owner provides the screenshot or the visual confirmation stands alone."
+    ],
+    "blocking_unknowns": []
+  },
+  "artifacts": [
+    {
+      "id": "PLAN",
+      "path": "WORKFLOW_HANDOFFS/m0-workbench-layout/plan.r1.approved.json",
+      "purpose": "Approved plan snapshot",
+      "sha256": "b3bc790249bbdd57a2d532487830176e680b7c22b3104a0cf3846793b5c9100e"
+    },
+    {
+      "id": "A1",
+      "path": "WORKFLOW_HANDOFFS/m0-workbench-layout/REQUEST.md",
+      "purpose": "Owner start message and the T04 task request"
+    },
+    {
+      "id": "A2",
+      "path": "WORKFLOW_HANDOFFS/m0-workbench-layout/THINK.md",
+      "purpose": "Decision record: evidence, decisions, e2e deviation, assumptions, risk, Contingencies"
+    }
+  ],
+  "acceptance_criteria": [
+    {
+      "id": "AC1",
+      "condition": "Layout model and store: defaults, toggles, activity-bar view switching, clamps for sidebar width and panel height (including container resize) are unit-tested; t() returns catalog strings and falls back to the key.",
+      "verification": {
+        "kind": "command",
+        "instruction": "npm run test -- --run layout",
+        "expected_result": "exit 0"
+      }
+    },
+    {
+      "id": "AC2",
+      "condition": "Workbench mounted in jsdom shows the five regions (activity bar, sidebar, editor area with a tab strip, panel with a tab strip, status bar) and two splitters with separator roles and aria values; toggling hides and shows sidebar and panel; App.svelte mounts the Workbench and the data-dir notice and portability state remain visible.",
+      "verification": {
+        "kind": "command",
+        "instruction": "npm run test -- --run layout",
+        "expected_result": "exit 0"
+      }
+    },
+    {
+      "id": "AC3",
+      "condition": "Ctrl+B / Ctrl+J (Cmd on macOS) toggle sidebar and panel through a tested matcher; splitters resize by pointer and keyboard within the clamps; layout.toggle, layout.resize, layout.view and layout.panelTab events are logged (resize once per gesture).",
+      "verification": {
+        "kind": "command",
+        "instruction": "npm run test -- --run layout",
+        "expected_result": "exit 0"
+      }
+    },
+    {
+      "id": "AC4",
+      "condition": "npm run verify green; README and CHANGELOG updated; launch smoke: screenshot of the window in evidence/, the owner confirms the five regions, the toggles and a splitter drag, and the log shows layout events.",
+      "verification": {
+        "kind": "command",
+        "instruction": "npm run verify; launch smoke",
+        "expected_result": "exit 0; owner confirms"
+      }
+    }
+  ],
+  "approval": {
+    "status": "pending",
+    "evidence": null
+  },
+  "payload": {
+    "plan_ref": "PLAN",
+    "step_id": "S3",
+    "status": "PASS",
+    "changed_paths": [
+      "src"
+    ],
+    "results": [
+      {
+        "criterion_ref": "AC3",
+        "status": "PASS",
+        "evidence": "src/app/layout/shortcuts.ts: matchShortcut(event, mac) -> toggleSidebar (B) / togglePanel (J) with Ctrl on Windows/Linux and Cmd on macOS (the other primary modifier rejects), no Alt/Shift, no key repeat, not already-handled events, physical key code fallback for non-Latin layouts. src/app/layout/actions.ts: createLayoutActions(store, log = logEvent) with toggle(region, via) -> layout.toggle {region, visible, via}; selectView -> layout.view {view} on a real change and layout.toggle via activityBar on a visibility change; selectPanelTab -> layout.panelTab {tab} on a real change; commitResize(region) -> layout.resize {region, size} with the final clamped size. Workbench: window keydown listener (preventDefault only on a match, removed on unmount), all UI actions through the action layer, Splitter oncommit wired (pointer up, key move, double-click reset); props log and mac injectable for tests. Tests: layout-shortcuts 4, layout-actions 4 (incl. one through mocked IPC reaching plugin:log|log with the exact message), workbench-layout +4 (Ctrl+B/J from document.body with preventDefault and logged events; Cmd on macOS incl. the '⌘J' title; one resize event per drag, key move and reset; no listener after unmount). 'npm run test -- --run layout' 34 passed; typecheck 0/0; lint clean; npm run verify exit 0 (Vitest 52, cargo test 57)."
+      }
+    ],
+    "next_step": "S4"
+  },
+  "next_action": "Continue with the next approved step."
+}

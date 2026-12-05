@@ -11,16 +11,23 @@
   import Splitter from "./Splitter.svelte";
   import StatusBar from "./StatusBar.svelte";
   import { UNBOUNDED, panelBounds, sidebarBounds, type Container } from "./layout/model";
+  import { createLayoutActions, type LogFn } from "./layout/actions";
+  import { matchShortcut } from "./layout/shortcuts";
   import { layout as appLayout, type LayoutStore } from "./layout/store";
-  import { shortcutLabel } from "./platform";
+  import { logEvent } from "../lib/log";
+  import { isMacPlatform, shortcutLabel } from "./platform";
 
   interface Props {
     info: AppInfo | null;
     error: string | null;
-    /** Injected in tests; the app uses its single layout store. */
+    /** Injected in tests; the app uses its single layout store, the activity log and the real platform. */
     store?: LayoutStore;
+    log?: LogFn;
+    mac?: boolean;
   }
-  let { info, error, store = appLayout }: Props = $props();
+  let { info, error, store = appLayout, log = logEvent, mac = isMacPlatform() }: Props = $props();
+
+  const actions = $derived(createLayoutActions(store, log));
 
   const ACTIVITY_BAR_WIDTH = 48;
   const SPLITTER_SIZE = 4;
@@ -29,8 +36,15 @@
   let center: HTMLDivElement;
   let container = $state<Container>({ ...UNBOUNDED });
 
-  const sidebarTitle = t("toggle.sidebar", { keys: shortcutLabel("b") });
-  const panelTitle = t("toggle.panel", { keys: shortcutLabel("j") });
+  const sidebarTitle = $derived(t("toggle.sidebar", { keys: shortcutLabel("b", mac) }));
+  const panelTitle = $derived(t("toggle.panel", { keys: shortcutLabel("j", mac) }));
+
+  function onkeydown(event: KeyboardEvent) {
+    const shortcut = matchShortcut(event, mac);
+    if (!shortcut) return;
+    event.preventDefault();
+    actions.toggle(shortcut === "toggleSidebar" ? "sidebar" : "panel", "keyboard");
+  }
 
   const current = $derived($store);
   const sidebarLimits = $derived(sidebarBounds(container.width));
@@ -51,9 +65,11 @@
     const observer = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(measure);
     observer?.observe(main);
     window.addEventListener("resize", measure);
+    window.addEventListener("keydown", onkeydown);
     return () => {
       observer?.disconnect();
       window.removeEventListener("resize", measure);
+      window.removeEventListener("keydown", onkeydown);
     };
   });
 </script>
@@ -63,7 +79,7 @@
     <ActivityBar
       activeView={current.activeView}
       sidebarVisible={current.sidebarVisible}
-      onselect={(view) => store.selectView(view)}
+      onselect={(view) => actions.selectView(view)}
     />
     {#if current.sidebarVisible}
       <Sidebar view={current.activeView} width={current.sidebarWidth} />
@@ -74,6 +90,7 @@
         min={sidebarLimits.min}
         max={sidebarLimits.max}
         onresize={(size) => store.resizeSidebar(size)}
+        oncommit={() => actions.commitResize("sidebar")}
         onreset={() => store.resetSidebar()}
       />
     {/if}
@@ -88,14 +105,15 @@
           max={panelLimits.max}
           invert
           onresize={(size) => store.resizePanel(size)}
+          oncommit={() => actions.commitResize("panel")}
           onreset={() => store.resetPanel()}
         />
         <Panel
           tab={current.activePanelTab}
           height={current.panelHeight}
           toggleTitle={panelTitle}
-          onselect={(tab) => store.selectPanelTab(tab)}
-          onclose={() => store.togglePanel()}
+          onselect={(tab) => actions.selectPanelTab(tab)}
+          onclose={() => actions.toggle("panel", "button")}
         />
       {/if}
     </div>
@@ -106,8 +124,8 @@
     panelVisible={current.panelVisible}
     {sidebarTitle}
     {panelTitle}
-    ontogglesidebar={() => store.toggleSidebar()}
-    ontogglepanel={() => store.togglePanel()}
+    ontogglesidebar={() => actions.toggle("sidebar", "button")}
+    ontogglepanel={() => actions.toggle("panel", "button")}
   />
 </div>
 

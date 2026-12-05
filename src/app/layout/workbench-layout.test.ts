@@ -14,12 +14,19 @@ const portable: AppInfo = {
 
 let app: Record<string, unknown> | null = null;
 let target: HTMLElement;
+let events: [string, unknown][];
 
-function render(info: AppInfo | null = portable, error: string | null = null): LayoutStore {
+function render(
+  info: AppInfo | null = portable,
+  error: string | null = null,
+  mac = false,
+): LayoutStore {
   const store = createLayoutStore();
+  events = [];
+  const log = (name: string, fields?: unknown) => events.push([name, fields]);
   target = document.createElement("div");
   document.body.appendChild(target);
-  app = mount(Workbench, { target, props: { info, error, store } });
+  app = mount(Workbench, { target, props: { info, error, store, log, mac } });
   flushSync();
   return store;
 }
@@ -169,5 +176,75 @@ describe("workbench layout", () => {
     expect(q('main [role="alert"]')?.textContent).toBe("Could not read app info: Internal: boom");
     expect(q('[data-item="portability"]')).toBeNull();
     expect(q('footer[aria-label="Status bar"]')).not.toBeNull();
+  });
+
+  it("Ctrl+B and Ctrl+J toggle the regions from anywhere and log it", () => {
+    const store = render();
+    const press = (init: KeyboardEventInit) => {
+      const e = new KeyboardEvent("keydown", { bubbles: true, cancelable: true, ...init });
+      document.body.dispatchEvent(e);
+      flushSync();
+      return e;
+    };
+    expect(press({ key: "b", ctrlKey: true }).defaultPrevented).toBe(true);
+    expect(q("aside")).toBeNull();
+    press({ key: "j", ctrlKey: true });
+    expect(q("section")).toBeNull();
+    const other = press({ key: "k", ctrlKey: true });
+    expect(other.defaultPrevented).toBe(false);
+    press({ key: "b", ctrlKey: true });
+    expect(store.current()).toMatchObject({ sidebarVisible: true, panelVisible: false });
+    expect(events).toEqual([
+      ["layout.toggle", { region: "sidebar", visible: false, via: "keyboard" }],
+      ["layout.toggle", { region: "panel", visible: false, via: "keyboard" }],
+      ["layout.toggle", { region: "sidebar", visible: true, via: "keyboard" }],
+    ]);
+  });
+
+  it("uses Cmd on macOS, in shortcuts and titles", () => {
+    const store = render(portable, null, true);
+    document.body.dispatchEvent(
+      new KeyboardEvent("keydown", { key: "b", ctrlKey: true, bubbles: true }),
+    );
+    flushSync();
+    expect(store.current().sidebarVisible).toBe(true);
+    document.body.dispatchEvent(
+      new KeyboardEvent("keydown", { key: "b", metaKey: true, bubbles: true }),
+    );
+    flushSync();
+    expect(store.current().sidebarVisible).toBe(false);
+    expect(q('[data-toggle="panel"]')!.title).toBe("Toggle panel (⌘J)");
+  });
+
+  it("logs one resize per gesture, not per pointer move", () => {
+    render();
+    const [side] = separators();
+    for (const [type, x] of [
+      ["pointerdown", 300],
+      ["pointermove", 310],
+      ["pointermove", 320],
+      ["pointerup", 320],
+    ] as const) {
+      side.dispatchEvent(new PointerEvent(type, { clientX: x, button: 0, bubbles: true }));
+      flushSync();
+    }
+    side.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowLeft", bubbles: true }));
+    side.dispatchEvent(new MouseEvent("dblclick", { bubbles: true }));
+    flushSync();
+    expect(events).toEqual([
+      ["layout.resize", { region: "sidebar", size: 280 }],
+      ["layout.resize", { region: "sidebar", size: 270 }],
+      ["layout.resize", { region: "sidebar", size: 260 }],
+    ]);
+  });
+
+  it("stops listening to shortcuts once unmounted", () => {
+    const store = render();
+    unmount(app!);
+    app = null;
+    document.body.dispatchEvent(
+      new KeyboardEvent("keydown", { key: "b", ctrlKey: true, bubbles: true }),
+    );
+    expect(store.current().sidebarVisible).toBe(true);
   });
 });
