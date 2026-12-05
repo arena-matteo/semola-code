@@ -55,6 +55,7 @@ Last updated: 2026-12-05 by `m0-tauri-scaffold`.
 | `serde_json` | 1.0.154 | normal | MIT OR Apache-2.0 | JSON for IPC and config; used by the config test |
 | `tauri-plugin-log` | 2.10.2 | normal | Apache-2.0 OR MIT | Activity log: file target in `<data>/logs/`, size rotation, JS bridge |
 | `log` | 0.4.35 | normal | MIT OR Apache-2.0 | Logging facade used by the app's own events |
+| `regex` | 1.13.2 | normal | MIT OR Apache-2.0 | Redaction of secrets in log lines; linear-time matching on any input |
 | `tauri-build` | 2.8.0 | build | Apache-2.0 OR MIT | Build script: context, capabilities, icons |
 
 Transitive dependencies are not listed. All licenses above are permissive and compatible with the project's MIT license.

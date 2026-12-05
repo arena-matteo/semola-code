@@ -1,6 +1,7 @@
 //! Activity log (docs/ROADMAP.md D13): one file per launch in `<data>/logs/`, written through
 //! `tauri-plugin-log` with a `Folder` target, never the OS log directory.
 
+use crate::redact::{self, Redactor};
 use serde_json::{json, Value};
 use std::any::Any;
 use std::fmt::Display;
@@ -107,6 +108,18 @@ pub fn format_line(
     format!("{time} {level:<5} [{target}] {message}")
 }
 
+/// The line written for one record: the message is redacted, whatever its origin (Rust or
+/// the front end through the plugin's `log` command). Time, level and target are not.
+pub fn format_record(
+    time: impl Display,
+    level: log::Level,
+    target: &str,
+    message: &str,
+    redactor: &Redactor,
+) -> String {
+    format_line(time, level, target, redactor.redact(message))
+}
+
 /// Log plugin for `session`: a single `Folder` target, local time, new file after 50 MB.
 pub fn plugin<R: Runtime>(session: &Session) -> TauriPlugin<R> {
     tauri_plugin_log::Builder::new()
@@ -123,7 +136,13 @@ pub fn plugin<R: Runtime>(session: &Session) -> TauriPlugin<R> {
             let now = TimezoneStrategy::UseLocal.get_now();
             out.finish(format_args!(
                 "{}",
-                format_line(now, record.level(), record.target(), message)
+                format_record(
+                    now,
+                    record.level(),
+                    record.target(),
+                    &message.to_string(),
+                    redact::global()
+                )
             ))
         })
         .build()
@@ -224,6 +243,31 @@ mod tests {
         assert_eq!(
             format_line("t", log::Level::Error, "semola", "panic {}"),
             "t ERROR [semola] panic {}"
+        );
+    }
+
+    #[test]
+    fn logging_every_record_is_redacted_but_not_its_target() {
+        let r = Redactor::new(Some("semola".into()), false);
+        assert_eq!(
+            format_record(
+                "t",
+                log::Level::Info,
+                "semola",
+                r#"env {"GITHUB_TOKEN":"ghp_abcdefghijklmnopqrstuvwxyz0123","HOME":"/home/semola"}"#,
+                &r
+            ),
+            r#"t INFO  [semola] env {"GITHUB_TOKEN":"[REDACTED]","HOME":"/home/<user>"}"#
+        );
+        assert_eq!(
+            format_record(
+                "t",
+                log::Level::Warn,
+                "webview",
+                "login with password=hunter2",
+                &r
+            ),
+            "t WARN  [webview] login with password=[REDACTED]"
         );
     }
 

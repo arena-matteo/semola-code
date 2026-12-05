@@ -1,6 +1,7 @@
 pub mod data_dir;
 pub mod ipc_error;
 pub mod logging;
+pub mod redact;
 pub mod settings;
 
 use data_dir::Resolved;
@@ -106,7 +107,7 @@ pub fn run() {
                             "os": std::env::consts::OS,
                             "arch": std::env::consts::ARCH,
                             "pid": std::process::id(),
-                            "session": session.id,
+                            "launch": session.id,
                             "dataDir": resolved.path.display().to_string(),
                             "portable": resolved.is_portable(),
                             "dataDirWarnings": resolved.warnings,
