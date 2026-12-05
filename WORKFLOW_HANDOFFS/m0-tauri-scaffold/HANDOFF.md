@@ -19,7 +19,8 @@ This is a resume summary, not a contract. The canonical files are the JSON envel
 | C5-POST regression after change | PASS | `report.C5-POST.r1.json`; `change/runs/post.r2.json` (6/6 PASS) |
 | S4 unit tests | PASS | `report.S4.r1.json`; Vitest 4 tests, Rust 1 test |
 | S5 verify script, DEPENDENCIES.md, README, CHANGELOG | PASS | `report.S5.r1.json`; `npm run verify` exit 0 |
-| S6 → C6-CERT | pending | one Executor invocation each |
+| S6 launch smoke | PASS | `report.S6.r1.json`; `evidence/launch.log` ('semola: ready'); owner saw the window |
+| C6-CERT | pending | certify CR-001 |
 
 - Meanwhile (2026-12-05): evolution EV-001 of task `roadmap` added text conversions (TX-01…TX-09, tasks T32 `m1-text-conversions` and T55 `m2-text-conversions-extra`), CERTIFIED, PR #4.
 - Evolution EV-002 of task `roadmap` (activity log + TX-02 warning popup): CERTIFIED and merged (PR #6), after the certifier fix for steps completed under earlier revisions (template 1.5.2, PR #5).
@@ -33,8 +34,8 @@ This is a resume summary, not a contract. The canonical files are the JSON envel
 
 ## Next actions, in order
 
-1. **Executor:** S6: launch smoke (`npm run tauri dev`), capture the launch log ('semola: ready'); the owner confirms the window.
-2. Then C6-CERT.
+1. **Executor:** C6-CERT: `certify_change.py` on `change/change-record.r2.json` (dry run, then `--write`). This closes CR-001.
+2. Then, per K11 (one open change per task), CR-002: plan r3 fixing the `vitest.config.ts` import (see Known follow-up), approved by the owner, before the PR.
 3. After C6-CERT: open a PR with the criteria checklist (AC1–AC6, CR1, REG1) and squash-merge into `main`.
 4. Next roadmap task: `m0-portable-data-dir` (T02).
 

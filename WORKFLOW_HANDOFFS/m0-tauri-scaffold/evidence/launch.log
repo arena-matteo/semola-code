@@ -1,0 +1,19 @@
+
+> semola-code@0.0.0 tauri
+> tauri dev
+
+     Running BeforeDevCommand (`npm run dev`)
+
+> semola-code@0.0.0 dev
+> vite
+
+2:12:34 PM [vite] (client) Forced re-optimization of dependencies
+
+  VITE v8.4.1  ready in 915 ms
+
+  ➜  Local:   http://localhost:1420/
+     Running DevCommand (`cargo  run --no-default-features --color always --`)
+        Info Watching ~/Documents/workspace/semola-code/src-tauri for changes...
+[1m[92m    Finished[0m ]8;;https://doc.rust-lang.org/cargo/reference/profiles.html#default-profiles\`dev` profile [unoptimized + debuginfo]]8;;\ target(s) in 0.36s
+[1m[92m     Running[0m `target/debug/semola-code`
+semola: ready
