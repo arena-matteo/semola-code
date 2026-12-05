@@ -1,0 +1,176 @@
+{
+  "certificate_version": "1.0",
+  "change_id": "CR-002",
+  "task_id": "m0-tauri-scaffold",
+  "generated_at": "2026-12-05T13:25:54+00:00",
+  "tool": "certify_change.py/1.2",
+  "inputs": [
+    {
+      "role": "change_record",
+      "path": "WORKFLOW_HANDOFFS/m0-tauri-scaffold/change/change-record.r3.json",
+      "sha256": "486b47438b81b60ec1e6eb516ed1149ab8e7fdf950ada029dbbc2f48f7cba86a"
+    },
+    {
+      "role": "baseline_plan",
+      "path": "WORKFLOW_HANDOFFS/m0-tauri-scaffold/plan.r2.approved.json",
+      "sha256": "eba0bfe86d43c20c91c3d25f5653cdc8073877c06fe612b02f602184a3dd8436"
+    },
+    {
+      "role": "new_plan",
+      "path": "WORKFLOW_HANDOFFS/m0-tauri-scaffold/plan.r3.approved.json",
+      "sha256": "6bb9cd31a7349685ff03b8a01debd9a1740564d42e0b7140307f9430650373fa"
+    },
+    {
+      "role": "report",
+      "path": "WORKFLOW_HANDOFFS/m0-tauri-scaffold/report.C1-PIN.r1.json",
+      "sha256": "aabf3c02a842bdce6bf78178baf7908a0fdafd9c2a802bde2e146f3910bff1ff"
+    },
+    {
+      "role": "report",
+      "path": "WORKFLOW_HANDOFFS/m0-tauri-scaffold/report.C2-BASE.r1.json",
+      "sha256": "26682f628965ad3c6a94ac44b930c983962aaf4a4b2792be175e17877b8596d3"
+    },
+    {
+      "role": "report",
+      "path": "WORKFLOW_HANDOFFS/m0-tauri-scaffold/report.C3-CHANGE.r1.json",
+      "sha256": "d7792a56b5be4e35ab5e6a7cd8a8b07ec2cfe552deba34a68a6d8faf46f2a52f"
+    },
+    {
+      "role": "report",
+      "path": "WORKFLOW_HANDOFFS/m0-tauri-scaffold/report.C4-VERIFY.r1.json",
+      "sha256": "6bfa001ddaf814c2d7634bf59aeca8d533f1f0251b31c8fa4a47272aabb9ed5b"
+    },
+    {
+      "role": "report",
+      "path": "WORKFLOW_HANDOFFS/m0-tauri-scaffold/report.C5-POST.r1.json",
+      "sha256": "49487119b4f9a054e4a8fc8abfaafc4e06577d0b4017b9bf0f7917d465695ada"
+    },
+    {
+      "role": "report",
+      "path": "WORKFLOW_HANDOFFS/m0-tauri-scaffold/report.E1-PIN.r1.json",
+      "sha256": "e26f6959531ad185a1ef69dc8de54417664cb94affc435f316037734490d27ef"
+    },
+    {
+      "role": "report",
+      "path": "WORKFLOW_HANDOFFS/m0-tauri-scaffold/report.E2-BASE.r1.json",
+      "sha256": "33503f060c492db7299d9a2acad614a0398a334764e2c95b7e60d5440e115ad1"
+    },
+    {
+      "role": "report",
+      "path": "WORKFLOW_HANDOFFS/m0-tauri-scaffold/report.E3-CHANGE.r1.json",
+      "sha256": "7f2b672ed17507685364b48668c1f9de7ac421e7f48bbbad58f900a621d4ea1c"
+    },
+    {
+      "role": "report",
+      "path": "WORKFLOW_HANDOFFS/m0-tauri-scaffold/report.E4-VERIFY.r1.json",
+      "sha256": "94bd0cabfe4a9c40c7fd7e36f37d2a221de58150b1d3f7312bf169647dbe5a73"
+    },
+    {
+      "role": "report",
+      "path": "WORKFLOW_HANDOFFS/m0-tauri-scaffold/report.E5-POST.r1.json",
+      "sha256": "c88a83fdd2fafcde7de90c4a8046b84e58c4f2c129d1dcfb368a7adb727a4010"
+    },
+    {
+      "role": "report",
+      "path": "WORKFLOW_HANDOFFS/m0-tauri-scaffold/report.S1.r1.json",
+      "sha256": "c1ffe6131610b88e4e07bed9a4bdcad23d54fabe94c36a7406c77cd9a3b8202f"
+    },
+    {
+      "role": "report",
+      "path": "WORKFLOW_HANDOFFS/m0-tauri-scaffold/report.S2.r1.json",
+      "sha256": "04b9a83295b1145e531875a72664f16458924fa875f50b482a06d0110ac2a615"
+    },
+    {
+      "role": "report",
+      "path": "WORKFLOW_HANDOFFS/m0-tauri-scaffold/report.S3.r1.json",
+      "sha256": "a85a62f184b4f0d204407ad81f749e769aac39d53e65fedf4a18d55315f7e510"
+    },
+    {
+      "role": "report",
+      "path": "WORKFLOW_HANDOFFS/m0-tauri-scaffold/report.S4.r1.json",
+      "sha256": "b4dc3040b51c119ef674818f2b6c341bfc9b1392f1b67623e4b46313dfdb770c"
+    },
+    {
+      "role": "report",
+      "path": "WORKFLOW_HANDOFFS/m0-tauri-scaffold/report.S5.r1.json",
+      "sha256": "dbdfda96418c06e194a753529de5a014dbcd8e2e21ac9bdb11cb04d6c3c30e13"
+    },
+    {
+      "role": "report",
+      "path": "WORKFLOW_HANDOFFS/m0-tauri-scaffold/report.S6.r1.json",
+      "sha256": "7d93e2281f6d8efefbd7efdf1b65b52e636810aa940aac135ba3d423fce5cdab"
+    },
+    {
+      "role": "earlier_plan",
+      "path": "WORKFLOW_HANDOFFS/m0-tauri-scaffold/plan.r1.approved.json",
+      "sha256": "5dac64f024d2c38dc6570cb06af2cfb32a72266d24d0b79f8772b22fae4429b9"
+    },
+    {
+      "role": "baseline_run",
+      "path": "WORKFLOW_HANDOFFS/m0-tauri-scaffold/change/runs/baseline.r3.json",
+      "sha256": "23822955cfc435f4af0816711418e641322116d2d531034bb13e3bb2fc9680aa"
+    },
+    {
+      "role": "post_run",
+      "path": "WORKFLOW_HANDOFFS/m0-tauri-scaffold/change/runs/post.r3.json",
+      "sha256": "74475e8a2232fd59f3bf233a881fd83be06cbe7cba5c7cb3f93ac0e3908d1aa8"
+    }
+  ],
+  "metrics": {
+    "baseline_checks": 7,
+    "post_checks": 7
+  },
+  "gates": [
+    {
+      "id": "G1",
+      "title": "Change record integrity",
+      "status": "PASS",
+      "details": []
+    },
+    {
+      "id": "G2",
+      "title": "Plan lineage and approval",
+      "status": "WARN",
+      "details": [
+        "Contingency catalogue applied with declared deviations (human approval of the plan covers them)"
+      ]
+    },
+    {
+      "id": "G3",
+      "title": "Replan integrity and insertion point",
+      "status": "PASS",
+      "details": []
+    },
+    {
+      "id": "G4",
+      "title": "Execution completeness and ordering",
+      "status": "PASS",
+      "details": []
+    },
+    {
+      "id": "G5",
+      "title": "Re-verification of impacted completed work",
+      "status": "PASS",
+      "details": []
+    },
+    {
+      "id": "G6",
+      "title": "Non-regression against the frozen baseline",
+      "status": "PASS",
+      "details": []
+    },
+    {
+      "id": "G7",
+      "title": "Coverage of the impacted scope",
+      "status": "PASS",
+      "details": []
+    },
+    {
+      "id": "G8",
+      "title": "Blast-radius conformance",
+      "status": "PASS",
+      "details": []
+    }
+  ],
+  "verdict": "CERTIFIED_WITH_RESERVATIONS"
+}

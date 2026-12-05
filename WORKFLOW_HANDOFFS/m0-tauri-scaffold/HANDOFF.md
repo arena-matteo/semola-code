@@ -20,7 +20,8 @@ This is a resume summary, not a contract. The canonical files are the JSON envel
 | S4 unit tests | PASS | `report.S4.r1.json`; Vitest 4 tests, Rust 1 test |
 | S5 verify script, DEPENDENCIES.md, README, CHANGELOG | PASS | `report.S5.r1.json`; `npm run verify` exit 0 |
 | S6 launch smoke | PASS | `report.S6.r1.json`; `evidence/launch.log` ('semola: ready'); owner saw the window |
-| C6-CERT | pending | certify CR-001 |
+| C6-CERT | superseded | CR-001 NOT_CERTIFIED only on G8 (record omitted `evidence/`); see `change/cr-001-dry-run.r2.md` |
+| r3 E1-PIN … E6-CERT (CR-002: vitest.config.ts import fix; resolves CR-001) | PASS | `change/change-certificate.r3.json`: CERTIFIED_WITH_RESERVATIONS (declared K11 deviation) |
 
 - Meanwhile (2026-12-05): evolution EV-001 of task `roadmap` added text conversions (TX-01…TX-09, tasks T32 `m1-text-conversions` and T55 `m2-text-conversions-extra`), CERTIFIED, PR #4.
 - Evolution EV-002 of task `roadmap` (activity log + TX-02 warning popup): CERTIFIED and merged (PR #6), after the certifier fix for steps completed under earlier revisions (template 1.5.2, PR #5).
@@ -28,15 +29,10 @@ This is a resume summary, not a contract. The canonical files are the JSON envel
 - Pre-push hook bug: **fixed** (task `fix-pre-push-published-commits`, PR #3).
 - Certifier dry run on r2: G1, G2 and G3 PASS. G4–G7 fail only because the steps have not run yet.
 
-## Known follow-up
-
-- `vitest.config.ts` (from S4) imports `./vite.config` without the `.ts` extension. Vite warns that the future native config loader will not support it. The fix is one line; it needs a tracked change (change-assurance on this task, or the next task that touches the test setup).
-
 ## Next actions, in order
 
-1. **Executor:** C6-CERT: `certify_change.py` on `change/change-record.r2.json` (dry run, then `--write`). This closes CR-001.
-2. Then, per K11 (one open change per task), CR-002: plan r3 fixing the `vitest.config.ts` import (see Known follow-up), approved by the owner, before the PR.
-3. After C6-CERT: open a PR with the criteria checklist (AC1–AC6, CR1, REG1) and squash-merge into `main`.
+1. **Owner:** accept the CR-002 reservation in writing (K6). Without it the change is not done.
+2. Then open the PR to main with the criteria checklist (AC1–AC6, CR1, CR2, REG1) and squash-merge.
 4. Next roadmap task: `m0-portable-data-dir` (T02).
 
 ## Template defect: resolved (2026-12-04)
