@@ -1,0 +1,3 @@
+semola: data dir ~/Documents/workspace/semola-code/src-tauri/target/debug/data (portable)
+semola: ready
+Failed to create hard link from ~/.local/share/io.github.arena-matteo.semola-code/WebKitCache/Version 17/Blobs/DD0A0D812C160787A7BB270A4B7D050C64696935 to ~/.local/share/io.github.arena-matteo.semola-code/WebKitCache/Version 17/Records/2A1B34978735358996748EDEB95F504E9C4DF188/Resource/27297A0CC9345DB3D507F633EEEF8BDF579E640C-blob
