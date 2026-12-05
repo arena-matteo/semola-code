@@ -14,5 +14,6 @@ check rust-build    cargo build --manifest-path src-tauri/Cargo.toml
 check lint          npm run lint
 check format-check  npm run format:check
 check typecheck     npm run typecheck
+check unit-tests    npm run test -- --run
 check desktop-icons bash -c "cd src-tauri/icons && sha256sum --quiet -c ../../$here/desktop-icons.sha256"
 exit $status
