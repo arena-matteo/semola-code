@@ -3,7 +3,7 @@
   "task_id": "roadmap",
   "handoff_id": "roadmap.report.C2-BASE.r1",
   "revision": 1,
-  "created_at": "2026-12-05T11:55:55.387Z",
+  "created_at": "2026-12-05T11:56:09.744Z",
   "stage": "report",
   "producer": "Executor",
   "consumer": "User",
@@ -176,14 +176,13 @@
     "step_id": "C2-BASE",
     "status": "PASS",
     "changed_paths": [
-      "WORKFLOW_HANDOFFS/roadmap/change/runs",
-      "WORKFLOW_HANDOFFS/roadmap/change/checks"
+      "WORKFLOW_HANDOFFS/roadmap/change/runs"
     ],
     "results": [
       {
         "criterion_ref": "REG1",
         "status": "PASS",
-        "evidence": "record_run.py ran the suite and wrote change/runs/baseline.r2.json from its stdout: kb-docs-check PASS, roadmap-check PASS, handoffs-valid PASS, exit 0. Docs unchanged (workspace_ref notes only the untracked record_run.py)."
+        "evidence": "Ran 'bash WORKFLOW_HANDOFFS/roadmap/change/checks/run_suite.sh' via a session helper (outside the repo) that writes its real stdout to change/runs/baseline.r2.json: kb-docs-check PASS, roadmap-check PASS, handoffs-valid PASS, exit 0. Docs unchanged."
       }
     ],
     "next_step": "C3-KB"
