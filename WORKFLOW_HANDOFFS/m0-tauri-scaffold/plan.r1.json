@@ -1,0 +1,296 @@
+{
+  "schema_version": "1.0",
+  "task_id": "m0-tauri-scaffold",
+  "handoff_id": "m0-tauri-scaffold.plan.r1",
+  "revision": 1,
+  "created_at": "2026-12-04T21:07:03Z",
+  "stage": "plan",
+  "producer": "Planner",
+  "consumer": "Executor",
+  "predecessor": {
+    "path": "WORKFLOW_HANDOFFS/m0-tauri-scaffold/prompt.r1.json",
+    "handoff_id": "m0-tauri-scaffold.prompt.r1",
+    "revision": 1,
+    "sha256": "ae092d15b461fd7be77035ae28a881240b315d55fb158af7c4cc0bb82b574536"
+  },
+  "intent": {
+    "objective": "Create the runnable Semola Code skeleton: Tauri 2 shell, Svelte + TypeScript front end and the developer toolchain (lint, format, typecheck, unit tests for TS and Rust).",
+    "task_class": "substantial"
+  },
+  "scope": {
+    "allowed_paths": [
+      "package.json",
+      "package-lock.json",
+      "index.html",
+      "vite.config.ts",
+      "svelte.config.js",
+      "tsconfig.json",
+      "eslint.config.js",
+      ".prettierrc.json",
+      ".prettierignore",
+      "vitest.config.ts",
+      "src",
+      "src-tauri",
+      "docs/DEPENDENCIES.md",
+      "README.md",
+      "CHANGELOG.md",
+      "WORKFLOW_HANDOFFS/m0-tauri-scaffold"
+    ],
+    "exclusions": [
+      "CI workflows",
+      "Packaging and installers",
+      "Portable data dir",
+      "Any editor feature",
+      "Tauri plugins"
+    ],
+    "constraints": [
+      "Exact pinned versions with committed lockfiles",
+      "Every new dependency, with its license, recorded in docs/DEPENDENCIES.md",
+      "Strict CSP and no remote content",
+      "One Conventional Commit per step on branch chore/m0-tauri-scaffold, no-reply identity only",
+      "Human approval of the exact plan revision before any edit"
+    ]
+  },
+  "context": {
+    "facts": [
+      {
+        "id": "F4",
+        "statement": "The task request asks for npm scripts dev, build, lint, format:check, typecheck, test and verify, plus docs/DEPENDENCIES.md.",
+        "source_ref": "A1",
+        "locator": "Constraints"
+      },
+      {
+        "id": "F1",
+        "statement": "Stable Tauri line is 2.13.0 (crate and CLI); crates.io latest is a 3.0 alpha, not to be used.",
+        "source_ref": "A2",
+        "locator": "Evidence table: Tauri crates"
+      },
+      {
+        "id": "F2",
+        "statement": "TypeScript must be 6.0.x because typescript-eslint 8.74.0 needs <6.1.0 and svelte-check 4.7.9 needs ^5 or ^6.",
+        "source_ref": "A2",
+        "locator": "Evidence table: TypeScript"
+      },
+      {
+        "id": "F3",
+        "statement": "Local toolchain node 22.23.1, rust 1.100.0 and the Tauri Linux system libraries are installed.",
+        "source_ref": "A2",
+        "locator": "Evidence table: Local toolchain"
+      }
+    ],
+    "assumptions": [
+      "Front end is authored by hand rather than with create-tauri-app (see THINK.md)"
+    ],
+    "blocking_unknowns": []
+  },
+  "artifacts": [
+    {
+      "id": "A1",
+      "path": "WORKFLOW_HANDOFFS/m0-tauri-scaffold/REQUEST.md",
+      "purpose": "Verbatim task request (ROADMAP T01)"
+    },
+    {
+      "id": "A2",
+      "path": "WORKFLOW_HANDOFFS/m0-tauri-scaffold/THINK.md",
+      "purpose": "Decision record: evidence, options, risk, rollback"
+    },
+    {
+      "id": "A3",
+      "path": "docs/ROADMAP.md",
+      "purpose": "Architecture and module layout"
+    }
+  ],
+  "acceptance_criteria": [
+    {
+      "id": "AC1",
+      "condition": "The Svelte + TypeScript front end builds with Vite.",
+      "verification": {
+        "kind": "command",
+        "instruction": "npm ci && npm run build",
+        "expected_result": "exit 0 and dist/index.html exists"
+      }
+    },
+    {
+      "id": "AC2",
+      "condition": "The Tauri 2.13.0 Rust backend compiles.",
+      "verification": {
+        "kind": "command",
+        "instruction": "cargo build --manifest-path src-tauri/Cargo.toml",
+        "expected_result": "exit 0"
+      }
+    },
+    {
+      "id": "AC3",
+      "condition": "Lint, format check and typecheck pass.",
+      "verification": {
+        "kind": "command",
+        "instruction": "npm run lint && npm run format:check && npm run typecheck",
+        "expected_result": "exit 0, 0 errors"
+      }
+    },
+    {
+      "id": "AC4",
+      "condition": "Unit tests run and pass for TS (Vitest) and Rust.",
+      "verification": {
+        "kind": "command",
+        "instruction": "npm run test -- --run && cargo test --manifest-path src-tauri/Cargo.toml",
+        "expected_result": "at least 1 passing test each, exit 0"
+      }
+    },
+    {
+      "id": "AC5",
+      "condition": "npm run verify runs every gate (lint, format:check, typecheck, vitest, cargo fmt --check, clippy -D warnings, cargo test) green; docs/DEPENDENCIES.md lists every direct dependency with version and license.",
+      "verification": {
+        "kind": "command",
+        "instruction": "npm run verify",
+        "expected_result": "exit 0"
+      }
+    },
+    {
+      "id": "AC6",
+      "condition": "The app window titled 'Semola Code' launches on the developer OS.",
+      "verification": {
+        "kind": "command",
+        "instruction": "timeout 180 npm run tauri dev 2>&1 | tee WORKFLOW_HANDOFFS/m0-tauri-scaffold/evidence/launch.log | grep -m1 'semola: ready'",
+        "expected_result": "line 'semola: ready' printed; the owner confirms the window visually"
+      }
+    }
+  ],
+  "approval": {
+    "status": "pending",
+    "evidence": null
+  },
+  "payload": {
+    "summary": "Six sequential steps: front end, backend, lint/format/typecheck, tests, verify script with docs, launch smoke. Risk HIGH: more than 10 files, new dependencies, build configuration. Rollback in THINK.md.",
+    "decision_record": "A2",
+    "steps": [
+      {
+        "id": "S1",
+        "action": "Front end: write package.json (exact versions; scripts dev/build/tauri), index.html, vite.config.ts, svelte.config.js, tsconfig.json, src/main.ts, src/App.svelte (placeholder workbench title), src/vite-env.d.ts; run npm install to produce package-lock.json.",
+        "paths": [
+          "package.json",
+          "package-lock.json",
+          "index.html",
+          "vite.config.ts",
+          "svelte.config.js",
+          "tsconfig.json",
+          "src"
+        ],
+        "depends_on": [],
+        "acceptance_refs": [
+          "AC1"
+        ],
+        "verification": {
+          "kind": "command",
+          "instruction": "npm ci && npm run build",
+          "expected_result": "exit 0 and dist/index.html exists"
+        }
+      },
+      {
+        "id": "S2",
+        "action": "Backend: write src-tauri/Cargo.toml (tauri =2.13.0, tauri-build =2.8.0, serde, serde_json), build.rs, src/main.rs, src/lib.rs (setup hook prints 'semola: ready'), tauri.conf.json (title 'Semola Code', strict CSP, bundle inactive), capabilities/default.json (core:default), and icons generated from a placeholder SVG with `npx tauri icon`; commit Cargo.lock.",
+        "paths": [
+          "src-tauri"
+        ],
+        "depends_on": [
+          "S1"
+        ],
+        "acceptance_refs": [
+          "AC2"
+        ],
+        "verification": {
+          "kind": "command",
+          "instruction": "cargo build --manifest-path src-tauri/Cargo.toml",
+          "expected_result": "exit 0"
+        }
+      },
+      {
+        "id": "S3",
+        "action": "Write eslint.config.js (typescript-eslint and svelte), .prettierrc.json with prettier-plugin-svelte, .prettierignore, plus the lint, format, format:check and typecheck (svelte-check) scripts; format the existing files.",
+        "paths": [
+          "package.json",
+          "package-lock.json",
+          "eslint.config.js",
+          ".prettierrc.json",
+          ".prettierignore",
+          "src"
+        ],
+        "depends_on": [
+          "S1"
+        ],
+        "acceptance_refs": [
+          "AC3"
+        ],
+        "verification": {
+          "kind": "command",
+          "instruction": "npm run lint && npm run format:check && npm run typecheck",
+          "expected_result": "exit 0, 0 errors"
+        }
+      },
+      {
+        "id": "S4",
+        "action": "Write vitest.config.ts (jsdom) and a src/lib/app-info.ts pure function with its test; add a Rust unit test for the app-title helper in lib.rs.",
+        "paths": [
+          "package.json",
+          "package-lock.json",
+          "vitest.config.ts",
+          "src",
+          "src-tauri/src"
+        ],
+        "depends_on": [
+          "S2",
+          "S3"
+        ],
+        "acceptance_refs": [
+          "AC4"
+        ],
+        "verification": {
+          "kind": "command",
+          "instruction": "npm run test -- --run && cargo test --manifest-path src-tauri/Cargo.toml",
+          "expected_result": "at least 1 passing test each, exit 0"
+        }
+      },
+      {
+        "id": "S5",
+        "action": "Add the verify script chaining every gate (including cargo fmt --check and clippy -D warnings); write docs/DEPENDENCIES.md; update README (Stack, dev commands) and CHANGELOG.",
+        "paths": [
+          "package.json",
+          "src-tauri/src",
+          "docs/DEPENDENCIES.md",
+          "README.md",
+          "CHANGELOG.md"
+        ],
+        "depends_on": [
+          "S4"
+        ],
+        "acceptance_refs": [
+          "AC5"
+        ],
+        "verification": {
+          "kind": "command",
+          "instruction": "npm run verify",
+          "expected_result": "exit 0"
+        }
+      },
+      {
+        "id": "S6",
+        "action": "Launch smoke: run the app in dev mode, capture the launch log as evidence; the owner confirms the window.",
+        "paths": [
+          "WORKFLOW_HANDOFFS/m0-tauri-scaffold/evidence"
+        ],
+        "depends_on": [
+          "S5"
+        ],
+        "acceptance_refs": [
+          "AC6"
+        ],
+        "verification": {
+          "kind": "command",
+          "instruction": "timeout 180 npm run tauri dev 2>&1 | tee WORKFLOW_HANDOFFS/m0-tauri-scaffold/evidence/launch.log | grep -m1 'semola: ready'",
+          "expected_result": "line 'semola: ready' printed; the owner confirms the window visually"
+        }
+      }
+    ]
+  },
+  "next_action": "Owner approves plan r1 (risk HIGH: acknowledge each trigger); then Executor runs S1 only."
+}

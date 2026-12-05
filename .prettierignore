@@ -1,0 +1,17 @@
+# Generated, vendored or owned by other tools
+dist/
+node_modules/
+package-lock.json
+src-tauri/target/
+src-tauri/gen/
+src-tauri/icons/
+.venv/
+
+# Not front-end sources: workflow template, docs and audit trail keep their own formatting
+agents/
+skills/
+instructions/
+agent-workflow-docs/
+docs/
+WORKFLOW_HANDOFFS/
+*.md
