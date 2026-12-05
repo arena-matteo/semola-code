@@ -122,7 +122,7 @@ Only Python >= 3.9 is needed (standard library). The certifier never executes co
 | G1 | Record is complete: kind, trigger, impact, insertion, regression, change criteria, rollback |
 | G2 | Same task, higher revision, human approval of the new revision, record indexed in the plan, `Contingencies:` statement in the decision record (the indexed artifact named by `decision_record`, or the field text), baseline digest if given |
 | G3 | Declared replan equals the recomputed diff; no completed step reordered; no silent criterion loss; insertion policy respected |
-| G4 | Roles and order (pin < baseline < change < post); every non-carried step has a PASS report on the new plan; baseline taken before and post after the change |
+| G4 | Roles and order (pin < baseline < change < post); every non-carried step has a PASS report on the new plan; baseline taken before and post after the change. A carried step is one completed (PASS) and unchanged: its latest report against the baseline plan decides; without one, its latest report against the newest earlier approved revision that defines it identically (listed as `earlier_plan` in the certificate inputs) |
 | G5 | Completed steps touching the impacted scope are declared reopened and re-verified after the change |
 | G6 | Same suite and command; baseline green; no check PASS before and not PASS after (unless declared in `allowed_removals`); no new failure |
 | G7 | Every affected path is covered by a pre-change check that passes before and after, or has an explicit waiver |

@@ -223,6 +223,92 @@ class CertifyChange(unittest.TestCase):
         self.assertEqual(self.gate_status(self.certify(indexed("No statement.")), "G2"), "FAIL")
         self.assertEqual(self.gate_status(self.certify(indexed(None)), "G2"), "FAIL")
 
+    def third_revision(self, docs, s1_old_status="PASS"):
+        """Turn the certified r1 -> r2 change into a baseline for a docs-only r3 change.
+
+        S1 and S2 were completed against r1 only, so r3 must find them through
+        the earlier approved revision, not through the r2 baseline.
+        """
+        plan3 = f"{BASE}/plan.r3.approved.json"
+        record3 = f"{BASE}/change/change-record.r3.json"
+        steps2 = docs[NEW_PLAN]["payload"]["steps"]
+        added = [
+            step("D1-BASE", [f"{BASE}/change"], ["REG1"], ["C5-CERT"]),
+            step("D2-CHANGE", ["docs"], ["CR2"], ["D1-BASE"]),
+            step("D3-VERIFY", ["docs"], ["AC3"], ["D2-CHANGE"]),
+            step("D4-POST", [f"{BASE}/change"], ["REG1"], ["D3-VERIFY"]),
+            step("D5-CERT", [f"{BASE}/change"], ["REG1"], ["D4-POST"]),
+        ]
+        docs[plan3] = plan(3, steps2 + added, ["AC1", "AC2", "AC3", "CR1", "CR2", "REG1"], [{"id": "A1", "path": record3}])
+        docs[f"{BASE}/report.S1.r1.json"]["payload"]["status"] = s1_old_status
+        docs[f"{BASE}/report.C5-CERT.r1.json"] = report(NEW_PLAN, "C5-CERT", "2026-01-02T10:50:00Z", changed=[f"{BASE}/change"])
+        for i, (sid, changed) in enumerate([("D1-BASE", [f"{BASE}/change/runs"]), ("D2-CHANGE", ["docs/guide.md"]), ("D3-VERIFY", []), ("D4-POST", [f"{BASE}/change/runs"])]):
+            docs[f"{BASE}/report.{sid}.r1.json"] = report(plan3, sid, f"2026-01-03T10:{i}0:00Z", changed=changed)
+        docs[f"{BASE}/change/runs/baseline.r3.json"] = run("baseline", "2026-01-03T10:00:00Z", [("t1", "PASS"), ("t2", "PASS")])
+        docs[f"{BASE}/change/runs/post.r3.json"] = run("post", "2026-01-03T10:30:00Z", [("t1", "PASS"), ("t2", "PASS")])
+        docs[record3] = {
+            "record_version": "1.0", "change_id": "EV-002", "task_id": TASK, "kind": "evolution",
+            "trigger": {"source": "owner", "description": "Document a new option."},
+            "baseline_plan": {"path": NEW_PLAN, "revision": 2},
+            "new_plan": {"path": plan3, "revision": 3},
+            "impact": {"affected_paths": ["docs"], "expected_collateral": [], "invariants": ["Code unchanged"]},
+            "insertion": {"policy": "new_milestone", "anchor_step": None, "rationale": "Every r2 step is complete."},
+            "replan": [
+                {"step_id": "D1-BASE", "disposition": "added", "role": "baseline", "reason": "Freeze baseline."},
+                {"step_id": "D2-CHANGE", "disposition": "added", "role": "change", "reason": "Edit docs."},
+                {"step_id": "D3-VERIFY", "disposition": "added", "role": "verify", "reason": "Re-verify S3."},
+                {"step_id": "D4-POST", "disposition": "added", "role": "post", "reason": "Regression run."},
+                {"step_id": "D5-CERT", "disposition": "added", "role": "certify", "reason": "Certify."},
+                {"step_id": "S3", "disposition": "reopened", "reason": "S3 touches docs."},
+            ],
+            "reverification": [{"step_id": "S3", "by_step": "D3-VERIFY"}],
+            "regression": {
+                "suite_id": "unit", "command": "<test command>",
+                "baseline_run": f"{BASE}/change/runs/baseline.r3.json",
+                "post_run": f"{BASE}/change/runs/post.r3.json",
+                "coverage_map": [{"path": "docs", "checks": ["t2"]}],
+            },
+            "change_criteria": ["CR2"],
+            "rollback": "Revert the docs commit.",
+        }
+        return record3
+
+    def certify_third(self, s1_old_status="PASS", mutate=None) -> dict:
+        docs = make_documents()
+        record3 = self.third_revision(docs, s1_old_status)
+        if mutate:
+            mutate(docs)
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            for relative, document in docs.items():
+                target = root / relative
+                target.parent.mkdir(parents=True, exist_ok=True)
+                target.write_text(document if isinstance(document, str) else json.dumps(document), encoding="utf-8")
+            return cc.certify(root / record3, root, root / BASE)
+
+    def test_steps_completed_under_an_earlier_revision_count_as_done(self):
+        certificate = self.certify_third()
+        self.assertEqual(certificate["verdict"], "CERTIFIED", certificate["gates"])
+        self.assertIn(f"{BASE}/plan.r1.approved.json", [i["path"] for i in certificate["inputs"] if i["role"] == "earlier_plan"])
+
+    def test_earlier_revision_failure_is_not_done(self):
+        certificate = self.certify_third(s1_old_status="FAIL")
+        self.assertEqual(self.gate_status(certificate, "G4"), "FAIL")
+
+    def test_earlier_report_ignored_when_step_changed_since(self):
+        def change_s1_in_r2(docs):
+            old = json.loads(json.dumps(docs[OLD_PLAN]))  # fixtures share step objects across plans
+            old["payload"]["steps"][0]["action"] = "older S1 wording"
+            docs[OLD_PLAN] = old
+        certificate = self.certify_third(mutate=change_s1_in_r2)
+        self.assertEqual(self.gate_status(certificate, "G4"), "FAIL")
+
+    def test_newer_report_against_baseline_wins(self):
+        def fail_s1_against_r2(docs):
+            docs[f"{BASE}/report.S1.r2.json"] = report(NEW_PLAN, "S1", "2026-01-02T11:00:00Z", status="FAIL")
+        certificate = self.certify_third(mutate=fail_s1_against_r2)
+        self.assertEqual(self.gate_status(certificate, "G4"), "FAIL")
+
     def test_unapproved_plan_is_rejected(self):
         def mutate(docs):
             docs[NEW_PLAN]["approval"] = {"status": "pending", "evidence": None}

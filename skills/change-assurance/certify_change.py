@@ -19,7 +19,7 @@ import sys
 from datetime import datetime, timezone
 from pathlib import Path, PurePosixPath
 
-TOOL = "certify_change.py/1.1"
+TOOL = "certify_change.py/1.2"
 KINDS = {"fix", "change_request", "evolution"}
 POLICIES = {"immediate", "before_dependents", "next_milestone", "new_milestone"}
 DISPOSITIONS = {"added", "removed", "modified", "reordered", "reopened"}
@@ -142,6 +142,43 @@ def latest_reports(reports: list, plan_path: str) -> dict:
         if step_id not in latest or key >= latest[step_id][0]:
             latest[step_id] = (key, report)
     return {step_id: pair[1] for step_id, pair in latest.items()}
+
+
+def completed_steps(reports: list, old_plan: dict, old_rel: str, task_dir: Path, root: Path, inputs: list) -> set:
+    """Steps of the baseline plan whose latest execution passed.
+
+    A report against the baseline plan always decides. A step without one counts as
+    done when its latest report against the newest earlier approved revision of the
+    same task that still defines it identically is PASS (completed before the
+    baseline revision and unchanged since).
+    """
+    old_steps = step_map(old_plan)
+    old_reports = latest_reports(reports, old_rel)
+    done = {s for s, r in old_reports.items() if r["payload"]["status"] == "PASS"}
+    pending = set(old_steps) - set(old_reports)
+    earlier = []
+    for path in task_dir.glob("plan.r*.approved.json"):
+        rel = path.resolve().relative_to(root).as_posix()
+        plan = load_json(path)
+        if (rel != old_rel and plan.get("task_id") == old_plan.get("task_id")
+                and (plan.get("approval") or {}).get("status") == "approved"
+                and plan.get("revision", 0) < old_plan.get("revision", 0)):
+            earlier.append((plan["revision"], rel, plan, path))
+    for _, rel, plan, path in sorted(earlier, key=lambda item: item[0], reverse=True):
+        if not pending:
+            break
+        steps = step_map(plan)
+        found = latest_reports(reports, rel)
+        used = False
+        for step_id in sorted(pending):
+            if step_id in found and steps.get(step_id) == old_steps[step_id]:
+                pending.discard(step_id)
+                used = True
+                if found[step_id]["payload"]["status"] == "PASS":
+                    done.add(step_id)
+        if used:
+            inputs.append({"role": "earlier_plan", "path": rel, "sha256": sha256(path)})
+    return done
 
 
 def compute_diff(old_steps: dict, new_steps: dict) -> dict:
@@ -512,9 +549,8 @@ def certify(record_path: Path, root: Path, task_dir: Path) -> dict:
     for path in sorted(task_dir.glob("report.*.json")):
         reports.append(load_json(path))
         inputs.append({"role": "report", "path": path.resolve().relative_to(root).as_posix(), "sha256": sha256(path)})
-    old_reports = latest_reports(reports, old_rel)
     new_reports = latest_reports(reports, new_rel)
-    baseline_done = {s for s, r in old_reports.items() if r["payload"]["status"] == "PASS"}
+    baseline_done = completed_steps(reports, old_plan, old_rel, task_dir, root, inputs)
     new_steps = step_map(new_plan)
     impact_reopen = {
         s for s in baseline_done
