@@ -36,6 +36,41 @@ npm run build       # build the front end into dist/
 Single gates: `npm run lint`, `npm run format:check`, `npm run typecheck`,
 `npm run test -- --run`, `cargo test --manifest-path src-tauri/Cargo.toml`.
 
+## Workbench
+
+The window follows the VS Code layout:
+
+- **Activity bar** (far left): Explorer and Search. Clicking the active view hides or shows the side bar; clicking another view switches to it.
+- **Side bar**: the content of the selected view.
+- **Editor area**: tabs; for now a Welcome tab, which shows the data directory.
+- **Panel** (bottom): Terminal and Output tabs.
+- **Status bar**: whether the data directory is portable, plus buttons to show or hide the side bar and the panel.
+
+The side bar and the panel are resized by dragging the bar between regions. With the keyboard, focus the bar with Tab, then:
+- move it with the arrow keys (10 px; 50 px with Shift);
+- jump to the smallest or largest size with Home or End.
+
+Double-click a bar to restore the default size. Sizes always leave the editor at least 300 px wide and 150 px high. They reset at every start; remembering them is planned (`m1-layout-persistence`).
+
+| Shortcut | Windows / Linux | macOS |
+| --- | --- | --- |
+| Show or hide the side bar | Ctrl+B | Cmd+B |
+| Show or hide the panel | Ctrl+J | Cmd+J |
+
+Every layout change is recorded in the activity log (`layout.toggle`, `layout.resize`, `layout.view`, `layout.panelTab`).
+
+The regions show placeholders until the features that fill them arrive.
+
+### Look
+
+The style is inspired by Xcode: a light navigator-like side, rounded tabs, segmented panel tabs, hairline separators and a status bar with a green (portable) or orange (not portable) dot. Light and dark variants follow the operating system and switch live. To force one, set `ui.colorScheme` in `settings.json`:
+
+```json
+{ "ui.colorScheme": "dark" }
+```
+
+Values: `"system"` (default), `"light"`, `"dark"`; anything else means `"system"`. All text meets a 4.5:1 contrast ratio in both variants. Each change is logged as `ui.colorScheme`.
+
 ## Portable data directory
 
 Semola Code keeps its settings in a data directory, chosen at startup. The first usable option wins:
