@@ -13,15 +13,17 @@ This is a resume summary, not a contract. The canonical files are the JSON envel
 | S2 Tauri backend | PASS (r1), reopened by CR-001 | `report.S2.r1.json` |
 | S3 lint/format/typecheck | PASS (r1) | `report.S3.r1.json` |
 | C1-PIN regression suite | PASS | `report.C1-PIN.r1.json`; suite `change/checks/run_suite.sh` (6 checks) |
-| C2-BASE → C3-CHANGE → C4-VERIFY → C5-POST → S4 → S5 → S6 → C6-CERT | pending | one Executor invocation each |
+| C2-BASE baseline run | PASS | `report.C2-BASE.r1.json`; `change/runs/baseline.r2.json` (6/6 PASS) |
+| C3-CHANGE → C4-VERIFY → C5-POST → S4 → S5 → S6 → C6-CERT | pending | one Executor invocation each |
 
+- Meanwhile (2026-12-05): evolution EV-001 of task `roadmap` added text conversions (TX-01…TX-09, tasks T32 `m1-text-conversions` and T55 `m2-text-conversions-extra`), CERTIFIED, PR #4.
 - Pre-push hook bug: **fixed** (task `fix-pre-push-published-commits`, PR #3).
 - Certifier dry run on r2: G1, G2 and G3 PASS. G4–G7 fail only because the steps have not run yet.
 
 ## Next actions, in order
 
-1. **Executor:** C2-BASE. Run `bash WORKFLOW_HANDOFFS/m0-tauri-scaffold/change/checks/run_suite.sh` and write `change/runs/baseline.r2.json` from its real output. Change no product file.
-2. Then C3-CHANGE (icons into a temp dir, copy only `android/` and `ios/`), C4-VERIFY, C5-POST, S4, S5, S6, C6-CERT.
+1. **Executor:** C3-CHANGE. Run `npx tauri icon src-tauri/icons/app-icon.svg --output <tmp>` and copy only `android/` and `ios/` into `src-tauri/icons/`. Desktop icons must stay byte-identical.
+2. Then C4-VERIFY, C5-POST, S4, S5, S6, C6-CERT.
 3. After C6-CERT: open a PR with the criteria checklist (AC1–AC6, CR1, REG1) and squash-merge into `main`.
 4. Next roadmap task: `m0-portable-data-dir` (T02).
 
