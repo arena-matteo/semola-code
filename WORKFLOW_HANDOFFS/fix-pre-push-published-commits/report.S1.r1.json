@@ -1,0 +1,111 @@
+{
+  "schema_version": "1.0",
+  "task_id": "fix-pre-push-published-commits",
+  "intent": {
+    "objective": "Make .githooks/pre-push check only unpublished commits, so already-published commits (such as GitHub squash commits on main) no longer block pushes, while every new non-noreply commit is still refused.",
+    "task_class": "small_change"
+  },
+  "scope": {
+    "allowed_paths": [
+      ".githooks/pre-push",
+      "WORKFLOW_HANDOFFS/fix-pre-push-published-commits"
+    ],
+    "exclusions": [
+      "Other hooks",
+      "Commit identity rules"
+    ],
+    "constraints": [
+      "Protected path .githooks/ changed with explicit owner approval (REQUEST.md)",
+      "New commits with a non-noreply author or committer must still be refused"
+    ]
+  },
+  "context": {
+    "facts": [
+      {
+        "id": "F1",
+        "statement": "Baseline with the old hook: scenario A (existing branch + merge of main containing GitHub squash commit 2cd7607) is REJECTED; B and C are rejected; D is accepted.",
+        "source_ref": "A1",
+        "locator": "Classification"
+      }
+    ],
+    "assumptions": [],
+    "blocking_unknowns": []
+  },
+  "acceptance_criteria": [
+    {
+      "id": "AC1",
+      "condition": "Already-published commits no longer block a push (scenario A accepted).",
+      "verification": {
+        "kind": "command",
+        "instruction": "bash -n .githooks/pre-push && bash WORKFLOW_HANDOFFS/fix-pre-push-published-commits/checks/test_prepush.sh .githooks/pre-push",
+        "expected_result": "A ACCEPT"
+      }
+    },
+    {
+      "id": "AC2",
+      "condition": "New commits with a non-noreply email are still refused on existing and new branches; a no-reply commit is accepted (B and C REJECT, D ACCEPT).",
+      "verification": {
+        "kind": "command",
+        "instruction": "bash -n .githooks/pre-push && bash WORKFLOW_HANDOFFS/fix-pre-push-published-commits/checks/test_prepush.sh .githooks/pre-push",
+        "expected_result": "B REJECT, C REJECT, D ACCEPT"
+      }
+    }
+  ],
+  "handoff_id": "fix-pre-push-published-commits.report.S1.r1",
+  "revision": 1,
+  "created_at": "2026-12-05T11:20:39Z",
+  "stage": "report",
+  "producer": "Executor",
+  "consumer": "User",
+  "predecessor": {
+    "path": "WORKFLOW_HANDOFFS/fix-pre-push-published-commits/plan.r1.approved.json",
+    "handoff_id": "fix-pre-push-published-commits.plan.r1.approved",
+    "revision": 1,
+    "sha256": "58bc031a10e5df6579142f7b471ddc579686e4e4b58e65babc4efd0a7fafdd7c"
+  },
+  "artifacts": [
+    {
+      "id": "PLAN",
+      "path": "WORKFLOW_HANDOFFS/fix-pre-push-published-commits/plan.r1.approved.json",
+      "purpose": "Approved plan snapshot",
+      "sha256": "58bc031a10e5df6579142f7b471ddc579686e4e4b58e65babc4efd0a7fafdd7c"
+    },
+    {
+      "id": "A1",
+      "path": "WORKFLOW_HANDOFFS/fix-pre-push-published-commits/REQUEST.md",
+      "purpose": "Presented fix and owner approval"
+    },
+    {
+      "id": "A2",
+      "path": "WORKFLOW_HANDOFFS/fix-pre-push-published-commits/checks/test_prepush.sh",
+      "purpose": "Scenario test (dry-run pushes in a throwaway clone)"
+    }
+  ],
+  "approval": {
+    "status": "pending",
+    "evidence": null
+  },
+  "payload": {
+    "plan_ref": "PLAN",
+    "step_id": "S1",
+    "status": "PASS",
+    "changed_paths": [
+      ".githooks/pre-push",
+      "WORKFLOW_HANDOFFS/fix-pre-push-published-commits/checks"
+    ],
+    "results": [
+      {
+        "criterion_ref": "AC1",
+        "status": "PASS",
+        "evidence": "Old hook: 'REJECT A ... pre-push: commit 2cd7607c6b6b on HEAD uses a non-noreply email: <noreply@github.com>'. New hook: 'ACCEPT A existing branch + merge of main (GitHub squash commit already published)'. bash -n: OK."
+      },
+      {
+        "criterion_ref": "AC2",
+        "status": "PASS",
+        "evidence": "New hook: 'REJECT B ... <someone@example.com>', 'REJECT C ... <someone@example.com>', 'ACCEPT D new branch + no-reply commit' (same as with the old hook)."
+      }
+    ],
+    "next_step": null
+  },
+  "next_action": "Open a PR to main, merge it, then push chore/m0-tauri-scaffold."
+}
