@@ -1,6 +1,6 @@
 # Semola Code — Knowledge Base
 
-Status: research snapshot, 2026-12-04 (topic n added 2026-12-05 by evolution EV-001). Workflow task: `kb-feature-spec`.
+Status: research snapshot, 2026-12-04 (topics n and o added 2026-12-05 by evolutions EV-001 and EV-002). Workflow task: `kb-feature-spec`.
 
 Conventions used in this document:
 
@@ -429,9 +429,48 @@ Added on 2026-12-05 by evolution EV-001 (owner request for Notepad++-like conver
 
 ---
 
+## o. Activity logging
+
+Added on 2026-12-05 by evolution EV-002 (owner request: log all activity from the start, for debugging and for checking manual test sessions; no passwords, usernames or session tokens).
+
+**Summary.**
+
+- **`tauri-plugin-log`** (Rust crate) + **`@tauri-apps/plugin-log`** (JS): the official Tauri 2 logging plugin [S78]. Version 2.10.2; re-exports `fern` and `log` [S79]. "MIT or MIT/Apache 2.0 where applicable"; Linux, Windows, macOS, Android and iOS [S80]. Requires Rust ≥ 1.94 [S78].
+  - Targets: `Stdout`, `Webview`, `LogDir { file_name }` and `Folder { path, file_name }` [S78].
+  - Default file target: the OS app-logs directory (Linux `$XDG_DATA_HOME/{bundleIdentifier}/logs`, macOS `{homeDir}/Library/Logs/{bundleIdentifier}`, Windows `{FOLDERID_LocalAppData}/{bundleIdentifier}/logs`) [S78]. That is outside the portable data dir.
+  - `max_file_size(bytes)`: without a rotation strategy the file is discarded at the limit; `RotationStrategy::KeepAll` is the only variant the guide shows [S78].
+  - `level`, `level_for`, `filter` and `format`; timestamps in UTC unless `TimezoneStrategy::UseLocal` [S78].
+  - JS API `trace`/`debug`/`info`/`warn`/`error`, `attachConsole`, `attachLogger`; permission `log:default` in the capability file [S78].
+- **`log` crate** 0.4.35: macros `error!`, `warn!`, `info!`, `debug!`, `trace!`; the maximum level is `Off` until set [S81].
+
+**Key design decisions.**
+
+1. **Portable location.** A `Folder` target pointing at `<data>/logs/` (PL-01), never `LogDir` [S78]. One file per launch, named with the start time and a session id.
+2. **Events.** App lifecycle (version, OS, session id), every command (id, origin, outcome, duration), file operations, settings changes, terminal sessions, conversions, warnings, errors, Rust panics and uncaught front-end errors. Event names follow `<area>.<action>`.
+3. **Full content capture** (owner decision, setting `log.captureContent`, default on):
+   - file text on open and save, up to 1 MB per event (then the first 1 MB, the size and the SHA-256);
+   - every editor change (range, inserted or deleted text);
+   - text copied, cut or pasted in the app;
+   - terminal input and output, one file per session under `<data>/logs/terminal/`;
+   - the environment at startup and at each terminal spawn.
+4. **Redaction before writing** (owner decision: no passwords, usernames or session tokens):
+   - environment values whose name suggests a credential, user name or session;
+   - the OS account name everywhere (`<user>`);
+   - credential-like key/value pairs, `Authorization`/`Cookie` headers, URL userinfo, JWTs and well-known token prefixes;
+   - terminal input after a password prompt.
+   It is pattern-based, so best effort: unit-tested with positive and negative samples, and the limit is documented in the README.
+5. **Retention.** Size cap per file with `KeepAll` rotation [S78], plus app-side cleanup: older than 14 days, beyond 20 files or beyond 500 MB in total. Other rotation strategies are **UNVERIFIED**.
+6. **Levels.** `info` by default; `debug` through a setting, `--log-level` or `SEMOLA_LOG`. Local time with offset (`TimezoneStrategy::UseLocal` [S78]).
+7. **Front end.** A thin wrapper over the JS API [S78], so Svelte code never calls the plugin directly and content always passes through the redaction filter in Rust.
+8. **Visibility.** Status-bar indicator "Full log" while content capture is on; commands "Open logs folder", "Copy current log path" and "Add log marker…" for manual test sessions.
+
+**Sources.** S78–S81.
+
+---
+
 ## Sources
 
-S1–S69 were retrieved on 2026-12-04 and S70–S77 on 2026-12-05. "No content" means the page answered but rendered no readable text; it is listed for transparency, and no claim rests on it.
+S1–S69 were retrieved on 2026-12-04 and S70–S81 on 2026-12-05. "No content" means the page answered but rendered no readable text; it is listed for transparency, and no claim rests on it.
 
 | ID | URL | Used for |
 | --- | --- | --- |
@@ -512,5 +551,9 @@ S1–S69 were retrieved on 2026-12-04 and S70–S77 on 2026-12-05. "No content" 
 | S75 | https://developer.mozilla.org/en-US/docs/Glossary/Base64 | `btoa` Unicode limits |
 | S76 | https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Uint8Array/fromBase64 | `Uint8Array.fromBase64` |
 | S77 | https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/encodeURIComponent | URL percent-encoding |
+| S78 | https://v2.tauri.app/plugin/logging/ | Tauri 2 logging plugin guide |
+| S79 | https://docs.rs/tauri-plugin-log/latest/tauri_plugin_log/ | tauri-plugin-log 2.10.2 API |
+| S80 | https://github.com/tauri-apps/plugins-workspace/tree/v2/plugins/log | Log plugin licence and platforms |
+| S81 | https://docs.rs/log/latest/log/ | log crate 0.4.35 |
 
 Attempted but not retrieved (HTTP 403), so not cited: `https://www.npmjs.com/package/@codemirror/view`, `https://www.npmjs.com/package/monaco-editor`, `https://www.npmjs.com/package/fast-xml-parser`. On 2026-12-05, `https://npp-user-manual.org/docs/other-tools/` returned HTTP 404 and is not cited.

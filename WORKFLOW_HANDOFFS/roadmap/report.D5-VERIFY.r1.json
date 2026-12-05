@@ -1,0 +1,284 @@
+{
+  "schema_version": "1.0",
+  "task_id": "roadmap",
+  "handoff_id": "roadmap.report.D5-VERIFY.r1",
+  "revision": 1,
+  "created_at": "2026-12-05T12:35:44.111Z",
+  "stage": "report",
+  "producer": "Executor",
+  "consumer": "User",
+  "predecessor": {
+    "path": "WORKFLOW_HANDOFFS/roadmap/plan.r3.approved.json",
+    "handoff_id": "roadmap.plan.r3.approved",
+    "revision": 3,
+    "sha256": "6d398cd7c6007809db013ced9fc086cde2e547ff57506a63454a341c0c398de3"
+  },
+  "intent": {
+    "objective": "Decompose FEATURES.md and STACK_DECISION.md into docs/ROADMAP.md: architecture, quality gates and milestones of ready-to-paste Promptizer task requests. Design only.",
+    "task_class": "substantial"
+  },
+  "scope": {
+    "allowed_paths": [
+      "docs/ROADMAP.md",
+      "WORKFLOW_HANDOFFS/roadmap",
+      "docs/FEATURES.md",
+      "docs/KNOWLEDGE_BASE.md",
+      "WORKFLOW_HANDOFFS/kb-feature-spec/checks"
+    ],
+    "exclusions": [
+      "Implementing any task",
+      "Editing project-context.md",
+      "Creating WORKFLOW_HANDOFFS for backlog tasks"
+    ],
+    "constraints": [
+      "Stop after writing the file",
+      "Verification commands marked PROPOSED until M0",
+      "Direct entry: the owner supplied the technical prompt verbatim (REQUEST.md)",
+      "Scope extension to docs/FEATURES.md, docs/KNOWLEDGE_BASE.md and WORKFLOW_HANDOFFS/kb-feature-spec/checks is authorized only by the owner's approval of r2 (K8)"
+    ]
+  },
+  "context": {
+    "facts": [
+      {
+        "id": "F1",
+        "statement": "FEATURES.md defines 36 Must features across milestones M0-M2.",
+        "source_ref": "A2",
+        "locator": "Feature matrix"
+      },
+      {
+        "id": "F2",
+        "statement": "Owner asked for Notepad++-like text conversions (Base64 to text and back, other formats).",
+        "source_ref": "A6",
+        "locator": "Trigger"
+      },
+      {
+        "id": "F3",
+        "statement": "Owner asked to log all activity from the start, for debugging and test verification, and for a warning popup before saving decoded bytes.",
+        "source_ref": "A8",
+        "locator": "Trigger"
+      },
+      {
+        "id": "F4",
+        "statement": "Owner amended the draft: file contents, typed text, clipboard, terminal I/O and environment variables must be logged too; logs stay local and are never sent anywhere.",
+        "source_ref": "A8",
+        "locator": "Trigger"
+      },
+      {
+        "id": "F5",
+        "statement": "Owner excluded passwords, usernames and session tokens from the log (pattern-based redaction) and approved the rest.",
+        "source_ref": "A8",
+        "locator": "Trigger"
+      }
+    ],
+    "assumptions": [
+      "CI via GitHub Actions",
+      "English default UI, Italian from MVP",
+      "Performance budgets are proposals"
+    ],
+    "blocking_unknowns": []
+  },
+  "artifacts": [
+    {
+      "id": "PLAN",
+      "path": "WORKFLOW_HANDOFFS/roadmap/plan.r3.approved.json",
+      "purpose": "Approved plan snapshot",
+      "sha256": "6d398cd7c6007809db013ced9fc086cde2e547ff57506a63454a341c0c398de3"
+    },
+    {
+      "id": "A1",
+      "path": "WORKFLOW_HANDOFFS/roadmap/REQUEST.md",
+      "purpose": "Verbatim owner request"
+    },
+    {
+      "id": "A2",
+      "path": "docs/FEATURES.md",
+      "purpose": "Feature matrix input"
+    },
+    {
+      "id": "A3",
+      "path": "docs/STACK_DECISION.md",
+      "purpose": "Stack input"
+    },
+    {
+      "id": "A4",
+      "path": "project-context.md",
+      "purpose": "Workflow rules input"
+    },
+    {
+      "id": "A5",
+      "path": "WORKFLOW_HANDOFFS/roadmap/checks/check_roadmap.py",
+      "purpose": "Scripted DONE WHEN check"
+    },
+    {
+      "id": "A6",
+      "path": "WORKFLOW_HANDOFFS/roadmap/change/THINK.r2.md",
+      "purpose": "Decision record r2: evidence, proposed TX group, impact, rollback, Contingencies"
+    },
+    {
+      "id": "A7",
+      "path": "WORKFLOW_HANDOFFS/roadmap/change/change-record.r2.json",
+      "purpose": "Change record EV-001"
+    },
+    {
+      "id": "A8",
+      "path": "WORKFLOW_HANDOFFS/roadmap/change/THINK.r3.md",
+      "purpose": "Decision record r3: evidence, logging decisions, impact, rollback, Contingencies"
+    },
+    {
+      "id": "A9",
+      "path": "WORKFLOW_HANDOFFS/roadmap/change/change-record.r3.json",
+      "purpose": "Change record EV-002"
+    }
+  ],
+  "acceptance_criteria": [
+    {
+      "id": "AC1",
+      "condition": "ROADMAP.md contains Decisions, Architecture, milestones M0..Mn, tasks with all required fields, the coverage table and quality gates.",
+      "verification": {
+        "kind": "command",
+        "instruction": "python3 -I WORKFLOW_HANDOFFS/roadmap/checks/check_roadmap.py",
+        "expected_result": "no missing section or field"
+      }
+    },
+    {
+      "id": "AC2",
+      "condition": "Every Must ID maps to at least one slug; no duplicate slug; every dependency is an earlier slug.",
+      "verification": {
+        "kind": "command",
+        "instruction": "python3 -I WORKFLOW_HANDOFFS/roadmap/checks/check_roadmap.py",
+        "expected_result": "unique=True covered=36 (100%)"
+      }
+    },
+    {
+      "id": "AC3",
+      "condition": "No source code written.",
+      "verification": {
+        "kind": "command",
+        "instruction": "git ls-files -- '*.ts' '*.js' '*.rs' '*.svelte' | wc -l",
+        "expected_result": "0"
+      }
+    },
+    {
+      "id": "CR1",
+      "condition": "KNOWLEDGE_BASE.md has topic 'n. Text conversions' citing only retrieved sources (Notepad++ MIME Tools/Converter/manual, RFC 4648, MDN).",
+      "verification": {
+        "kind": "command",
+        "instruction": "python3 -I WORKFLOW_HANDOFFS/kb-feature-spec/checks/check_docs.py",
+        "expected_result": "topic n: OK; ALL PASS"
+      }
+    },
+    {
+      "id": "CR2",
+      "condition": "FEATURES.md lists TX-01..TX-09 (and SAML Won't), maps the requested feature 'Text conversions', and updates milestone lists and counts.",
+      "verification": {
+        "kind": "command",
+        "instruction": "python3 -I WORKFLOW_HANDOFFS/kb-feature-spec/checks/check_docs.py",
+        "expected_result": "feature \"Text conversions\": OK; rows unique; ALL PASS"
+      }
+    },
+    {
+      "id": "CR3",
+      "condition": "ROADMAP.md adds tasks m1-text-conversions and m2-text-conversions-extra with all fields, D12, demos, counts and coverage of TX-01..TX-03.",
+      "verification": {
+        "kind": "command",
+        "instruction": "python3 -I WORKFLOW_HANDOFFS/roadmap/checks/check_roadmap.py",
+        "expected_result": "unique=True, 100% Must coverage, ALL PASS"
+      }
+    },
+    {
+      "id": "REG1",
+      "condition": "The spec-docs suite is green before and after the change.",
+      "verification": {
+        "kind": "command",
+        "instruction": "bash WORKFLOW_HANDOFFS/roadmap/change/checks/run_suite.sh",
+        "expected_result": "every check PASS in baseline and post"
+      }
+    },
+    {
+      "id": "CR4",
+      "condition": "KNOWLEDGE_BASE.md has topic 'o. Activity logging' citing only retrieved sources (S78-S81).",
+      "verification": {
+        "kind": "command",
+        "instruction": "python3 -I WORKFLOW_HANDOFFS/kb-feature-spec/checks/check_docs.py",
+        "expected_result": "topic o: OK; ALL PASS"
+      }
+    },
+    {
+      "id": "CR5",
+      "condition": "FEATURES.md has DG-01 (Must, M0) and DG-02 (Should, M1), the requested feature 'Activity log', the TX-02 warning popup, and updated milestones and counts (68: Must 40, Should 18, Could 10).",
+      "verification": {
+        "kind": "command",
+        "instruction": "python3 -I WORKFLOW_HANDOFFS/kb-feature-spec/checks/check_docs.py",
+        "expected_result": "feature \"Activity log\": OK; ALL PASS"
+      }
+    },
+    {
+      "id": "CR6",
+      "condition": "ROADMAP.md has tasks m0-activity-log and m1-log-access with all fields, D13, an Architecture 'Logging' subsection, the m1-text-conversions warning constraint, demos, counts and DG-01 coverage.",
+      "verification": {
+        "kind": "command",
+        "instruction": "python3 -I WORKFLOW_HANDOFFS/roadmap/checks/check_roadmap.py",
+        "expected_result": "covered=40 (100%), ALL PASS"
+      }
+    }
+  ],
+  "approval": {
+    "status": "pending",
+    "evidence": null
+  },
+  "payload": {
+    "plan_ref": "PLAN",
+    "step_id": "D5-VERIFY",
+    "status": "PASS",
+    "changed_paths": [],
+    "results": [
+      {
+        "criterion_ref": "AC1",
+        "status": "PASS",
+        "evidence": "Re-verified after EV-002: ROADMAP.md has Decisions (D1-D13), Architecture (incl. Logging), M0-M3, Quality gates, Coverage, HIGH-risk candidates, Git flow (grep of each heading: present); check_roadmap.py ALL PASS."
+      },
+      {
+        "criterion_ref": "AC2",
+        "status": "PASS",
+        "evidence": "check_roadmap.py: 'tasks=62 unique=True must_ids=40 covered=40 (100%)', ALL PASS."
+      },
+      {
+        "criterion_ref": "AC3",
+        "status": "PASS",
+        "evidence": "git ls-files -- '*.ts' '*.js' '*.rs' '*.svelte' | wc -l -> 0 on chore/spec-activity-log."
+      },
+      {
+        "criterion_ref": "CR1",
+        "status": "PASS",
+        "evidence": "check_docs.py ALL PASS: topic n still OK."
+      },
+      {
+        "criterion_ref": "CR2",
+        "status": "PASS",
+        "evidence": "check_docs.py ALL PASS: feature \"Text conversions\" OK; TX rows intact."
+      },
+      {
+        "criterion_ref": "CR3",
+        "status": "PASS",
+        "evidence": "check_roadmap.py ALL PASS: m1-text-conversions and m2-text-conversions-extra present; TX-01..03 covered."
+      },
+      {
+        "criterion_ref": "CR4",
+        "status": "PASS",
+        "evidence": "check_docs.py: topic o OK."
+      },
+      {
+        "criterion_ref": "CR5",
+        "status": "PASS",
+        "evidence": "check_docs.py: feature \"Activity log\" OK; 68 rows unique."
+      },
+      {
+        "criterion_ref": "CR6",
+        "status": "PASS",
+        "evidence": "check_roadmap.py ALL PASS; DG-01 covered by m0-activity-log."
+      }
+    ],
+    "next_step": "D6-POST"
+  },
+  "next_action": "Continue with the next approved step."
+}
