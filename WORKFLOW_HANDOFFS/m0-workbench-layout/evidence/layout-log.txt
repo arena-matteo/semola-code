@@ -1,0 +1,40 @@
+# m0-workbench-layout S5 launch smoke, 2026-12-05 (debug build + Vite dev server, KDE Plasma Wayland)
+# Layout and color-scheme events (plus app.exit) only, from the per-launch activity logs; columns: time, level, event.
+# Run 1: no settings.json (follows the system, light); owner tested shortcuts, splitters, activity bar and tabs, then closed the window.
+19:55:31.976252243 INFO ui.colorScheme {"scheme":"light","source":"system"}
+19:55:34.437876975 INFO layout.panelTab {"tab":"output"}
+19:55:37.892976541 INFO layout.panelTab {"tab":"terminal"}
+19:55:38.292602351 INFO layout.panelTab {"tab":"output"}
+19:55:38.692296738 INFO layout.panelTab {"tab":"terminal"}
+19:55:40.50118168 INFO layout.resize {"region":"panel","size":223}
+19:55:41.702626867 INFO layout.toggle {"region":"panel","visible":false,"via":"button"}
+19:55:43.163447615 INFO layout.toggle {"region":"panel","visible":true,"via":"keyboard"}
+19:55:43.457345715 INFO layout.toggle {"region":"panel","visible":false,"via":"keyboard"}
+19:55:43.707582049 INFO layout.toggle {"region":"panel","visible":true,"via":"keyboard"}
+19:55:47.423396498 INFO layout.toggle {"region":"sidebar","visible":false,"via":"activityBar"}
+19:55:48.141029916 INFO layout.toggle {"region":"sidebar","visible":true,"via":"activityBar"}
+19:55:48.660533407 INFO layout.view {"view":"search"}
+19:55:48.988619228 INFO layout.toggle {"region":"sidebar","visible":false,"via":"activityBar"}
+19:55:49.669015176 INFO layout.view {"view":"explorer"}
+19:55:49.671344572 INFO layout.toggle {"region":"sidebar","visible":true,"via":"activityBar"}
+19:55:53.115914894 INFO layout.toggle {"region":"sidebar","visible":false,"via":"button"}
+19:55:53.796366146 INFO layout.toggle {"region":"sidebar","visible":true,"via":"button"}
+19:55:54.722010942 INFO layout.toggle {"region":"panel","visible":false,"via":"button"}
+19:55:55.05917238 INFO layout.toggle {"region":"panel","visible":true,"via":"button"}
+19:55:57.103091067 INFO layout.toggle {"region":"sidebar","visible":false,"via":"keyboard"}
+19:55:57.356909305 INFO layout.toggle {"region":"sidebar","visible":true,"via":"keyboard"}
+19:55:57.660830196 INFO layout.toggle {"region":"sidebar","visible":false,"via":"keyboard"}
+19:55:57.905347168 INFO layout.toggle {"region":"sidebar","visible":true,"via":"keyboard"}
+19:55:59.874656242 INFO app.exit
+
+# Run 2: temporary settings.json {"ui.colorScheme": "dark"} (removed afterwards); the owner also used this window before the smoke closed it.
+19:56:11.187530652 INFO ui.colorScheme {"scheme":"light","source":"system"}
+19:56:11.198977386 INFO ui.colorScheme {"scheme":"dark","source":"setting"}
+19:56:16.280311337 INFO layout.resize {"region":"panel","size":249}
+19:56:17.748043121 INFO layout.view {"view":"search"}
+19:56:18.371518428 INFO layout.view {"view":"explorer"}
+19:56:20.856211501 INFO layout.toggle {"region":"sidebar","visible":false,"via":"keyboard"}
+19:56:21.142339406 INFO layout.toggle {"region":"sidebar","visible":true,"via":"keyboard"}
+19:56:22.133399607 INFO layout.toggle {"region":"panel","visible":false,"via":"keyboard"}
+19:56:22.403295436 INFO layout.toggle {"region":"panel","visible":true,"via":"keyboard"}
+19:56:24.559866017 INFO layout.toggle {"region":"panel","visible":false,"via":"button"}

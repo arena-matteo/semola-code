@@ -1,0 +1,121 @@
+<script lang="ts">
+  import { t } from "../lib/i18n";
+  import type { PanelTab } from "./layout/model";
+
+  interface Props {
+    tab: PanelTab;
+    height: number;
+    toggleTitle: string;
+    onselect: (tab: PanelTab) => void;
+    onclose: () => void;
+  }
+  let { tab, height, toggleTitle, onselect, onclose }: Props = $props();
+
+  const tabs: {
+    id: PanelTab;
+    label: "panel.terminal" | "panel.output";
+    empty: "panel.terminal.empty" | "panel.output.empty";
+  }[] = [
+    { id: "terminal", label: "panel.terminal", empty: "panel.terminal.empty" },
+    { id: "output", label: "panel.output", empty: "panel.output.empty" },
+  ];
+  const current = $derived(tabs.find((x) => x.id === tab) ?? tabs[0]);
+</script>
+
+<section class="panel" aria-label={t("panel.label")} style:height="{height}px">
+  <div class="strip">
+    <div class="tabs" role="tablist" aria-label={t("panel.tabs")}>
+      {#each tabs as item (item.id)}
+        <button
+          type="button"
+          role="tab"
+          id="panel-tab-{item.id}"
+          aria-selected={item.id === tab}
+          aria-controls="panel-view"
+          onclick={() => onselect(item.id)}
+        >
+          {t(item.label)}
+        </button>
+      {/each}
+    </div>
+    <button
+      type="button"
+      class="close"
+      title={toggleTitle}
+      aria-label={toggleTitle}
+      onclick={onclose}
+    >
+      ×
+    </button>
+  </div>
+  <div class="view" role="tabpanel" id="panel-view" aria-labelledby="panel-tab-{current.id}">
+    <p>{t(current.empty)}</p>
+  </div>
+</section>
+
+<style>
+  .panel {
+    flex: none;
+    display: flex;
+    flex-direction: column;
+    background: var(--wb-panel-bg);
+    color: var(--wb-panel-text);
+  }
+  .strip {
+    flex: none;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 6px 8px;
+  }
+  .tabs {
+    display: flex;
+    gap: 2px;
+    padding: 2px;
+    border-radius: 7px;
+    background: var(--wb-segment-bg);
+  }
+  .tabs button {
+    padding: 2px 12px;
+    border: 0;
+    border-radius: 5px;
+    background: none;
+    color: var(--wb-segment-muted);
+    font: inherit;
+    font-size: 12px;
+    cursor: pointer;
+  }
+  .tabs button[aria-selected="true"] {
+    background: var(--wb-segment-active-bg);
+    color: var(--wb-segment-text);
+    box-shadow: 0 1px 2px rgb(0 0 0 / 0.12);
+  }
+  .tabs button:focus-visible,
+  .close:focus-visible {
+    outline: 2px solid var(--wb-accent);
+    outline-offset: 1px;
+  }
+  .close {
+    width: 22px;
+    height: 22px;
+    border: 0;
+    border-radius: 5px;
+    background: none;
+    color: var(--wb-panel-muted);
+    font-size: 16px;
+    line-height: 1;
+    cursor: pointer;
+  }
+  .close:hover {
+    background: var(--wb-segment-bg);
+  }
+  .view {
+    flex: 1;
+    overflow: auto;
+    padding: 4px 12px;
+    color: var(--wb-panel-muted);
+  }
+  .view p {
+    margin: 0;
+  }
+</style>

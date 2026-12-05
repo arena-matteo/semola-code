@@ -16,6 +16,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Quality gates: ESLint, Prettier, svelte-check, Vitest and Rust unit tests, `cargo fmt` and `clippy`, all chained by `npm run verify`.
 - `docs/DEPENDENCIES.md`: every direct dependency with version and license.
 - Portable data directory: chosen from `--data-dir`, `SEMOLA_DATA_DIR`, the directory beside the executable (AppImage and macOS aware), or the OS config dir with a not-portable warning. `settings.json` is read and written atomically through the `get_app_info`, `read_settings` and `write_settings` commands, and the window shows the directory in use.
+- Workbench layout: activity bar, side bar, editor area with tabs, bottom panel and status bar.
+  - The side bar and panel are resizable (pointer or keyboard, accessible splitters) and can be toggled with Ctrl/Cmd+B and Ctrl/Cmd+J.
+  - Strings go through a `t()` translation stub; layout changes are logged.
+  - Xcode-like style with light and dark variants that follow the system, or the optional `ui.colorScheme` setting (`system`, `light`, `dark`).
 - Activity log in `<data>/logs/`:
   - one file per launch, with lifecycle, crash, settings, environment and content events (1 MB cap with SHA-256) and terminal session files;
   - passwords, usernames and session tokens are redacted in Rust before writing;

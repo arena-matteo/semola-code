@@ -1,0 +1,147 @@
+<script lang="ts">
+  import { t } from "../lib/i18n";
+  import type { AppInfo } from "../lib/ipc/types";
+
+  interface Props {
+    info: AppInfo | null;
+    sidebarVisible: boolean;
+    panelVisible: boolean;
+    sidebarTitle: string;
+    panelTitle: string;
+    ontogglesidebar: () => void;
+    ontogglepanel: () => void;
+  }
+  let {
+    info,
+    sidebarVisible,
+    panelVisible,
+    sidebarTitle,
+    panelTitle,
+    ontogglesidebar,
+    ontogglepanel,
+  }: Props = $props();
+
+  const portability = $derived(
+    info === null
+      ? null
+      : {
+          label: t(info.dataDirIsPortable ? "status.portable" : "status.notPortable"),
+          title: [t("status.dataDir", { path: info.dataDir }), ...info.dataDirWarnings].join("\n"),
+          warn: info.dataDirWarnings.length > 0,
+          portable: info.dataDirIsPortable,
+        },
+  );
+</script>
+
+<footer class="status-bar" aria-label={t("status.label")}>
+  <div class="left">
+    {#if portability}
+      <span
+        class="item"
+        class:warn={portability.warn}
+        class:not-portable={!portability.portable}
+        title={portability.title}
+        data-item="portability"
+      >
+        <span class="dot" aria-hidden="true"></span>{#if portability.warn}<span aria-hidden="true">
+            ⚠
+          </span>{/if}{portability.label}
+      </span>
+    {/if}
+  </div>
+  <div class="right">
+    <button
+      type="button"
+      class="item"
+      aria-pressed={sidebarVisible}
+      title={sidebarTitle}
+      aria-label={sidebarTitle}
+      data-toggle="sidebar"
+      onclick={ontogglesidebar}
+    >
+      <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true">
+        <rect x="1.5" y="2.5" width="13" height="11" fill="none" stroke="currentColor" /><rect
+          x="1.5"
+          y="2.5"
+          width="4"
+          height="11"
+          fill={sidebarVisible ? "currentColor" : "none"}
+          stroke="currentColor"
+        />
+      </svg>
+    </button>
+    <button
+      type="button"
+      class="item"
+      aria-pressed={panelVisible}
+      title={panelTitle}
+      aria-label={panelTitle}
+      data-toggle="panel"
+      onclick={ontogglepanel}
+    >
+      <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true">
+        <rect x="1.5" y="2.5" width="13" height="11" fill="none" stroke="currentColor" /><rect
+          x="1.5"
+          y="9.5"
+          width="13"
+          height="4"
+          fill={panelVisible ? "currentColor" : "none"}
+          stroke="currentColor"
+        />
+      </svg>
+    </button>
+  </div>
+</footer>
+
+<style>
+  .status-bar {
+    flex: none;
+    height: 24px;
+    display: flex;
+    justify-content: space-between;
+    align-items: stretch;
+    padding: 0 6px;
+    background: var(--wb-status-bg);
+    color: var(--wb-status-text);
+    border-top: 1px solid var(--wb-border);
+    font-size: 12px;
+  }
+  .left,
+  .right {
+    display: flex;
+    align-items: center;
+    gap: 2px;
+  }
+  .item {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    height: 20px;
+    padding: 0 6px;
+    border: 0;
+    border-radius: 5px;
+    background: none;
+    color: inherit;
+    font: inherit;
+  }
+  .dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--wb-portable-dot);
+  }
+  .not-portable .dot {
+    background: var(--wb-not-portable-dot);
+  }
+  button.item {
+    cursor: pointer;
+  }
+  button.item[aria-pressed="true"] {
+    color: var(--wb-accent);
+  }
+  button.item:hover,
+  button.item:focus-visible {
+    background: var(--wb-segment-bg);
+    outline: none;
+  }
+</style>
