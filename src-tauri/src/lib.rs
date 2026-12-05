@@ -1,5 +1,6 @@
 pub mod content;
 pub mod data_dir;
+pub mod dialog;
 pub mod files;
 pub mod fsutil;
 pub mod ipc_error;
@@ -26,6 +27,8 @@ pub struct AppState {
     pub log: content::LogConfig,
     /// Paths `read_file`/`write_file` may touch.
     pub scope: files::Scope,
+    /// Unsaved changes reported by the UI, checked when the window closes.
+    pub guard: dialog::Guard,
 }
 
 /// Payload of `get_app_info` (docs/ROADMAP.md §IPC contract), plus the data-dir warnings the
@@ -249,6 +252,8 @@ fn startup_log_config(data_dir: &std::path::Path) -> content::LogConfig {
 
 pub fn run() {
     tauri::Builder::default()
+        .plugin(tauri_plugin_dialog::init())
+        .on_window_event(dialog::on_window_event)
         .setup(|app| {
             // Resolved before the window is used, so commands always find the state.
             let resolved = data_dir::resolve_from_env(app.path().config_dir().ok())?;
@@ -309,7 +314,12 @@ pub fn run() {
                 Err(e) => eprintln!("semola: warning: activity log disabled: {e}"),
             }
             let scope = files::Scope::new(&resolved.path);
-            app.manage(AppState { data_dir: resolved, log: log_config, scope });
+            app.manage(AppState {
+                data_dir: resolved,
+                log: log_config,
+                scope,
+                guard: dialog::Guard::default(),
+            });
             match app.get_webview_window(MAIN_WINDOW) {
                 // Used by the launch smoke check (m0-tauri-scaffold S6) and later perf tooling.
                 Some(_) => println!("semola: ready"),
@@ -323,6 +333,10 @@ pub fn run() {
             write_settings,
             read_file,
             write_file,
+            dialog::pick_open_file,
+            dialog::pick_save_file,
+            dialog::confirm_discard,
+            dialog::set_dirty,
             log_content
         ])
         .build(tauri::generate_context!())

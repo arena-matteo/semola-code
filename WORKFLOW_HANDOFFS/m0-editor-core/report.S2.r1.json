@@ -1,0 +1,172 @@
+{
+  "schema_version": "1.0",
+  "task_id": "m0-editor-core",
+  "handoff_id": "m0-editor-core.report.S2.r1",
+  "revision": 1,
+  "created_at": "2026-12-05T19:11:56.890Z",
+  "stage": "report",
+  "producer": "Executor",
+  "consumer": "User",
+  "predecessor": {
+    "path": "WORKFLOW_HANDOFFS/m0-editor-core/plan.r1.approved.json",
+    "handoff_id": "m0-editor-core.plan.r1.approved",
+    "revision": 1,
+    "sha256": "d989405fac4e962a6336fbff07f65d7da266634f787c21cefd38a5c87b5db1e9"
+  },
+  "intent": {
+    "objective": "Mount a CodeMirror 6 editor in the editor area; open a file through a native dialog and save it back through Rust read_file/write_file commands (UTF-8, BOM and EOL kept, atomic, scoped to dialog-picked paths); undo/redo, line numbers, folding, bracket matching; unsaved changes protected on open and on window close.",
+    "task_class": "substantial"
+  },
+  "scope": {
+    "allowed_paths": [
+      "src-tauri/Cargo.toml",
+      "src-tauri/Cargo.lock",
+      "src-tauri/src",
+      "src-tauri/capabilities",
+      "package.json",
+      "package-lock.json",
+      "docs/DEPENDENCIES.md",
+      "src",
+      "README.md",
+      "CHANGELOG.md",
+      "WORKFLOW_HANDOFFS/m0-editor-core"
+    ],
+    "exclusions": [
+      "Tabs and multiple documents (m1-tabs-documents)",
+      "Syntax highlighting and languages (m1-syntax-highlighting)",
+      "Encodings other than UTF-8 and EOL conversion (m1-encoding-eol)",
+      "Large files above 10 MB (only reported)",
+      "Search, autocomplete, lint",
+      "Registered workspace roots (m1-explorer-multiroot)",
+      "E2E WebDriver toolchain (not installed; declared deviation, THINK decision 9)"
+    ],
+    "constraints": [
+      "Exact dependency versions: @codemirror/state 6.7.6, view 6.44.2, commands 6.11.2, language 6.13.1, tauri-plugin-dialog =2.9.0; recorded in docs/DEPENDENCIES.md",
+      "Project rust-version raised to 1.94 (required by tauri-plugin-dialog 2.9.0)",
+      "Dialogs opened from Rust; no dialog or fs permission for the web view (capability unchanged)",
+      "read_file/write_file only on dialog-picked paths of this session or inside the data dir, else OutOfScope",
+      "UTF-8 only; BOM and EOL preserved; atomic save keeping Unix permission bits",
+      "Document model in src/lib/editor/documents.ts per §State management",
+      "Strings through t(); colors through style tokens with contrast tested",
+      "Events file.dialog, file.open, file.save, app.closeGuard; file text and edits through the content API",
+      "Plan ≤ 6 atomic steps, one Conventional Commit per step on branch feat/m0-editor-core, no-reply identity only, manual handoffs",
+      "Human approval of the exact plan revision before any edit (HIGH-risk candidate: new dependencies, file-system writes, tauri-plugin-dialog)"
+    ]
+  },
+  "context": {
+    "facts": [
+      {
+        "id": "F1",
+        "statement": "Owner started the task with 'avvia T05'; the task request is the ROADMAP T05 block.",
+        "source_ref": "A1",
+        "locator": "Source"
+      },
+      {
+        "id": "F2",
+        "statement": "@codemirror/state 6.7.6, view 6.44.2, commands 6.11.2, language 6.13.1 (MIT); tauri-plugin-dialog 2.9.0 (Apache-2.0 OR MIT, rust-version 1.94); project rust-version 1.92, toolchain 1.100.",
+        "source_ref": "A2",
+        "locator": "Evidence"
+      },
+      {
+        "id": "F3",
+        "statement": "IpcError, settings::atomic_write, the content API and src/lib/log.ts already exist and are reused.",
+        "source_ref": "A2",
+        "locator": "Evidence"
+      }
+    ],
+    "assumptions": [
+      "U1: tauri-plugin-dialog 2.9.0 builds on this Fedora/KDE system with its default Linux back end; if not, S2 stops and reports.",
+      "U2: the dialog crate pulls tauri-plugin-fs as a Rust dependency; it is not registered and gets no capability; S2 records the dependency tree."
+    ],
+    "blocking_unknowns": []
+  },
+  "artifacts": [
+    {
+      "id": "PLAN",
+      "path": "WORKFLOW_HANDOFFS/m0-editor-core/plan.r1.approved.json",
+      "purpose": "Approved plan snapshot",
+      "sha256": "d989405fac4e962a6336fbff07f65d7da266634f787c21cefd38a5c87b5db1e9"
+    },
+    {
+      "id": "A1",
+      "path": "WORKFLOW_HANDOFFS/m0-editor-core/REQUEST.md",
+      "purpose": "Owner start message and the T05 task request"
+    },
+    {
+      "id": "A2",
+      "path": "WORKFLOW_HANDOFFS/m0-editor-core/THINK.md",
+      "purpose": "Decision record: evidence, decisions, e2e deviation, assumptions, risk, rollback, Contingencies"
+    }
+  ],
+  "acceptance_criteria": [
+    {
+      "id": "AC1",
+      "condition": "read_file/write_file per THINK decisions 2-4: scope (picked paths + data dir, else OutOfScope), BOM/CRLF byte round trip, binary, invalid UTF-8 -> Encoding, > 10 MB -> largeFile, atomic write leaving the old file on failure, Unix permission bits kept, NotFound/PermissionDenied mapping; file.open/file.save events and file content through the content API.",
+      "verification": {
+        "kind": "command",
+        "instruction": "cargo test --manifest-path src-tauri/Cargo.toml files",
+        "expected_result": "all pass"
+      }
+    },
+    {
+      "id": "AC2",
+      "condition": "tauri-plugin-dialog =2.9.0 registered, rust-version 1.94; pick_open_file/pick_save_file add the picked path to the scope; confirm_discard; set_dirty + close guard logging app.closeGuard; capability file unchanged (no dialog/fs permission for the web view); DEPENDENCIES.md updated with the dependency tree.",
+      "verification": {
+        "kind": "command",
+        "instruction": "cargo test --manifest-path src-tauri/Cargo.toml dialog && cargo test --manifest-path src-tauri/Cargo.toml files",
+        "expected_result": "all pass"
+      }
+    },
+    {
+      "id": "AC3",
+      "condition": "src/lib/ipc/files.ts typed wrappers and src/lib/editor/documents.ts: open (discard prompt when dirty), save, save as, dirty against the saved text (undo back is clean), errors kept per IpcError code, file.dialog events; tested with mocked IPC.",
+      "verification": {
+        "kind": "command",
+        "instruction": "npm run test -- --run documents",
+        "expected_result": "exit 0"
+      }
+    },
+    {
+      "id": "AC4",
+      "condition": "CodeMirror 6 editor mounted in the editor area with line numbers, history, bracket matching, indentation folding, phrases through t(), token theme (new editor tokens, gutter text in the contrast test); Ctrl/Cmd+O, Ctrl/Cmd+S, Ctrl/Cmd+Shift+S; dirty dot on the tab; Ln/Col, UTF-8, LF/CRLF in the status bar; error alert; edits batched to the content API; DEPENDENCIES.md lists the npm packages.",
+      "verification": {
+        "kind": "command",
+        "instruction": "npm run test -- --run editor && npm run test -- --run style",
+        "expected_result": "exit 0"
+      }
+    },
+    {
+      "id": "AC5",
+      "condition": "npm run verify green; README and CHANGELOG updated; launch smoke: the owner opens a fixture (UTF-8 BOM, CRLF, accented text) through the dialog, types and saves; the re-read bytes keep BOM and CRLF and contain the typed text; the close guard asks on unsaved changes; screenshot with the path hidden and a log excerpt in evidence/.",
+      "verification": {
+        "kind": "command",
+        "instruction": "npm run verify; launch smoke recorded in evidence/",
+        "expected_result": "exit 0; owner confirms"
+      }
+    }
+  ],
+  "approval": {
+    "status": "pending",
+    "evidence": null
+  },
+  "payload": {
+    "plan_ref": "PLAN",
+    "step_id": "S2",
+    "status": "PASS",
+    "changed_paths": [
+      "src-tauri/Cargo.toml",
+      "src-tauri/Cargo.lock",
+      "src-tauri/src",
+      "docs/DEPENDENCIES.md"
+    ],
+    "results": [
+      {
+        "criterion_ref": "AC2",
+        "status": "PASS",
+        "evidence": "tauri-plugin-dialog =2.9.0 added (lockfile adds rfd 0.18.0 MIT, tauri-plugin-fs 2.8.0 Apache-2.0 OR MIT, objc2-uniform-type-identifiers 0.3.2 Zlib OR Apache-2.0 OR MIT, macOS only); default gtk3 back end builds on this Fedora/KDE system (U1 holds); the fs plugin is not registered, only its FilePath type is used (U2). rust-version 1.92 -> 1.94. src-tauri/src/dialog.rs: pick_open_file and pick_save_file (parented to the window, optional title, suggested name) register the picked path in the Scope through register_pick and return it canonical; confirm_discard (warning dialog, Discard/Cancel texts from the UI); set_dirty {dirty, prompt?} feeding Guard; on_window_event prevents a close while dirty, asks, logs app.closeGuard {choice}, and destroys the window on Discard. Capability file unchanged (core:default, log:default), asserted by a test; note: the plugin's init script replaces window.alert/confirm with plugin calls, which stay denied without a dialog permission (not used by the app). Tests (cargo test dialog: 4): guard states and prompt carry-over, picked paths entering the scope incl. a Save As target and a refused relative path, camelCase prompt and close-choice fields, capability assertion; cargo test files 11 still pass. DEPENDENCIES.md: crate row, the three transitive crates, Rust minimum 1.94. README 'Rust >= 1.92' is updated in S5 (README is not in the S2 paths). Clippy -D warnings clean; npm run verify exit 0 (Vitest 64, cargo test 73)."
+      }
+    ],
+    "next_step": "S3"
+  },
+  "next_action": "Continue with the next approved step."
+}
