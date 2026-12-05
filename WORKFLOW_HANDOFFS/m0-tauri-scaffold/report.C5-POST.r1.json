@@ -1,0 +1,226 @@
+{
+  "schema_version": "1.0",
+  "task_id": "m0-tauri-scaffold",
+  "handoff_id": "m0-tauri-scaffold.report.C5-POST.r1",
+  "revision": 1,
+  "created_at": "2026-12-05T12:36:27.794Z",
+  "stage": "report",
+  "producer": "Executor",
+  "consumer": "User",
+  "predecessor": {
+    "path": "WORKFLOW_HANDOFFS/m0-tauri-scaffold/plan.r2.approved.json",
+    "handoff_id": "m0-tauri-scaffold.plan.r2.approved",
+    "revision": 2,
+    "sha256": "eba0bfe86d43c20c91c3d25f5653cdc8073877c06fe612b02f602184a3dd8436"
+  },
+  "intent": {
+    "objective": "Create the runnable Semola Code skeleton: Tauri 2 shell, Svelte + TypeScript front end and the developer toolchain (lint, format, typecheck, unit tests for TS and Rust).",
+    "task_class": "substantial"
+  },
+  "scope": {
+    "allowed_paths": [
+      "package.json",
+      "package-lock.json",
+      "index.html",
+      "vite.config.ts",
+      "svelte.config.js",
+      "tsconfig.json",
+      "eslint.config.js",
+      ".prettierrc.json",
+      ".prettierignore",
+      "vitest.config.ts",
+      "src",
+      "src-tauri",
+      "docs/DEPENDENCIES.md",
+      "README.md",
+      "CHANGELOG.md",
+      "WORKFLOW_HANDOFFS/m0-tauri-scaffold"
+    ],
+    "exclusions": [
+      "CI workflows",
+      "Packaging and installers",
+      "Portable data dir",
+      "Any editor feature",
+      "Tauri plugins"
+    ],
+    "constraints": [
+      "Exact pinned versions with committed lockfiles",
+      "Every new dependency, with its license, recorded in docs/DEPENDENCIES.md",
+      "Strict CSP and no remote content",
+      "One Conventional Commit per step on branch chore/m0-tauri-scaffold, no-reply identity only",
+      "Human approval of the exact plan revision before any edit"
+    ]
+  },
+  "context": {
+    "facts": [
+      {
+        "id": "F4",
+        "statement": "The task request asks for npm scripts dev, build, lint, format:check, typecheck, test and verify, plus docs/DEPENDENCIES.md.",
+        "source_ref": "A1",
+        "locator": "Constraints"
+      },
+      {
+        "id": "F1",
+        "statement": "Stable Tauri line is 2.13.0 (crate and CLI); crates.io latest is a 3.0 alpha, not to be used.",
+        "source_ref": "A2",
+        "locator": "Evidence table: Tauri crates"
+      },
+      {
+        "id": "F2",
+        "statement": "TypeScript must be 6.0.x because typescript-eslint 8.74.0 needs <6.1.0 and svelte-check 4.7.9 needs ^5 or ^6.",
+        "source_ref": "A2",
+        "locator": "Evidence table: TypeScript"
+      },
+      {
+        "id": "F3",
+        "statement": "Local toolchain node 22.23.1, rust 1.100.0 and the Tauri Linux system libraries are installed.",
+        "source_ref": "A2",
+        "locator": "Evidence table: Local toolchain"
+      },
+      {
+        "id": "F5",
+        "statement": "Owner asked to keep the mobile icon sets removed in S2 because a mobile version may come later.",
+        "source_ref": "A5",
+        "locator": "Trigger"
+      }
+    ],
+    "assumptions": [
+      "Front end is authored by hand rather than with create-tauri-app (see THINK.md)"
+    ],
+    "blocking_unknowns": []
+  },
+  "artifacts": [
+    {
+      "id": "PLAN",
+      "path": "WORKFLOW_HANDOFFS/m0-tauri-scaffold/plan.r2.approved.json",
+      "purpose": "Approved plan snapshot",
+      "sha256": "eba0bfe86d43c20c91c3d25f5653cdc8073877c06fe612b02f602184a3dd8436"
+    },
+    {
+      "id": "A1",
+      "path": "WORKFLOW_HANDOFFS/m0-tauri-scaffold/REQUEST.md",
+      "purpose": "Verbatim task request (ROADMAP T01)"
+    },
+    {
+      "id": "A2",
+      "path": "WORKFLOW_HANDOFFS/m0-tauri-scaffold/THINK.md",
+      "purpose": "Decision record: evidence, options, risk, rollback"
+    },
+    {
+      "id": "A3",
+      "path": "docs/ROADMAP.md",
+      "purpose": "Architecture and module layout"
+    },
+    {
+      "id": "A4",
+      "path": "WORKFLOW_HANDOFFS/m0-tauri-scaffold/change/THINK.r2.md",
+      "purpose": "Decision record r2: impact, insertion, rollback, Contingencies statement"
+    },
+    {
+      "id": "A5",
+      "path": "WORKFLOW_HANDOFFS/m0-tauri-scaffold/change/change-record.r2.json",
+      "purpose": "Change record CR-001"
+    },
+    {
+      "id": "A6",
+      "path": "WORKFLOW_HANDOFFS/m0-tauri-scaffold/plan.r1.approved.json",
+      "purpose": "Baseline plan",
+      "sha256": "5dac64f024d2c38dc6570cb06af2cfb32a72266d24d0b79f8772b22fae4429b9"
+    }
+  ],
+  "acceptance_criteria": [
+    {
+      "id": "AC1",
+      "condition": "The Svelte + TypeScript front end builds with Vite.",
+      "verification": {
+        "kind": "command",
+        "instruction": "npm ci && npm run build",
+        "expected_result": "exit 0 and dist/index.html exists"
+      }
+    },
+    {
+      "id": "AC2",
+      "condition": "The Tauri 2.13.0 Rust backend compiles.",
+      "verification": {
+        "kind": "command",
+        "instruction": "cargo build --manifest-path src-tauri/Cargo.toml",
+        "expected_result": "exit 0"
+      }
+    },
+    {
+      "id": "AC3",
+      "condition": "Lint, format check and typecheck pass.",
+      "verification": {
+        "kind": "command",
+        "instruction": "npm run lint && npm run format:check && npm run typecheck",
+        "expected_result": "exit 0, 0 errors"
+      }
+    },
+    {
+      "id": "AC4",
+      "condition": "Unit tests run and pass for TS (Vitest) and Rust.",
+      "verification": {
+        "kind": "command",
+        "instruction": "npm run test -- --run && cargo test --manifest-path src-tauri/Cargo.toml",
+        "expected_result": "at least 1 passing test each, exit 0"
+      }
+    },
+    {
+      "id": "AC5",
+      "condition": "npm run verify runs every gate (lint, format:check, typecheck, vitest, cargo fmt --check, clippy -D warnings, cargo test) green; docs/DEPENDENCIES.md lists every direct dependency with version and license.",
+      "verification": {
+        "kind": "command",
+        "instruction": "npm run verify",
+        "expected_result": "exit 0"
+      }
+    },
+    {
+      "id": "AC6",
+      "condition": "The app window titled 'Semola Code' launches on the developer OS.",
+      "verification": {
+        "kind": "command",
+        "instruction": "timeout 180 npm run tauri dev 2>&1 | tee WORKFLOW_HANDOFFS/m0-tauri-scaffold/evidence/launch.log | grep -m1 'semola: ready'",
+        "expected_result": "line 'semola: ready' printed; the owner confirms the window visually"
+      }
+    },
+    {
+      "id": "CR1",
+      "condition": "src-tauri/icons/android and src-tauri/icons/ios contain the sets generated by tauri icon 2.13.0 from icons/app-icon.svg.",
+      "verification": {
+        "kind": "command",
+        "instruction": "test -d src-tauri/icons/android && test -d src-tauri/icons/ios && find src-tauri/icons/android src-tauri/icons/ios -name '*.png' | wc -l",
+        "expected_result": "both directories exist; PNG count > 0"
+      }
+    },
+    {
+      "id": "REG1",
+      "condition": "The m0-scaffold suite is green before and after the change, and desktop icons are byte-identical.",
+      "verification": {
+        "kind": "command",
+        "instruction": "bash WORKFLOW_HANDOFFS/m0-tauri-scaffold/change/checks/run_suite.sh",
+        "expected_result": "every check PASS in baseline and post runs"
+      }
+    }
+  ],
+  "approval": {
+    "status": "pending",
+    "evidence": null
+  },
+  "payload": {
+    "plan_ref": "PLAN",
+    "step_id": "C5-POST",
+    "status": "PASS",
+    "changed_paths": [
+      "WORKFLOW_HANDOFFS/m0-tauri-scaffold/change/runs"
+    ],
+    "results": [
+      {
+        "criterion_ref": "REG1",
+        "status": "PASS",
+        "evidence": "Same command and check ids as baseline.r2; change/runs/post.r2.json written from real stdout on a clean tree (tree d02472b4...) after the icon change: ui-build, rust-build, lint, format-check, typecheck, desktop-icons all PASS, exit 0 (desktop icons byte-identical)."
+      }
+    ],
+    "next_step": "S4"
+  },
+  "next_action": "Continue with the next approved step."
+}

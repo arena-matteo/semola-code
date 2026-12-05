@@ -16,17 +16,19 @@ This is a resume summary, not a contract. The canonical files are the JSON envel
 | C2-BASE baseline run | PASS | `report.C2-BASE.r1.json`; `change/runs/baseline.r2.json` (6/6 PASS) |
 | C3-CHANGE mobile icons | PASS | `report.C3-CHANGE.r1.json`; 35 files in android/ + ios/, desktop icons unchanged |
 | C4-VERIFY re-verify S2 | PASS | `report.C4-VERIFY.r1.json`; cargo build exit 0 |
-| C5-POST → S4 → S5 → S6 → C6-CERT | pending | one Executor invocation each |
+| C5-POST regression after change | PASS | `report.C5-POST.r1.json`; `change/runs/post.r2.json` (6/6 PASS) |
+| S4 → S5 → S6 → C6-CERT | pending | one Executor invocation each |
 
 - Meanwhile (2026-12-05): evolution EV-001 of task `roadmap` added text conversions (TX-01…TX-09, tasks T32 `m1-text-conversions` and T55 `m2-text-conversions-extra`), CERTIFIED, PR #4.
-- Pending owner approval: evolution EV-002 of task `roadmap` (activity log + TX-02 warning popup), plan r3 on branch `chore/spec-activity-log`.
+- Evolution EV-002 of task `roadmap` (activity log + TX-02 warning popup): plan r3 approved, D1–D6 PASS on branch `chore/spec-activity-log` (pushed). D7-CERT blocked: certifier counts as done only steps reported against the immediately previous plan, so S1–S3 (done under r1, re-verified in r2 and r3) fail G4. Template fix awaits owner decision.
+- Note for `m0-activity-log` (owner, 2026-12-05: log files are never committed): its plan must add `*.log` and `logs/` to .gitignore and a check that no log file is tracked. App log paths (`data/`, `src-tauri/data/`, `target/`) are already ignored.
 - Pre-push hook bug: **fixed** (task `fix-pre-push-published-commits`, PR #3).
 - Certifier dry run on r2: G1, G2 and G3 PASS. G4–G7 fail only because the steps have not run yet.
 
 ## Next actions, in order
 
-1. **Executor:** C5-POST: run the same suite and write `change/runs/post.r2.json` from its real output.
-2. Then S4, S5, S6, C6-CERT.
+1. **Executor:** S4 (next step of plan r2 after the change steps).
+2. Then S5, S6, C6-CERT.
 3. After C6-CERT: open a PR with the criteria checklist (AC1–AC6, CR1, REG1) and squash-merge into `main`.
 4. Next roadmap task: `m0-portable-data-dir` (T02).
 

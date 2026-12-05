@@ -1,0 +1,33 @@
+{
+  "phase": "post",
+  "suite_id": "m0-scaffold",
+  "command": "bash WORKFLOW_HANDOFFS/m0-tauri-scaffold/change/checks/run_suite.sh",
+  "executed_at": "2026-12-05T12:36:18Z",
+  "workspace_ref": "tree d02472b49b2b08cdb8af9c230e55b3ca386c2d42",
+  "tests": [
+    {
+      "id": "ui-build",
+      "status": "PASS"
+    },
+    {
+      "id": "rust-build",
+      "status": "PASS"
+    },
+    {
+      "id": "lint",
+      "status": "PASS"
+    },
+    {
+      "id": "format-check",
+      "status": "PASS"
+    },
+    {
+      "id": "typecheck",
+      "status": "PASS"
+    },
+    {
+      "id": "desktop-icons",
+      "status": "PASS"
+    }
+  ]
+}
