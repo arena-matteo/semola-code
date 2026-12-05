@@ -1,0 +1,107 @@
+{
+  "schema_version": "1.0",
+  "task_id": "fix-pre-push-published-commits",
+  "revision": 1,
+  "created_at": "2026-12-05T11:20:39Z",
+  "predecessor": {
+    "path": "WORKFLOW_HANDOFFS/fix-pre-push-published-commits/prompt.r1.json",
+    "handoff_id": "fix-pre-push-published-commits.prompt.r1",
+    "revision": 1,
+    "sha256": "7bd70fe0c4721e4e1d602648d68caa3612bad1a99a08f8287e2fb4bbcaf2941a"
+  },
+  "intent": {
+    "objective": "Make .githooks/pre-push check only unpublished commits, so already-published commits (such as GitHub squash commits on main) no longer block pushes, while every new non-noreply commit is still refused.",
+    "task_class": "small_change"
+  },
+  "scope": {
+    "allowed_paths": [
+      ".githooks/pre-push",
+      "WORKFLOW_HANDOFFS/fix-pre-push-published-commits"
+    ],
+    "exclusions": [
+      "Other hooks",
+      "Commit identity rules"
+    ],
+    "constraints": [
+      "Protected path .githooks/ changed with explicit owner approval (REQUEST.md)",
+      "New commits with a non-noreply author or committer must still be refused"
+    ]
+  },
+  "context": {
+    "facts": [
+      {
+        "id": "F1",
+        "statement": "Baseline with the old hook: scenario A (existing branch + merge of main containing GitHub squash commit 2cd7607) is REJECTED; B and C are rejected; D is accepted.",
+        "source_ref": "A1",
+        "locator": "Classification"
+      }
+    ],
+    "assumptions": [],
+    "blocking_unknowns": []
+  },
+  "artifacts": [
+    {
+      "id": "A1",
+      "path": "WORKFLOW_HANDOFFS/fix-pre-push-published-commits/REQUEST.md",
+      "purpose": "Presented fix and owner approval"
+    },
+    {
+      "id": "A2",
+      "path": "WORKFLOW_HANDOFFS/fix-pre-push-published-commits/checks/test_prepush.sh",
+      "purpose": "Scenario test (dry-run pushes in a throwaway clone)"
+    }
+  ],
+  "acceptance_criteria": [
+    {
+      "id": "AC1",
+      "condition": "Already-published commits no longer block a push (scenario A accepted).",
+      "verification": {
+        "kind": "command",
+        "instruction": "bash -n .githooks/pre-push && bash WORKFLOW_HANDOFFS/fix-pre-push-published-commits/checks/test_prepush.sh .githooks/pre-push",
+        "expected_result": "A ACCEPT"
+      }
+    },
+    {
+      "id": "AC2",
+      "condition": "New commits with a non-noreply email are still refused on existing and new branches; a no-reply commit is accepted (B and C REJECT, D ACCEPT).",
+      "verification": {
+        "kind": "command",
+        "instruction": "bash -n .githooks/pre-push && bash WORKFLOW_HANDOFFS/fix-pre-push-published-commits/checks/test_prepush.sh .githooks/pre-push",
+        "expected_result": "B REJECT, C REJECT, D ACCEPT"
+      }
+    }
+  ],
+  "approval": {
+    "status": "pending",
+    "evidence": null
+  },
+  "handoff_id": "fix-pre-push-published-commits.plan.r1",
+  "stage": "plan",
+  "producer": "Planner",
+  "consumer": "Executor",
+  "payload": {
+    "summary": "One step: change the range computation in .githooks/pre-push and run the scenario test. Risk LOW (1 file + 1 test script), protected path authorized by the owner. Rollback: git revert.",
+    "decision_record": null,
+    "steps": [
+      {
+        "id": "S1",
+        "action": "Replace the remote..local range with '<local> --not --remotes [<remote_sha>]' and run the 4-scenario test.",
+        "paths": [
+          ".githooks/pre-push",
+          "WORKFLOW_HANDOFFS/fix-pre-push-published-commits/checks"
+        ],
+        "depends_on": [],
+        "acceptance_refs": [
+          "AC1",
+          "AC2"
+        ],
+        "verification": {
+          "kind": "command",
+          "instruction": "bash -n .githooks/pre-push && bash WORKFLOW_HANDOFFS/fix-pre-push-published-commits/checks/test_prepush.sh .githooks/pre-push",
+          "expected_result": "A ACCEPT, B REJECT, C REJECT, D ACCEPT"
+        }
+      }
+    ]
+  },
+  "next_action": "Executor runs S1."
+}
