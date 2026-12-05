@@ -56,6 +56,12 @@
         "statement": "Owner asked to log all activity from the start, for debugging and test verification, and for a warning popup before saving decoded bytes.",
         "source_ref": "A8",
         "locator": "Trigger"
+      },
+      {
+        "id": "F4",
+        "statement": "Owner amended the draft: file contents, typed text, clipboard, terminal I/O and environment variables must be logged too; logs stay local and are never sent anywhere.",
+        "source_ref": "A8",
+        "locator": "Trigger"
       }
     ],
     "assumptions": [
@@ -209,7 +215,7 @@
     "evidence": null
   },
   "payload": {
-    "summary": "Revision 3: evolution EV-002 (activity log from M0, log access in M1, D13 logging rule, TX-02 warning popup) appended after the completed r2 steps. Risk MEDIUM.",
+    "summary": "Revision 3: evolution EV-002 (activity log with full content capture from M0, log access in M1, D13 logging rule, TX-02 warning popup) appended after the completed r2 steps. Risk MEDIUM.",
     "decision_record": "A8",
     "steps": [
       {
@@ -558,5 +564,5 @@
       }
     ]
   },
-  "next_action": "Owner approves plan r3 (including what is and is not logged); then the Executor runs D1-BASE."
+  "next_action": "Owner approves plan r3 (full content capture and its safeguards); then the Executor runs D1-BASE."
 }

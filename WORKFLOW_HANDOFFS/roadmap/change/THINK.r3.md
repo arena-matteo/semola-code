@@ -2,7 +2,9 @@
 
 **Kind:** `evolution`.
 
-**Trigger:** owner message of 2026-12-05 (verbatim): "1: lasciamo come e`. Tanto nel momento del salvataggio del file faremo in modo che ci sia un popup che avverta del rischio che si corre facendo la cosa. Ti chiedo inoltre di predisporre sin da subito il progetto a loggare qualsiasi attivita mentre lo si usa. Questo ci permette di verificare se faro correttamente i test e a te di fare debugging."
+**Trigger:** owner messages of 2026-12-05 (verbatim). First: "1: lasciamo come e`. Tanto nel momento del salvataggio del file faremo in modo che ci sia un popup che avverta del rischio che si corre facendo la cosa. Ti chiedo inoltre di predisporre sin da subito il progetto a loggare qualsiasi attivita mentre lo si usa. Questo ci permette di verificare se faro correttamente i test e a te di fare debugging."
+
+Second (amends the draft before approval): "voglio che questo che scrivo di seguito venga registrato: il contenuto dei file, il testo digitato, gli appunti, input e output del terminale, le variabili d'ambiente. Approvo pero che resta in locale e non viene inviato a nessuno. Eventualmente lo usero io a scopo interno per fare bug fixing."
 
 **Observed vs expected.**
 - Observed: no logging feature, task or architecture rule exists. TX-02 "Save bytes as file…" has no warning step.
@@ -21,16 +23,27 @@
 
 1. **DG-01 Activity log** (Must, M0): one log per launch in `<data>/logs/`, through `tauri-plugin-log` with a `Folder` target. The OS default dir would break portability (PL-01).
    - What is logged: app start/stop with version, OS and session id; every command executed (command id, origin palette/menu/key, outcome, duration); file open/save/create/rename/delete (path, size, encoding); settings changes (key, old/new value); terminal session start/stop (shell, exit code); conversions (converter id, input length, outcome); warnings, errors, Rust panics, uncaught front-end errors.
-   - What is never logged: file contents, typed text, clipboard, terminal input/output, environment variables. Paths are logged: the file stays local and is never uploaded.
+   - **Full capture (owner decision of 2026-12-05, see below):** also logged are file contents, typed text, clipboard text, terminal input/output and environment variables. The log stays local and is never uploaded; the owner uses it internally for bug fixing.
+     - File contents: full text on open and save, up to 1 MB per event (setting). Above the cap: the first 1 MB, the size and the SHA-256.
+     - Typed text: every editor change (document, range, inserted/deleted text), not per keystroke event.
+     - Clipboard: the text of copy, cut and paste done in the app. The system clipboard is not monitored outside the app.
+     - Terminal: input and output of each session in its own file `data/logs/terminal/<session>.log`.
+     - Environment variables: full snapshot at startup and the environment passed to each terminal spawn.
+   - **Safeguards** (do not limit what is captured):
+     - Status-bar indicator "Full log" while content capture is on; setting `log.captureContent` (default on) to turn it off.
+     - Total size cap for `data/logs/` (default 500 MB) on top of the age/count retention.
+     - Log files are plain text in the portable data dir. They can contain passwords and tokens (environment, clipboard): the README states this and how to delete the logs.
+     - `data/` stays git-ignored, so logs are never committed.
    - Retention: size cap per file plus app-side deletion of logs older than 14 days or beyond 20 files. Only `KeepAll` rotation is documented, so the app cleans up itself.
    - Level `info` by default; `debug` via setting, `--log-level` or `SEMOLA_LOG`. Local timezone with offset in each line.
 2. **DG-02 Log access** (Should, M1): commands "Open logs folder", "Copy current log path" and "Add log marker…" (writes a line typed by the user, e.g. "TEST 4 start", so manual test sessions can be checked later), plus the level in the settings UI.
-3. **D13, architecture rule:** every task after `m0-activity-log` logs its user-visible actions through the logging module (Rust `log` macros; front-end wrapper over `@tauri-apps/plugin-log`), with event names `<area>.<action>`, and never logs content. Each plan lists its log events; review checks them.
+3. **D13, architecture rule:** every task after `m0-activity-log` logs its user-visible actions through the logging module (Rust `log` macros; front-end wrapper over `@tauri-apps/plugin-log`), with event names `<area>.<action>`. Content goes only through the module's content API, so the `log.captureContent` setting and the size caps apply everywhere. Each plan lists its log events; review checks them.
 4. **TX-02 warning:** "Save bytes as file…" first shows a warning popup (risk: the bytes are written as decoded, unchecked; possible overwrite). Cancel is the default button. The save is logged.
 
 ## Roadmap impact
 
-- New task `m0-activity-log` (T03, after `m0-portable-data-dir`). HIGH-risk candidate: new dependencies (`tauri-plugin-log`, `log`, `@tauri-apps/plugin-log`), file-system writes (data dir).
+- New task `m0-activity-log` (T03, after `m0-portable-data-dir`): logging module, event log, content-capture API, environment snapshot, retention and size caps. HIGH-risk candidate: new dependencies (`tauri-plugin-log`, `log`, `@tauri-apps/plugin-log`), file-system writes (data dir), sensitive data at rest (content capture).
+- Tasks that produce content events (editor, clipboard, terminal) use the content API under D13: `m0-editor-core`, `m1-terminal-backend` and the others need no block change.
 - New task `m1-log-access` after `m1-settings-ui` and `m1-command-palette`; dependency of `m1-mvp-release`. HIGH-risk candidate: file-system writes (marker lines in the log).
 - `m1-text-conversions`: constraint for the warning popup.
 - Counts M0 9, M1 26; D13; Architecture subsection "Logging"; M0 and M1 demo and acceptance lines; coverage row DG-01; two HIGH-risk rows.
