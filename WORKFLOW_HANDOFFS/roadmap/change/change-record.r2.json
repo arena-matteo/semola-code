@@ -1,0 +1,161 @@
+{
+  "record_version": "1.0",
+  "change_id": "EV-001",
+  "task_id": "roadmap",
+  "kind": "evolution",
+  "trigger": {
+    "source": "owner request of 2026-12-05",
+    "description": "Add Notepad++-like text conversion functions (Base64 to text and back, other formats) to the specification and roadmap."
+  },
+  "baseline_plan": {
+    "path": "WORKFLOW_HANDOFFS/roadmap/plan.r1.approved.json",
+    "revision": 1,
+    "sha256": "c6131cc9170d2ff3e59c9dac7ac0a211aa49ef3c297d586984a8c39497ac4485"
+  },
+  "new_plan": {
+    "path": "WORKFLOW_HANDOFFS/roadmap/plan.r2.approved.json",
+    "revision": 2
+  },
+  "impact": {
+    "affected_paths": [
+      "docs/ROADMAP.md",
+      "docs/FEATURES.md",
+      "docs/KNOWLEDGE_BASE.md",
+      "WORKFLOW_HANDOFFS/kb-feature-spec/checks"
+    ],
+    "expected_collateral": [],
+    "invariants": [
+      "Existing feature IDs and task slugs unchanged",
+      "Every existing Must remains covered",
+      "No source code",
+      "KB topics a-m unchanged except the Sources table"
+    ]
+  },
+  "insertion": {
+    "policy": "new_milestone",
+    "anchor_step": null,
+    "rationale": "All roadmap steps are complete; the evolution is a whole new activity appended after them."
+  },
+  "replan": [
+    {
+      "step_id": "C1-PIN",
+      "disposition": "added",
+      "role": "pin",
+      "reason": "Create the docs regression suite."
+    },
+    {
+      "step_id": "C2-BASE",
+      "disposition": "added",
+      "role": "baseline",
+      "reason": "Freeze the baseline before editing the docs."
+    },
+    {
+      "step_id": "C3-KB",
+      "disposition": "added",
+      "role": "change",
+      "reason": "Add KB topic n (text conversions)."
+    },
+    {
+      "step_id": "C4-FEATURES",
+      "disposition": "added",
+      "role": "change",
+      "reason": "Add TX features and extend the KB check."
+    },
+    {
+      "step_id": "C5-ROADMAP",
+      "disposition": "added",
+      "role": "change",
+      "reason": "Add the two tasks, coverage, D12, counts and demos."
+    },
+    {
+      "step_id": "C6-VERIFY",
+      "disposition": "added",
+      "role": "verify",
+      "reason": "Re-verify roadmap S1-S3."
+    },
+    {
+      "step_id": "C7-POST",
+      "disposition": "added",
+      "role": "post",
+      "reason": "Re-run the same suite."
+    },
+    {
+      "step_id": "C8-CERT",
+      "disposition": "added",
+      "role": "certify",
+      "reason": "Certify EV-001."
+    },
+    {
+      "step_id": "S1",
+      "disposition": "reopened",
+      "reason": "S1 owns docs/ROADMAP.md."
+    },
+    {
+      "step_id": "S2",
+      "disposition": "reopened",
+      "reason": "S2 owns docs/ROADMAP.md."
+    },
+    {
+      "step_id": "S3",
+      "disposition": "reopened",
+      "reason": "S3 owns docs/ROADMAP.md."
+    }
+  ],
+  "reverification": [
+    {
+      "step_id": "S1",
+      "by_step": "C6-VERIFY"
+    },
+    {
+      "step_id": "S2",
+      "by_step": "C6-VERIFY"
+    },
+    {
+      "step_id": "S3",
+      "by_step": "C6-VERIFY"
+    }
+  ],
+  "regression": {
+    "suite_id": "spec-docs",
+    "command": "bash WORKFLOW_HANDOFFS/roadmap/change/checks/run_suite.sh",
+    "baseline_run": "WORKFLOW_HANDOFFS/roadmap/change/runs/baseline.r2.json",
+    "post_run": "WORKFLOW_HANDOFFS/roadmap/change/runs/post.r2.json",
+    "coverage_map": [
+      {
+        "path": "docs/ROADMAP.md",
+        "checks": [
+          "roadmap-check"
+        ]
+      },
+      {
+        "path": "docs/FEATURES.md",
+        "checks": [
+          "kb-docs-check",
+          "roadmap-check"
+        ]
+      },
+      {
+        "path": "docs/KNOWLEDGE_BASE.md",
+        "checks": [
+          "kb-docs-check"
+        ]
+      },
+      {
+        "path": "WORKFLOW_HANDOFFS/kb-feature-spec/checks",
+        "checks": [
+          "kb-docs-check"
+        ]
+      }
+    ],
+    "coverage_waivers": [],
+    "known_failures": [],
+    "allowed_removals": []
+  },
+  "change_criteria": [
+    "CR1",
+    "CR2",
+    "CR3"
+  ],
+  "dropped_criteria": [],
+  "rollback": "git revert the EV-001 commits on chore/spec-text-conversions; the baseline run proves the pre-change state."
+}
