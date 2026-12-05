@@ -56,6 +56,48 @@ On macOS, a downloaded app is quarantined, and that can block the data directory
 
 During development (`npm run tauri dev`) the executable lives in `src-tauri/target/debug/`, so the data directory is `src-tauri/target/debug/data/`. It is ignored by git.
 
+## Activity log
+
+Semola Code records what happens while it runs, to help with debugging and with checking manual test sessions. **The log stays on this computer.** Semola Code has no code that sends it anywhere, and git ignores it (`*.log` and `logs/`, checked by `npm run check:no-logs` in `npm run verify`).
+
+**Where:** `logs/` inside the data directory (see above). Each launch writes its own file, `semola-<date>-<time>-<launch>.log`. The date and time in the name are UTC; the lines inside use local time. Past 50 MB a launch continues in a new file. Terminal sessions go to `logs/terminal/`. Startup prints the path: `semola: log file <path>`.
+
+**What is recorded:**
+- **Lifecycle:** start (version, OS, data directory, log settings), exit, and crashes (Rust panics, uncaught errors and unhandled promise rejections in the window).
+- **Settings:** each read and write of `settings.json`, with its content.
+- **Content** (on by default): the environment variables at startup, and, as each feature arrives, file contents, typed text, the clipboard and terminal input and output.
+- **Content size:** a single content event keeps at most 1 MB. Above that it keeps the first 1 MB, the full size and the SHA-256 of the whole text.
+
+**What is hidden** (replaced by `[REDACTED]` or `<user>` before anything is written):
+- passwords, usernames and session tokens:
+  - values of variables and keys whose name contains PASS, PWD (except `PWD`/`OLDPWD`), SECRET, TOKEN, KEY, AUTH, CREDENTIAL, SESSION, COOKIE, USER or LOGNAME;
+  - `Authorization`, `Cookie` and `Set-Cookie` header values;
+  - `user:password@` in URLs;
+  - JWTs;
+  - GitHub, Slack, AWS and `sk-` style tokens;
+- what is typed in a terminal after a password, passphrase or PIN prompt;
+- your account name, where it appears as a word of its own (for example in `/home/<user>/…`).
+
+Redaction is **best effort**. It recognizes these common shapes, not every possible secret: a password pasted into an ordinary text file without a telling key name is recorded as typed. Turn content capture off when that matters.
+
+**Settings** (in `settings.json`, read at startup):
+
+| Key | Values | Default |
+| --- | --- | --- |
+| `log.captureContent` | `true`, `false`: when false, only the kind, source and size of content are recorded | `true` |
+| `log.level` | `error`, `warn`, `info`, `debug`, `trace` | `info` |
+
+`SEMOLA_LOG=<level>` or `--log-level <level>` override `log.level`, in that order. An invalid value is ignored and noted in the log.
+
+**Retention:** at each start Semola Code deletes, in this order:
+1. logs older than 14 days;
+2. the oldest launch logs beyond 20;
+3. the oldest logs until `logs/` holds at most 500 MB.
+
+The current launch's files are never deleted, nor anything that is not a `.log` file in `logs/` or `logs/terminal/`.
+
+**Deleting the log:** close Semola Code and delete the `logs/` folder in the data directory. It is recreated at the next start.
+
 ## How work is done here
 
 Work runs through the agent workflow in [`agents/`](agents/), [`skills/`](skills/) and

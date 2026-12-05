@@ -1,7 +1,7 @@
 <script lang="ts">
   import { onMount } from "svelte";
   import { APP_TITLE as title } from "./lib/app-info";
-  import { describeIpcError, getAppInfo } from "./lib/ipc/app";
+  import { describeIpcError, getAppInfo, readSettings } from "./lib/ipc/app";
   import type { AppInfo } from "./lib/ipc/types";
 
   let info = $state<AppInfo | null>(null);
@@ -11,6 +11,8 @@
     getAppInfo()
       .then((result) => (info = result))
       .catch((e: unknown) => (error = describeIpcError(e)));
+    // Settings are not used by the UI yet; reading them now records the settings.read event.
+    readSettings().catch(() => undefined);
   });
 </script>
 
