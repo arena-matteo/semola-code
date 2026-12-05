@@ -1,0 +1,197 @@
+{
+  "schema_version": "1.0",
+  "task_id": "roadmap",
+  "handoff_id": "roadmap.report.C4-FEATURES.r1",
+  "revision": 1,
+  "created_at": "2026-12-05T11:57:28.503Z",
+  "stage": "report",
+  "producer": "Executor",
+  "consumer": "User",
+  "predecessor": {
+    "path": "WORKFLOW_HANDOFFS/roadmap/plan.r2.approved.json",
+    "handoff_id": "roadmap.plan.r2.approved",
+    "revision": 2,
+    "sha256": "1fe310126948e766deac135c35d698ff2d1490aadaea55859880abdf392866c2"
+  },
+  "intent": {
+    "objective": "Decompose FEATURES.md and STACK_DECISION.md into docs/ROADMAP.md: architecture, quality gates and milestones of ready-to-paste Promptizer task requests. Design only.",
+    "task_class": "substantial"
+  },
+  "scope": {
+    "allowed_paths": [
+      "docs/ROADMAP.md",
+      "WORKFLOW_HANDOFFS/roadmap",
+      "docs/FEATURES.md",
+      "docs/KNOWLEDGE_BASE.md",
+      "WORKFLOW_HANDOFFS/kb-feature-spec/checks"
+    ],
+    "exclusions": [
+      "Implementing any task",
+      "Editing project-context.md",
+      "Creating WORKFLOW_HANDOFFS for backlog tasks"
+    ],
+    "constraints": [
+      "Stop after writing the file",
+      "Verification commands marked PROPOSED until M0",
+      "Direct entry: the owner supplied the technical prompt verbatim (REQUEST.md)",
+      "Scope extension to docs/FEATURES.md, docs/KNOWLEDGE_BASE.md and WORKFLOW_HANDOFFS/kb-feature-spec/checks is authorized only by the owner's approval of r2 (K8)"
+    ]
+  },
+  "context": {
+    "facts": [
+      {
+        "id": "F1",
+        "statement": "FEATURES.md defines 36 Must features across milestones M0-M2.",
+        "source_ref": "A2",
+        "locator": "Feature matrix"
+      },
+      {
+        "id": "F2",
+        "statement": "Owner asked for Notepad++-like text conversions (Base64 to text and back, other formats).",
+        "source_ref": "A6",
+        "locator": "Trigger"
+      }
+    ],
+    "assumptions": [
+      "CI via GitHub Actions",
+      "English default UI, Italian from MVP",
+      "Performance budgets are proposals"
+    ],
+    "blocking_unknowns": []
+  },
+  "artifacts": [
+    {
+      "id": "PLAN",
+      "path": "WORKFLOW_HANDOFFS/roadmap/plan.r2.approved.json",
+      "purpose": "Approved plan snapshot",
+      "sha256": "1fe310126948e766deac135c35d698ff2d1490aadaea55859880abdf392866c2"
+    },
+    {
+      "id": "A1",
+      "path": "WORKFLOW_HANDOFFS/roadmap/REQUEST.md",
+      "purpose": "Verbatim owner request"
+    },
+    {
+      "id": "A2",
+      "path": "docs/FEATURES.md",
+      "purpose": "Feature matrix input"
+    },
+    {
+      "id": "A3",
+      "path": "docs/STACK_DECISION.md",
+      "purpose": "Stack input"
+    },
+    {
+      "id": "A4",
+      "path": "project-context.md",
+      "purpose": "Workflow rules input"
+    },
+    {
+      "id": "A5",
+      "path": "WORKFLOW_HANDOFFS/roadmap/checks/check_roadmap.py",
+      "purpose": "Scripted DONE WHEN check"
+    },
+    {
+      "id": "A6",
+      "path": "WORKFLOW_HANDOFFS/roadmap/change/THINK.r2.md",
+      "purpose": "Decision record r2: evidence, proposed TX group, impact, rollback, Contingencies"
+    },
+    {
+      "id": "A7",
+      "path": "WORKFLOW_HANDOFFS/roadmap/change/change-record.r2.json",
+      "purpose": "Change record EV-001"
+    }
+  ],
+  "acceptance_criteria": [
+    {
+      "id": "AC1",
+      "condition": "ROADMAP.md contains Decisions, Architecture, milestones M0..Mn, tasks with all required fields, the coverage table and quality gates.",
+      "verification": {
+        "kind": "command",
+        "instruction": "python3 -I WORKFLOW_HANDOFFS/roadmap/checks/check_roadmap.py",
+        "expected_result": "no missing section or field"
+      }
+    },
+    {
+      "id": "AC2",
+      "condition": "Every Must ID maps to at least one slug; no duplicate slug; every dependency is an earlier slug.",
+      "verification": {
+        "kind": "command",
+        "instruction": "python3 -I WORKFLOW_HANDOFFS/roadmap/checks/check_roadmap.py",
+        "expected_result": "unique=True covered=36 (100%)"
+      }
+    },
+    {
+      "id": "AC3",
+      "condition": "No source code written.",
+      "verification": {
+        "kind": "command",
+        "instruction": "git ls-files -- '*.ts' '*.js' '*.rs' '*.svelte' | wc -l",
+        "expected_result": "0"
+      }
+    },
+    {
+      "id": "CR1",
+      "condition": "KNOWLEDGE_BASE.md has topic 'n. Text conversions' citing only retrieved sources (Notepad++ MIME Tools/Converter/manual, RFC 4648, MDN).",
+      "verification": {
+        "kind": "command",
+        "instruction": "python3 -I WORKFLOW_HANDOFFS/kb-feature-spec/checks/check_docs.py",
+        "expected_result": "topic n: OK; ALL PASS"
+      }
+    },
+    {
+      "id": "CR2",
+      "condition": "FEATURES.md lists TX-01..TX-09 (and SAML Won't), maps the requested feature 'Text conversions', and updates milestone lists and counts.",
+      "verification": {
+        "kind": "command",
+        "instruction": "python3 -I WORKFLOW_HANDOFFS/kb-feature-spec/checks/check_docs.py",
+        "expected_result": "feature \"Text conversions\": OK; rows unique; ALL PASS"
+      }
+    },
+    {
+      "id": "CR3",
+      "condition": "ROADMAP.md adds tasks m1-text-conversions and m2-text-conversions-extra with all fields, D12, demos, counts and coverage of TX-01..TX-03.",
+      "verification": {
+        "kind": "command",
+        "instruction": "python3 -I WORKFLOW_HANDOFFS/roadmap/checks/check_roadmap.py",
+        "expected_result": "unique=True, 100% Must coverage, ALL PASS"
+      }
+    },
+    {
+      "id": "REG1",
+      "condition": "The spec-docs suite is green before and after the change.",
+      "verification": {
+        "kind": "command",
+        "instruction": "bash WORKFLOW_HANDOFFS/roadmap/change/checks/run_suite.sh",
+        "expected_result": "every check PASS in baseline and post"
+      }
+    }
+  ],
+  "approval": {
+    "status": "pending",
+    "evidence": null
+  },
+  "payload": {
+    "plan_ref": "PLAN",
+    "step_id": "C4-FEATURES",
+    "status": "PASS",
+    "changed_paths": [
+      "docs/FEATURES.md",
+      "WORKFLOW_HANDOFFS/kb-feature-spec/checks"
+    ],
+    "results": [
+      {
+        "criterion_ref": "CR1",
+        "status": "PASS",
+        "evidence": "check_docs.py extended to topics a-n: 'topic n: OK'."
+      },
+      {
+        "criterion_ref": "CR2",
+        "status": "PASS",
+        "evidence": "FEATURES.md: TX-01..TX-09 rows (Must TX-01..03 in M1; Should TX-04..06, Could TX-07..09 in M2), requested-map row 'Text conversions (...)', milestone lists, SAML under Won't, counts '66 features: Must 39 · Should 17 · Could 10'. check_docs.py: feature \"Text conversions\": OK; rows 66 unique True; ALL PASS. Each of the 66 IDs is in exactly one milestone."
+      }
+    ],
+    "next_step": "C5-ROADMAP"
+  },
+  "next_action": "Continue with the next approved step."
+}
