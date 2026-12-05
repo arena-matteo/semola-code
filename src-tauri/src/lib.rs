@@ -1,4 +1,6 @@
 pub mod data_dir;
+pub mod ipc_error;
+pub mod settings;
 
 use tauri::Manager;
 
