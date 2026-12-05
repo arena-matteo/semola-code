@@ -1,5 +1,5 @@
 import { defineConfig, mergeConfig } from "vitest/config";
-import viteConfig from "./vite.config";
+import viteConfig from "./vite.config.ts";
 
 // Unit tests reuse the Vite config (Svelte plugin) and run in a simulated DOM.
 export default mergeConfig(
