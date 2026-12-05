@@ -2,11 +2,11 @@ import re,sys
 kb=open('docs/KNOWLEDGE_BASE.md').read(); fe=open('docs/FEATURES.md').read(); sd=open('docs/STACK_DECISION.md').read()
 ok=True
 secs=re.split(r'\n## ',kb)
-for l in 'abcdefghijklmn':
+for l in 'abcdefghijklmno':
     s=[x for x in secs if x.startswith(l+'. ')]
     has=bool(s) and 'http' in kb and re.search(r'\[S\d+\]',s[0]) is not None
     print(f'topic {l}:', 'OK' if has else 'MISSING'); ok&=has
-names=["Multi-root project explorer","Create file/folder with any extension","JSON/XML structure outline","YAML/TOML structure outline","Integrated terminal","Syntax detection and highlighting","Color themes","Formatter","User-defined formatting rules","Suggest save format","Epoch converter","JSON/XML/text comparator","Syntax-aware autocomplete","Portable","i18n IT/EN","Text conversions"]
+names=["Multi-root project explorer","Create file/folder with any extension","JSON/XML structure outline","YAML/TOML structure outline","Integrated terminal","Syntax detection and highlighting","Color themes","Formatter","User-defined formatting rules","Suggest save format","Epoch converter","JSON/XML/text comparator","Syntax-aware autocomplete","Portable","i18n IT/EN","Text conversions","Activity log"]
 rows=[r for r in fe.splitlines() if re.match(r'\| [A-Z]{2}-\d\d \|',r)]
 for n in names:
     inrow=any(n.lower() in r.lower() for r in rows)
