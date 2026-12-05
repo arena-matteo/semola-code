@@ -1,0 +1,21 @@
+{
+  "phase": "baseline",
+  "suite_id": "spec-docs",
+  "command": "bash WORKFLOW_HANDOFFS/roadmap/change/checks/run_suite.sh",
+  "executed_at": "2026-12-05T11:55:49Z",
+  "workspace_ref": "tree 7e2edf4916943260826c45e5cbbf15ef9b58b5b7 + uncommitted changes",
+  "tests": [
+    {
+      "id": "kb-docs-check",
+      "status": "PASS"
+    },
+    {
+      "id": "roadmap-check",
+      "status": "PASS"
+    },
+    {
+      "id": "handoffs-valid",
+      "status": "PASS"
+    }
+  ]
+}
