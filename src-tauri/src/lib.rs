@@ -3,6 +3,7 @@ pub mod data_dir;
 pub mod ipc_error;
 pub mod logging;
 pub mod redact;
+pub mod retention;
 pub mod settings;
 
 use data_dir::Resolved;
@@ -176,6 +177,27 @@ pub fn run() {
                         log::warn!(target: logging::EVENT_TARGET, "{}", logging::event("log.config", &serde_json::json!({ "warning": warning })));
                     }
                     content::log_environment(&log_config);
+                    let cleanup = retention::clean(
+                        &session.dir,
+                        &session.id,
+                        std::time::SystemTime::now(),
+                        retention::DEFAULT_LIMITS,
+                    );
+                    if !cleanup.removed.is_empty() || !cleanup.errors.is_empty() {
+                        let names: Vec<String> = cleanup
+                            .removed
+                            .iter()
+                            .filter_map(|p| p.file_name().map(|n| n.to_string_lossy().into_owned()))
+                            .collect();
+                        logging::log_event(
+                            "log.retention",
+                            serde_json::json!({
+                                "removed": names,
+                                "freedBytes": cleanup.freed_bytes,
+                                "errors": cleanup.errors,
+                            }),
+                        );
+                    }
                 }
                 Err(e) => eprintln!("semola: warning: activity log disabled: {e}"),
             }
