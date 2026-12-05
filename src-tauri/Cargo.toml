@@ -4,7 +4,7 @@ version = "0.0.0"
 description = "Portable, cross-platform, lightweight code and text editor"
 license = "MIT"
 edition = "2021"
-rust-version = "1.92"
+rust-version = "1.94"
 
 [lib]
 name = "semola_code_lib"
@@ -21,6 +21,7 @@ tauri-plugin-log = "=2.10.2"
 log = "=0.4.35"
 regex = "=1.13.2"
 sha2 = "=0.11.3"
+tauri-plugin-dialog = "=2.9.0"
 
 [profile.release]
 codegen-units = 1

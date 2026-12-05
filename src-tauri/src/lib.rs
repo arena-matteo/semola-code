@@ -1,5 +1,8 @@
 pub mod content;
 pub mod data_dir;
+pub mod dialog;
+pub mod files;
+pub mod fsutil;
 pub mod ipc_error;
 pub mod logging;
 pub mod redact;
@@ -22,6 +25,10 @@ pub const MAIN_WINDOW: &str = "main";
 pub struct AppState {
     pub data_dir: Resolved,
     pub log: content::LogConfig,
+    /// Paths `read_file`/`write_file` may touch.
+    pub scope: files::Scope,
+    /// Unsaved changes reported by the UI, checked when the window closes.
+    pub guard: dialog::Guard,
 }
 
 /// Payload of `get_app_info` (docs/ROADMAP.md §IPC contract), plus the data-dir warnings the
@@ -111,6 +118,109 @@ fn write_settings(state: State<'_, AppState>, file: String, json: Value) -> Resu
     result
 }
 
+/// Fields of a `file.open`/`file.save` event: outcome, timing and, on error, the code.
+fn file_event_fields(
+    path: &str,
+    started: std::time::Instant,
+    error: Option<&IpcError>,
+) -> serde_json::Map<String, Value> {
+    let mut fields = serde_json::Map::new();
+    fields.insert("path".into(), path.into());
+    fields.insert(
+        "outcome".into(),
+        if error.is_some() { "error" } else { "ok" }.into(),
+    );
+    fields.insert("ms".into(), (started.elapsed().as_millis() as u64).into());
+    if let Some(e) = error {
+        fields.insert(
+            "code".into(),
+            serde_json::to_value(e.code).unwrap_or_default(),
+        );
+        fields.insert("error".into(), e.message.clone().into());
+    }
+    fields
+}
+
+fn log_file_event(name: &str, fields: serde_json::Map<String, Value>, failed: bool) {
+    let line = logging::event(name, &Value::Object(fields));
+    if failed {
+        log::warn!(target: logging::EVENT_TARGET, "{line}");
+    } else {
+        log::info!(target: logging::EVENT_TARGET, "{line}");
+    }
+}
+
+/// Reads a text file in scope (`file.open` event; the text goes to the content API).
+#[tauri::command]
+async fn read_file(
+    state: State<'_, AppState>,
+    path: String,
+    encoding: Option<String>,
+) -> Result<files::ReadResult, IpcError> {
+    let started = std::time::Instant::now();
+    let result = files::read_file(
+        &state.scope,
+        std::path::Path::new(&path),
+        encoding.as_deref(),
+    );
+    let mut fields = file_event_fields(&path, started, result.as_ref().err());
+    match &result {
+        Ok(files::ReadResult::Text(t)) => {
+            fields.insert("size".into(), t.size.into());
+            fields.insert(
+                "eol".into(),
+                serde_json::to_value(t.eol).unwrap_or_default(),
+            );
+            fields.insert("bom".into(), t.had_bom.into());
+            fields.insert("binary".into(), t.is_binary.into());
+        }
+        Ok(files::ReadResult::Large(l)) => {
+            fields.insert("size".into(), l.size.into());
+            fields.insert("largeFile".into(), true.into());
+        }
+        Err(_) => {}
+    }
+    log_file_event("file.open", fields, result.is_err());
+    if let Ok(files::ReadResult::Text(t)) = &result {
+        if !t.is_binary {
+            content::log_content(&state.log, content::ContentKind::File, &path, &t.text);
+        }
+    }
+    result
+}
+
+/// Saves editor text atomically (`file.save` event; the text goes to the content API).
+#[tauri::command]
+async fn write_file(
+    state: State<'_, AppState>,
+    path: String,
+    text: String,
+    encoding: String,
+    bom: bool,
+    eol: files::Eol,
+) -> Result<files::WriteResult, IpcError> {
+    let started = std::time::Instant::now();
+    let result = files::write_file(
+        &state.scope,
+        std::path::Path::new(&path),
+        &text,
+        &encoding,
+        bom,
+        eol,
+    );
+    let mut fields = file_event_fields(&path, started, result.as_ref().err());
+    if let Ok(w) = &result {
+        fields.insert("size".into(), w.size.into());
+        fields.insert("eol".into(), serde_json::to_value(eol).unwrap_or_default());
+        fields.insert("bom".into(), bom.into());
+    }
+    log_file_event("file.save", fields, result.is_err());
+    if result.is_ok() {
+        content::log_content(&state.log, content::ContentKind::File, &path, &text);
+    }
+    result
+}
+
 /// Content captured by the front end (file text, edits, clipboard); redacted and capped here.
 #[tauri::command]
 fn log_content(
@@ -142,6 +252,8 @@ fn startup_log_config(data_dir: &std::path::Path) -> content::LogConfig {
 
 pub fn run() {
     tauri::Builder::default()
+        .plugin(tauri_plugin_dialog::init())
+        .on_window_event(dialog::on_window_event)
         .setup(|app| {
             // Resolved before the window is used, so commands always find the state.
             let resolved = data_dir::resolve_from_env(app.path().config_dir().ok())?;
@@ -201,7 +313,13 @@ pub fn run() {
                 }
                 Err(e) => eprintln!("semola: warning: activity log disabled: {e}"),
             }
-            app.manage(AppState { data_dir: resolved, log: log_config });
+            let scope = files::Scope::new(&resolved.path);
+            app.manage(AppState {
+                data_dir: resolved,
+                log: log_config,
+                scope,
+                guard: dialog::Guard::default(),
+            });
             match app.get_webview_window(MAIN_WINDOW) {
                 // Used by the launch smoke check (m0-tauri-scaffold S6) and later perf tooling.
                 Some(_) => println!("semola: ready"),
@@ -213,6 +331,12 @@ pub fn run() {
             get_app_info,
             read_settings,
             write_settings,
+            read_file,
+            write_file,
+            dialog::pick_open_file,
+            dialog::pick_save_file,
+            dialog::confirm_discard,
+            dialog::set_dirty,
             log_content
         ])
         .build(tauri::generate_context!())

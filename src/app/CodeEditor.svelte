@@ -1,0 +1,71 @@
+<script lang="ts">
+  // CodeMirror view for the open document. A new document (new id) gets a fresh state, so
+  // undo history never mixes two files.
+  import { onMount } from "svelte";
+  import { EditorView, type ViewUpdate } from "@codemirror/view";
+  import type { OpenDocument } from "../lib/editor/documents";
+  import { createEditorState, cursorOf, type Cursor } from "../lib/editor/editor";
+
+  export interface EditorApi {
+    getText(): string;
+    focus(): void;
+  }
+
+  interface Props {
+    doc: OpenDocument;
+    label: string;
+    onchange: (update: ViewUpdate) => void;
+    oncursor: (cursor: Cursor) => void;
+    onready: (api: EditorApi | null) => void;
+  }
+  let { doc, label, onchange, oncursor, onready }: Props = $props();
+
+  let host: HTMLDivElement;
+  let view: EditorView | null = null;
+  let loadedId = -1;
+
+  function load(document: OpenDocument) {
+    const state = createEditorState(
+      document.text,
+      { onDocChanged: (u) => onchange(u), onCursor: (c) => oncursor(c) },
+      label,
+    );
+    if (view) view.setState(state);
+    else view = new EditorView({ parent: host, state });
+    loadedId = document.id;
+    oncursor(cursorOf(state));
+  }
+
+  onMount(() => {
+    load(doc);
+    onready({ getText: () => view!.state.doc.toString(), focus: () => view!.focus() });
+    view!.focus();
+    return () => {
+      onready(null);
+      view?.destroy();
+      view = null;
+    };
+  });
+
+  $effect(() => {
+    if (view && doc.id !== loadedId) {
+      load(doc);
+      view.focus();
+    }
+  });
+</script>
+
+<div class="code-editor" bind:this={host} data-doc={doc.id}></div>
+
+<style>
+  .code-editor {
+    flex: 1;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+  }
+  .code-editor :global(.cm-editor) {
+    flex: 1;
+    min-height: 0;
+  }
+</style>

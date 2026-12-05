@@ -22,6 +22,10 @@
     "check:no-logs": "node -e \"const o=require('node:child_process').execFileSync('git',['ls-files','--','*.log',':(glob)**/logs/**'],{encoding:'utf8'});if(o){console.error('Tracked log files (never commit logs):\\n'+o);process.exit(1)}console.log('check:no-logs: no tracked log files')\""
   },
   "dependencies": {
+    "@codemirror/commands": "6.11.2",
+    "@codemirror/language": "6.13.1",
+    "@codemirror/state": "6.7.6",
+    "@codemirror/view": "6.44.2",
     "@tauri-apps/api": "2.13.0",
     "@tauri-apps/plugin-log": "2.10.2"
   },

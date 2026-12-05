@@ -1,9 +1,13 @@
 <script lang="ts">
   import { t } from "../lib/i18n";
-  import type { AppInfo } from "../lib/ipc/types";
+  import type { Cursor } from "../lib/editor/editor";
+  import type { AppInfo, Eol } from "../lib/ipc/types";
 
   interface Props {
     info: AppInfo | null;
+    /** Line-break style of the open document, if any. */
+    eol?: Eol | null;
+    cursor?: Cursor | null;
     sidebarVisible: boolean;
     panelVisible: boolean;
     sidebarTitle: string;
@@ -13,6 +17,8 @@
   }
   let {
     info,
+    eol = null,
+    cursor = null,
     sidebarVisible,
     panelVisible,
     sidebarTitle,
@@ -50,6 +56,17 @@
     {/if}
   </div>
   <div class="right">
+    {#if eol}
+      {#if cursor}
+        <span class="item" data-item="cursor">
+          {t("status.cursor", { line: cursor.line, col: cursor.col })}
+        </span>
+      {/if}
+      <span class="item" data-item="encoding">{t("status.encoding")}</span>
+      <span class="item" data-item="eol">
+        {t(eol === "crlf" ? "status.eol.crlf" : "status.eol.lf")}
+      </span>
+    {/if}
     <button
       type="button"
       class="item"

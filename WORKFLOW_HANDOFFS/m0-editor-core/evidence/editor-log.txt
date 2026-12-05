@@ -1,0 +1,24 @@
+# m0-editor-core S5 launch smoke: file, edit-content and close-guard events from the per-launch activity log.
+# Columns: time, level, event. Content 'text' fields are cut to 80 characters here (the log keeps up to 1 MB per event).
+# The account name is redacted by the logger as <user>. The first file opened by the owner was dist/index.html of the repo, then the fixture.
+20:25:33.737 INFO file.dialog {"kind":"open","outcome":"picked"}
+20:25:33.740 INFO file.open {"binary":false,"bom":false,"eol":"lf","ms":0,"outcome":"ok","path":"/home/<user>/Documents/workspace/semola-code/dist/index.html","size":395}
+20:25:33.762 INFO content {"bytes":395,"kind":"file","source":"/home/<user>/Documents/workspace/semola-code/dist/index.html","text":"<!doctype html>\n<html lang=\"en\">\n  <head>\n    <meta charset=\"UTF-8\" />\n    <meta… [395 chars]"}
+20:28:38.967 INFO file.dialog {"kind":"open","outcome":"cancelled"}
+20:28:47.092 INFO file.dialog {"kind":"open","outcome":"picked"}
+20:28:47.094 INFO file.open {"binary":false,"bom":true,"eol":"crlf","ms":0,"outcome":"ok","path":"/tmp/claude-1000/s/111088848325/scratchpad/smoke/prova-semola.txt","size":166}
+20:28:47.097 INFO content {"bytes":163,"kind":"file","source":"/tmp/claude-1000/s/111088848325/scratchpad/smoke/prova-semola.txt","text":"Ciao da Semola Code!\r\nLettere accentate: caffè, perché, città.\r\n\r\nfunzione prova… [160 chars]"}
+20:29:28.492 INFO content {"bytes":37,"kind":"edit","source":"/tmp/claude-1000/s/111088848325/scratchpad/smoke/prova-semola.txt","text":"[{\"from\":152,\"to\":152,\"insert\":\"\\n\"}]"}
+20:29:34.571 INFO content {"bytes":550,"kind":"edit","source":"/tmp/claude-1000/s/111088848325/scratchpad/smoke/prova-semola.txt","text":"[{\"from\":153,\"to\":153,\"insert\":\"1\"},{\"from\":154,\"to\":154,\"insert\":\"2\"},{\"from\":1… [550 chars]"}
+20:29:37.364 INFO content {"bytes":106,"kind":"edit","source":"/tmp/claude-1000/s/111088848325/scratchpad/smoke/prova-semola.txt","text":"[{\"from\":144,\"to\":144,\"insert\":\"a\"},{\"from\":145,\"to\":145,\"insert\":\"`\"},{\"from\":1… [106 chars]"}
+20:29:51.508 INFO content {"bytes":46,"kind":"edit","source":"/tmp/claude-1000/s/111088848325/scratchpad/smoke/prova-semola.txt","text":"[{\"from\":144,\"to\":147,\"insert\":\"àèìòù'\"}]"}
+20:29:53.041 INFO content {"bytes":35,"kind":"edit","source":"/tmp/claude-1000/s/111088848325/scratchpad/smoke/prova-semola.txt","text":"[{\"from\":149,\"to\":150,\"insert\":\"\"}]"}
+20:30:04.991 INFO content {"bytes":191,"kind":"edit","source":"/tmp/claude-1000/s/111088848325/scratchpad/smoke/prova-semola.txt","text":"[{\"from\":149,\"to\":149,\"insert\":\"'\"},{\"from\":144,\"to\":150,\"insert\":\"a`a\"},{\"from\"… [191 chars]"}
+20:30:09.226 INFO content {"bytes":46,"kind":"edit","source":"/tmp/claude-1000/s/111088848325/scratchpad/smoke/prova-semola.txt","text":"[{\"from\":152,\"to\":157,\"insert\":\"àèìòù'\"}]"}
+20:30:10.432 INFO content {"bytes":35,"kind":"edit","source":"/tmp/claude-1000/s/111088848325/scratchpad/smoke/prova-semola.txt","text":"[{\"from\":157,\"to\":158,\"insert\":\"\"}]"}
+20:30:16.325 INFO file.save {"bom":true,"eol":"crlf","ms":0,"outcome":"ok","path":"/tmp/claude-1000/s/111088848325/scratchpad/smoke/prova-semola.txt","size":176}
+20:30:16.329 INFO content {"bytes":165,"kind":"file","source":"/tmp/claude-1000/s/111088848325/scratchpad/smoke/prova-semola.txt","text":"Ciao da Semola Code!\nLettere accentate: caffè, perché, città.\n\nfunzione prova() … [157 chars]"}
+20:30:27.469 INFO content {"bytes":807,"kind":"edit","source":"/tmp/claude-1000/s/111088848325/scratchpad/smoke/prova-semola.txt","text":"[{\"from\":157,\"to\":157,\"insert\":\"\\n\"},{\"from\":158,\"to\":158,\"insert\":\"Q\"},{\"from\":… [807 chars]"}
+20:30:37.814 INFO app.closeGuard {"choice":"cancel"}
+20:30:44.431 INFO app.closeGuard {"choice":"discard"}
+20:30:44.448 INFO app.exit

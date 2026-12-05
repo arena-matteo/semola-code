@@ -1,0 +1,21 @@
+# m0-editor-core S5 save check, 2026-12-05 (debug build + Vite dev server, KDE Plasma Wayland)
+# Fixture written by the smoke: UTF-8 with BOM, CRLF line breaks, accented letters, an indented block.
+# The owner opened it with Ctrl+O through the native dialog, typed on the last line, saved with Ctrl+S.
+
+original: 166 bytes, sha256 e65dffb4f2f06e6e8945968cf38328634137a7385b5b79f2d5f9833a20e71599
+saved:    176 bytes, sha256 132aa4339e5cb37df1a87b5ae6ec179e1b4cd1dc15279a1803fdb9705f524b7d
+BOM kept (EF BB BF at start): True
+CRLF line breaks: 8 (original 8); bare LF: 0; bare CR: 0
+original bytes unchanged at the start: True
+appended bytes: c3 a0 c3 a8 c3 ac c3 b2 c3 b9  = 'àèìòù' (valid UTF-8)
+
+# Saved file, line by line (line breaks shown escaped):
+  <BOM>Ciao da Semola Code!\r\n
+  Lettere accentate: caffè, perché, città.\r\n
+  \r\n
+  funzione prova() {\r\n
+      se (vero) {\r\n
+          stampa("parentesi [graffe] (tonde)");\r\n
+      }\r\n
+  }\r\n
+  àèìòù

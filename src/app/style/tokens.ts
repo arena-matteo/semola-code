@@ -14,6 +14,13 @@ export interface Palette {
   editorBg: string;
   editorText: string;
   editorMuted: string;
+  gutterBg: string;
+  gutterText: string;
+  activeLineBg: string;
+  selectionBg: string;
+  cursor: string;
+  matchBracketBg: string;
+  foldPlaceholderBg: string;
   tabsBg: string;
   tabActiveBg: string;
   tabText: string;
@@ -48,6 +55,13 @@ export const PALETTES: Readonly<Record<Scheme, Readonly<Palette>>> = {
     editorBg: "#ffffff",
     editorText: "#1d1d1f",
     editorMuted: "#636366",
+    gutterBg: "#ffffff",
+    gutterText: "#6e6e73",
+    activeLineBg: "#f2f6fd",
+    selectionBg: "#b3d7ff",
+    cursor: "#007aff",
+    matchBracketBg: "#d9ead3",
+    foldPlaceholderBg: "#e5e5ea",
     tabsBg: "#ececef",
     tabActiveBg: "#ffffff",
     tabText: "#1d1d1f",
@@ -80,6 +94,13 @@ export const PALETTES: Readonly<Record<Scheme, Readonly<Palette>>> = {
     editorBg: "#1f1f24",
     editorText: "#f2f2f7",
     editorMuted: "#a1a1a6",
+    gutterBg: "#1f1f24",
+    gutterText: "#8e8e93",
+    activeLineBg: "#26272e",
+    selectionBg: "#3a4d6e",
+    cursor: "#0a84ff",
+    matchBracketBg: "#2f4a35",
+    foldPlaceholderBg: "#3a3a40",
     tabsBg: "#26262b",
     tabActiveBg: "#1f1f24",
     tabText: "#f2f2f7",
@@ -110,6 +131,12 @@ export const TEXT_ON: ReadonlyArray<readonly [keyof Palette, keyof Palette]> = [
   ["sidebarMuted", "sidebarBg"],
   ["editorText", "editorBg"],
   ["editorMuted", "editorBg"],
+  ["gutterText", "gutterBg"],
+  ["gutterText", "activeLineBg"],
+  ["editorText", "activeLineBg"],
+  ["editorText", "selectionBg"],
+  ["editorText", "matchBracketBg"],
+  ["editorText", "foldPlaceholderBg"],
   ["tabText", "tabActiveBg"],
   ["tabText", "tabsBg"],
   ["panelText", "panelBg"],

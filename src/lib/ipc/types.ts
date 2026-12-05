@@ -37,3 +37,41 @@ export type SettingsFile = "settings.json";
 
 /** Content of a settings file: a JSON object. */
 export type Settings = Record<string, unknown>;
+
+/** Line-break style of a document (files.rs `Eol`). */
+export type Eol = "lf" | "crlf";
+
+/** Only UTF-8 at this stage (m1-encoding-eol adds others). */
+export type Encoding = "utf-8";
+
+/** Text of a file from `read_file`; `isBinary` files come with empty text. */
+export interface FileText {
+  text: string;
+  encoding: Encoding;
+  hadBom: boolean;
+  eol: Eol;
+  isBinary: boolean;
+  size: number;
+}
+
+/** `read_file` result for files above 10 MB, which are not read. */
+export interface LargeFile {
+  largeFile: true;
+  size: number;
+}
+
+export type ReadResult = FileText | LargeFile;
+
+/** Result of `write_file`: bytes written and modification time (ms since the Unix epoch). */
+export interface WriteResult {
+  size: number;
+  mtime: number;
+}
+
+/** Texts of the native "discard unsaved changes?" question (dialog.rs `Prompt`). */
+export interface DiscardPrompt {
+  title: string;
+  message: string;
+  discard: string;
+  cancel: string;
+}

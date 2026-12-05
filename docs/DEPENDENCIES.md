@@ -16,7 +16,7 @@ Last updated: 2026-12-05 by `m0-tauri-scaffold`.
 | --- | --- | --- |
 | Node.js | 22.22.2 | `jsdom` 31 requires `^22.22.2`; `vitest` 5 requires `^22.12.0` (`engines` in `package.json`) |
 | npm | the one shipped with Node | lockfile v3 |
-| Rust | 1.92 | `rust-version` in `src-tauri/Cargo.toml` |
+| Rust | 1.94 | `rust-version` in `src-tauri/Cargo.toml`; `tauri-plugin-dialog` 2.9.0 requires 1.94 |
 
 ## Front end: runtime
 
@@ -24,6 +24,12 @@ Last updated: 2026-12-05 by `m0-tauri-scaffold`.
 | --- | --- | --- | --- |
 | `@tauri-apps/api` | 2.13.0 | Apache-2.0 OR MIT | JS bindings to the Tauri core (IPC, window) |
 | `@tauri-apps/plugin-log` | 2.10.2 | MIT OR Apache-2.0 | JS side of the activity log (`log:default` capability) |
+| `@codemirror/state` | 6.7.6 | MIT | Editor state, transactions, `EditorState.phrases` |
+| `@codemirror/view` | 6.44.2 | MIT | Editor view, line numbers, active line, keymaps |
+| `@codemirror/commands` | 6.11.2 | MIT | Undo/redo history and the default keymap |
+| `@codemirror/language` | 6.13.1 | MIT | Folding (fold gutter, fold service) and bracket matching |
+
+The CodeMirror packages bring these transitive packages, all MIT: `@codemirror/streamparser` 6.0.0, `@lezer/common` 1.5.7, `@lezer/highlight` 1.2.5, `@lezer/lr` 1.4.13, `@marijn/find-cluster-break` 1.0.4, `crelt` 1.0.7, `style-mod` 4.1.5, `w3c-keyname` 2.2.8. The `codemirror` meta package is not used: it would also pull autocomplete, lint and search, which later tasks add when they need them.
 
 ## Front end: development
 
@@ -57,6 +63,7 @@ Last updated: 2026-12-05 by `m0-tauri-scaffold`.
 | `log` | 0.4.35 | normal | MIT OR Apache-2.0 | Logging facade used by the app's own events |
 | `regex` | 1.13.2 | normal | MIT OR Apache-2.0 | Redaction of secrets in log lines; linear-time matching on any input |
 | `sha2` | 0.11.3 | normal | MIT OR Apache-2.0 | SHA-256 of content above the 1 MB log cap |
+| `tauri-plugin-dialog` | 2.9.0 | normal | Apache-2.0 OR MIT | Native Open/Save and question dialogs, opened from Rust only (the web view has no dialog permission) |
 | `tauri-build` | 2.8.0 | build | Apache-2.0 OR MIT | Build script: context, capabilities, icons |
 
-Transitive dependencies are not listed. All licenses above are permissive and compatible with the project's MIT license.
+Transitive dependencies are not listed, except those added by `tauri-plugin-dialog`: `rfd` 0.18.0 (MIT; native dialogs, GTK 3 back end on Linux), `tauri-plugin-fs` 2.8.0 (Apache-2.0 OR MIT; only its `FilePath` type is used, the fs plugin is not registered and has no permission) and `objc2-uniform-type-identifiers` 0.3.2 (Zlib OR Apache-2.0 OR MIT; macOS only). All licenses above are permissive and compatible with the project's MIT license.
