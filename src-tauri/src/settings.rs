@@ -3,10 +3,11 @@
 //! Only file names in [`ALLOWED_FILES`] can be read or written, so a caller can never reach a
 //! path outside the data directory. A missing file reads as `{}`.
 
+use crate::fsutil::atomic_write;
 use crate::ipc_error::{IpcError, IpcErrorCode};
 use serde_json::Value;
-use std::fs::{self, File};
-use std::io::{self, Write};
+use std::fs;
+use std::io;
 use std::path::{Path, PathBuf};
 
 /// Settings files the front end may read and write.
@@ -45,31 +46,6 @@ pub fn write_settings(data_dir: &Path, file: &str, json: &Value) -> Result<(), I
         .map_err(|e| IpcError::new(IpcErrorCode::Internal, e.to_string()))?;
     text.push('\n');
     atomic_write(&path, text.as_bytes()).map_err(|e| IpcError::from_io(&e, &path))
-}
-
-/// Writes `bytes` to a temporary file beside `path`, syncs it, then renames it over `path`.
-/// Readers see either the old or the new content, never a partial file. The temporary file is
-/// removed if any step fails.
-pub fn atomic_write(path: &Path, bytes: &[u8]) -> io::Result<()> {
-    let name = path
-        .file_name()
-        .ok_or_else(|| io::Error::new(io::ErrorKind::InvalidInput, "path has no file name"))?;
-    let tmp = path.with_file_name(format!(
-        ".{}.tmp-{}",
-        name.to_string_lossy(),
-        std::process::id()
-    ));
-    let result = (|| {
-        let mut file = File::create(&tmp)?;
-        file.write_all(bytes)?;
-        file.sync_all()?;
-        drop(file);
-        fs::rename(&tmp, path)
-    })();
-    if result.is_err() {
-        let _ = fs::remove_file(&tmp);
-    }
-    result
 }
 
 #[cfg(test)]
