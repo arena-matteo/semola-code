@@ -120,8 +120,9 @@ pub fn format_record(
     format_line(time, level, target, redactor.redact(message))
 }
 
-/// Log plugin for `session`: a single `Folder` target, local time, new file after 50 MB.
-pub fn plugin<R: Runtime>(session: &Session) -> TauriPlugin<R> {
+/// Log plugin for `session`: a single `Folder` target, local time, new file after 50 MB,
+/// records below `level` dropped.
+pub fn plugin<R: Runtime>(session: &Session, level: log::LevelFilter) -> TauriPlugin<R> {
     tauri_plugin_log::Builder::new()
         .clear_targets()
         .target(Target::new(TargetKind::Folder {
@@ -131,7 +132,7 @@ pub fn plugin<R: Runtime>(session: &Session) -> TauriPlugin<R> {
         .max_file_size(MAX_FILE_SIZE)
         .rotation_strategy(RotationStrategy::KeepAll)
         .timezone_strategy(TimezoneStrategy::UseLocal)
-        .level(log::LevelFilter::Info)
+        .level(level)
         .format(|out, message, record| {
             let now = TimezoneStrategy::UseLocal.get_now();
             out.finish(format_args!(
