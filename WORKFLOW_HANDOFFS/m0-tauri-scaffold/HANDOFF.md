@@ -31,9 +31,8 @@ This is a resume summary, not a contract. The canonical files are the JSON envel
 
 ## Next actions, in order
 
-1. **Owner:** accept the CR-002 reservation in writing (K6). Without it the change is not done.
-2. Then open the PR to main with the criteria checklist (AC1–AC6, CR1, CR2, REG1) and squash-merge.
-4. Next roadmap task: `m0-portable-data-dir` (T02).
+1. Done 2026-12-05: owner accepted the CR-002 reservation (`change/acceptance.r3.md`); PR to main with the criteria checklist, squash-merged.
+2. Next roadmap task: `m0-portable-data-dir` (T02).
 
 ## Template defect: resolved (2026-12-04)
 
