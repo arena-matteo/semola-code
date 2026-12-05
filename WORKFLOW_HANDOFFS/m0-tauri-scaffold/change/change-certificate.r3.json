@@ -8,102 +8,102 @@
     {
       "role": "change_record",
       "path": "WORKFLOW_HANDOFFS/m0-tauri-scaffold/change/change-record.r3.json",
-      "sha256": "486b47438b81b60ec1e6eb516ed1149ab8e7fdf950ada029dbbc2f48f7cba86a"
+      "sha256": "3c6504a78337ac18baf0d70539ab3c00291481c6d61f0e28a3046a32330dfa5a"
     },
     {
       "role": "baseline_plan",
       "path": "WORKFLOW_HANDOFFS/m0-tauri-scaffold/plan.r2.approved.json",
-      "sha256": "eba0bfe86d43c20c91c3d25f5653cdc8073877c06fe612b02f602184a3dd8436"
+      "sha256": "bc7517e34e6f1278698d664088a60857903790632cdfcbd3befbe50db578de5e"
     },
     {
       "role": "new_plan",
       "path": "WORKFLOW_HANDOFFS/m0-tauri-scaffold/plan.r3.approved.json",
-      "sha256": "6bb9cd31a7349685ff03b8a01debd9a1740564d42e0b7140307f9430650373fa"
+      "sha256": "09c7c82581f8b45c31dd125e340a15998f8e17cb3581e2b7137476adbfb0c2be"
     },
     {
       "role": "report",
       "path": "WORKFLOW_HANDOFFS/m0-tauri-scaffold/report.C1-PIN.r1.json",
-      "sha256": "aabf3c02a842bdce6bf78178baf7908a0fdafd9c2a802bde2e146f3910bff1ff"
+      "sha256": "a8a01c3f23e2a94eb679d74af77f222b684c95e7e9bf6b45cd8a931ef0e7c4aa"
     },
     {
       "role": "report",
       "path": "WORKFLOW_HANDOFFS/m0-tauri-scaffold/report.C2-BASE.r1.json",
-      "sha256": "26682f628965ad3c6a94ac44b930c983962aaf4a4b2792be175e17877b8596d3"
+      "sha256": "c4a35d0f2f0aff8c581b0ef4fcf399c3962cb78b6dbdbd66069ac03ec9993be8"
     },
     {
       "role": "report",
       "path": "WORKFLOW_HANDOFFS/m0-tauri-scaffold/report.C3-CHANGE.r1.json",
-      "sha256": "d7792a56b5be4e35ab5e6a7cd8a8b07ec2cfe552deba34a68a6d8faf46f2a52f"
+      "sha256": "bc8f1468b26c8c34f9a5eb4fccd29b01d0e558544f51f5a88a6a815a374b5715"
     },
     {
       "role": "report",
       "path": "WORKFLOW_HANDOFFS/m0-tauri-scaffold/report.C4-VERIFY.r1.json",
-      "sha256": "6bfa001ddaf814c2d7634bf59aeca8d533f1f0251b31c8fa4a47272aabb9ed5b"
+      "sha256": "7acf195c42b2b87ae7b1168d5d1088eb9730dbf5922f1a26dce0b63e5abe7af9"
     },
     {
       "role": "report",
       "path": "WORKFLOW_HANDOFFS/m0-tauri-scaffold/report.C5-POST.r1.json",
-      "sha256": "49487119b4f9a054e4a8fc8abfaafc4e06577d0b4017b9bf0f7917d465695ada"
+      "sha256": "b4f1153e8e4b75fdef1994ded83c8c34d6d23543bac2b7e26ffec0a99a8b8ed8"
     },
     {
       "role": "report",
       "path": "WORKFLOW_HANDOFFS/m0-tauri-scaffold/report.E1-PIN.r1.json",
-      "sha256": "e26f6959531ad185a1ef69dc8de54417664cb94affc435f316037734490d27ef"
+      "sha256": "693920a0b0a0ca0c98a11023a278bc0c49a55e95c7e81bb1fd321ead5553e68f"
     },
     {
       "role": "report",
       "path": "WORKFLOW_HANDOFFS/m0-tauri-scaffold/report.E2-BASE.r1.json",
-      "sha256": "33503f060c492db7299d9a2acad614a0398a334764e2c95b7e60d5440e115ad1"
+      "sha256": "f87d1535c7a87b417c68e459c0c8a6165d366694effb652b6f817e0d780e914b"
     },
     {
       "role": "report",
       "path": "WORKFLOW_HANDOFFS/m0-tauri-scaffold/report.E3-CHANGE.r1.json",
-      "sha256": "7f2b672ed17507685364b48668c1f9de7ac421e7f48bbbad58f900a621d4ea1c"
+      "sha256": "4d100a46de5838cd799a55598dd2aa6d88afc5bd6eaea9d5dd7cbded4abf22cd"
     },
     {
       "role": "report",
       "path": "WORKFLOW_HANDOFFS/m0-tauri-scaffold/report.E4-VERIFY.r1.json",
-      "sha256": "94bd0cabfe4a9c40c7fd7e36f37d2a221de58150b1d3f7312bf169647dbe5a73"
+      "sha256": "e55c43f9e996df7f1c3734ca49938b6c5375bb3d58d143857683d428db48f8bb"
     },
     {
       "role": "report",
       "path": "WORKFLOW_HANDOFFS/m0-tauri-scaffold/report.E5-POST.r1.json",
-      "sha256": "c88a83fdd2fafcde7de90c4a8046b84e58c4f2c129d1dcfb368a7adb727a4010"
+      "sha256": "ca5369da5100a98602da5e0b4fac0607dfa1e57125bc78bbe705182ee9f0640f"
     },
     {
       "role": "report",
       "path": "WORKFLOW_HANDOFFS/m0-tauri-scaffold/report.S1.r1.json",
-      "sha256": "c1ffe6131610b88e4e07bed9a4bdcad23d54fabe94c36a7406c77cd9a3b8202f"
+      "sha256": "21b9999be12de888b603efb98e48ed0ee9362cffa5775f0a0c655e02865b0bd3"
     },
     {
       "role": "report",
       "path": "WORKFLOW_HANDOFFS/m0-tauri-scaffold/report.S2.r1.json",
-      "sha256": "04b9a83295b1145e531875a72664f16458924fa875f50b482a06d0110ac2a615"
+      "sha256": "f94c0a76dca3383bf3adcab4bb19b75ffacfe6c39da669d03f8a6499f7a111b5"
     },
     {
       "role": "report",
       "path": "WORKFLOW_HANDOFFS/m0-tauri-scaffold/report.S3.r1.json",
-      "sha256": "a85a62f184b4f0d204407ad81f749e769aac39d53e65fedf4a18d55315f7e510"
+      "sha256": "792a0dafa24640c52929cf53982f1a6d62e4096a0f07df19746b9050bb39b219"
     },
     {
       "role": "report",
       "path": "WORKFLOW_HANDOFFS/m0-tauri-scaffold/report.S4.r1.json",
-      "sha256": "b4dc3040b51c119ef674818f2b6c341bfc9b1392f1b67623e4b46313dfdb770c"
+      "sha256": "535fe2866790ef0dd717475824e7aeb192f3e3dbcae0f010559f0d65052baf27"
     },
     {
       "role": "report",
       "path": "WORKFLOW_HANDOFFS/m0-tauri-scaffold/report.S5.r1.json",
-      "sha256": "dbdfda96418c06e194a753529de5a014dbcd8e2e21ac9bdb11cb04d6c3c30e13"
+      "sha256": "40e1369051d52d4c8ef6d8c8a413ce76c8f4163beb4edee64af11310b6f08d4a"
     },
     {
       "role": "report",
       "path": "WORKFLOW_HANDOFFS/m0-tauri-scaffold/report.S6.r1.json",
-      "sha256": "7d93e2281f6d8efefbd7efdf1b65b52e636810aa940aac135ba3d423fce5cdab"
+      "sha256": "26aff4ac8f8bcdbc9d61d55f2d95f7bac05f4803b4bceeb9763ecc7fc2621b1e"
     },
     {
       "role": "earlier_plan",
       "path": "WORKFLOW_HANDOFFS/m0-tauri-scaffold/plan.r1.approved.json",
-      "sha256": "5dac64f024d2c38dc6570cb06af2cfb32a72266d24d0b79f8772b22fae4429b9"
+      "sha256": "831e99d4602a5defbba45f8a67bb170e2428021157710671cf856688e65848c3"
     },
     {
       "role": "baseline_run",

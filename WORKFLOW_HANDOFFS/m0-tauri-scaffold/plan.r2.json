@@ -11,7 +11,7 @@
     "path": "WORKFLOW_HANDOFFS/m0-tauri-scaffold/prompt.r1.json",
     "handoff_id": "m0-tauri-scaffold.prompt.r1",
     "revision": 1,
-    "sha256": "ae092d15b461fd7be77035ae28a881240b315d55fb158af7c4cc0bb82b574536"
+    "sha256": "13e6a02edf1af45964298534d73021c47d2d98f8645629d943e0b8e1bb0ecf64"
   },
   "intent": {
     "objective": "Create the runnable Semola Code skeleton: Tauri 2 shell, Svelte + TypeScript front end and the developer toolchain (lint, format, typecheck, unit tests for TS and Rust).",
@@ -119,7 +119,7 @@
       "id": "A6",
       "path": "WORKFLOW_HANDOFFS/m0-tauri-scaffold/plan.r1.approved.json",
       "purpose": "Baseline plan",
-      "sha256": "5dac64f024d2c38dc6570cb06af2cfb32a72266d24d0b79f8772b22fae4429b9"
+      "sha256": "831e99d4602a5defbba45f8a67bb170e2428021157710671cf856688e65848c3"
     }
   ],
   "acceptance_criteria": [
@@ -173,7 +173,7 @@
       "condition": "The app window titled 'Semola Code' launches on the developer OS.",
       "verification": {
         "kind": "command",
-        "instruction": "timeout 180 npm run tauri dev 2>&1 | tee WORKFLOW_HANDOFFS/m0-tauri-scaffold/evidence/launch.log | grep -m1 'semola: ready'",
+        "instruction": "timeout 180 npm run tauri dev 2>&1 | tee WORKFLOW_HANDOFFS/m0-tauri-scaffold/evidence/launch.txt | grep -m1 'semola: ready'",
         "expected_result": "line 'semola: ready' printed; the owner confirms the window visually"
       }
     },
@@ -416,7 +416,7 @@
         ],
         "verification": {
           "kind": "command",
-          "instruction": "timeout 180 npm run tauri dev 2>&1 | tee WORKFLOW_HANDOFFS/m0-tauri-scaffold/evidence/launch.log | grep -m1 'semola: ready'",
+          "instruction": "timeout 180 npm run tauri dev 2>&1 | tee WORKFLOW_HANDOFFS/m0-tauri-scaffold/evidence/launch.txt | grep -m1 'semola: ready'",
           "expected_result": "line 'semola: ready' printed; the owner confirms the window visually"
         }
       },

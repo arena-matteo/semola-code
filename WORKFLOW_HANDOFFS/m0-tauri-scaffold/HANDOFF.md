@@ -19,7 +19,7 @@ This is a resume summary, not a contract. The canonical files are the JSON envel
 | C5-POST regression after change | PASS | `report.C5-POST.r1.json`; `change/runs/post.r2.json` (6/6 PASS) |
 | S4 unit tests | PASS | `report.S4.r1.json`; Vitest 4 tests, Rust 1 test |
 | S5 verify script, DEPENDENCIES.md, README, CHANGELOG | PASS | `report.S5.r1.json`; `npm run verify` exit 0 |
-| S6 launch smoke | PASS | `report.S6.r1.json`; `evidence/launch.log` ('semola: ready'); owner saw the window |
+| S6 launch smoke | PASS | `report.S6.r1.json`; `evidence/launch.txt` ('semola: ready'); owner saw the window |
 | C6-CERT | superseded | CR-001 NOT_CERTIFIED only on G8 (record omitted `evidence/`); see `change/cr-001-dry-run.r2.md` |
 | r3 E1-PIN … E6-CERT (CR-002: vitest.config.ts import fix; resolves CR-001) | PASS | `change/change-certificate.r3.json`: CERTIFIED_WITH_RESERVATIONS (declared K11 deviation) |
 
@@ -47,3 +47,5 @@ Checked: on this plan r2 (`decision_record` = `A4` → `change/THINK.r2.md`) the
 npm run lint && npm run format:check && npm run typecheck && npm run build
 cargo build --manifest-path src-tauri/Cargo.toml
 ```
+
+Note (2026-12-05, m0-activity-log S1): the tracked launch log of this task was renamed to `evidence/launch.txt` and every SHA-256 in these records was re-chained, with the owner's approval. See `WORKFLOW_HANDOFFS/m0-activity-log/rehash/REHASH.md`; the originals are in commit 9f7b989.
