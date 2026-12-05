@@ -35,6 +35,11 @@ artifacts/
 /data/
 src-tauri/data/
 
+# --- Activity logs: may hold file contents and environment, never commit (D13) ---
+# Checked by `npm run check:no-logs`, part of `npm run verify`.
+*.log
+logs/
+
 # --- Python tooling (workflow validator) ---
 .venv/
 __pycache__/

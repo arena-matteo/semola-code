@@ -146,7 +146,7 @@
       "condition": "The app window titled 'Semola Code' launches on the developer OS.",
       "verification": {
         "kind": "command",
-        "instruction": "timeout 180 npm run tauri dev 2>&1 | tee WORKFLOW_HANDOFFS/m0-tauri-scaffold/evidence/launch.log | grep -m1 'semola: ready'",
+        "instruction": "timeout 180 npm run tauri dev 2>&1 | tee WORKFLOW_HANDOFFS/m0-tauri-scaffold/evidence/launch.txt | grep -m1 'semola: ready'",
         "expected_result": "line 'semola: ready' printed; the owner confirms the window visually"
       }
     }

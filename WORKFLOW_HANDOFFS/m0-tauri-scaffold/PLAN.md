@@ -14,7 +14,7 @@
 | S3 | ESLint, Prettier, svelte-check, plus scripts | `npm run lint && npm run format:check && npm run typecheck` | S1 |
 | S4 | Vitest (jsdom) + first TS test, first Rust test | `npm run test -- --run && cargo test …` | S2, S3 |
 | S5 | `verify` script (+ cargo fmt/clippy), `docs/DEPENDENCIES.md`, README, CHANGELOG | `npm run verify` | S4 |
-| S6 | Launch smoke, log saved to `evidence/launch.log` | `grep 'semola: ready'` + owner sees the window | S5 |
+| S6 | Launch smoke, log saved to `evidence/launch.txt` | `grep 'semola: ready'` + owner sees the window | S5 |
 
 **Acceptance criteria:**
 - AC1: the front end builds.

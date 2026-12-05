@@ -1,0 +1,31 @@
+# m0-activity-log S7: launch smoke (2026-12-05)
+
+Command: Vite dev server + `GITHUB_TOKEN=ghp_FAKEfakeFAKEfake0123456789abcd src-tauri/target/debug/semola-code`.
+The env line is shortened here: the full log lists every variable of the test session.
+The excerpt keeps the three values the check is about. Nothing else is changed.
+
+## Second launch (reviewed by the owner, then closed with the window's X)
+
+2026-12-05 18:20:54.923139609 +01:00:00 INFO  [semola] app.start {"arch":"x86_64","captureContent":true,"dataDir":"/home/<user>/Documents/workspace/semola-code/src-tauri/target/debug/data","dataDirWarnings":[],"launch":"6b1447f6-df97","logLevel":"info","os":"linux","pid":57239,"portable":true,"version":"0.0.0"}
+2026-12-05 18:20:55.129670902 +01:00:00 INFO  [semola] env {"vars": <93 variables; excerpt below>}
+    excerpt: {"GITHUB_TOKEN": "[REDACTED]", "HOME": "/home/<user>", "USER": "[REDACTED]"}
+2026-12-05 18:20:55.373698113 +01:00:00 INFO  [webview::logEvent@http://localhost:1420/src/lib/log.ts:20:23] ui.ready
+2026-12-05 18:20:55.375133243 +01:00:00 INFO  [semola] settings.read {"file":"settings.json"}
+2026-12-05 18:20:55.375438326 +01:00:00 INFO  [semola::content] content {"bytes":2,"kind":"settings","source":"settings.json","text":"{}"}
+2026-12-05 18:30:13.531818243 +01:00:00 INFO  [semola] app.exit
+
+## First launch (stopped by PID), for the record
+
+ui.ready and settings.read appear twice here because Vite reloaded the page once after
+optimizing the new @tauri-apps/plugin-log dependency
+("[vite] (client) optimized dependencies changed. reloading"). This is a development-only reload.
+
+2026-12-05 18:20:31.650345995 +01:00:00 INFO  [semola] app.start {"arch":"x86_64","captureContent":true,"dataDir":"/home/<user>/Documents/workspace/semola-code/src-tauri/target/debug/data","dataDirWarnings":[],"launch":"6b1447df-defa","logLevel":"info","os":"linux","pid":57082,"portable":true,"version":"0.0.0"}
+2026-12-05 18:20:31.849523105 +01:00:00 INFO  [semola] env {"vars": <93 variables; excerpt below>}
+    excerpt: {"GITHUB_TOKEN": "[REDACTED]", "HOME": "/home/<user>", "USER": "[REDACTED]"}
+2026-12-05 18:20:32.657594562 +01:00:00 INFO  [webview::logEvent@http://localhost:1420/src/lib/log.ts:20:23] ui.ready
+2026-12-05 18:20:32.659121509 +01:00:00 INFO  [semola] settings.read {"file":"settings.json"}
+2026-12-05 18:20:32.659435662 +01:00:00 INFO  [semola::content] content {"bytes":2,"kind":"settings","source":"settings.json","text":"{}"}
+2026-12-05 18:20:32.823562784 +01:00:00 INFO  [webview::logEvent@http://localhost:1420/src/lib/log.ts:20:23] ui.ready
+2026-12-05 18:20:32.825012482 +01:00:00 INFO  [semola] settings.read {"file":"settings.json"}
+2026-12-05 18:20:32.825463162 +01:00:00 INFO  [semola::content] content {"bytes":2,"kind":"settings","source":"settings.json","text":"{}"}

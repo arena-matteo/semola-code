@@ -1,5 +1,9 @@
+pub mod content;
 pub mod data_dir;
 pub mod ipc_error;
+pub mod logging;
+pub mod redact;
+pub mod retention;
 pub mod settings;
 
 use data_dir::Resolved;
@@ -17,6 +21,7 @@ pub const MAIN_WINDOW: &str = "main";
 /// State shared by the IPC commands.
 pub struct AppState {
     pub data_dir: Resolved,
+    pub log: content::LogConfig,
 }
 
 /// Payload of `get_app_info` (docs/ROADMAP.md §IPC contract), plus the data-dir warnings the
@@ -71,14 +76,68 @@ fn get_app_info(app: tauri::AppHandle, state: State<'_, AppState>) -> AppInfo {
     )
 }
 
+/// Logs the outcome of a settings command, and the content on success.
+fn log_settings_event(state: &AppState, name: &str, file: &str, result: Result<&Value, &IpcError>) {
+    match result {
+        Ok(json) => {
+            logging::log_event(name, serde_json::json!({ "file": file }));
+            let text = serde_json::to_string_pretty(json).unwrap_or_default();
+            content::log_content(&state.log, content::ContentKind::Settings, file, &text);
+        }
+        Err(e) => log::warn!(
+            target: logging::EVENT_TARGET,
+            "{}",
+            logging::event(name, &serde_json::json!({ "file": file, "error": e }))
+        ),
+    }
+}
+
 #[tauri::command]
 fn read_settings(state: State<'_, AppState>, file: String) -> Result<Value, IpcError> {
-    settings::read_settings(&state.data_dir.path, &file)
+    let result = settings::read_settings(&state.data_dir.path, &file);
+    log_settings_event(&state, "settings.read", &file, result.as_ref());
+    result
 }
 
 #[tauri::command]
 fn write_settings(state: State<'_, AppState>, file: String, json: Value) -> Result<(), IpcError> {
-    settings::write_settings(&state.data_dir.path, &file, &json)
+    let result = settings::write_settings(&state.data_dir.path, &file, &json);
+    log_settings_event(
+        &state,
+        "settings.write",
+        &file,
+        result.as_ref().map(|_| &json),
+    );
+    result
+}
+
+/// Content captured by the front end (file text, edits, clipboard); redacted and capped here.
+#[tauri::command]
+fn log_content(
+    state: State<'_, AppState>,
+    kind: content::ContentKind,
+    source: String,
+    text: String,
+) {
+    content::log_content(&state.log, kind, &source, &text);
+}
+
+/// Logging options: `settings.json`, then `SEMOLA_LOG`, then `--log-level`.
+fn startup_log_config(data_dir: &std::path::Path) -> content::LogConfig {
+    let (settings, read_error) = match settings::read_settings(data_dir, "settings.json") {
+        Ok(v) => (v, None),
+        Err(e) => (Value::Null, Some(e)),
+    };
+    let env = std::env::var(content::LEVEL_ENV_VAR).ok();
+    let cli = content::cli_option(std::env::args_os(), content::LEVEL_CLI_OPTION);
+    let mut config = content::config_from(&settings, env.as_deref(), cli.as_deref());
+    if let Some(e) = read_error {
+        config.warnings.insert(
+            0,
+            format!("settings.json not read ({e}); logging defaults used"),
+        );
+    }
+    config
 }
 
 pub fn run() {
@@ -89,7 +148,60 @@ pub fn run() {
             for line in startup_lines(&resolved) {
                 println!("{line}");
             }
-            app.manage(AppState { data_dir: resolved });
+            let log_config = startup_log_config(&resolved.path);
+            let session = logging::Session::new(
+                &resolved.path,
+                std::time::SystemTime::now(),
+                std::process::id(),
+            );
+            match app.handle().plugin(logging::plugin(&session, log_config.level)) {
+                Ok(()) => {
+                    println!("semola: log file {}", session.file_path().display());
+                    logging::install_panic_hook();
+                    logging::log_event(
+                        "app.start",
+                        serde_json::json!({
+                            "version": app.package_info().version.to_string(),
+                            "os": std::env::consts::OS,
+                            "arch": std::env::consts::ARCH,
+                            "pid": std::process::id(),
+                            "launch": session.id,
+                            "dataDir": resolved.path.display().to_string(),
+                            "portable": resolved.is_portable(),
+                            "dataDirWarnings": resolved.warnings,
+                            "logLevel": log_config.level.to_string().to_lowercase(),
+                            "captureContent": log_config.capture_content,
+                        }),
+                    );
+                    for warning in &log_config.warnings {
+                        log::warn!(target: logging::EVENT_TARGET, "{}", logging::event("log.config", &serde_json::json!({ "warning": warning })));
+                    }
+                    content::log_environment(&log_config);
+                    let cleanup = retention::clean(
+                        &session.dir,
+                        &session.id,
+                        std::time::SystemTime::now(),
+                        retention::DEFAULT_LIMITS,
+                    );
+                    if !cleanup.removed.is_empty() || !cleanup.errors.is_empty() {
+                        let names: Vec<String> = cleanup
+                            .removed
+                            .iter()
+                            .filter_map(|p| p.file_name().map(|n| n.to_string_lossy().into_owned()))
+                            .collect();
+                        logging::log_event(
+                            "log.retention",
+                            serde_json::json!({
+                                "removed": names,
+                                "freedBytes": cleanup.freed_bytes,
+                                "errors": cleanup.errors,
+                            }),
+                        );
+                    }
+                }
+                Err(e) => eprintln!("semola: warning: activity log disabled: {e}"),
+            }
+            app.manage(AppState { data_dir: resolved, log: log_config });
             match app.get_webview_window(MAIN_WINDOW) {
                 // Used by the launch smoke check (m0-tauri-scaffold S6) and later perf tooling.
                 Some(_) => println!("semola: ready"),
@@ -100,10 +212,17 @@ pub fn run() {
         .invoke_handler(tauri::generate_handler![
             get_app_info,
             read_settings,
-            write_settings
+            write_settings,
+            log_content
         ])
-        .run(tauri::generate_context!())
-        .expect("error while running Semola Code");
+        .build(tauri::generate_context!())
+        .expect("error while building Semola Code")
+        .run(|_app, event| {
+            if let tauri::RunEvent::Exit = event {
+                logging::log_event("app.exit", serde_json::json!({}));
+                log::logger().flush();
+            }
+        });
 }
 
 #[cfg(test)]

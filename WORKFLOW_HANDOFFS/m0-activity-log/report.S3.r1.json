@@ -1,0 +1,202 @@
+{
+  "schema_version": "1.0",
+  "task_id": "m0-activity-log",
+  "handoff_id": "m0-activity-log.report.S3.r1",
+  "revision": 1,
+  "created_at": "2026-12-05T16:49:00.243Z",
+  "stage": "report",
+  "producer": "Executor",
+  "consumer": "User",
+  "predecessor": {
+    "path": "WORKFLOW_HANDOFFS/m0-activity-log/plan.r2.approved.json",
+    "handoff_id": "m0-activity-log.plan.r2.approved",
+    "revision": 2,
+    "sha256": "856bdbe85de5ca30b6a87af9e92b202c1509384126c799368ebf1e8fd00b94cc"
+  },
+  "intent": {
+    "objective": "Log all app activity from the first launch into <data>/logs/ (one file per launch): lifecycle, commands, settings, errors and panics, plus full content capture through a content API, with redaction of passwords, usernames and session tokens, retention limits, and a guarantee that logs are never committed.",
+    "task_class": "substantial"
+  },
+  "scope": {
+    "allowed_paths": [
+      "src-tauri/Cargo.toml",
+      "src-tauri/Cargo.lock",
+      "src-tauri/src",
+      "src-tauri/capabilities",
+      "package.json",
+      "package-lock.json",
+      ".gitignore",
+      "docs/DEPENDENCIES.md",
+      "src",
+      "README.md",
+      "CHANGELOG.md",
+      "WORKFLOW_HANDOFFS/m0-activity-log",
+      "WORKFLOW_HANDOFFS/m0-tauri-scaffold",
+      "WORKFLOW_HANDOFFS/m0-portable-data-dir/evidence",
+      "WORKFLOW_HANDOFFS/m0-portable-data-dir/report.S5.r1.json"
+    ],
+    "exclusions": [
+      "Log access commands, markers, status-bar indicator and settings UI (m1-log-access)",
+      "Events of features not built yet (each later task adds its own under D13)",
+      "Terminal itself (m1-terminal-backend): only the TerminalLog API here"
+    ],
+    "constraints": [
+      "tauri-plugin-log with a Folder target in the data dir, never LogDir",
+      "Capability log:default only",
+      "Redaction in Rust before any write",
+      "1 MB per content event, then first 1 MB + size + SHA-256",
+      "Setting log.captureContent, default on",
+      "Retention 14 days / 20 files / 500 MB",
+      "No network code",
+      "README section on what is logged, redaction limits and deletion",
+      "*.log and logs/ ignored by git, with a check in npm run verify",
+      "Exact dependency versions, recorded in docs/DEPENDENCIES.md",
+      "Plan ≤ 7 atomic steps, one Conventional Commit per step on branch feat/m0-activity-log, no-reply identity only, manual handoffs",
+      "Human approval of the exact plan revision before any edit (HIGH-risk candidate: new dependencies, file-system writes, sensitive data at rest)",
+      "Re-chaining of m0-tauri-scaffold hashes only by the committed rehash.py, documented in rehash/REHASH.md with the owner's approval; no git history rewrite"
+    ]
+  },
+  "context": {
+    "facts": [
+      {
+        "id": "F1",
+        "statement": "Owner decisions: full content capture; no passwords, usernames or session tokens; local only; logs never committed.",
+        "source_ref": "A1",
+        "locator": "Owner decisions"
+      },
+      {
+        "id": "F2",
+        "statement": "tauri-plugin-log 2.10.2 / @tauri-apps/plugin-log 2.10.2 / log 0.4.35 / regex 1.13.2 / sha2 0.11.3, all MIT OR Apache-2.0; plugin's default LogDir is outside the portable data dir.",
+        "source_ref": "A2",
+        "locator": "Evidence"
+      },
+      {
+        "id": "F3",
+        "statement": "Owner chose to rename the 4 tracked evidence logs, fix their references and re-chain all m0-tauri-scaffold hashes, approving the recomputed history; a dry run kept validation results and the T01 certificate identical.",
+        "source_ref": "A3",
+        "locator": "Why a revision; Feasibility"
+      }
+    ],
+    "assumptions": [
+      "U1: the plugin can be registered at runtime from setup with app.handle().plugin(...), after the data dir is known; checked in S1 and, if not, the data dir is resolved before the builder within S1."
+    ],
+    "blocking_unknowns": []
+  },
+  "artifacts": [
+    {
+      "id": "PLAN",
+      "path": "WORKFLOW_HANDOFFS/m0-activity-log/plan.r2.approved.json",
+      "purpose": "Approved plan snapshot",
+      "sha256": "856bdbe85de5ca30b6a87af9e92b202c1509384126c799368ebf1e8fd00b94cc"
+    },
+    {
+      "id": "A1",
+      "path": "WORKFLOW_HANDOFFS/m0-activity-log/REQUEST.md",
+      "purpose": "Owner start message, owner decisions and the T03 task request"
+    },
+    {
+      "id": "A2",
+      "path": "WORKFLOW_HANDOFFS/m0-activity-log/THINK.md",
+      "purpose": "Decision record: evidence, decisions, risk, rollback, Contingencies"
+    },
+    {
+      "id": "A3",
+      "path": "WORKFLOW_HANDOFFS/m0-activity-log/THINK.r2.md",
+      "purpose": "Decision record of revision 2: rename + reference fix + hash re-chain, dry-run evidence, owner choice"
+    },
+    {
+      "id": "A4",
+      "path": "WORKFLOW_HANDOFFS/m0-activity-log/plan.r1.approved.json",
+      "purpose": "Superseded approved revision"
+    }
+  ],
+  "acceptance_criteria": [
+    {
+      "id": "AC1",
+      "condition": "The log plugin writes one file per launch in <data>/logs/ with app.start/app.exit and panic events; nothing is written to the OS log dir; *.log and logs/ are git-ignored and npm run check:no-logs (part of verify) fails if a log is tracked.",
+      "verification": {
+        "kind": "command",
+        "instruction": "cargo test --manifest-path src-tauri/Cargo.toml logging && npm run check:no-logs",
+        "expected_result": "tests pass; check passes"
+      }
+    },
+    {
+      "id": "AC2",
+      "condition": "Redaction covers every rule of THINK decision 3 with positive and negative samples, and every formatted log line passes through it.",
+      "verification": {
+        "kind": "command",
+        "instruction": "cargo test --manifest-path src-tauri/Cargo.toml redact",
+        "expected_result": "all pass"
+      }
+    },
+    {
+      "id": "AC3",
+      "condition": "Content API: cap 1 MB + size + SHA-256; log.captureContent=false suppresses content; environment snapshot at startup (redacted); TerminalLog writes redacted session files; log_content command; settings read/write events.",
+      "verification": {
+        "kind": "command",
+        "instruction": "cargo test --manifest-path src-tauri/Cargo.toml content",
+        "expected_result": "all pass"
+      }
+    },
+    {
+      "id": "AC4",
+      "condition": "Retention removes logs older than 14 days, beyond 20 files and beyond 500 MB in total, never the current file and nothing that is not a .log file.",
+      "verification": {
+        "kind": "command",
+        "instruction": "cargo test --manifest-path src-tauri/Cargo.toml retention",
+        "expected_result": "all pass"
+      }
+    },
+    {
+      "id": "AC5",
+      "condition": "Front-end wrapper (logEvent, logContent, installErrorCapture) tested with mocked IPC; README 'Activity log' section; CHANGELOG; DEPENDENCIES.md lists the new dependencies with licenses.",
+      "verification": {
+        "kind": "command",
+        "instruction": "npm run test -- --run log",
+        "expected_result": "exit 0"
+      }
+    },
+    {
+      "id": "AC6",
+      "condition": "npm run verify green; launch smoke: a log file appears in the data dir with app.start, a redacted environment (a fake GITHUB_TOKEN shows [REDACTED], the account name shows <user>) and settings events; the OS log dir is not created; the owner reviews the log.",
+      "verification": {
+        "kind": "command",
+        "instruction": "npm run verify; launch smoke recorded in evidence/",
+        "expected_result": "exit 0; owner confirms"
+      }
+    },
+    {
+      "id": "AC7",
+      "condition": "After the rename and re-chain, validate_handoff.py --check-files gives on every handoff the same result as before S1, the m0-tauri-scaffold certificate recomputed by certify_change.py matches the stored verdict and gates, git tracks no *.log, and REHASH.md + rehash-map.json record the mapping and the owner's approval.",
+      "verification": {
+        "kind": "command",
+        "instruction": "validate all handoffs before/after; certify_change.py WORKFLOW_HANDOFFS/m0-tauri-scaffold/change/change-record.r3.json; npm run check:no-logs",
+        "expected_result": "identical results; same verdict; check passes"
+      }
+    }
+  ],
+  "approval": {
+    "status": "pending",
+    "evidence": null
+  },
+  "payload": {
+    "plan_ref": "PLAN",
+    "step_id": "S3",
+    "status": "PASS",
+    "changed_paths": [
+      "src-tauri/Cargo.toml",
+      "src-tauri/Cargo.lock",
+      "src-tauri/src",
+      "docs/DEPENDENCIES.md"
+    ],
+    "results": [
+      {
+        "criterion_ref": "AC2",
+        "status": "PASS",
+        "evidence": "src-tauri/src/redact.rs (regex =1.13.2): is_sensitive_name (PASS, PWD except PWD/OLDPWD, SECRET, TOKEN, KEY, AUTH, CREDENTIAL, SESSION, COOKIE, USER, LOGNAME; case-insensitive); Redactor::redact applies, in order, Authorization/Proxy-Authorization/Cookie/Set-Cookie header values, URL userinfo, JWT, token prefixes (gh[pousr]_, github_pat_, xox[abprs]-, AKIA, sk-), JSON string pairs and plain key=value/key: value pairs with sensitive names (quoted values included), then the OS account name -> <user> only as a whole name (letters, digits, _ - . count as part of a name, so 'semola-code' stays; case-insensitive on Windows only); redact_env_var; PromptFilter hides terminal input after a password/passphrase/PIN prompt until Enter and logs one [REDACTED] (length not leaked). logging::format_record redacts the message of every record (Rust or front end via the plugin's log command) in the plugin format closure; target, level and time are not redacted. The app.start field 'session' is renamed 'launch' because a key containing SESSION is redacted by rule. 'cargo test redact': 9 passed (21 masked samples, 12 unchanged samples, idempotence, sensitive/non-sensitive names, env values, user-name case rules, 5 prompt shapes char-by-char, 4 ordinary outputs); plus logging_every_record_is_redacted_but_not_its_target; cargo test 40 passed; clippy clean; npm run verify exit 0. Real run (Vite + debug binary, a few seconds): log line 'app.start {...\"dataDir\":\"/home/<user>/Documents/workspace/semola-code/src-tauri/target/debug/data\",...\"launch\":\"6b144057-c4b0\",...}'. Known effect: the account name equals the project name ('semola'), so the word 'semola' standing alone in logged text becomes <user>. The shell running the live check was killed by its own pgrep -f pattern (exit 144); the app had already been stopped and Vite was stopped by PID afterwards."
+      }
+    ],
+    "next_step": "S4"
+  },
+  "next_action": "Continue with the next approved step."
+}

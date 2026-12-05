@@ -10,7 +10,7 @@
   "baseline_plan": {
     "path": "WORKFLOW_HANDOFFS/m0-tauri-scaffold/plan.r1.approved.json",
     "revision": 1,
-    "sha256": "5dac64f024d2c38dc6570cb06af2cfb32a72266d24d0b79f8772b22fae4429b9"
+    "sha256": "831e99d4602a5defbba45f8a67bb170e2428021157710671cf856688e65848c3"
   },
   "new_plan": {
     "path": "WORKFLOW_HANDOFFS/m0-tauri-scaffold/plan.r2.approved.json",
