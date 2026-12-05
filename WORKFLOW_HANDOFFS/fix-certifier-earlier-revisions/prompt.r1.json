@@ -1,0 +1,90 @@
+{
+  "schema_version": "1.0",
+  "task_id": "fix-certifier-earlier-revisions",
+  "revision": 1,
+  "created_at": "2026-12-05T12:54:35.614Z",
+  "predecessor": null,
+  "intent": {
+    "objective": "Make certify_change.py count steps completed under an earlier approved revision (and unchanged since) as done, so a second change on the same task can be certified.",
+    "task_class": "small_change"
+  },
+  "scope": {
+    "allowed_paths": [
+      "skills/change-assurance/certify_change.py",
+      "skills/change-assurance/test_certify_change.py",
+      "skills/change-assurance/SKILL.md",
+      "agent-workflow-docs/CHANGELOG.md",
+      "WORKFLOW_HANDOFFS/fix-certifier-earlier-revisions"
+    ],
+    "exclusions": [
+      "Other gates",
+      "Handoff schema"
+    ],
+    "constraints": [
+      "Protected path skills/ changed with explicit owner approval (REQUEST.md)",
+      "A report against the baseline plan always decides",
+      "Same change in the master template ~/Documents/workspace/agent-workflow (outside the repo), version 1.5.2"
+    ]
+  },
+  "context": {
+    "facts": [
+      {
+        "id": "F1",
+        "statement": "EV-002 dry run: G4 FAIL 'S1/S2/S3: no execution report against the new plan' although S1-S3 PASS under r1 and re-verified in r2 and r3.",
+        "source_ref": "A1",
+        "locator": "Found while"
+      }
+    ],
+    "assumptions": [],
+    "blocking_unknowns": []
+  },
+  "artifacts": [
+    {
+      "id": "A1",
+      "path": "WORKFLOW_HANDOFFS/fix-certifier-earlier-revisions/REQUEST.md",
+      "purpose": "Defect and owner approval"
+    }
+  ],
+  "acceptance_criteria": [
+    {
+      "id": "AC1",
+      "condition": "A new three-revision self-test fails with the old certifier and passes with the new one; negative cases (earlier FAIL, changed definition, newer baseline report) are not carried.",
+      "verification": {
+        "kind": "command",
+        "instruction": "python3 skills/change-assurance/test_certify_change.py",
+        "expected_result": "Ran 21 tests OK (old certifier: 1 failure, the positive case)"
+      }
+    },
+    {
+      "id": "AC2",
+      "condition": "No regression: EV-001 still CERTIFIED; EV-002 dry run CERTIFIED.",
+      "verification": {
+        "kind": "command",
+        "instruction": "python3 -I skills/change-assurance/certify_change.py WORKFLOW_HANDOFFS/roadmap/change/change-record.r2.json",
+        "expected_result": "CERTIFIED"
+      }
+    },
+    {
+      "id": "AC3",
+      "condition": "Master template has identical certifier, tests and SKILL.md, CHANGELOG 1.5.2, and its self-tests pass.",
+      "verification": {
+        "kind": "command",
+        "instruction": "cmp files ignoring CR; run the master self-tests",
+        "expected_result": "same; OK"
+      }
+    }
+  ],
+  "approval": {
+    "status": "pending",
+    "evidence": null
+  },
+  "handoff_id": "fix-certifier-earlier-revisions.prompt.r1",
+  "stage": "prompt",
+  "producer": "Prompter",
+  "consumer": "Planner",
+  "payload": {
+    "implementation_prompt": "Compute the carried (completed) steps from the baseline plan's reports first, then from earlier approved revisions of the same task, newest first, when the step definition is identical; list the earlier plans used as certificate inputs. Add three-revision self-tests. Bump the tool id and the template version to 1.5.2.",
+    "done_when": "AC1-AC3 PASS."
+  },
+  "next_action": "Planner drafts a one-step plan."
+}

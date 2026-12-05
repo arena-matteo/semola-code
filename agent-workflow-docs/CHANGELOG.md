@@ -1,5 +1,11 @@
 # Changelog — Agent Workflow v2 Enhancements
 
+## [1.5.2] — Certifier recognises steps completed under earlier revisions
+
+- Fixed `certify_change.py`: gate G4 treated as completed only the steps reported against the immediately previous plan, so a second change on the same task (r1 → r2 → r3) failed on steps completed under r1 and unchanged since. Steps without a report against the baseline plan are now looked up in earlier approved revisions of the same task, newest first, if the step definition is identical; a report against the baseline plan always decides. The earlier plans used are listed as `earlier_plan` inputs in the certificate. Certifier tool id `certify_change.py/1.2`.
+- `test_certify_change.py`: new three-revision self-tests (carried steps certified; earlier FAIL, changed definition and a newer baseline report are not carried).
+- `change-assurance/SKILL.md`: G4 row explains carried steps.
+
 ## [1.5.1] — Certifier reads the Contingencies statement from the decision record
 
 - Fixed a contradiction between `validate_handoff.py` and `certify_change.py`: the validator requires `payload.decision_record` to be an indexed artifact ID, while gate G2 searched that same string for the `Contingencies:` statement, so no change plan could pass both. G2 now resolves the artifact and reads the statement from the decision-record file (THINK); a literal statement in the field is still accepted for compatibility. Certifier tool id `certify_change.py/1.1`.
