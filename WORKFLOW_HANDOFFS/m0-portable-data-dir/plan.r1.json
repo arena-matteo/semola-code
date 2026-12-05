@@ -7,7 +7,7 @@
     "path": "WORKFLOW_HANDOFFS/m0-portable-data-dir/prompt.r1.json",
     "handoff_id": "m0-portable-data-dir.prompt.r1",
     "revision": 1,
-    "sha256": "29e930a38ba79ef1eca233b3c67cd60b19325060898035b1ca0cc0a74495b2dd"
+    "sha256": "a9f2af62f230d7f0c2c1440baa39fcd93973f011c0f4a88758a4db50fc5c78a9"
   },
   "intent": {
     "objective": "Resolve the portable data directory (CLI, env, exe-adjacent incl. AppImage and macOS, OS fallback with warning) and read/write settings.json atomically from it, exposed through get_app_info, read_settings and write_settings IPC commands.",
@@ -55,10 +55,7 @@
       }
     ],
     "assumptions": [
-      {
-        "id": "U1",
-        "statement": "Commands registered with invoke_handler are callable by the main window under the existing core:default capability without an extra permission; checked in the S3 smoke and fixed within S3 if not."
-      }
+      "U1: commands registered with invoke_handler are callable by the main window under the existing core:default capability without an extra permission; checked in the S3 smoke and fixed within S3 if not."
     ],
     "blocking_unknowns": []
   },

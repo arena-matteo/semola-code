@@ -50,10 +50,7 @@
       }
     ],
     "assumptions": [
-      {
-        "id": "U1",
-        "statement": "Commands registered with invoke_handler are callable by the main window under the existing core:default capability without an extra permission; checked in the S3 smoke and fixed within S3 if not."
-      }
+      "U1: commands registered with invoke_handler are callable by the main window under the existing core:default capability without an extra permission; checked in the S3 smoke and fixed within S3 if not."
     ],
     "blocking_unknowns": []
   },
