@@ -1,6 +1,6 @@
 # Semola Code — Roadmap
 
-Status: draft, 2026-12-04. Workflow task: `roadmap`. Inputs: `docs/FEATURES.md`, `docs/STACK_DECISION.md`, `project-context.md`.
+Status: draft, 2026-12-04; text-conversion tasks added 2026-12-05 by evolution EV-001. Workflow task: `roadmap`. Inputs: `docs/FEATURES.md`, `docs/STACK_DECISION.md`, `project-context.md`.
 
 This file is a backlog of **task requests**. Each fenced `TASK REQUEST` block below is self-contained and can be pasted into the Promptizer stage, one at a time, in order. Nothing here is started. A task begins only when the owner pastes it. Each task then gets its own `WORKFLOW_HANDOFFS/<slug>/`, its own plan, and a human approval of that exact plan revision.
 
@@ -21,8 +21,9 @@ Inconsistencies and gaps found while reading the three inputs, each with its res
 | D7 | The roadmap request says branch `feat/<slug>`. CONTRIBUTING.md also allows `fix/` and `chore/`. | Feature tasks use `feat/<slug>`. Tooling, CI, packaging, docs and release tasks use `chore/<slug>`. Change-assurance fixes use `fix/<slug>`. | Matches both documents. The branch type follows the Conventional Commit type of the work. |
 | D8 | The KB and ADR say file access uses **custom Rust commands with a runtime scope**, not the Tauri fs plugin's static scopes. FEATURES does not say this. | Adopted as an architecture rule (§IPC contract): every path is checked in Rust against the registered roots plus the data dir. | An editor must open arbitrary user-chosen paths. Static capability scopes cannot express that (KB §f). |
 | D9 | The `kb-feature-spec` plan r1 ran without a separately recorded approval (direct owner request). | Not repeated: every backlog task requires `plan.rN.approved.json` before the Executor edits anything. A retroactive approval for `kb-feature-spec` is an owner action (see its REVIEW.md). | Keeps the audit trail honest. |
-| D10 | FEATURES milestone M1 is large (26 features). | M1 is kept as one milestone but closes with `m1-mvp-release` as its integration gate. Tasks inside M1 are ordered so the explorer, editor and terminal can be demoed incrementally. | Keeps the MVP definition from FEATURES while staying verifiable. |
+| D10 | FEATURES milestone M1 is large (26 features; 29 after D12). | M1 is kept as one milestone but closes with `m1-mvp-release` as its integration gate. Tasks inside M1 are ordered so the explorer, editor and terminal can be demoed incrementally. | Keeps the MVP definition from FEATURES while staying verifiable. |
 | D11 | CI needs the workflow validator (Python + jsonschema). project-context.md uses a local `.venv`. | CI installs `jsonschema>=4.23` in its own job and validates every `WORKFLOW_HANDOFFS/**/*.json` structurally (without `--check-files` for reports whose plans await approval). | Validator prerequisites are workflow tooling, not an application dependency. |
+| D12 | The owner asked on 2026-12-05 for Notepad++-like text conversions (e.g. Base64 ↔ text). FEATURES had no such group. | Added FEATURES TX-01…TX-09 (KB §n). Base64, URL and the framework are Must in M1 (`m1-text-conversions`); the rest is Should/Could in M2 (`m2-text-conversions-extra`); SAML decoding is Won't. Evolution EV-001 of task `roadmap` (change-assurance). | Base64 ↔ text is the owner's named example, so it belongs in the MVP; the other conversions refine it. |
 
 ## Architecture
 
@@ -178,8 +179,8 @@ npm run perf:check      # budgets (warn-only until 3 green runs, then failing)
 | Milestone | Goal | Tasks |
 | --- | --- | --- |
 | **M0 Skeleton** | Runnable Tauri app with workbench layout and a plain editor, portable data dir, CI on 3 OS, per-OS portable artifacts, measured performance baseline. | 8 |
-| **M1 MVP** | Daily-usable editor: multi-root explorer, tabs, highlighting and detection, themes, terminal, JSON/XML outline, epoch converter, save-format suggestion, basic autocomplete, IT/EN UI. | 24 |
-| **M2 Full** | Formatter + user-defined rules (engine and UI), JSON/XML/text comparator, split view, session restore, search, snippets, theme import, terminal profiles. | 22 |
+| **M1 MVP** | Daily-usable editor: multi-root explorer, tabs, highlighting and detection, themes, terminal, JSON/XML outline, epoch converter, save-format suggestion, basic autocomplete, text conversions (Base64, URL), IT/EN UI. | 25 |
+| **M2 Full** | Formatter + user-defined rules (engine and UI), JSON/XML/text comparator, split view, session restore, search, snippets, theme import, terminal profiles, more text conversions. | 23 |
 | **M3 Later** | Optional extras: minimap, .code-workspace import, external formatter hook, LSP client. | 4 |
 
 ### M0 — Skeleton
@@ -347,7 +348,7 @@ HIGH-risk triggers: none expected
 
 ### M1 — MVP
 
-**Goal.** Daily-usable editor: multi-root explorer, tabs, highlighting and detection, themes, terminal, JSON/XML outline, epoch converter, save-format suggestion, basic autocomplete, IT/EN UI.
+**Goal.** Daily-usable editor: multi-root explorer, tabs, highlighting and detection, themes, terminal, JSON/XML outline, epoch converter, save-format suggestion, basic autocomplete, text conversions (Base64, URL), IT/EN UI.
 
 **Demo script.**
 
@@ -357,6 +358,7 @@ HIGH-risk triggers: none expected
 4. Open the terminal, run `git --version`/`dir`; open the Epoch tool, paste 1733313600123456789 (ns), change zone to Asia/Tokyo.
 5. Type in a Python file: keyword completions appear; regex find/replace; multi-cursor edit.
 6. Open a 100 MB generated file: large-file banner, UI responsive.
+7. Select `perché`, run "Convert: Base64 encode" (`cGVyY2jDqQ==`), undo, then decode `w6g=` to `è`; decode `@@@` (error shown, text unchanged); URL-encode `a b&c` (`a%20b%26c`).
 
 **Acceptance criteria.**
 
@@ -780,7 +782,25 @@ Narrowest verification: npm run test -- --run layout-persist (PROPOSED; real com
 HIGH-risk triggers: file-system writes
 ```
 
-#### T32 `m1-mvp-release` — MVP hardening and v0.1.0 draft release
+#### T32 `m1-text-conversions` — Text conversions: framework, Base64, URL
+
+Risk: **HIGH-risk candidate — file-system writes**. Features: TX-01, TX-02, TX-03. Expected plan size: 5 steps. Branch: `feat/m1-text-conversions`.
+
+```text
+TASK REQUEST — paste into Promptizer
+Slug: m1-text-conversions
+Intent: "Convert" commands (palette and editor context menu) that transform the selection, or the whole document, as one undoable edit or into a new tab: Base64 encode/decode (standard/base64url, padding on/off, strict/loose) and URL percent-encode/decode.
+Task class: substantial
+Context: KB §n; TX-01, TX-02, TX-03. Project rules: project-context.md. Audit trail: WORKFLOW_HANDOFFS/m1-text-conversions/.
+Constraints: Pure TypeScript codec module, no new dependency; text ↔ bytes always via UTF-8 (never btoa/atob on text); Uint8Array.fromBase64/toBase64 only behind feature detection; errors never change the text; non-UTF-8 decode results shown as hex, "Save bytes as file…" reuses the existing save command and dialog; command labels in EN and IT catalogs. Plan ≤ 6 atomic steps, one Conventional Commit per step on branch feat/m1-text-conversions, no-reply identity only, manual handoffs, human approval of the exact plan revision before any edit.
+Expected evidence: Vitest with the RFC 4648 §10 test vectors, non-ASCII round-trips, strict-mode rejections, lone-surrogate URL input; e2e: encode/decode a selection and undo it in one step.
+Out of scope: Hex, case, escapes, quoted-printable, hashes, Base32 (m2-text-conversions-extra). Fixes to delivered work go through skills/change-assurance/SKILL.md, not this task.
+Depends on: m1-i18n-foundation, m1-command-palette, m1-tabs-documents
+Narrowest verification: npm run test -- --run convert (PROPOSED; real command per project-context.md after M0)
+HIGH-risk triggers: file-system writes (save decoded bytes as a file)
+```
+
+#### T33 `m1-mvp-release` — MVP hardening and v0.1.0 draft release
 
 Risk: **HIGH-risk candidate — release step**. Features: — (enabling task). Expected plan size: 4 steps. Branch: `chore/m1-mvp-release`.
 
@@ -793,14 +813,14 @@ Context: Milestone M1 demo script and acceptance criteria in docs/ROADMAP.md. Pr
 Constraints: Defects found here go through change-assurance on the owning task; this task only records, tags and drafts. Plan ≤ 6 atomic steps, one Conventional Commit per step on branch chore/m1-mvp-release, no-reply identity only, manual handoffs, human approval of the exact plan revision before any edit.
 Expected evidence: Regression output on 3 OS; perf table; demo checklist ticked by the owner; draft release URL.
 Out of scope: New features. Fixes to delivered work go through skills/change-assurance/SKILL.md, not this task.
-Depends on: m1-settings-ui, m1-editing-essentials, m1-large-file-mode, m1-file-watching, m1-terminal-panel, m1-outline-json-xml, m1-suggest-save-format, m1-epoch-converter, m1-autocomplete-basic, m1-layout-persistence
+Depends on: m1-settings-ui, m1-editing-essentials, m1-large-file-mode, m1-file-watching, m1-terminal-panel, m1-outline-json-xml, m1-suggest-save-format, m1-epoch-converter, m1-autocomplete-basic, m1-layout-persistence, m1-text-conversions
 Narrowest verification: npm run verify && npm run test:e2e && npm run perf:check (PROPOSED; real command per project-context.md after M0)
 HIGH-risk triggers: release step
 ```
 
 ### M2 — Full
 
-**Goal.** Formatter + user-defined rules (engine and UI), JSON/XML/text comparator, split view, session restore, search, snippets, theme import, terminal profiles.
+**Goal.** Formatter + user-defined rules (engine and UI), JSON/XML/text comparator, split view, session restore, search, snippets, theme import, terminal profiles, more text conversions.
 
 **Demo script.**
 
@@ -809,6 +829,7 @@ HIGH-risk triggers: release step
 3. Compare two XML files with different attribute order: zero changes; text diff inline and side-by-side.
 4. Split view, kill the app with a dirty buffer, relaunch: session and buffer restored.
 5. Search in files with regex; quick-open a file; second terminal with a custom profile; import a VS Code theme.
+6. Convert a selection to hex and back, to snake_case and to a JSON-escaped string; copy its SHA-256 to the clipboard.
 
 **Acceptance criteria.**
 
@@ -816,7 +837,7 @@ HIGH-risk triggers: release step
 - Every Must feature (FEATURES.md) is covered and demonstrated.
 - Draft release v1.0.0 exists.
 
-#### T33 `m2-formatter-core` — Formatter framework + JSON/XML formatters
+#### T34 `m2-formatter-core` — Formatter framework + JSON/XML formatters
 
 Risk: **HIGH-risk candidate — new dependencies (jsonc-parser)**. Features: FM-01. Expected plan size: 5 steps. Branch: `feat/m2-formatter-core`.
 
@@ -834,7 +855,7 @@ Narrowest verification: npm run test -- --run format-core (PROPOSED; real comman
 HIGH-risk triggers: new dependencies (jsonc-parser)
 ```
 
-#### T34 `m2-formatter-prettier` — Prettier standalone formatters
+#### T35 `m2-formatter-prettier` — Prettier standalone formatters
 
 Risk: **HIGH-risk candidate — new dependencies (prettier)**. Features: FM-01. Expected plan size: 3 steps. Branch: `feat/m2-formatter-prettier`.
 
@@ -852,7 +873,7 @@ Narrowest verification: npm run test -- --run format-prettier (PROPOSED; real co
 HIGH-risk triggers: new dependencies (prettier)
 ```
 
-#### T35 `m2-formatting-rules-engine` — User-defined formatting rules engine
+#### T36 `m2-formatting-rules-engine` — User-defined formatting rules engine
 
 Risk: **HIGH-risk candidate — file-system writes**. Features: FM-02. Expected plan size: 5 steps. Branch: `feat/m2-formatting-rules-engine`.
 
@@ -870,7 +891,7 @@ Narrowest verification: npm run test -- --run rules-engine (PROPOSED; real comma
 HIGH-risk triggers: file-system writes
 ```
 
-#### T36 `m2-formatting-rules-ui` — Formatting rules editor UI
+#### T37 `m2-formatting-rules-ui` — Formatting rules editor UI
 
 Risk: **not a HIGH-risk candidate (Planner computes LOW/MEDIUM)**. Features: FM-03. Expected plan size: 4 steps. Branch: `feat/m2-formatting-rules-ui`.
 
@@ -888,7 +909,7 @@ Narrowest verification: npm run test:e2e -- --spec rules-ui (PROPOSED; real comm
 HIGH-risk triggers: none expected
 ```
 
-#### T37 `m2-editorconfig` — EditorConfig support
+#### T38 `m2-editorconfig` — EditorConfig support
 
 Risk: **not a HIGH-risk candidate (Planner computes LOW/MEDIUM)**. Features: FM-04. Expected plan size: 3 steps. Branch: `feat/m2-editorconfig`.
 
@@ -906,7 +927,7 @@ Narrowest verification: npm run test -- --run editorconfig (PROPOSED; real comma
 HIGH-risk triggers: none expected
 ```
 
-#### T38 `m2-diff-text` — Text comparator
+#### T39 `m2-diff-text` — Text comparator
 
 Risk: **HIGH-risk candidate — new dependencies (@codemirror/merge)**. Features: DF-01. Expected plan size: 4 steps. Branch: `feat/m2-diff-text`.
 
@@ -924,7 +945,7 @@ Narrowest verification: npm run test:e2e -- --spec diff-text (PROPOSED; real com
 HIGH-risk triggers: new dependencies (@codemirror/merge)
 ```
 
-#### T39 `m2-diff-json-semantic` — Semantic JSON diff
+#### T40 `m2-diff-json-semantic` — Semantic JSON diff
 
 Risk: **HIGH-risk candidate — new dependencies (jsondiffpatch)**. Features: DF-02. Expected plan size: 4 steps. Branch: `feat/m2-diff-json-semantic`.
 
@@ -942,7 +963,7 @@ Narrowest verification: npm run test -- --run diff-json (PROPOSED; real command 
 HIGH-risk triggers: new dependencies (jsondiffpatch)
 ```
 
-#### T40 `m2-diff-xml-semantic` — Semantic XML diff
+#### T41 `m2-diff-xml-semantic` — Semantic XML diff
 
 Risk: **not a HIGH-risk candidate (Planner computes LOW/MEDIUM)**. Features: DF-03. Expected plan size: 4 steps. Branch: `feat/m2-diff-xml-semantic`.
 
@@ -960,7 +981,7 @@ Narrowest verification: npm run test -- --run diff-xml (PROPOSED; real command p
 HIGH-risk triggers: none expected
 ```
 
-#### T41 `m2-split-view` — Split editor groups
+#### T42 `m2-split-view` — Split editor groups
 
 Risk: **not a HIGH-risk candidate (Planner computes LOW/MEDIUM)**. Features: ED-07. Expected plan size: 4 steps. Branch: `feat/m2-split-view`.
 
@@ -978,7 +999,7 @@ Narrowest verification: npm run test -- --run split (PROPOSED; real command per 
 HIGH-risk triggers: none expected
 ```
 
-#### T42 `m2-session-restore` — Session restore, hot exit and auto save
+#### T43 `m2-session-restore` — Session restore, hot exit and auto save
 
 Risk: **HIGH-risk candidate — file-system writes**. Features: ED-12, ED-19. Expected plan size: 5 steps. Branch: `feat/m2-session-restore`.
 
@@ -996,7 +1017,7 @@ Narrowest verification: npm run test:e2e -- --spec session (PROPOSED; real comma
 HIGH-risk triggers: file-system writes
 ```
 
-#### T43 `m2-search-in-files` — Find in files
+#### T44 `m2-search-in-files` — Find in files
 
 Risk: **HIGH-risk candidate — file-system writes (replace in files); new dependencies (regex, ignore crates)**. Features: ED-05. Expected plan size: 5 steps. Branch: `feat/m2-search-in-files`.
 
@@ -1014,7 +1035,7 @@ Narrowest verification: cargo test --manifest-path src-tauri/Cargo.toml search (
 HIGH-risk triggers: file-system writes (replace in files); new dependencies (regex, ignore crates)
 ```
 
-#### T44 `m2-quick-open` — Quick open and go to line
+#### T45 `m2-quick-open` — Quick open and go to line
 
 Risk: **not a HIGH-risk candidate (Planner computes LOW/MEDIUM)**. Features: ED-18. Expected plan size: 3 steps. Branch: `feat/m2-quick-open`.
 
@@ -1032,7 +1053,7 @@ Narrowest verification: npm run test -- --run quick-open (PROPOSED; real command
 HIGH-risk triggers: none expected
 ```
 
-#### T45 `m2-explorer-file-ops` — Rename, delete to trash, move
+#### T46 `m2-explorer-file-ops` — Rename, delete to trash, move
 
 Risk: **HIGH-risk candidate — file-system writes (destructive: delete/move); new dependencies (trash crate)**. Features: FX-03. Expected plan size: 5 steps. Branch: `feat/m2-explorer-file-ops`.
 
@@ -1050,7 +1071,7 @@ Narrowest verification: cargo test --manifest-path src-tauri/Cargo.toml file_ops
 HIGH-risk triggers: file-system writes (destructive: delete/move); new dependencies (trash crate)
 ```
 
-#### T46 `m2-keybinding-overrides` — User keybinding overrides
+#### T47 `m2-keybinding-overrides` — User keybinding overrides
 
 Risk: **not a HIGH-risk candidate (Planner computes LOW/MEDIUM)**. Features: ED-10. Expected plan size: 3 steps. Branch: `feat/m2-keybinding-overrides`.
 
@@ -1068,7 +1089,7 @@ Narrowest verification: npm run test -- --run keybindings (PROPOSED; real comman
 HIGH-risk triggers: none expected
 ```
 
-#### T47 `m2-terminal-profiles` — Terminal tabs and shell profiles
+#### T48 `m2-terminal-profiles` — Terminal tabs and shell profiles
 
 Risk: **HIGH-risk candidate — terminal/PTY and process spawning**. Features: TM-02. Expected plan size: 4 steps. Branch: `feat/m2-terminal-profiles`.
 
@@ -1086,7 +1107,7 @@ Narrowest verification: npm run test:e2e -- --spec terminal-profiles (PROPOSED; 
 HIGH-risk triggers: terminal/PTY and process spawning
 ```
 
-#### T48 `m2-snippets` — Snippets
+#### T49 `m2-snippets` — Snippets
 
 Risk: **not a HIGH-risk candidate (Planner computes LOW/MEDIUM)**. Features: AC-02. Expected plan size: 4 steps. Branch: `feat/m2-snippets`.
 
@@ -1104,7 +1125,7 @@ Narrowest verification: npm run test -- --run snippets (PROPOSED; real command p
 HIGH-risk triggers: none expected
 ```
 
-#### T49 `m2-theme-import` — VS Code theme import
+#### T50 `m2-theme-import` — VS Code theme import
 
 Risk: **HIGH-risk candidate — file-system writes**. Features: TH-03. Expected plan size: 3 steps. Branch: `feat/m2-theme-import`.
 
@@ -1122,7 +1143,7 @@ Narrowest verification: npm run test -- --run theme-import (PROPOSED; real comma
 HIGH-risk triggers: file-system writes
 ```
 
-#### T50 `m2-outline-yaml-toml` — YAML (and TOML if cheap) outline
+#### T51 `m2-outline-yaml-toml` — YAML (and TOML if cheap) outline
 
 Risk: **HIGH-risk candidate — new dependencies (yaml)**. Features: OL-03. Expected plan size: 4 steps. Branch: `feat/m2-outline-yaml-toml`.
 
@@ -1140,7 +1161,7 @@ Narrowest verification: npm run test -- --run outline-yaml (PROPOSED; real comma
 HIGH-risk triggers: new dependencies (yaml)
 ```
 
-#### T51 `m2-untitled-detection` — Content-based detection for untitled buffers
+#### T52 `m2-untitled-detection` — Content-based detection for untitled buffers
 
 Risk: **not a HIGH-risk candidate (Planner computes LOW/MEDIUM)**. Features: SX-04. Expected plan size: 3 steps. Branch: `feat/m2-untitled-detection`.
 
@@ -1158,7 +1179,7 @@ Narrowest verification: npm run test -- --run sniff (PROPOSED; real command per 
 HIGH-risk triggers: none expected
 ```
 
-#### T52 `m2-epoch-selection` — Convert selection as epoch
+#### T53 `m2-epoch-selection` — Convert selection as epoch
 
 Risk: **not a HIGH-risk candidate (Planner computes LOW/MEDIUM)**. Features: EP-02. Expected plan size: 2 steps. Branch: `feat/m2-epoch-selection`.
 
@@ -1176,7 +1197,7 @@ Narrowest verification: npm run test -- --run epoch-selection (PROPOSED; real co
 HIGH-risk triggers: none expected
 ```
 
-#### T53 `m2-single-instance` — Single instance and open-with
+#### T54 `m2-single-instance` — Single instance and open-with
 
 Risk: **HIGH-risk candidate — new dependencies (tauri-plugin-single-instance)**. Features: PL-04. Expected plan size: 3 steps. Branch: `feat/m2-single-instance`.
 
@@ -1194,7 +1215,25 @@ Narrowest verification: npm run test:e2e -- --spec single-instance (PROPOSED; re
 HIGH-risk triggers: new dependencies (tauri-plugin-single-instance)
 ```
 
-#### T54 `m2-full-release` — v1.0.0 draft release
+#### T55 `m2-text-conversions-extra` — More text conversions
+
+Risk: **HIGH-risk candidate — new dependencies (only if TX-08 uses Rust hash crates)**. Features: TX-04, TX-05, TX-06, TX-07, TX-08, TX-09. Expected plan size: 6 steps. Branch: `feat/m2-text-conversions-extra`.
+
+```text
+TASK REQUEST — paste into Promptizer
+Slug: m2-text-conversions-extra
+Intent: Add to the m1-text-conversions framework: hex ↔ text, case conversion (Notepad++ set plus camelCase/snake_case/kebab-case), JSON/HTML/Unicode escape and unescape, quoted-printable, hashes of the selection (MD5, SHA-1, SHA-256, SHA-512) copied to the clipboard, Base32.
+Task class: substantial
+Context: KB §n; TX-04, TX-05, TX-06, TX-07, TX-08, TX-09. Project rules: project-context.md. Audit trail: WORKFLOW_HANDOFFS/m2-text-conversions-extra/.
+Constraints: Reuse the m1 codec module and command surface; hashing spawns no process; any hash crate goes through the dependency review (STACK_DECISION R10). Plan ≤ 6 atomic steps, one Conventional Commit per step on branch feat/m2-text-conversions-extra, no-reply identity only, manual handoffs, human approval of the exact plan revision before any edit.
+Expected evidence: Vitest per converter with published test vectors (RFC 4648 Base32/Base16, known hash digests); e2e: one conversion per group.
+Out of scope: SAML decoding (Won't). Fixes to delivered work go through skills/change-assurance/SKILL.md, not this task.
+Depends on: m1-mvp-release
+Narrowest verification: npm run test -- --run convert (PROPOSED; real command per project-context.md after M0)
+HIGH-risk triggers: new dependencies (only if TX-08 uses Rust hash crates)
+```
+
+#### T56 `m2-full-release` — v1.0.0 draft release
 
 Risk: **HIGH-risk candidate — release step**. Features: — (enabling task). Expected plan size: 4 steps. Branch: `chore/m2-full-release`.
 
@@ -1207,7 +1246,7 @@ Context: Milestone M2 demo script. Project rules: project-context.md. Audit trai
 Constraints: As m1-mvp-release. Plan ≤ 6 atomic steps, one Conventional Commit per step on branch chore/m2-full-release, no-reply identity only, manual handoffs, human approval of the exact plan revision before any edit.
 Expected evidence: Regression and perf output; owner demo checklist; draft release URL.
 Out of scope: New features. Fixes to delivered work go through skills/change-assurance/SKILL.md, not this task.
-Depends on: m2-formatter-prettier, m2-formatting-rules-ui, m2-editorconfig, m2-diff-json-semantic, m2-diff-xml-semantic, m2-session-restore, m2-quick-open, m2-explorer-file-ops, m2-keybinding-overrides, m2-terminal-profiles, m2-snippets, m2-theme-import, m2-outline-yaml-toml, m2-untitled-detection, m2-epoch-selection, m2-single-instance
+Depends on: m2-formatter-prettier, m2-formatting-rules-ui, m2-editorconfig, m2-diff-json-semantic, m2-diff-xml-semantic, m2-session-restore, m2-quick-open, m2-explorer-file-ops, m2-keybinding-overrides, m2-terminal-profiles, m2-snippets, m2-theme-import, m2-outline-yaml-toml, m2-untitled-detection, m2-epoch-selection, m2-single-instance, m2-text-conversions-extra
 Narrowest verification: npm run verify && npm run test:e2e && npm run perf:check (PROPOSED; real command per project-context.md after M0)
 HIGH-risk triggers: release step
 ```
@@ -1224,7 +1263,7 @@ HIGH-risk triggers: release step
 
 - Each task PASS; no regression; HIGH-risk approvals recorded for process-spawning tasks.
 
-#### T55 `m3-minimap` — Minimap
+#### T57 `m3-minimap` — Minimap
 
 Risk: **HIGH-risk candidate — new dependencies (if a minimap package is used)**. Features: ED-20. Expected plan size: 3 steps. Branch: `feat/m3-minimap`.
 
@@ -1242,7 +1281,7 @@ Narrowest verification: npm run test -- --run minimap (PROPOSED; real command pe
 HIGH-risk triggers: new dependencies (if a minimap package is used)
 ```
 
-#### T56 `m3-import-code-workspace` — Import .code-workspace
+#### T58 `m3-import-code-workspace` — Import .code-workspace
 
 Risk: **not a HIGH-risk candidate (Planner computes LOW/MEDIUM)**. Features: FX-05. Expected plan size: 2 steps. Branch: `feat/m3-import-code-workspace`.
 
@@ -1260,7 +1299,7 @@ Narrowest verification: npm run test -- --run code-workspace (PROPOSED; real com
 HIGH-risk triggers: none expected
 ```
 
-#### T57 `m3-external-formatter` — External formatter hook
+#### T59 `m3-external-formatter` — External formatter hook
 
 Risk: **HIGH-risk candidate — process spawning**. Features: FM-05. Expected plan size: 4 steps. Branch: `feat/m3-external-formatter`.
 
@@ -1278,7 +1317,7 @@ Narrowest verification: cargo test --manifest-path src-tauri/Cargo.toml external
 HIGH-risk triggers: process spawning
 ```
 
-#### T58 `m3-lsp-client` — Optional LSP client
+#### T60 `m3-lsp-client` — Optional LSP client
 
 Risk: **HIGH-risk candidate — process spawning; new dependencies**. Features: AC-03. Expected plan size: 6 steps. Branch: `feat/m3-lsp-client`.
 
@@ -1336,6 +1375,9 @@ HIGH-risk triggers: process spawning; new dependencies
 | DF-02 | JSON/XML/text comparator: semantic JSON diff | `m2-diff-json-semantic` |
 | DF-03 | JSON/XML/text comparator: semantic XML diff | `m2-diff-xml-semantic` |
 | AC-01 | Syntax-aware autocomplete | `m1-autocomplete-basic` |
+| TX-01 | Text conversions framework | `m1-text-conversions` |
+| TX-02 | Base64 encode/decode | `m1-text-conversions` |
+| TX-03 | URL encode/decode | `m1-text-conversions` |
 
 ## HIGH-risk candidates (approval planning)
 
@@ -1355,6 +1397,7 @@ HIGH-risk triggers: process spawning; new dependencies
 | `m1-terminal-backend` | terminal/PTY and process spawning; new dependencies (portable-pty) |
 | `m1-terminal-panel` | new dependencies (@xterm/*); terminal/PTY |
 | `m1-layout-persistence` | file-system writes |
+| `m1-text-conversions` | file-system writes (save decoded bytes as a file) |
 | `m1-mvp-release` | release step |
 | `m2-formatter-core` | new dependencies (jsonc-parser) |
 | `m2-formatter-prettier` | new dependencies (prettier) |
@@ -1368,6 +1411,7 @@ HIGH-risk triggers: process spawning; new dependencies
 | `m2-theme-import` | file-system writes |
 | `m2-outline-yaml-toml` | new dependencies (yaml) |
 | `m2-single-instance` | new dependencies (tauri-plugin-single-instance) |
+| `m2-text-conversions-extra` | new dependencies (only if TX-08 uses Rust hash crates) |
 | `m2-full-release` | release step |
 | `m3-minimap` | new dependencies (if a minimap package is used) |
 | `m3-external-formatter` | process spawning |

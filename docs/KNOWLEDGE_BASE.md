@@ -1,6 +1,6 @@
 # Semola Code — Knowledge Base
 
-Status: research snapshot, 2026-12-04. Workflow task: `kb-feature-spec`.
+Status: research snapshot, 2026-12-04 (topic n added 2026-12-05 by evolution EV-001). Workflow task: `kb-feature-spec`.
 
 Conventions used in this document:
 
@@ -394,9 +394,44 @@ These API details came from extractor summaries of the reference page and are **
 
 ---
 
+## n. Text conversions
+
+Added on 2026-12-05 by evolution EV-001 (owner request for Notepad++-like conversions, such as Base64 to text and back).
+
+**Summary.**
+
+- **Notepad++ reference set** (UX reference only):
+  - **MIME Tools plugin:** "Base64 Encoding/Decoding", "Quoted-printable Encoding/Decoding", "URL Encoding/Decoding" and "SAML Decoding" [S70]. Its README does not name padding, URL-safe or per-line variants.
+  - **Converter plugin:** ASCII → hex and "Hex -> ASCII" (auto-detects the input hex format), with the output format set in an ini file, plus a panel that converts a value to ASCII, decimal, hexadecimal, octal or binary [S71].
+  - Both plugins are GPL [S70][S71]: only their feature lists are used, no code.
+  - **Built-in case conversion:** Edit › "Convert Case to" with "Uppercase", "lowercase", "Proper Case", "Proper Case (blend)", "Sentence case", "Sentence case (blend)", "iNVERT cASE" and "ranDOm CasE" [S72].
+  - **Built-in hashing:** Tools menu, MD5, SHA-1, SHA-256 and SHA-512, each with "Generate", "Generate from Files" and "Generate from Selection into Clipboard", plus the option "Treat each line as a separate string" [S73].
+- **RFC 4648** [S74]:
+  - Base64 (§4) uses `A–Z a–z 0–9 + /` with `=` padding; base64url (§5) replaces characters 62 and 63 with `-` and `_`, and "should not be regarded as the same as" base64.
+  - Base32 (§6), base32hex (§7) and Base16 (§8) are defined in the same document.
+  - Padding MUST be included unless the referring specification says otherwise (§3.2); line feeds MUST NOT be added unless specified (§3.1); decoders MUST reject characters outside the alphabet unless specified (§3.3); pad bits MUST be zero (§3.5).
+- **Browser APIs:**
+  - `btoa` throws for code points above 0xFF; the character-to-byte correspondence holds reliably only up to 0x7F [S75]. So text must be converted to bytes explicitly before encoding. Doing that with `TextEncoder`/`TextDecoder` (UTF-8) is the standard approach, but no retrieved page states it: **UNVERIFIED**.
+  - `Uint8Array.fromBase64(string, options)` takes `alphabet` (`"base64"` or `"base64url"`) and `lastChunkHandling` (`"loose"`, `"strict"`, `"stop-before-partial"`), ignores ASCII whitespace, and throws `SyntaxError` on bad input [S76]. Status: "Baseline 2025, newly available", ECMAScript 2027 [S76]. Support in WebKitGTK and WKWebView is **UNVERIFIED**. The options of `toBase64` were not retrieved.
+  - `encodeURIComponent` escapes everything except `A–Z a–z 0–9 - _ . ! ~ * ' ( )` as UTF-8 `%XX`, and throws `URIError` on a lone surrogate; `String.prototype.toWellFormed()` replaces lone surrogates with U+FFFD [S77]. "Widely available" [S77].
+
+**Key design decisions.**
+
+1. **One pure codec module** in TypeScript, with no dependency. Every converter maps text (or bytes) to a result or a typed error. It is unit-tested against the RFC 4648 §10 test vectors [S74].
+2. **Text ↔ bytes is always explicit.** Encoders read the text as UTF-8 bytes. When a decoder returns bytes that are not valid UTF-8, the result is shown in hex, and the bytes can be saved as a file. This avoids the `btoa` Unicode problem [S75].
+3. **Base64 options:** standard or base64url alphabet [S74]; padding on (the RFC default) or off; strict or loose decoding (mirrors `lastChunkHandling` [S76]). `Uint8Array.fromBase64`/`toBase64` are used only after feature detection, with the module's own codec as fallback.
+4. **URL encoding** uses `encodeURIComponent`/`decodeURIComponent`. A lone surrogate is reported as an error (with an offer to apply `toWellFormed()`) instead of throwing [S77].
+5. **Command surface:** "Convert" commands in the command palette and the editor context menu. They apply to the selection, or to the whole document when there is none. The result replaces the text as one undoable edit, or opens in a new tab (setting). An error never changes the text.
+6. **Scope relative to Notepad++:** Base64 and URL first; hex, case conversion (with the [S72] names plus camelCase, snake_case and kebab-case), JSON/HTML/Unicode escapes, quoted-printable [S70], hashing [S73] and Base32 [S74] later. SAML decoding is left out.
+7. **Hashing:** whether the Web Crypto API offers MD5 was not retrieved (**UNVERIFIED**), so hashing may run as a Rust command. It spawns no process.
+
+**Sources.** S70–S77.
+
+---
+
 ## Sources
 
-All entries were retrieved on 2026-12-04. "No content" means the page answered but rendered no readable text; it is listed for transparency, and no claim rests on it.
+S1–S69 were retrieved on 2026-12-04 and S70–S77 on 2026-12-05. "No content" means the page answered but rendered no readable text; it is listed for transparency, and no claim rests on it.
 
 | ID | URL | Used for |
 | --- | --- | --- |
@@ -469,5 +504,13 @@ All entries were retrieved on 2026-12-04. "No content" means the page answered b
 | S67 | https://docs.rs/chardetng/latest/chardetng/ | chardetng 1.0.0 |
 | S68 | https://code.visualstudio.com/docs/getstarted/settings | Settings layering |
 | S69 | https://code.visualstudio.com/docs/editor/portable | Portable mode |
+| S70 | https://github.com/npp-plugins/mimetools | Notepad++ MIME Tools plugin (GPL) |
+| S71 | https://github.com/npp-plugins/converter | Notepad++ Converter plugin (GPL) |
+| S72 | https://npp-user-manual.org/docs/editing/ | Notepad++ case conversion |
+| S73 | https://npp-user-manual.org/docs/user-interface/ | Notepad++ Tools menu hashing |
+| S74 | https://www.rfc-editor.org/rfc/rfc4648 | Base64, base64url, Base32, Base16 |
+| S75 | https://developer.mozilla.org/en-US/docs/Glossary/Base64 | `btoa` Unicode limits |
+| S76 | https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Uint8Array/fromBase64 | `Uint8Array.fromBase64` |
+| S77 | https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/encodeURIComponent | URL percent-encoding |
 
-Attempted but not retrieved (HTTP 403), so not cited: `https://www.npmjs.com/package/@codemirror/view`, `https://www.npmjs.com/package/monaco-editor`, `https://www.npmjs.com/package/fast-xml-parser`.
+Attempted but not retrieved (HTTP 403), so not cited: `https://www.npmjs.com/package/@codemirror/view`, `https://www.npmjs.com/package/monaco-editor`, `https://www.npmjs.com/package/fast-xml-parser`. On 2026-12-05, `https://npp-user-manual.org/docs/other-tools/` returned HTTP 404 and is not cited.
