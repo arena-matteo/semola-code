@@ -12,11 +12,13 @@ while read -r local_ref local_sha remote_ref remote_sha; do
   # Deleting a remote ref pushes no commits.
   [[ "$local_sha" == "$zero" || "$local_sha" =~ ^0+$ ]] && continue
 
-  if [[ "$remote_sha" == "$zero" || "$remote_sha" =~ ^0+$ ]]; then
-    # New remote ref: check every commit not already on any remote-tracking ref.
-    range=("$local_sha" --not --remotes)
-  else
-    range=("$remote_sha..$local_sha")
+  # Check only commits that are not yet published: skip everything reachable from
+  # remote-tracking refs (e.g. squash commits GitHub created on main, whose committer
+  # is GitHub's own address) and from the remote ref being updated.
+  range=("$local_sha" --not --remotes)
+  if [[ "$remote_sha" != "$zero" && ! "$remote_sha" =~ ^0+$ ]] \
+     && git cat-file -e "${remote_sha}^{commit}" 2>/dev/null; then
+    range+=("$remote_sha")
   fi
 
   while IFS=$'\t' read -r sha ae ce; do
