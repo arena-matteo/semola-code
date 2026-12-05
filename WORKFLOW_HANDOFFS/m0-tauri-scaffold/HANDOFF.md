@@ -2,37 +2,28 @@
 
 This is a resume summary, not a contract. The canonical files are the JSON envelopes listed below.
 
-## Where we are
+## Where we are (updated 2026-12-05)
 
-- **Branch:** `chore/m0-tauri-scaffold`. `main` (with PR #1 and PR #2) is merged into it **locally**. The last push was refused by the pre-push hook bug (see step 0), so origin is 3 commits behind. No PR is open yet: it opens after the task's last step.
-- **Plan r1** (`plan.r1.approved.json`, approved "Per il punto 4 approvo"):
+- **Branch:** `chore/m0-tauri-scaffold`, in sync with origin. `main` (with PR #1, #2 and #3) is merged into it.
+- **Plan r2 approved** ("2: I approve the plan r2.", `plan.r2.approved.json`). It includes change CR-001: restore the Android/iOS icon sets.
 
-  | Step | Status | Commit / evidence |
-  | --- | --- | --- |
-  | S1 front end | PASS | `report.S1.r1.json`, commit "build(ui): add Svelte and TypeScript front-end scaffold" |
-  | S2 Tauri backend | PASS | `report.S2.r1.json`, commit "build(tauri): add Tauri 2 backend shell" |
-  | S3 lint/format/typecheck | PASS | `report.S3.r1.json`, commit "build(ui): add lint, format and typecheck tooling" |
+| Step | Status | Evidence |
+| --- | --- | --- |
+| S1 front end | PASS (r1) | `report.S1.r1.json` |
+| S2 Tauri backend | PASS (r1), reopened by CR-001 | `report.S2.r1.json` |
+| S3 lint/format/typecheck | PASS (r1) | `report.S3.r1.json` |
+| C1-PIN regression suite | PASS | `report.C1-PIN.r1.json`; suite `change/checks/run_suite.sh` (6 checks) |
+| C2-BASE → C3-CHANGE → C4-VERIFY → C5-POST → S4 → S5 → S6 → C6-CERT | pending | one Executor invocation each |
 
-- **Open change CR-001.** The owner asked to keep the Android/iOS icon sets that S2 deleted. **Plan r2 is drafted and PENDING owner approval:**
-  - `plan.r2.json`
-  - `PLAN.r2.md`
-  - `change/THINK.r2.md`
-  - `change/change-record.r2.json`
-
-  Per K9, nothing runs until r2 is approved.
+- Pre-push hook bug: **fixed** (task `fix-pre-push-published-commits`, PR #3).
+- Certifier dry run on r2: G1, G2 and G3 PASS. G4–G7 fail only because the steps have not run yet.
 
 ## Next actions, in order
 
-0. **First, fix the `pre-push` hook (new small task, protected path `.githooks/`, needs owner approval).**
-   - Problem: when a remote branch already exists, the hook checks `remote..local`. That range includes commits already published on `origin/main`, such as GitHub's squash commits, whose committer is `GitHub <noreply@github.com>`, so the hook refuses the push.
-   - Fix: also exclude everything reachable from remote-tracking refs (`--not --remotes`) in both cases.
-   - Then run `git push` on this branch. Three local commits are waiting: the merge of `main`, the squash commit `2cd7607` from `main`, and this note.
-
-1. **Owner:** review `PLAN.r2.md`, then approve r2, acknowledging the HIGH trigger (more than 10 generated icon files).
-2. **Executor:** create `plan.r2.approved.json` with the real approval, run the preflight (`validate_handoff.py … --require-approved-plan`), then run **C1-PIN** only.
-3. Then, one invocation each: C2-BASE → C3-CHANGE → C4-VERIFY → C5-POST → S4 → S5 → S6 → C6-CERT.
-4. After C6-CERT: push, open a PR with the criteria checklist (AC1–AC6, CR1, REG1), and squash-merge into `main` once the owner approves.
-5. Next roadmap task: `m0-portable-data-dir` (T02).
+1. **Executor:** C2-BASE. Run `bash WORKFLOW_HANDOFFS/m0-tauri-scaffold/change/checks/run_suite.sh` and write `change/runs/baseline.r2.json` from its real output. Change no product file.
+2. Then C3-CHANGE (icons into a temp dir, copy only `android/` and `ios/`), C4-VERIFY, C5-POST, S4, S5, S6, C6-CERT.
+3. After C6-CERT: open a PR with the criteria checklist (AC1–AC6, CR1, REG1) and squash-merge into `main`.
+4. Next roadmap task: `m0-portable-data-dir` (T02).
 
 ## Template defect: resolved (2026-12-04)
 
