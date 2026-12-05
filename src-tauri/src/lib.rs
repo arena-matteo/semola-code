@@ -1,5 +1,6 @@
 pub mod data_dir;
 pub mod ipc_error;
+pub mod logging;
 pub mod settings;
 
 use data_dir::Resolved;
@@ -89,6 +90,31 @@ pub fn run() {
             for line in startup_lines(&resolved) {
                 println!("{line}");
             }
+            let session = logging::Session::new(
+                &resolved.path,
+                std::time::SystemTime::now(),
+                std::process::id(),
+            );
+            match app.handle().plugin(logging::plugin(&session)) {
+                Ok(()) => {
+                    println!("semola: log file {}", session.file_path().display());
+                    logging::install_panic_hook();
+                    logging::log_event(
+                        "app.start",
+                        serde_json::json!({
+                            "version": app.package_info().version.to_string(),
+                            "os": std::env::consts::OS,
+                            "arch": std::env::consts::ARCH,
+                            "pid": std::process::id(),
+                            "session": session.id,
+                            "dataDir": resolved.path.display().to_string(),
+                            "portable": resolved.is_portable(),
+                            "dataDirWarnings": resolved.warnings,
+                        }),
+                    );
+                }
+                Err(e) => eprintln!("semola: warning: activity log disabled: {e}"),
+            }
             app.manage(AppState { data_dir: resolved });
             match app.get_webview_window(MAIN_WINDOW) {
                 // Used by the launch smoke check (m0-tauri-scaffold S6) and later perf tooling.
@@ -102,8 +128,14 @@ pub fn run() {
             read_settings,
             write_settings
         ])
-        .run(tauri::generate_context!())
-        .expect("error while running Semola Code");
+        .build(tauri::generate_context!())
+        .expect("error while building Semola Code")
+        .run(|_app, event| {
+            if let tauri::RunEvent::Exit = event {
+                logging::log_event("app.exit", serde_json::json!({}));
+                log::logger().flush();
+            }
+        });
 }
 
 #[cfg(test)]
