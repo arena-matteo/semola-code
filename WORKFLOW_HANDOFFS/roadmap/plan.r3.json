@@ -62,6 +62,12 @@
         "statement": "Owner amended the draft: file contents, typed text, clipboard, terminal I/O and environment variables must be logged too; logs stay local and are never sent anywhere.",
         "source_ref": "A8",
         "locator": "Trigger"
+      },
+      {
+        "id": "F5",
+        "statement": "Owner excluded passwords, usernames and session tokens from the log (pattern-based redaction) and approved the rest.",
+        "source_ref": "A8",
+        "locator": "Trigger"
       }
     ],
     "assumptions": [
@@ -215,7 +221,7 @@
     "evidence": null
   },
   "payload": {
-    "summary": "Revision 3: evolution EV-002 (activity log with full content capture from M0, log access in M1, D13 logging rule, TX-02 warning popup) appended after the completed r2 steps. Risk MEDIUM.",
+    "summary": "Revision 3: evolution EV-002 (activity log with full content capture and redaction of passwords, usernames and session tokens from M0, log access in M1, D13 logging rule, TX-02 warning popup) appended after the completed r2 steps. Risk MEDIUM.",
     "decision_record": "A8",
     "steps": [
       {

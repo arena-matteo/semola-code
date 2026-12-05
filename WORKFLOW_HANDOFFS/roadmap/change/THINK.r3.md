@@ -6,6 +6,8 @@
 
 Second (amends the draft before approval): "voglio che questo che scrivo di seguito venga registrato: il contenuto dei file, il testo digitato, gli appunti, input e output del terminale, le variabili d'ambiente. Approvo pero che resta in locale e non viene inviato a nessuno. Eventualmente lo usero io a scopo interno per fare bug fixing."
 
+Third (final amendment, with approval): "no, password username e token di sessione no. Il resto pero` si"
+
 **Observed vs expected.**
 - Observed: no logging feature, task or architecture rule exists. TX-02 "Save bytes as file…" has no warning step.
 - Expected: an activity log from M0 on, in the portable data dir; a rule that every later task logs its actions; a warning popup before saving decoded bytes.
@@ -29,10 +31,16 @@ Second (amends the draft before approval): "voglio che questo che scrivo di segu
      - Clipboard: the text of copy, cut and paste done in the app. The system clipboard is not monitored outside the app.
      - Terminal: input and output of each session in its own file `data/logs/terminal/<session>.log`.
      - Environment variables: full snapshot at startup and the environment passed to each terminal spawn.
+   - **Redaction (owner decision: no passwords, usernames or session tokens).** Every log line, content included, passes through one redaction filter before it is written:
+     - Environment variables: the value is replaced with `[REDACTED]` when the name contains PASS, PASSWD, PWD (except the working-directory variable `PWD`), SECRET, TOKEN, KEY, AUTH, CREDENTIAL, SESSION, COOKIE, USER or LOGNAME.
+     - Username: the OS account name is replaced with `<user>` everywhere, paths included (`/home/<user>/…`, `C:\Users\<user>\…`).
+     - Content (files, typed text, clipboard, terminal): values of keys named like the list above (`password=…`, `"token": "…"`, `Authorization: Bearer …`, `Cookie:`/`Set-Cookie:`), credentials in URLs (`https://user:pass@host`), JWTs (`eyJ….….…`) and well-known token prefixes (e.g. `ghp_`, `github_pat_`, `xox`, `AKIA`) are replaced with `[REDACTED]`.
+     - Terminal: input typed after a password prompt (output line ending in "password:", "passphrase", "PIN:" and similar, any case) is replaced with `[REDACTED]` up to Enter.
+     - Limit: redaction is pattern-based (best effort). A secret in an unknown format can still reach the log; the README says so. The filter is unit-tested with a table of positive and negative samples.
    - **Safeguards** (do not limit what is captured):
      - Status-bar indicator "Full log" while content capture is on; setting `log.captureContent` (default on) to turn it off.
      - Total size cap for `data/logs/` (default 500 MB) on top of the age/count retention.
-     - Log files are plain text in the portable data dir. They can contain passwords and tokens (environment, clipboard): the README states this and how to delete the logs.
+     - Log files are plain text in the portable data dir. They contain file and terminal content; despite redaction an unrecognised secret may remain: the README states this and how to delete the logs.
      - `data/` stays git-ignored, so logs are never committed.
    - Retention: size cap per file plus app-side deletion of logs older than 14 days or beyond 20 files. Only `KeepAll` rotation is documented, so the app cleans up itself.
    - Level `info` by default; `debug` via setting, `--log-level` or `SEMOLA_LOG`. Local timezone with offset in each line.
