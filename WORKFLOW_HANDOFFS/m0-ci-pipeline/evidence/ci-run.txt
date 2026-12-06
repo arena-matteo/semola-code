@@ -1,0 +1,36 @@
+# m0-ci-pipeline S2: CI runs on PR #12 (https://github.com/arena-matteo/semola-code/pull/12), 2026-12-06
+# Columns: job | conclusion | duration (m:ss). Estimated billed minutes = each job's duration rounded up to the minute x OS multiplier (Linux 1, Windows 2, macOS 10); GitHub's own figure may differ.
+
+run 47679626195 (first run): failure  https://github.com/arena-matteo/semola-code/actions/runs/47679626195  head 423aaf9e4792
+  actionlint                 | success  | 0:08
+  handoffs                   | success  | 0:13
+  msrv                       | success  | 2:59
+  verify (macos-latest)      | failure  | 1:39
+  verify (ubuntu-22.04)      | failure  | 6:17
+  verify (windows-latest)    | failure  | 4:31
+  estimated billed minutes: 42
+
+run 47680498016 (after test(files) and test(content)): failure  https://github.com/arena-matteo/semola-code/actions/runs/47680498016  head 5752ccafb484
+  actionlint                 | success  | 0:08
+  handoffs                   | success  | 0:09
+  msrv                       | success  | 0:53
+  verify (macos-latest)      | success  | 2:12
+  verify (ubuntu-22.04)      | success  | 6:42
+  verify (windows-latest)    | failure  | 9:45
+  estimated billed minutes: 60
+
+run 47681580184 (after test(data_dir)): success  https://github.com/arena-matteo/semola-code/actions/runs/47681580184  head daa64da50e08
+  actionlint                 | success  | 0:07
+  handoffs                   | success  | 0:14
+  msrv                       | success  | 1:06
+  verify (macos-latest)      | success  | 1:28
+  verify (ubuntu-22.04)      | success  | 2:20
+  verify (windows-latest)    | success  | 12:22
+  estimated billed minutes: 53
+
+estimated billed minutes for S2 in total: 155
+
+# Fixes (each its own commit; all were test-portability bugs, no product code changed):
+- test(files): compile the root check only on Unix. Run 47679626195, verify (windows-latest): 'error: function `is_root` is never used' under clippy -D warnings.
+- test(content): use the running account name in the redaction test. Run 47679626195, verify (ubuntu-22.04) and verify (macos-latest): content_terminal_log_hides_passwords_and_redacts expected '<user>' for the hard-coded account 'semola'; the runner account differs.
+- test(data_dir): compare the warning with the host-formatted path. Run 47680498016, verify (windows-latest): data_dir_read_only_portable_dir_falls_back_to_os_config_with_warning, the warning shows '/home/u/.config\SemolaCode' on Windows.
