@@ -508,7 +508,12 @@ mod tests {
         t.output("ghp_abcdefghijklmnopqrstuvwxyz0123\r\n$ ")
             .unwrap();
         t.input("sudo ls\r").unwrap();
-        t.output("[sudo] password for semola: ").unwrap();
+        // The redactor masks the account running the tests, whatever its name.
+        let user = ["USER", "USERNAME", "LOGNAME"]
+            .iter()
+            .find_map(|k| std::env::var(k).ok().filter(|v| !v.is_empty()))
+            .expect("an account name in USER, USERNAME or LOGNAME");
+        t.output(&format!("[sudo] password for {user}: ")).unwrap();
         for c in "hunter2\r".chars() {
             t.input(&c.to_string()).unwrap();
         }
