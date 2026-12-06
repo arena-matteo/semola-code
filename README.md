@@ -36,6 +36,29 @@ npm run build       # build the front end into dist/
 Single gates: `npm run lint`, `npm run format:check`, `npm run typecheck`,
 `npm run test -- --run`, `cargo test --manifest-path src-tauri/Cargo.toml`.
 
+## Continuous integration
+
+GitHub Actions runs `.github/workflows/ci.yml` on every pull request to `main`, on every push to `main`, and on demand.
+
+| Job | What it does | Runs on |
+| --- | --- | --- |
+| `verify (<os>)` | `npm ci`, `npm run verify`, then a debug build (`npm run tauri build -- --debug --no-bundle`) | pull requests and manual runs: Ubuntu 22.04, Windows, macOS; pushes to `main`: Ubuntu 22.04 only |
+| `msrv` | `cargo check` with Rust 1.94, the declared minimum | Ubuntu 22.04 |
+| `handoffs` | validates the workflow handoffs added or changed in the run (`scripts/ci/validate_changed_handoffs.py`) | Ubuntu 22.04 |
+| `actionlint` | checks the workflow files | Ubuntu 22.04 |
+
+**Setup.**
+- The workflow has read-only permissions and uses no secrets.
+- Third-party actions are pinned to commit SHAs, and the actionlint image to its digest.
+- npm and cargo downloads are cached.
+- Rust 1.100 matches the local toolchain, so lints agree.
+
+**Cost.** The repository is private, so runs use the account's Actions minutes, and macOS and Windows count more than Linux. A full pull-request run costs about 55 billed minutes with a warm cache, mostly Windows; a push to `main` costs a few. That is why `main` runs Linux only.
+
+**Merge rule.** A pull request is merged only after its CI run is green. On GitHub Free, private repositories cannot require status checks, so this is a working rule, not a setting.
+
+To run CI by hand on a branch, use the Actions tab ("Run workflow"), or `gh workflow run CI --ref <branch>`. Commits that only record workflow files may carry `[skip ci]` in their message.
+
 ## Workbench
 
 The window follows the VS Code layout:
