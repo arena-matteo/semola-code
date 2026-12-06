@@ -278,6 +278,7 @@ mod tests {
     }
 
     /// Root ignores permission bits, so the permission test is skipped there.
+    #[cfg(unix)]
     fn is_root() -> bool {
         std::process::Command::new("id")
             .arg("-u")
