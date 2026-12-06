@@ -25,6 +25,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - BOM and LF/CRLF are kept, and saves are atomic. Native dialogs are opened from Rust, and only picked files are reachable.
   - Unsaved changes are protected on open and on window close.
   - Requires Rust 1.94 (`tauri-plugin-dialog`).
+- Continuous integration (GitHub Actions):
+  - `npm run verify` and a debug build on Ubuntu 22.04, Windows and macOS for pull requests, and Ubuntu only for pushes to `main`;
+  - an MSRV check with Rust 1.94, validation of changed workflow handoffs, and actionlint;
+  - actions pinned by SHA, read-only permissions.
 - Activity log in `<data>/logs/`:
   - one file per launch, with lifecycle, crash, settings, environment and content events (1 MB cap with SHA-256) and terminal session files;
   - passwords, usernames and session tokens are redacted in Rust before writing;
@@ -35,4 +39,5 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Fixed
 
 - `pre-push` hook no longer rejects commits that are already published on the remote.
+- Rust tests that only passed on the author's Linux account now pass on Windows, macOS and CI runners: Unix-only helper, running account name in the redaction test, host-formatted paths in the data-dir test.
 - Agent-workflow certifier (template 1.5.1 and 1.5.2): reads the Contingencies statement from the decision record, and recognises steps completed under earlier plan revisions.
