@@ -1,0 +1,147 @@
+{
+  "schema_version": "1.0",
+  "task_id": "m0-ci-pipeline",
+  "handoff_id": "m0-ci-pipeline.report.S1.r1",
+  "revision": 1,
+  "created_at": "2026-12-06T17:27:58.924Z",
+  "stage": "report",
+  "producer": "Executor",
+  "consumer": "User",
+  "predecessor": {
+    "path": "WORKFLOW_HANDOFFS/m0-ci-pipeline/plan.r1.approved.json",
+    "handoff_id": "m0-ci-pipeline.plan.r1.approved",
+    "revision": 1,
+    "sha256": "2b3aff39c208b9b80cf34b31c9df6a26a8a2e5859500f56d591f9629aba9e941"
+  },
+  "intent": {
+    "objective": "Add a GitHub Actions CI workflow: npm run verify and a debug Tauri build on ubuntu-22.04, windows-latest and macos-latest for every PR and manual run (Linux only on pushes to main, by owner decision), an MSRV check, a validation job for changed workflow handoffs, and actionlint.",
+    "task_class": "substantial"
+  },
+  "scope": {
+    "allowed_paths": [
+      ".github/workflows",
+      "scripts/ci",
+      "src",
+      "src-tauri/src",
+      "package.json",
+      "package-lock.json",
+      "README.md",
+      "CHANGELOG.md",
+      "WORKFLOW_HANDOFFS/m0-ci-pipeline"
+    ],
+    "exclusions": [
+      "Release artifacts and tags (m0-portable-packaging)",
+      "Performance gates (m0-perf-baseline)",
+      "E2E WebDriver suite",
+      "Branch protection / required checks (not available for private repos on GitHub Free; procedural rule instead)",
+      "Re-validating or rewriting older handoff records"
+    ],
+    "constraints": [
+      "Actions pinned by commit SHA (version in a comment); actionlint image pinned by digest",
+      "permissions: contents: read; no secrets",
+      "Cache npm (setup-node) and cargo (rust-cache)",
+      "Stable job names: verify (<os>), msrv, handoffs, actionlint",
+      "Matrix per owner decision: 3 OS on pull_request and workflow_dispatch, ubuntu-22.04 only on push to main",
+      "Toolchain 1.100.0 for verify (matches local), 1.94.0 for msrv",
+      "Portability fixes found by CI only within S2, one Conventional Commit each, reported with the failing log line",
+      "Plan ≤ 6 atomic steps, one Conventional Commit per step on branch chore/m0-ci-pipeline, no-reply identity only, manual handoffs",
+      "Human approval of the exact plan revision before any edit (HIGH-risk candidate: CI configuration)"
+    ]
+  },
+  "context": {
+    "facts": [
+      {
+        "id": "F1",
+        "statement": "Owner started the task with 'avvia T06' and chose '3 OS su PR, Linux su main (Consigliato)' for the Actions minutes on the private Free plan.",
+        "source_ref": "A1",
+        "locator": "Owner decision"
+      },
+      {
+        "id": "F2",
+        "statement": "Pinned SHAs: checkout v7.0.1, setup-node v7.2.0, setup-python v7.1.0, rust-cache v2.9.3, rust-toolchain branches 1.100.0 and 1.94.0; actionlint 1.7.12 image digest; .gitattributes forces LF.",
+        "source_ref": "A2",
+        "locator": "Evidence"
+      },
+      {
+        "id": "F3",
+        "statement": "Validating every JSON under WORKFLOW_HANDOFFS fails on older records (pre-fix reports, change-assurance records), so CI validates only handoffs changed in the run's range.",
+        "source_ref": "A2",
+        "locator": "Evidence"
+      }
+    ],
+    "assumptions": [
+      "U1: the Tauri 2 Linux packages listed in THINK decision 3 are enough on ubuntu-22.04 for npm run verify and the debug build; if not, S2 adds the missing package.",
+      "U2: GitHub Free does not offer branch protection for private repositories; the README records the procedural rule instead."
+    ],
+    "blocking_unknowns": []
+  },
+  "artifacts": [
+    {
+      "id": "PLAN",
+      "path": "WORKFLOW_HANDOFFS/m0-ci-pipeline/plan.r1.approved.json",
+      "purpose": "Approved plan snapshot",
+      "sha256": "2b3aff39c208b9b80cf34b31c9df6a26a8a2e5859500f56d591f9629aba9e941"
+    },
+    {
+      "id": "A1",
+      "path": "WORKFLOW_HANDOFFS/m0-ci-pipeline/REQUEST.md",
+      "purpose": "Owner start message, owner decision on the matrix and the T06 task request"
+    },
+    {
+      "id": "A2",
+      "path": "WORKFLOW_HANDOFFS/m0-ci-pipeline/THINK.md",
+      "purpose": "Decision record: evidence, decisions, deviation, risk, rollback, Contingencies"
+    }
+  ],
+  "acceptance_criteria": [
+    {
+      "id": "AC1",
+      "condition": ".github/workflows/ci.yml per THINK decisions 1-6 (triggers, read-only permissions, concurrency, timeouts, matrix expression, SHA-pinned actions, Linux packages, npm ci + npm run verify + debug build, msrv, handoffs, actionlint) passes actionlint 1.7.12 locally; scripts/ci/validate_changed_handoffs.py selects only added/modified handoff JSON in the range, skips non-handoff records with a message, always validates handoff.example.json, and has passing unittest tests.",
+      "verification": {
+        "kind": "command",
+        "instruction": "podman run --rm -v \"$PWD:/repo:Z\" --workdir /repo docker.io/rhysd/actionlint@sha256:9d36088643581e728c969f35141f88139fec77280b2be23c1f66f8e40e1025e7 -color && .venv/bin/python -m unittest discover -s scripts/ci -p 'test_*.py'",
+        "expected_result": "exit 0"
+      }
+    },
+    {
+      "id": "AC2",
+      "condition": "On the PR, one CI run is green for verify (ubuntu-22.04), verify (windows-latest), verify (macos-latest), msrv, handoffs and actionlint; any portability fix needed is its own commit and listed; evidence/ci-run.txt records the run URL, job conclusions and durations.",
+      "verification": {
+        "kind": "command",
+        "instruction": "gh run list --branch chore/m0-ci-pipeline --limit 1",
+        "expected_result": "conclusion success"
+      }
+    },
+    {
+      "id": "AC3",
+      "condition": "README 'Continuous integration' section (jobs, matrix per event, minutes note, merge only after a green run, how to run it manually) and CHANGELOG; after the merge, the push-to-main run is green on Linux only.",
+      "verification": {
+        "kind": "command",
+        "instruction": "gh run list --branch main --limit 1",
+        "expected_result": "conclusion success, one verify job"
+      }
+    }
+  ],
+  "approval": {
+    "status": "pending",
+    "evidence": null
+  },
+  "payload": {
+    "plan_ref": "PLAN",
+    "step_id": "S1",
+    "status": "PASS",
+    "changed_paths": [
+      ".github/workflows",
+      "scripts/ci"
+    ],
+    "results": [
+      {
+        "criterion_ref": "AC1",
+        "status": "PASS",
+        "evidence": ".github/workflows/ci.yml: triggers pull_request/push to main and workflow_dispatch; permissions contents: read; concurrency per PR/ref cancelling superseded PR runs; timeouts 60/30/10/10 min; job 'verify (<os>)' with matrix fromJSON(push -> [ubuntu-22.04], else [ubuntu-22.04, windows-latest, macos-latest]), fail-fast false; actions pinned by SHA with version comments (checkout v7.0.1, setup-node v7.2.0 with Node 22.23.1 and npm cache, rust-toolchain 1.100.0 with rustfmt+clippy, rust-cache v2.9.3 on src-tauri); Linux packages libwebkit2gtk-4.1-dev libgtk-3-dev librsvg2-dev libayatana-appindicator3-dev libxdo-dev libssl-dev patchelf; npm ci, npm run verify, npm run tauri build -- --debug --no-bundle; persist-credentials false everywhere. Job msrv: rust-toolchain 1.94.0, cargo check --locked --all-targets (a clean worktree showed debug builds need no dist/, so no placeholder step). Job handoffs: setup-python v7.1.0 (3.13), jsonschema==4.26.0, unittest of the script, then scripts/ci/validate_changed_handoffs.py BASE HEAD (PR base sha or push before; empty/zero base -> parent of HEAD). Job actionlint: rhysd/actionlint 1.7.12 by digest. scripts/ci/validate_changed_handoffs.py: added/modified/renamed JSON under WORKFLOW_HANDOFFS in BASE...HEAD (merge base), handoffs = objects with handoff_id and stage, others skipped by name, invalid JSON handed to the validator, example always validated, exit 1 on any FAIL. Verification: actionlint via podman (same digest) exit 0, no findings; unittest 7 tests OK (range selection, failing handoff, deletions, zero/empty base and root commit, merge-base PR range, invalid JSON, usage); dry runs: T05 squash range 9 handoffs PASS, this branch 4 PASS, main~6..fa4dcc9 76 PASS + 12 skipped; Prettier check on .github and scripts clean; npm run verify exit 0. The report helper was recreated (scratchpad cleared overnight) with the same structure as the earlier reports."
+      }
+    ],
+    "next_step": "S2"
+  },
+  "next_action": "Continue with the next approved step."
+}
