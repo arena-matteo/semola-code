@@ -422,7 +422,9 @@ mod tests {
             assert_eq!(r.source, Source::OsFallback);
             assert!(!r.is_portable());
             assert_eq!(r.warnings.len(), 2);
-            assert!(r.warnings[1].starts_with("Not portable") && r.warnings[1].contains(expected));
+            // The warning shows the path as the host formats it (backslash separators on Windows).
+            let shown = r.path.display().to_string();
+            assert!(r.warnings[1].starts_with("Not portable") && r.warnings[1].contains(&shown));
         }
     }
 
