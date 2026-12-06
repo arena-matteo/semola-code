@@ -1,6 +1,7 @@
 # Continuous integration (m0-ci-pipeline, WORKFLOW_HANDOFFS/m0-ci-pipeline/THINK.md).
-# Pull requests and manual runs: all three OS. Pushes to main: Linux only (owner decision,
-# Actions minutes on a private repository). Third-party actions are pinned by commit SHA.
+# Pull requests and manual runs: all three OS. Pushes to main and record/docs-only pull
+# requests: Linux only (owner decisions, Actions minutes on a private repository).
+# Third-party actions are pinned by commit SHA.
 name: CI
 
 on:
@@ -22,14 +23,49 @@ env:
   NODE_VERSION: "22.23.1"
 
 jobs:
+  # Pull requests that touch only WORKFLOW_HANDOFFS/, docs/ or Markdown files (records and
+  # documentation) run verify on Linux only, so merging them after a green run stays cheap.
+  changes:
+    name: changes
+    runs-on: ubuntu-22.04
+    timeout-minutes: 5
+    outputs:
+      code: ${{ steps.diff.outputs.code }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - id: diff
+        name: Does the change touch more than records and docs?
+        env:
+          EVENT: ${{ github.event_name }}
+          BASE: ${{ github.event.pull_request.base.sha }}
+          HEAD: ${{ github.event.pull_request.head.sha }}
+        run: |
+          if [ "$EVENT" != "pull_request" ]; then
+            echo "code=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          other=$(git diff --name-only "$BASE...$HEAD" | grep -vE '^(WORKFLOW_HANDOFFS|docs)/|\.md$' || true)
+          if [ -n "$other" ]; then
+            printf 'Files beyond records and docs:\n%s\n' "$other"
+            echo "code=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "Records and docs only: verify runs on Linux only."
+            echo "code=false" >> "$GITHUB_OUTPUT"
+          fi
+
   verify:
     name: verify (${{ matrix.os }})
+    needs: changes
     runs-on: ${{ matrix.os }}
     timeout-minutes: 60
     strategy:
       fail-fast: false
       matrix:
-        os: ${{ fromJSON(github.event_name == 'push' && '["ubuntu-22.04"]' || '["ubuntu-22.04","windows-latest","macos-latest"]') }}
+        os: ${{ fromJSON((github.event_name == 'push' || needs.changes.outputs.code == 'false') && '["ubuntu-22.04"]' || '["ubuntu-22.04","windows-latest","macos-latest"]') }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
