@@ -1,0 +1,117 @@
+{
+  "schema_version": "1.0",
+  "task_id": "fill-project-context-regression",
+  "revision": 1,
+  "intent": {
+    "objective": "Replace `<TBD after M0 skeleton>` in project-context.md with the real regression-suite commands of M0 (THINK decision 1, owner decisions in REQUEST.md), each run green once on the code of main, with its output tail as evidence.",
+    "task_class": "small_change"
+  },
+  "scope": {
+    "allowed_paths": [
+      "project-context.md",
+      "WORKFLOW_HANDOFFS/fill-project-context-regression"
+    ],
+    "exclusions": [
+      "Any other project-context.md change",
+      "Changing docs/ROADMAP.md (its list stays as planned; the deviation is recorded in THINK.md)",
+      "Adding an E2E suite",
+      "Fixes to delivered work (change-assurance)"
+    ],
+    "constraints": [
+      "Only the 'Regression suite commands' bullet of project-context.md changes",
+      "Every listed command must have been run green on the code of main once; its exit code and output tail are evidence",
+      "Owner decisions: E2E omitted with a note; perf check as the full build + perf:check command; the three script test suites included",
+      "Evidence without local paths or account names",
+      "Every edited file must be inside the current step's paths",
+      "Plan <= 6 atomic steps, one Conventional Commit per step on branch chore/fill-project-context-regression, no-reply identity only, manual handoffs",
+      "Human approval of the exact plan revision before any edit"
+    ]
+  },
+  "context": {
+    "facts": [
+      {
+        "id": "F1",
+        "statement": "Owner started the task with 'avvia T09' and chose: E2E omitted with a note; full perf command; Python tests of scripts/ci, scripts/release and scripts/perf included.",
+        "source_ref": "A1",
+        "locator": "Owner decisions"
+      },
+      {
+        "id": "F2",
+        "statement": "project-context.md holds the placeholder `<TBD after M0 skeleton>` in the Regression suite commands bullet; it is not a protected path.",
+        "source_ref": "A2",
+        "locator": "Evidence"
+      },
+      {
+        "id": "F3",
+        "statement": "package.json on main has no test:e2e script; perf:check needs a release build and the program path and is warn-only.",
+        "source_ref": "A2",
+        "locator": "Evidence"
+      }
+    ],
+    "assumptions": [
+      "U1: running the commands on the branch before it changes anything outside WORKFLOW_HANDOFFS/ is running them on the code of main (checked with git diff main --stat)."
+    ],
+    "blocking_unknowns": []
+  },
+  "artifacts": [
+    {
+      "id": "A1",
+      "path": "WORKFLOW_HANDOFFS/fill-project-context-regression/REQUEST.md",
+      "purpose": "Owner start message, owner decisions and the T09 task request"
+    },
+    {
+      "id": "A2",
+      "path": "WORKFLOW_HANDOFFS/fill-project-context-regression/THINK.md",
+      "purpose": "Decision record: evidence, decisions, deviations, risk, rollback, Contingencies"
+    }
+  ],
+  "acceptance_criteria": [
+    {
+      "id": "AC1",
+      "condition": "Each command of THINK decision 1 (npm ci; npm run verify; .venv/bin/python -m unittest discover -s scripts/ci|scripts/release|scripts/perf -p 'test_*.py'; .venv/bin/python skills/agent-workflow/validate_handoff.py skills/agent-workflow/handoff.example.json --check-files; npm run tauri build -- --no-bundle && npm run perf:check -- -- src-tauri/target/release/semola-code) ran with exit 0 on the code of main 8ae3f23; exit codes and output tails are in WORKFLOW_HANDOFFS/fill-project-context-regression/evidence/regression-run.txt.",
+      "verification": {
+        "kind": "command",
+        "instruction": "grep -c '^exit=0$' WORKFLOW_HANDOFFS/fill-project-context-regression/evidence/regression-run.txt",
+        "expected_result": "7"
+      }
+    },
+    {
+      "id": "AC2",
+      "condition": "project-context.md has no TBD placeholder and the diff against main changes only the Regression suite commands bullet, which lists those commands with the perf and E2E notes.",
+      "verification": {
+        "kind": "command",
+        "instruction": "grep -c 'TBD after M0' project-context.md; git diff main --stat -- project-context.md",
+        "expected_result": "0; one file changed, only lines of that bullet"
+      }
+    },
+    {
+      "id": "AC3",
+      "condition": "The PR's CI run is green before the squash merge.",
+      "verification": {
+        "kind": "command",
+        "instruction": "gh run list --branch chore/fill-project-context-regression --limit 1",
+        "expected_result": "conclusion success"
+      }
+    }
+  ],
+  "approval": {
+    "status": "pending",
+    "evidence": null
+  },
+  "created_at": "2026-12-07T13:37:22.630Z",
+  "predecessor": {
+    "path": "WORKFLOW_HANDOFFS/fill-project-context-regression/brief.r1.json",
+    "handoff_id": "fill-project-context-regression.brief.r1",
+    "revision": 1,
+    "sha256": "fff3ea76f47fac661de34fe18ecb3b069f00fb51924a010d05c538e48ada201b"
+  },
+  "handoff_id": "fill-project-context-regression.prompt.r1",
+  "stage": "prompt",
+  "producer": "Prompter",
+  "consumer": "Planner",
+  "payload": {
+    "implementation_prompt": "Run the seven commands of THINK decision 1 on the code of main and record exit codes and output tails (no paths, no account name) in evidence/regression-run.txt; then replace only the Regression suite commands bullet of project-context.md with those commands and the notes of THINK decision 2; open a PR, merge after green CI.",
+    "done_when": "AC1-AC3 PASS."
+  },
+  "next_action": "Planner writes the plan."
+}
