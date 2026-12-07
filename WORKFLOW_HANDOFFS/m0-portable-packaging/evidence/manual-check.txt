@@ -1,0 +1,48 @@
+# m0-portable-packaging S4: owner launch check on Linux, 2026-12-07
+# Machine: the owner's PC, Fedora 45, KDE Plasma on Wayland (the only machine the owner has).
+# Artifacts: the PR #13 Release run 47691218258 assets (version 0.0.0), downloaded again for
+# this check with `gh run download`; SHA-256 identical to release-build.txt:
+#   semola-code-0.0.0-linux-x86_64.AppImage  3589571b3a50d172d18f88d1920e60df32a15667631fdd8de7ea3c341fd80355
+#   semola-code-0.0.0-linux-x86_64.tar.gz    3793afd6cd630005368e48ee66db26904fb3164828840cd181393f22d8afca93
+# Layout used, as a user would: <s4>/appimage/ holding only the AppImage; <s4>/targz/ holding the
+# extracted tar.gz (semola-code/semola-code + semola-code/data/README.txt); <s4>/prova-linux.txt
+# as the test file (<s4> = a folder in the session scratchpad).
+# Checks run by the owner in Dolphin and in the app; on-disk state and log events read by the
+# Executor (event names and fields only, no content).
+
+## AppImage
+1. Double-click in Dolphin                 PASS  Dolphin asks "Would you like to launch this file?"
+                                                 (Launch / Cancel) for an executable file; Launch
+2. Window opens, status bar Portable       PASS  linux-appimage.png
+3. data/ created beside the .AppImage      PASS  <s4>/appimage/data/logs/ (3 launch logs);
+                                                 app.start dataDir=<s4>/appimage/data, portable true,
+                                                 no --data-dir given
+4. Open, edit, save prova-linux.txt        PASS  file.open size 39 -> file.save size 50, outcome ok;
+                                                 ui.ready on every launch
+5. Close, relaunch, reopen                 PASS  file.open size 50 on the next launches; text
+                                                 "Riga da modificare:AppImage ok" on disk
+
+## tar.gz binary (semola-code/semola-code)
+1. Double-click in Dolphin                 PASS  same Dolphin confirmation ("Executable, 5.1 MiB"); Launch
+2. Window opens, status bar Portable       PASS  linux-targz.png
+3. data/ beside the binary used            PASS  <s4>/targz/semola-code/data/logs/ (2 launch logs);
+                                                 app.start dataDir=<s4>/targz/semola-code/data, portable true
+4. Open, edit, save prova-linux.txt        PASS  file.open size 50 -> file.save size 48, outcome ok
+5. Close, relaunch, reopen                 PASS  file.open size 48; text "Riga da modificare:tar.gz ok"
+                                                 on disk; /proc/<pid>/exe = <s4>/targz/semola-code/semola-code
+
+## Notes
+- First attempt at the tar.gz part started the AppImage again (Dolphin was still in the AppImage
+  folder); seen from the running process and the empty tar.gz data/, then repeated correctly.
+- The window icon is the generic Wayland one ("W") for both: the AppImage and the binary are not
+  registered with the desktop (no .desktop file / app-id match). Cosmetic; a candidate for a later
+  task (desktop integration), not a T07 defect.
+- A first screenshot attempt (spectacle, delayed active-window capture) caught the terminal; it
+  was deleted unseen by anyone else. The kept screenshots were taken by the owner with Meta+Print
+  (active window only) and show no personal data.
+
+## macOS coverage
+The owner has no Mac. The macOS .app is covered only by the CI launch smoke on the macos-latest
+runner (arm64 on the PR, universal on the tag): app.start and ui.ready seen (release-build.txt).
+Gatekeeper and quarantine on a downloaded copy stay untested; the README will document
+`xattr -dr com.apple.quarantine` (R7).
