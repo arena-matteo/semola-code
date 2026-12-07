@@ -1,5 +1,6 @@
 <script lang="ts">
   import { t } from "../lib/i18n";
+  import { switchLocale } from "../lib/i18n/switch";
   import type { Cursor } from "../lib/editor/editor";
   import type { AppInfo, Eol } from "../lib/ipc/types";
 
@@ -14,6 +15,8 @@
     panelTitle: string;
     ontogglesidebar: () => void;
     ontogglepanel: () => void;
+    /** Switches the UI language and saves it; resolves to an error message, or null. */
+    onswitchlocale?: () => Promise<string | null>;
   }
   let {
     info,
@@ -25,7 +28,21 @@
     panelTitle,
     ontogglesidebar,
     ontogglepanel,
+    onswitchlocale = () => switchLocale(),
   }: Props = $props();
+
+  let localeError = $state<string | null>(null);
+  let switching = false;
+
+  async function onlocaleclick() {
+    if (switching) return;
+    switching = true;
+    try {
+      localeError = await onswitchlocale();
+    } finally {
+      switching = false;
+    }
+  }
 
   const portability = $derived(
     info === null
@@ -67,6 +84,21 @@
         {t(eol === "crlf" ? "status.eol.crlf" : "status.eol.lf")}
       </span>
     {/if}
+    {#if localeError}
+      <span class="item" role="status" data-item="locale-error">
+        <span aria-hidden="true">⚠</span>{localeError}
+      </span>
+    {/if}
+    <button
+      type="button"
+      class="item"
+      title={t("status.locale.switch")}
+      aria-label={t("status.locale.switch")}
+      data-item="locale"
+      onclick={onlocaleclick}
+    >
+      {t("status.locale")}
+    </button>
     <button
       type="button"
       class="item"

@@ -53,6 +53,13 @@ export function resolveLocale(setting: LocaleSetting, languages: readonly string
   return setting === "system" ? systemLocale(languages) : setting;
 }
 
+let active: LocaleController | null = null;
+
+/** The controller the app started (App.svelte), used by the status-bar switch; null in tests. */
+export function activeLocaleController(): LocaleController | null {
+  return active;
+}
+
 export interface LocaleController {
   /** Applies a new value of the `ui.locale` setting. */
   setSetting(value: unknown): void;
@@ -101,12 +108,17 @@ export function createLocaleController(
   target?.addEventListener("languagechange", onLanguageChange);
   update();
 
-  return {
+  const controller: LocaleController = {
     setSetting(value) {
       setting = parseLocaleSetting(value);
       update();
     },
     current: () => state!,
-    dispose: () => target?.removeEventListener("languagechange", onLanguageChange),
+    dispose: () => {
+      target?.removeEventListener("languagechange", onLanguageChange);
+      if (active === controller) active = null;
+    },
   };
+  active = controller;
+  return controller;
 }
