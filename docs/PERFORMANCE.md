@@ -96,20 +96,26 @@ The RSS of the WebKit web process (about 208 MiB with the system WebKitGTK, 181 
 
 ## Budgets
 
-Budgets are in `scripts/perf/budgets.json`, per OS, with a 10 % tolerance. A value up to budget × 1.1 passes with a note; above that it is over budget. Until `m0-perf-baseline` S4 they are the ROADMAP proposals.
+Budgets are in `scripts/perf/budgets.json`, per OS, with a 10 % tolerance. A value up to budget × 1.1 passes with a note; above that it is over budget.
 
 | Metric | Linux x64 | macOS arm64 | Windows x64 |
 | --- | --- | --- | --- |
-| Cold start to interactive workbench | 1000 ms | 1000 ms | 1500 ms |
-| Idle RAM (RSS) | 150 MiB | 150 MiB | 350 MiB |
-| Artifact | 15 MiB | 15 MiB | 15 MiB |
+| Cold start to interactive workbench | 1500 ms | 1000 ms | 1500 ms |
+| Idle RAM (RSS) | 475 MiB | 240 MiB | 350 MiB |
+| Artifact | 15 MiB; `*.AppImage` 90 MiB | 15 MiB | 15 MiB |
 
-Against these proposals:
-- the idle RAM is over budget on Linux and macOS;
-- the AppImage is over the size budget;
-- the Linux CI cold start is at the edge.
+The CI baselines above pass all of them.
 
-The owner decides the budgets in S4.
+### Decision note (owner, 2026-12-07, m0-perf-baseline S4)
+
+The ROADMAP proposals were 1.0 s / 150 MB / 15 MB on Linux and macOS and 1.5 s / 350 MB / 15 MB on Windows. Against the baselines, the idle RAM was 2–3 times over on Linux and macOS, the AppImage 5 times over the size budget, and the Linux CI cold start exactly at its budget. The owner chose:
+
+| Question | Decision | Why |
+| --- | --- | --- |
+| Which RAM figure is budgeted | **RSS on every OS** | The same figure everywhere, readable on macOS, and the ROADMAP method. USS and PSS stay in the report for context. |
+| RAM budgets | **Linux 475, macOS 240, Windows 350 MiB** (was 150 / 150 / 350) | Measured values rounded up: today's build passes, and growth beyond about 10–15 % warns. Lowering them is a goal for optimisation tasks, not a gate. |
+| AppImage size | **Own budget of 90 MiB** (others stay 15 MiB) | It bundles WebKitGTK, like the bundled-WebView2 exception in the ROADMAP; it keeps a check against growth. |
+| Linux cold start | **1500 ms** (was 1000), as on Windows | The shared 2-CPU runner is noisy (632–1553 ms in one run of 5); a real regression still warns. macOS stays 1000 ms, Windows 1500 ms. |
 
 ### Warn, then fail
 
@@ -117,7 +123,7 @@ The check runs in `warn` mode: over-budget values are warnings and never fail a 
 
 | Date | Run | OS | Within budget? |
 | --- | --- | --- | --- |
-| 2026-12-07 | Release 47817839433 (PR #15) | Linux, Windows, macOS | No: RAM on Linux and macOS, AppImage size (proposed budgets) |
+| 2026-12-07 | Release 47817839433 (PR #15) | Linux, Windows, macOS | No under the proposals (RAM on Linux and macOS, AppImage size); yes under the budgets decided afterwards. Not counted: counting starts with runs checked against the decided budgets. |
 
 ## Not measured yet
 

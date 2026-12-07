@@ -16,6 +16,7 @@ next roadmap tasks. Portable builds for Windows, macOS and Linux are produced on
 - Stack decision (ADR-0001): [docs/STACK_DECISION.md](docs/STACK_DECISION.md)
 - Roadmap: [docs/ROADMAP.md](docs/ROADMAP.md)
 - Dependencies and licenses: [docs/DEPENDENCIES.md](docs/DEPENDENCIES.md)
+- Performance budgets and baselines: [docs/PERFORMANCE.md](docs/PERFORMANCE.md)
 
 ## Stack
 
@@ -48,6 +49,7 @@ GitHub Actions runs `.github/workflows/ci.yml` on every pull request to `main`, 
 | `msrv` | `cargo check` with Rust 1.94, the declared minimum | Ubuntu 22.04 |
 | `handoffs` | validates the workflow handoffs added or changed in the run (`scripts/ci/validate_changed_handoffs.py`) | Ubuntu 22.04 |
 | `actionlint` | checks the workflow files | Ubuntu 22.04 |
+| `perf (linux)` | release build, packages, then `npm run perf:check` on the tar.gz binary under Xvfb (budgets in [docs/PERFORMANCE.md](docs/PERFORMANCE.md); warnings only for now) | pushes to `main` and manual runs: Ubuntu 22.04 |
 
 **Setup.**
 - The workflow has read-only permissions and uses no secrets.
@@ -58,6 +60,8 @@ GitHub Actions runs `.github/workflows/ci.yml` on every pull request to `main`, 
 **Cost.** The repository is private, so runs use the account's Actions minutes, and macOS and Windows count more than Linux. A full pull-request run costs about 55 billed minutes with a warm cache, mostly Windows; a push to `main` costs a few. That is why `main` runs Linux only.
 
 **Merge rule.** A pull request is merged only after its CI run is green. On GitHub Free, private repositories cannot require status checks, so this is a working rule, not a setting.
+
+The release workflow also measures each package on its own OS (see [docs/PERFORMANCE.md](docs/PERFORMANCE.md)). To measure locally: `pip install psutil==7.2.2`, a release build, then `npm run perf:check -- -- src-tauri/target/release/semola-code`.
 
 To run CI by hand on a branch, use the Actions tab ("Run workflow"), or `gh workflow run CI --ref <branch>`. Commits that only record workflow files may carry `[skip ci]` in their message.
 

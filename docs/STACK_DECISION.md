@@ -104,6 +104,15 @@ Research does not contradict the hypothesis, so it is confirmed.
 - **Not covered:** Windows 10, and machines where WebView2 was removed.
 - Evidence: `WORKFLOW_HANDOFFS/m0-portable-packaging/evidence/windows-spike.txt` and `windows-spike.png`.
 
+### Status update 2026-12-07: R2 and R3 (m0-perf-baseline)
+
+- **Measured:** release builds, median of 5 cold starts each, on the GitHub runners and on a Fedora 45 PC. Cold start is timed to the interactive workbench; idle RAM is the RSS of the whole process tree after 10 s. Details in [PERFORMANCE.md](PERFORMANCE.md).
+- **R2 (Windows): confirmed, close to the estimate.** 876 ms and 329.5 MiB on a 2-CPU Windows Server 2025 runner, against ≈658 ms and ≈313 MB in S13. Within the Windows budgets (1500 ms, 350 MiB).
+- **R3 (Linux start ≈30 s): not confirmed.** About 1.0 s on Ubuntu 22.04 (CI) and 0.5 s (tar.gz) to 1.0 s (AppImage) on Fedora 45. Not a release blocker.
+- **Idle RAM on Linux and macOS is higher than S13 suggested:** RSS 455 MiB on Linux (USS 208), 224 MiB on macOS, against ≈95–97 MB. S13 most likely counted the main process only (the app process alone is 111–164 MiB). The owner set the budgets from the measurements; reducing RAM is left to optimisation tasks.
+- **Artifacts:** 1.9–2.1 MiB per zip or tar.gz; the AppImage is 77 MiB because it bundles WebKitGTK.
+- Evidence: `WORKFLOW_HANDOFFS/m0-perf-baseline/evidence/perf-ci.txt` and `perf-local.txt`.
+
 ## Recommendation
 
 **Adopt Tauri 2 + TypeScript (Svelte) + CodeMirror 6 + xterm.js + portable-pty**, with a time-boxed M0 spike that measures Windows bare-exe portability, cold start and idle RAM on all three OSes. If the Windows portability spike fails and the fixed-runtime variant is unacceptable, fall back to Electron with the same TypeScript, CodeMirror and xterm.js front end.

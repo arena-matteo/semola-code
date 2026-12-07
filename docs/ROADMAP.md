@@ -156,16 +156,16 @@ These are data-only extension points; no third-party code is loaded at runtime.
 | Workflow artifacts | `.venv/bin/python skills/agent-workflow/validate_handoff.py <file>` for each new handoff | PR CI (Python job) |
 | Build matrix | `npm run tauri build` (debug on PR, release on tag) on `windows-latest`, `macos-latest` (arm64 + x64 target), `ubuntu-22.04` | CI |
 
-**Performance budgets.** These are **proposals**, to be confirmed by `m0-perf-baseline` against real measurements. Measurement method: median of 5 runs, release build, empty workspace, one empty buffer.
+**Performance budgets.** Confirmed by the owner on 2026-12-07 in `m0-perf-baseline` from real measurements; method, baselines and the decision note are in [PERFORMANCE.md](PERFORMANCE.md). Measurement method: median of 5 runs, release build, empty workspace (no file open: the app has no empty buffer at startup yet), 10 % tolerance. The values live in `scripts/perf/budgets.json`, and `npm run perf:check` checks them.
 
 | Metric | Linux x64 | macOS arm64 | Windows x64 |
 | --- | --- | --- | --- |
-| Cold start to editable editor | ≤ 1.0 s | ≤ 1.0 s | ≤ 1.5 s |
-| Idle RAM, whole process tree, after 10 s | ≤ 150 MB | ≤ 150 MB | ≤ 350 MB |
-| Portable artifact size (compressed, without bundled WebView2) | ≤ 15 MB | ≤ 15 MB | ≤ 15 MB |
-| Open a 10 MB text file | ≤ 2 s | ≤ 2 s | ≤ 2 s |
+| Cold start to interactive workbench (`workbench.ready`) | ≤ 1500 ms | ≤ 1000 ms | ≤ 1500 ms |
+| Idle RAM (RSS), whole process tree, after 10 s | ≤ 475 MiB | ≤ 240 MiB | ≤ 350 MiB |
+| Portable artifact size (compressed, without bundled WebView2) | ≤ 15 MiB; AppImage (bundles WebKitGTK) ≤ 90 MiB | ≤ 15 MiB | ≤ 15 MiB |
+| Open a 10 MB text file (proposal, not measured yet) | ≤ 2 s | ≤ 2 s | ≤ 2 s |
 
-Basis: the third-party empty-app medians (≈95–97 MB on Linux and macOS, ≈313 MB and ≈658 ms on Windows; KB S13), plus headroom for the editor.
+Basis: the baselines of 2026-12-07 rounded up, so that today's build passes and growth beyond about 10–15 % warns. The first proposals (150 MB idle RAM on Linux and macOS, 1.0 s cold start on Linux) came from the third-party empty-app figures in KB S13, which most likely counted the main process only. Lowering the RAM budgets is a goal for later optimisation tasks. The check warns until three CI runs in a row are within budget, then fails (PERFORMANCE.md, "Warn, then fail").
 
 **Regression suite.** `fill-project-context-regression` writes this into project-context.md after M0:
 

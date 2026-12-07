@@ -4,7 +4,8 @@
 Usage: check.py RESULT.json [--budgets FILE]
 
 Compares the medians (cold start, idle RAM) and every artifact size with the budgets for the
-result's OS in scripts/perf/budgets.json. A value up to budget x (1 + tolerance) passes with a
+result's OS in scripts/perf/budgets.json (an artifact whose name matches a pattern in
+`artifact_patterns` uses that budget instead of `artifact_mib`). A value up to budget x (1 + tolerance) passes with a
 note; above that it is over budget. In "warn" mode an over-budget value prints a GitHub
 `::warning::` line and the exit code stays 0; in "fail" mode the exit code is 1. A Markdown
 table goes to stdout and, in GitHub Actions, to the job summary ($GITHUB_STEP_SUMMARY).
@@ -13,6 +14,7 @@ Standard library only.
 
 from __future__ import annotations
 
+import fnmatch
 import json
 import os
 import sys
@@ -40,6 +42,14 @@ def verdict(value: float, budget: float, tolerance: float) -> str:
     return "OVER"
 
 
+def artifact_budget(name: str, os_budgets: dict) -> float:
+    """The first matching `artifact_patterns` budget for `name`, else `artifact_mib`."""
+    for pattern, limit in os_budgets.get("artifact_patterns", {}).items():
+        if fnmatch.fnmatchcase(name, pattern):
+            return limit
+    return os_budgets["artifact_mib"]
+
+
 def rows(result: dict, budgets: dict) -> list[tuple[str, float, float, str, str]]:
     """(metric, value, budget, unit, verdict) for the result's OS."""
     b, tol = budgets["budgets"][result["os"]], budgets["tolerance"]
@@ -47,7 +57,8 @@ def rows(result: dict, budgets: dict) -> list[tuple[str, float, float, str, str]
     for key, (label, unit) in METRICS.items():
         out.append((label, result["median"][key], b[key], unit, verdict(result["median"][key], b[key], tol)))
     for name, size in sorted(result.get("artifacts_mib", {}).items()):
-        out.append((f"Artifact {name}", size, b["artifact_mib"], "MiB", verdict(size, b["artifact_mib"], tol)))
+        limit = artifact_budget(name, b)
+        out.append((f"Artifact {name}", size, limit, "MiB", verdict(size, limit, tol)))
     return out
 
 

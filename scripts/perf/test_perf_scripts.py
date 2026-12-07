@@ -44,7 +44,8 @@ BUDGETS = {
     "mode": "warn",
     "tolerance": 0.1,
     "budgets": {
-        "linux": {"cold_start_ms": 1000, "idle_rss_mib": 150, "artifact_mib": 15},
+        "linux": {"cold_start_ms": 1000, "idle_rss_mib": 150, "artifact_mib": 15,
+                  "artifact_patterns": {"*.AppImage": 90}},
         "macos": {"cold_start_ms": 1000, "idle_rss_mib": 150, "artifact_mib": 15},
         "windows": {"cold_start_ms": 1500, "idle_rss_mib": 350, "artifact_mib": 15},
     },
@@ -207,11 +208,22 @@ class CheckTest(unittest.TestCase):
         self.assertIn("1 value(s) over budget", out)  # only the RSS line
 
     def test_over_budget_warns_in_warn_mode(self) -> None:
-        code, out, _ = self.run_check(result(1200, 120, {"x.AppImage": 80.8}))
+        code, out, _ = self.run_check(result(1200, 120, {"x.tar.gz": 16.6}))
         self.assertEqual(code, 0)
         self.assertIn("::warning title=Performance budget::Cold start to interactive workbench on linux: 1200 ms", out)
-        self.assertIn("::warning title=Performance budget::Artifact x.AppImage on linux: 80.8 MiB", out)
+        self.assertIn("::warning title=Performance budget::Artifact x.tar.gz on linux: 16.6 MiB", out)
         self.assertIn("2 value(s) over budget (warn mode)", out)
+
+    def test_artifact_patterns_override_the_size_budget(self) -> None:
+        code, out, summary = self.run_check(result(800, 120, {"x.AppImage": 77.1, "x.tar.gz": 2.1}))
+        self.assertEqual(code, 0)
+        self.assertIn("| Artifact x.AppImage | 77.1 MiB | 90 MiB | PASS |", summary)
+        self.assertIn("| Artifact x.tar.gz | 2.1 MiB | 15 MiB | PASS |", summary)
+        _, out, _ = self.run_check(result(800, 120, {"x.AppImage": 100.0}))
+        self.assertIn("Artifact x.AppImage on linux: 100.0 MiB, budget 90 MiB", out)
+        # the pattern is per OS: on macOS the general budget applies
+        _, out, _ = self.run_check(result(800, 120, {"x.AppImage": 20.0}, os_name="macos"))
+        self.assertIn("budget 15 MiB", out)
 
     def test_over_budget_fails_in_fail_mode(self) -> None:
         code, out, _ = self.run_check(result(800, 400, os_name="windows"), mode="fail")
@@ -227,6 +239,12 @@ class CheckTest(unittest.TestCase):
         real = check.load_budgets()
         self.assertEqual(real["mode"], "warn")
         self.assertEqual(set(real["budgets"]), {"linux", "macos", "windows"})
+        # owner decision 2026-12-07 (m0-perf-baseline S4)
+        b = real["budgets"]
+        self.assertEqual([b[o]["cold_start_ms"] for o in ("linux", "macos", "windows")], [1500, 1000, 1500])
+        self.assertEqual([b[o]["idle_rss_mib"] for o in ("linux", "macos", "windows")], [475, 240, 350])
+        self.assertEqual(check.artifact_budget("semola-code-1-linux-x86_64.AppImage", b["linux"]), 90)
+        self.assertEqual(check.artifact_budget("semola-code-1-linux-x86_64.tar.gz", b["linux"]), 15)
         with tempfile.TemporaryDirectory() as tmp:
             bad = Path(tmp) / "b.json"
             bad.write_text(json.dumps({**BUDGETS, "mode": "maybe"}))

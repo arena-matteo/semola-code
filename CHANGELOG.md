@@ -41,6 +41,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - retention of 14 days, 20 launches and 500 MB;
   - `*.log` and `logs/` are git-ignored, and `npm run check:no-logs` runs in `npm run verify`.
 
+- Performance baseline and budget check (`docs/PERFORMANCE.md`):
+  - the app logs `workbench.ready` after its first painted frame and `editor.ready` when the first editor takes focus;
+  - `npm run perf:check` (`scripts/perf/`, needs psutil) measures the cold start, the idle RAM of the whole process tree and the package sizes over 5 runs, and checks them against per-OS budgets with a 10 % tolerance;
+  - CI runs it on Linux for pushes to `main`, and the release workflow on all three OS; over-budget values are warnings until three CI runs in a row are within budget;
+  - budgets set by the owner from the measured baselines: cold start 1.5 s on Linux and Windows, 1.0 s on macOS; idle RAM 475 / 350 / 240 MiB (Linux / Windows / macOS); packages 15 MiB, AppImage 90 MiB.
+
 ### Fixed
 
 - `pre-push` hook no longer rejects commits that are already published on the remote.
