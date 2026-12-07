@@ -127,6 +127,8 @@ The check runs in `warn` mode: over-budget values are warnings and never fail a 
 | --- | --- | --- | --- |
 | 2026-12-07 | Release 47817839433 (PR #15) | Linux, Windows, macOS | No under the proposals (RAM on Linux and macOS, AppImage size); yes under the budgets decided afterwards. Not counted: counting starts with runs checked against the decided budgets. |
 | 2026-12-07 | Release 47826652537 (PR #15) | Linux, Windows, macOS | Linux and Windows yes. macOS no at 1000 ms (1862 ms); within the 2000 ms budget set right after. Not counted for macOS. |
+| 2026-12-07 | Release 47828188213 (PR #15, final budgets) | Linux, Windows, macOS | Yes: Linux 1164 ms / 450.4 MiB, Windows 607 ms / 328.9 MiB, macOS 549 ms / 223.2 MiB, all packages within budget |
+| 2026-12-07 | CI 47829477086, `perf (linux)` on `main` (36dd960) | Linux | Yes: 853 ms / 455.6 MiB, AppImage 77.06 MiB, tar.gz 2.06 MiB |
 
 ## Not measured yet
 
