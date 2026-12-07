@@ -66,4 +66,13 @@ The CodeMirror packages bring these transitive packages, all MIT: `@codemirror/s
 | `tauri-plugin-dialog` | 2.9.0 | normal | Apache-2.0 OR MIT | Native Open/Save and question dialogs, opened from Rust only (the web view has no dialog permission) |
 | `tauri-build` | 2.8.0 | build | Apache-2.0 OR MIT | Build script: context, capabilities, icons |
 
+## Python tooling (not shipped)
+
+Used by scripts in `scripts/` and by CI jobs only; nothing here is part of the app.
+
+| Package | Version | License | Purpose |
+| --- | --- | --- | --- |
+| `psutil` | 7.2.2 | BSD-3-Clause | `scripts/perf/measure.py`: resident memory of the app's process tree (`npm run perf:check`) |
+| `jsonschema` | 4.26.0 | MIT | `skills/agent-workflow/validate_handoff.py` (CI job `handoffs`) |
+
 Transitive dependencies are not listed, except those added by `tauri-plugin-dialog`: `rfd` 0.18.0 (MIT; native dialogs, GTK 3 back end on Linux), `tauri-plugin-fs` 2.8.0 (Apache-2.0 OR MIT; only its `FilePath` type is used, the fs plugin is not registered and has no permission) and `objc2-uniform-type-identifiers` 0.3.2 (Zlib OR Apache-2.0 OR MIT; macOS only). All licenses above are permissive and compatible with the project's MIT license.

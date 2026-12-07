@@ -25,6 +25,7 @@
   import type { EditorApi } from "./CodeEditor.svelte";
   import type { ViewUpdate } from "@codemirror/view";
   import { isMacPlatform, shortcutLabel } from "./platform";
+  import { afterNextPaint, reportReady } from "./ready-events";
 
   interface Props {
     info: AppInfo | null;
@@ -117,6 +118,7 @@
     observer?.observe(main);
     window.addEventListener("resize", measure);
     window.addEventListener("keydown", onkeydown);
+    afterNextPaint(() => reportReady("workbench.ready"));
     return () => {
       observer?.disconnect();
       window.removeEventListener("resize", measure);

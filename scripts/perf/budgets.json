@@ -1,0 +1,10 @@
+{
+  "comment": "Budgets per OS (docs/ROADMAP.md, Quality gates). Proposals until m0-perf-baseline S4. Mode 'warn' until three within-budget CI runs are listed in docs/PERFORMANCE.md, then 'fail' through change-assurance.",
+  "mode": "warn",
+  "tolerance": 0.1,
+  "budgets": {
+    "linux": { "cold_start_ms": 1000, "idle_rss_mib": 150, "artifact_mib": 15 },
+    "macos": { "cold_start_ms": 1000, "idle_rss_mib": 150, "artifact_mib": 15 },
+    "windows": { "cold_start_ms": 1500, "idle_rss_mib": 350, "artifact_mib": 15 }
+  }
+}

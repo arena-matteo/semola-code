@@ -15,7 +15,7 @@
 
 ## Decisions
 
-1. **Ready signal.** `CodeEditor.svelte` logs `editor.ready` once, on the first mount, right after `view.focus()`, with `at` (`Date.now()`, epoch ms) and `sinceNavigation` (`performance.now()`, ms). It is the "first editable editor" of the ROADMAP; `ui.ready` stays as it is.
+1. **Ready signal** (superseded by Revision 2 for the cold start). `CodeEditor.svelte` logs `editor.ready` once, on the first mount, right after `view.focus()`, with `at` (`Date.now()`, epoch ms) and `sinceNavigation` (`performance.now()`, ms). It is the "first editable editor" of the ROADMAP; `ui.ready` stays as it is.
 2. **Measurement script** `scripts/perf/measure.py` (standard library plus psutil):
    - runs a given command 5 times, each with a fresh temporary `--data-dir` (empty workspace, one empty buffer);
    - **cold start** = `editor.ready.at` − the wall-clock time just before the process is spawned;
@@ -37,6 +37,15 @@
    - Owner's PC: the Executor runs `measure.py` on the PR's AppImage and tar.gz (5 launches each, windows open and close by themselves) and records the numbers.
    - `docs/PERFORMANCE.md`: method, per-OS medians, comparison with R2/R3 and the KB S13 figures, the run list for decision 4.
 7. **Budgets (S4).** The owner confirms or revises each budget from the S3 numbers, with a decision note. Already visible: the AppImage (80.8 MB) cannot meet 15 MB because it bundles WebKitGTK. The ROADMAP excludes a bundled WebView2 from the size budget, so the same reasoning can apply to the AppImage; that is the owner's call. "Open a 10 MB file" is not in this task's intent; it is listed in PERFORMANCE.md as not measured yet.
+
+## Revision 2 (2026-12-07, found in S1)
+
+The first local `npm run perf:check` on a release build found no `editor.ready` within 60 s. At startup the workbench shows the welcome screen; `CodeEditor` (CodeMirror) is created only when a file is opened (`EditorArea.svelte`, `documents.current` starts as `null`). So the ROADMAP method "one empty buffer" does not match the app yet, and assumption U1 was wrong.
+
+Owner decision (2026-12-07): "To interactive workbench (Recommended)".
+- `Workbench.svelte` logs `workbench.ready` once, after the first frame painted after mount (two `requestAnimationFrame` callbacks), with `at` and `sinceNavigation`. That is when the welcome screen can be used.
+- `measure.py` times the cold start to `workbench.ready` (event name as an option, default `workbench.ready`). The metric is named "Cold start to interactive workbench" in PERFORMANCE.md, the check output and the ROADMAP.
+- `editor.ready` stays: it fires when the first editor takes focus, after a file is opened. It becomes the cold-start metric when an empty buffer opens at startup (m1-tabs-documents), through change-assurance.
 
 ## Deviations
 

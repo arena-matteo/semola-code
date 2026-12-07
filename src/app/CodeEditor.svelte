@@ -5,6 +5,7 @@
   import { EditorView, type ViewUpdate } from "@codemirror/view";
   import type { OpenDocument } from "../lib/editor/documents";
   import { createEditorState, cursorOf, type Cursor } from "../lib/editor/editor";
+  import { reportReady } from "./ready-events";
 
   export interface EditorApi {
     getText(): string;
@@ -40,6 +41,7 @@
     load(doc);
     onready({ getText: () => view!.state.doc.toString(), focus: () => view!.focus() });
     view!.focus();
+    reportReady("editor.ready");
     return () => {
       onready(null);
       view?.destroy();
