@@ -15,11 +15,16 @@ appended, so every run is a cold start with an empty workspace and one empty buf
   the working set on Windows) of the app and all its descendants. On macOS the WebKit
   processes are XPC services started by launchd, not descendants, so `com.apple.WebKit.*`
   processes created after the spawn are added; every counted process is listed in the output.
-  Also recorded, for comparison: USS (memory unique to each process) and, on Linux, PSS
-  (shared pages divided among the sharing processes). The budget check uses RSS;
+  Also recorded, for comparison: USS (memory unique to each process; Linux and Windows) and,
+  on Linux, PSS (shared pages divided among the sharing processes). The budget check uses RSS.
+  USS is not read on macOS: psutil walks every memory region there, and a WebKit process
+  reserves so many that the first CI run hung for an hour (m0-perf-baseline S2);
 - artifact sizes: the size of each --artifact file.
 
-Each run's process tree is stopped afterwards (scripts/release/smoke.py). The result (every
+Each run's process tree is stopped afterwards (scripts/release/smoke.py). Progress goes to
+stderr; a run that takes longer than its timeout + idle + 60 s prints every thread's stack,
+stops the program's process tree and exits with code 3 (watchdog), so a hang shows where it
+is instead of using up the job. The result (every
 run, the medians, the machine) is printed as a table and written to --out as JSON. With
 --check, scripts/perf/check.py then compares it with scripts/perf/budgets.json.
 
@@ -28,6 +33,7 @@ Needs psutil (pip install psutil==7.2.2).
 
 from __future__ import annotations
 
+import faulthandler
 import json
 import os
 import platform
@@ -35,6 +41,7 @@ import re
 import statistics
 import sys
 import tempfile
+import threading
 import time
 from pathlib import Path
 
@@ -90,18 +97,48 @@ def tree(pid: int, since: float, os_name: str) -> list[psutil.Process]:
     return procs
 
 
-def memory(procs: list[psutil.Process]) -> tuple[dict, list[dict]]:
+def note(message: str) -> None:
+    print(f"perf: {message}", file=sys.stderr, flush=True)
+
+
+WATCHDOG_EXIT = 3
+
+
+def start_watchdog(seconds: float, proc) -> threading.Timer:
+    """After `seconds`: print every thread's stack, stop the process tree, exit WATCHDOG_EXIT."""
+
+    def fire() -> None:
+        note(f"watchdog: run still going after {seconds:.0f} s; stacks follow")
+        faulthandler.dump_traceback(file=sys.stderr, all_threads=True)
+        try:
+            smoke.stop(proc)
+        finally:
+            sys.stderr.flush()
+            sys.stdout.flush()
+            os._exit(WATCHDOG_EXIT)
+
+    timer = threading.Timer(seconds, fire)
+    timer.daemon = True
+    timer.start()
+    return timer
+
+
+def memory(procs: list[psutil.Process], unique: bool = True) -> tuple[dict, list[dict]]:
     """Sums in MiB and the per-process list.
 
     rss: resident memory (working set on Windows), counts shared pages once per process;
     uss: memory unique to each process (no shared pages); pss (Linux only): shared pages
-    divided among the processes that share them. uss/pss are left out when the OS refuses.
+    divided among the processes that share them. uss/pss are left out when the OS refuses,
+    and when `unique` is false (macOS, see the module docstring).
     """
     rows = []
     for p in procs:
         try:
             row = {"name": p.name(), "rss_mib": round(p.memory_info().rss / MIB, 1)}
         except (psutil.NoSuchProcess, psutil.AccessDenied):
+            continue
+        if not unique:
+            rows.append(row)
             continue
         try:
             full = p.memory_full_info()
@@ -120,11 +157,12 @@ def memory(procs: list[psutil.Process]) -> tuple[dict, list[dict]]:
 
 
 def one_run(command: list[str], idle: float, timeout: float, os_name: str,
-            event: str = DEFAULT_EVENT) -> dict:
+            event: str = DEFAULT_EVENT, watchdog: bool = False) -> dict:
     with tempfile.TemporaryDirectory(prefix="semola-perf-") as tmp:
         data = Path(tmp) / "data"
         spawned = time.time()
         proc = smoke.start([*command, "--data-dir", str(data)])
+        timer = start_watchdog(timeout + idle + 60, proc) if watchdog else None
         try:
             deadline = time.monotonic() + timeout
             at = None
@@ -137,18 +175,26 @@ def one_run(command: list[str], idle: float, timeout: float, os_name: str,
             if at is None:
                 raise RuntimeError(f"no {event} within {timeout:.0f} s")
             cold_ms = round(at - spawned * 1000)
+            note(f"{event} after {cold_ms} ms; idle {idle:.0f} s")
             time.sleep(max(0.0, at / 1000 + idle - time.time()))
-            sums, rows = memory(tree(proc.pid, spawned, os_name))
+            procs = tree(proc.pid, spawned, os_name)
+            note(f"reading memory of {len(procs)} processes")
+            sums, rows = memory(procs, unique=os_name != "macos")
             return {"cold_start_ms": cold_ms, **sums, "processes": rows}
         finally:
+            if timer:
+                timer.cancel()
             smoke.stop(proc)
 
 
 def measure(command: list[str], runs: int, idle: float, timeout: float,
             artifacts: list[Path], os_name: str | None = None,
-            event: str = DEFAULT_EVENT) -> dict:
+            event: str = DEFAULT_EVENT, watchdog: bool = False) -> dict:
     os_name = os_name or os_key()
-    results = [one_run(command, idle, timeout, os_name, event) for _ in range(runs)]
+    results = []
+    for i in range(runs):
+        note(f"run {i + 1}/{runs}")
+        results.append(one_run(command, idle, timeout, os_name, event, watchdog))
     return {
         "os": os_name,
         "machine": {
@@ -228,7 +274,7 @@ def main(argv: list[str]) -> int:
         return 2
     try:
         result = measure(a["command"], a["runs"], a["idle"], a["timeout"], a["artifacts"],
-                         event=a["event"])
+                         event=a["event"], watchdog=True)
     except RuntimeError as e:
         print(f"perf FAIL: {e}")
         return 1

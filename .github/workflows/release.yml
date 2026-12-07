@@ -132,6 +132,7 @@ jobs:
       # Budgets in scripts/perf/budgets.json; warn mode: over-budget values are warnings only.
       # Linux measures the tar.gz binary: an AppImage would add its own unpacking to every start.
       - name: Performance (median of 5 cold starts)
+        timeout-minutes: 10
         run: |
           set -euo pipefail
           u="$RUNNER_TEMP/unpacked"

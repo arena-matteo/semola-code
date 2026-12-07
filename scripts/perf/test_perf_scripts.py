@@ -6,6 +6,7 @@ import contextlib
 import io
 import json
 import os
+import subprocess
 import sys
 import tempfile
 import textwrap
@@ -92,6 +93,33 @@ class MeasureTest(unittest.TestCase):
             self.assertIn("idle_pss_mib", r["median"])
         self.assertEqual(r["os"], measure.os_key())
         self.assertIn("median", measure.table(r))
+
+    def test_macos_reads_rss_only(self) -> None:
+        r = measure.one_run(self.cmd(0.1, "ready"), idle=0, timeout=20, os_name="macos")
+        self.assertGreater(r["idle_rss_mib"], 0)
+        self.assertNotIn("idle_uss_mib", r)
+        self.assertTrue(all(set(p) == {"name", "rss_mib"} for p in r["processes"]), r)
+
+    def test_watchdog_stops_a_hung_run(self) -> None:
+        # A run that hangs after the ready event: the watchdog prints the stack, stops the
+        # app's process tree and exits with code 3 (a subprocess, because it calls os._exit).
+        script = textwrap.dedent(
+            f"""
+            import sys, time
+            sys.path.insert(0, {str(Path(measure.__file__).parent)!r})
+            import measure
+            real = measure.start_watchdog
+            measure.start_watchdog = lambda seconds, proc: real(1, proc)
+            measure.memory = lambda procs, unique=True: time.sleep(60)
+            measure.measure({self.cmd(0.1, "ready")!r}, 1, 0, 10, [], watchdog=True)
+            """
+        )
+        started = time.monotonic()
+        done = subprocess.run([sys.executable, "-c", script], capture_output=True, text=True, timeout=30)
+        self.assertEqual(done.returncode, measure.WATCHDOG_EXIT, done.stderr)
+        self.assertLess(time.monotonic() - started, 20)
+        self.assertIn("watchdog: run still going after 1 s", done.stderr)
+        self.assertIn("in one_run", done.stderr)
 
     def test_no_editor_ready_is_a_failure(self) -> None:
         with self.assertRaisesRegex(RuntimeError, "no workbench.ready within 1 s"):

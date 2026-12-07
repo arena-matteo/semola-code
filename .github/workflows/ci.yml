@@ -178,6 +178,7 @@ jobs:
           tar -xzf dist-release/*.tar.gz -C "$RUNNER_TEMP/unpacked"
 
       - name: npm run perf:check (median of 5 cold starts)
+        timeout-minutes: 10
         run: >-
           xvfb-run -a npm run perf:check --
           --out perf-linux.json
