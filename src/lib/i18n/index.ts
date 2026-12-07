@@ -1,83 +1,124 @@
-// Translation stub: English catalog with key fallback. m1-i18n-foundation replaces the catalog
-// and adds Italian; call sites keep using t(key, params).
+// UI translation (m1-i18n-foundation, ED-15). Catalogs: src/lib/i18n/locales/<locale>.json.
+// Every user-facing string goes through t(), in .svelte files (checked by a test) and in
+// TypeScript modules alike. The current locale is reactive state, so the UI follows a change
+// live. The `ui.locale` setting ("system" | "en" | "it", default "system") chooses it; "system"
+// takes the first of the OS languages that has a catalog, else English, and follows changes.
+import { logEvent, type EventFields } from "../log";
+import { CATALOGS, LOCALES, type Locale, type MessageKey } from "./locales";
+import { currentLocale, setCurrentLocale } from "./state.svelte";
 
-const en = {
-  "app.title": "Semola Code",
-  "activity.label": "Activity bar",
-  "activity.explorer": "Explorer",
-  "activity.search": "Search",
-  "sidebar.label": "Side bar",
-  "sidebar.explorer.empty": "No folder opened yet.",
-  "sidebar.search.empty": "Search arrives with a later release.",
-  "editor.label": "Editor",
-  "editor.tabs": "Open editors",
-  "editor.welcome": "Welcome",
-  "editor.welcome.body": "Open a file with {keys}.",
-  "editor.open": "Open File… ({keys})",
-  "editor.content": "Text of {name}",
-  "editor.dirty": "unsaved changes",
-  "editor.dismiss": "Dismiss",
-  "status.cursor": "Ln {line}, Col {col}",
-  "status.encoding": "UTF-8",
-  "status.eol.lf": "LF",
-  "status.eol.crlf": "CRLF",
-  "cm.Fold line": "Fold line",
-  "cm.Unfold line": "Unfold line",
-  "cm.Folded lines": "Folded lines",
-  "cm.Unfolded lines": "Unfolded lines",
-  "cm.folded code": "folded code",
-  "cm.unfold": "unfold",
-  "cm.to": "to",
-  "cm.close": "close",
-  "cm.Control character": "Control character",
-  "cm.Selection deleted": "Selection deleted",
-  "panel.label": "Panel",
-  "panel.tabs": "Panel views",
-  "panel.terminal": "Terminal",
-  "panel.output": "Output",
-  "panel.terminal.empty": "The terminal arrives with a later release.",
-  "panel.output.empty": "No output yet.",
-  "status.label": "Status bar",
-  "status.portable": "Portable",
-  "status.notPortable": "Not portable",
-  "status.dataDir": "Data directory: {path}",
-  "status.appInfoError": "Could not read app info: {error}",
-  "splitter.sidebar": "Resize side bar",
-  "splitter.panel": "Resize panel",
-  "toggle.sidebar": "Toggle side bar ({keys})",
-  "toggle.panel": "Toggle panel ({keys})",
-  "file.open.title": "Open File",
-  "file.saveAs.title": "Save As",
-  "file.unsaved.title": "Unsaved changes",
-  "file.unsaved.message": "{name} has unsaved changes. Discard them?",
-  "file.unsaved.discard": "Discard",
-  "file.unsaved.cancel": "Cancel",
-  "file.untitled": "Untitled",
-  "file.binary": "{name} looks like a binary file and is not shown.",
-  "file.largeFile": "{name} is larger than 10 MB; large files are not supported yet.",
-  "file.error.open": "Could not open {name}: {reason}",
-  "file.error.save": "Could not save {name}: {reason}",
-  "error.NotFound": "the file does not exist",
-  "error.PermissionDenied": "permission denied",
-  "error.OutOfScope": "the file was not chosen in a dialog",
-  "error.Exists": "the file already exists",
-  "error.InvalidName": "the name is not valid",
-  "error.Encoding": "it is not UTF-8 text (other encodings arrive later)",
-  "error.Io": "input/output error",
-  "error.Pty": "terminal error",
-  "error.Internal": "internal error",
-} as const;
-
-export type MessageKey = keyof typeof en;
+export { CATALOGS, LOCALES, type Locale, type MessageKey };
 export type MessageParams = Record<string, string | number>;
 
-const catalog: Readonly<Record<string, string>> = en;
-
-/** The message for `key`, with `{name}` placeholders filled from `params`; the key itself when unknown. */
+/**
+ * The message for `key` in the current locale, else in English, else the key itself, with
+ * `{name}` placeholders filled from `params` (unknown placeholders stay as they are).
+ */
 export function t(key: MessageKey | (string & {}), params?: MessageParams): string {
-  const template = catalog[key] ?? key;
+  const template = CATALOGS[currentLocale()][key] ?? CATALOGS.en[key] ?? key;
   if (!params) return template;
   return template.replace(/\{(\w+)\}/g, (whole, name: string) =>
     Object.prototype.hasOwnProperty.call(params, name) ? String(params[name]) : whole,
   );
+}
+
+export function getLocale(): Locale {
+  return currentLocale();
+}
+
+/** Key in settings.json. */
+export const LOCALE_SETTING = "ui.locale";
+export type LocaleSetting = "system" | Locale;
+export type LocaleSource = "system" | "setting";
+
+export function isLocale(value: unknown): value is Locale {
+  return typeof value === "string" && (LOCALES as readonly string[]).includes(value);
+}
+
+/** A valid setting value, or "system" for anything else (absent, wrong type, unknown word). */
+export function parseLocaleSetting(value: unknown): LocaleSetting {
+  return isLocale(value) ? value : "system";
+}
+
+/** The first language tag (e.g. "it-IT") whose primary subtag has a catalog, else English. */
+export function systemLocale(languages: readonly string[]): Locale {
+  for (const tag of languages) {
+    const primary = tag.toLowerCase().split(/[-_]/)[0];
+    if (isLocale(primary)) return primary;
+  }
+  return "en";
+}
+
+export function resolveLocale(setting: LocaleSetting, languages: readonly string[]): Locale {
+  return setting === "system" ? systemLocale(languages) : setting;
+}
+
+let active: LocaleController | null = null;
+
+/** The controller the app started (App.svelte), used by the status-bar switch; null in tests. */
+export function activeLocaleController(): LocaleController | null {
+  return active;
+}
+
+export interface LocaleController {
+  /** Applies a new value of the `ui.locale` setting. */
+  setSetting(value: unknown): void;
+  current(): { locale: Locale; source: LocaleSource };
+  dispose(): void;
+}
+
+type LanguageTarget = Pick<Window, "addEventListener" | "removeEventListener">;
+
+/**
+ * Applies the locale now (setting "system" until `setSetting` is called) and again whenever the
+ * setting or, under "system", the OS languages change (`languagechange`). Each change sets the
+ * reactive locale and `lang` on `root`, and is logged once as `ui.locale {locale, source}`.
+ */
+export function createLocaleController(
+  options: {
+    root?: HTMLElement;
+    languages?: () => readonly string[];
+    target?: LanguageTarget | null;
+    log?: (name: string, fields?: EventFields) => unknown;
+  } = {},
+): LocaleController {
+  const root = options.root ?? document.documentElement;
+  const languages =
+    options.languages ??
+    (() => (typeof navigator === "undefined" ? [] : (navigator.languages ?? [navigator.language])));
+  const target =
+    options.target === undefined ? (typeof window === "undefined" ? null : window) : options.target;
+  const log = options.log ?? logEvent;
+  let setting: LocaleSetting = "system";
+  let state: { locale: Locale; source: LocaleSource } | null = null;
+
+  const update = () => {
+    const source: LocaleSource = setting === "system" ? "system" : "setting";
+    const locale = resolveLocale(setting, languages());
+    if (state && state.locale === locale && state.source === source) return;
+    state = { locale, source };
+    setCurrentLocale(locale);
+    root.lang = locale;
+    log("ui.locale", { locale, source });
+  };
+  const onLanguageChange = () => {
+    if (setting === "system") update();
+  };
+
+  target?.addEventListener("languagechange", onLanguageChange);
+  update();
+
+  const controller: LocaleController = {
+    setSetting(value) {
+      setting = parseLocaleSetting(value);
+      update();
+    },
+    current: () => state!,
+    dispose: () => {
+      target?.removeEventListener("languagechange", onLanguageChange);
+      if (active === controller) active = null;
+    },
+  };
+  active = controller;
+  return controller;
 }

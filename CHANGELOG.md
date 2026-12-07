@@ -41,6 +41,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - retention of 14 days, 20 launches and 500 MB;
   - `*.log` and `logs/` are git-ignored, and `npm run check:no-logs` runs in `npm run verify`.
 
+- English and Italian interface (`src/lib/i18n/locales/`):
+  - the language follows the operating system, or the `ui.locale` setting (`system`, `en`, `it`), and changes live, CodeMirror's own texts included;
+  - an EN / IT item in the status bar switches the language and saves `ui.locale` in `settings.json`, keeping the other settings;
+  - tests check that both catalogs have the same keys and placeholders, and that components contain no text outside the catalogs.
 - Performance baseline and budget check (`docs/PERFORMANCE.md`):
   - the app logs `workbench.ready` after its first painted frame and `editor.ready` when the first editor takes focus;
   - `npm run perf:check` (`scripts/perf/`, needs psutil) measures the cold start, the idle RAM of the whole process tree and the package sizes over 5 runs, and checks them against per-OS budgets with a 10 % tolerance;

@@ -1,0 +1,72 @@
+m1-i18n-foundation S4: English and Italian UI strings for the owner's review
+68 keys, catalogs src/lib/i18n/locales/en.json and it.json. Format: key | English | Italian.
+cm.* are CodeMirror's own phrases (fold gutter, screen-reader announcements).
+
+app.title               | Semola Code | Semola Code
+activity.label          | Activity bar | Barra delle attività
+activity.explorer       | Explorer | Esplora risorse
+activity.search         | Search | Cerca
+sidebar.label           | Side bar | Barra laterale
+sidebar.explorer.empty  | No folder opened yet. | Nessuna cartella aperta.
+sidebar.search.empty    | Search arrives with a later release. | La ricerca arriverà in una versione successiva.
+editor.label            | Editor | Editor
+editor.tabs             | Open editors | Editor aperti
+editor.welcome          | Welcome | Benvenuto
+editor.welcome.body     | Open a file with {keys}. | Apri un file con {keys}.
+editor.open             | Open File… ({keys}) | Apri file… ({keys})
+editor.content          | Text of {name} | Testo di {name}
+editor.dirty            | unsaved changes | modifiche non salvate
+editor.dismiss          | Dismiss | Chiudi
+status.cursor           | Ln {line}, Col {col} | Riga {line}, colonna {col}
+status.encoding         | UTF-8 | UTF-8
+status.eol.lf           | LF | LF
+status.eol.crlf         | CRLF | CRLF
+cm.Fold line            | Fold line | Comprimi riga
+cm.Unfold line          | Unfold line | Espandi riga
+cm.Folded lines         | Folded lines | Righe compresse
+cm.Unfolded lines       | Unfolded lines | Righe espanse
+cm.folded code          | folded code | codice compresso
+cm.unfold               | unfold | espandi
+cm.to                   | to | a
+cm.close                | close | chiudi
+cm.Control character    | Control character | Carattere di controllo
+cm.Selection deleted    | Selection deleted | Selezione eliminata
+panel.label             | Panel | Pannello
+panel.tabs              | Panel views | Viste del pannello
+panel.terminal          | Terminal | Terminale
+panel.output            | Output | Output
+panel.terminal.empty    | The terminal arrives with a later release. | Il terminale arriverà in una versione successiva.
+panel.output.empty      | No output yet. | Ancora nessun output.
+status.label            | Status bar | Barra di stato
+status.portable         | Portable | Portabile
+status.notPortable      | Not portable | Non portabile
+status.locale           | EN | IT
+status.locale.switch    | Switch the interface to Italian | Passa l'interfaccia all'inglese
+status.locale.error     | Could not save the language setting: {error} | Impossibile salvare l'impostazione della lingua: {error}
+status.locale.notObject | settings.json does not hold a JSON object | settings.json non contiene un oggetto JSON
+status.dataDir          | Data directory: {path} | Cartella dati: {path}
+status.appInfoError     | Could not read app info: {error} | Impossibile leggere le informazioni dell'app: {error}
+splitter.sidebar        | Resize side bar | Ridimensiona la barra laterale
+splitter.panel          | Resize panel | Ridimensiona il pannello
+toggle.sidebar          | Toggle side bar ({keys}) | Mostra/nascondi la barra laterale ({keys})
+toggle.panel            | Toggle panel ({keys}) | Mostra/nascondi il pannello ({keys})
+file.open.title         | Open File | Apri file
+file.saveAs.title       | Save As | Salva con nome
+file.unsaved.title      | Unsaved changes | Modifiche non salvate
+file.unsaved.message    | {name} has unsaved changes. Discard them? | {name} contiene modifiche non salvate. Vuoi scartarle?
+file.unsaved.discard    | Discard | Scarta
+file.unsaved.cancel     | Cancel | Annulla
+file.untitled           | Untitled | Senza titolo
+file.binary             | {name} looks like a binary file and is not shown. | {name} sembra un file binario e non viene mostrato.
+file.largeFile          | {name} is larger than 10 MB; large files are not supported yet. | {name} supera i 10 MB; i file di grandi dimensioni non sono ancora supportati.
+file.error.open         | Could not open {name}: {reason} | Impossibile aprire {name}: {reason}
+file.error.save         | Could not save {name}: {reason} | Impossibile salvare {name}: {reason}
+error.NotFound          | the file does not exist | il file non esiste
+error.PermissionDenied  | permission denied | permesso negato
+error.OutOfScope        | the file was not chosen in a dialog | il file non è stato scelto da una finestra di dialogo
+error.Exists            | the file already exists | il file esiste già
+error.InvalidName       | the name is not valid | il nome non è valido
+error.Encoding          | it is not UTF-8 text (other encodings arrive later) | non è testo UTF-8 (le altre codifiche arriveranno in seguito)
+error.Io                | input/output error | errore di input/output
+error.Pty               | terminal error | errore del terminale
+error.Internal          | internal error | errore interno

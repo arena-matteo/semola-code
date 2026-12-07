@@ -4,7 +4,8 @@
   import { onMount } from "svelte";
   import { EditorView, type ViewUpdate } from "@codemirror/view";
   import type { OpenDocument } from "../lib/editor/documents";
-  import { createEditorState, cursorOf, type Cursor } from "../lib/editor/editor";
+  import { createEditorState, cursorOf, relocalize, type Cursor } from "../lib/editor/editor";
+  import { getLocale } from "../lib/i18n";
   import { reportReady } from "./ready-events";
 
   export interface EditorApi {
@@ -24,6 +25,9 @@
   let host: HTMLDivElement;
   let view: EditorView | null = null;
   let loadedId = -1;
+  // Language and label the editor's translated parts were built for.
+  let localizedFor = "";
+  const localeKey = () => `${getLocale()}\u0000${label}`;
 
   function load(document: OpenDocument) {
     const state = createEditorState(
@@ -34,6 +38,7 @@
     if (view) view.setState(state);
     else view = new EditorView({ parent: host, state });
     loadedId = document.id;
+    localizedFor = localeKey();
     oncursor(cursorOf(state));
   }
 
@@ -47,6 +52,15 @@
       view?.destroy();
       view = null;
     };
+  });
+
+  // A new UI language (or a new label): re-translate the open editor without resetting it.
+  $effect(() => {
+    const key = localeKey();
+    if (view && key !== localizedFor) {
+      relocalize(view, label);
+      localizedFor = key;
+    }
   });
 
   $effect(() => {

@@ -100,6 +100,18 @@ The style is inspired by Xcode: a light navigator-like side, rounded tabs, segme
 
 Values: `"system"` (default), `"light"`, `"dark"`; anything else means `"system"`. All text meets a 4.5:1 contrast ratio in both variants. Each change is logged as `ui.colorScheme`.
 
+### Language
+
+The interface is in English or Italian. By default it follows the operating system: an Italian system gets Italian, any other language gets English. The **EN / IT** item at the right of the status bar switches the language at once and saves the choice in `settings.json`; the other settings in the file are kept. To set it by hand:
+
+```json
+{ "ui.locale": "it" }
+```
+
+Values: `"system"` (default), `"en"`, `"it"`; anything else means `"system"`. The editor's own texts (folding, screen-reader announcements) follow too. Each change is logged as `ui.locale`. Warnings about the data directory still come in English.
+
+Translations live in `src/lib/i18n/locales/en.json` and `it.json`. Tests check that both files have the same keys and placeholders, and that no component shows text that does not come from them.
+
 ## Editor
 
 The editor area hosts a [CodeMirror 6](https://codemirror.net/) editor, one file at a time for now (tabs come with `m1-tabs-documents`).

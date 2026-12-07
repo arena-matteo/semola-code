@@ -1,0 +1,169 @@
+{
+  "schema_version": "1.0",
+  "task_id": "m1-i18n-foundation",
+  "handoff_id": "m1-i18n-foundation.report.S4.r1",
+  "revision": 1,
+  "created_at": "2026-12-07T18:24:03.135Z",
+  "stage": "report",
+  "producer": "Executor",
+  "consumer": "User",
+  "predecessor": {
+    "path": "WORKFLOW_HANDOFFS/m1-i18n-foundation/plan.r1.approved.json",
+    "handoff_id": "m1-i18n-foundation.plan.r1.approved",
+    "revision": 1,
+    "sha256": "7028ed68751903c02de686595c648f1bde3fd8b585131e709d02277d1b0ff677"
+  },
+  "intent": {
+    "objective": "Introduce the i18n layer (ED-15): EN and IT JSON catalogs under src/lib/i18n/locales/, live locale with t() interpolation and English fallback, setting ui.locale (system default, follows the OS), CodeMirror phrases reconfigured live, a status-bar EN/IT switch that writes ui.locale, all UI strings through t() guarded by a test; Italian wording reviewed by the owner.",
+    "task_class": "substantial"
+  },
+  "scope": {
+    "allowed_paths": [
+      "src/lib/i18n",
+      "src/App.svelte",
+      "src/app",
+      "src/lib/editor",
+      "README.md",
+      "CHANGELOG.md",
+      "docs/FEATURES.md",
+      "WORKFLOW_HANDOFFS/m1-i18n-foundation"
+    ],
+    "exclusions": [
+      "Languages other than English and Italian",
+      "The Settings UI (T12)",
+      "Translating log events, IPC error codes or Rust messages (technical, not UI)",
+      "Fixes to delivered work (change-assurance)"
+    ],
+    "constraints": [
+      "Catalogs are JSON under src/lib/i18n/locales/",
+      "A test fails if a key exists in one locale only, or if a .svelte file contains user-facing text outside t()",
+      "Owner decisions: ui.locale system|en|it, system follows the OS with English fallback; live switching; status-bar EN/IT switch writing ui.locale; Executor translates, owner reviews before merge",
+      "settings.json writes only through the existing atomic write_settings command, keeping every other key",
+      "No new dependency",
+      "Every edited file must be inside the current step's paths",
+      "Plan <= 6 atomic steps, one Conventional Commit per step on branch feat/m1-i18n-foundation, no-reply identity only, manual handoffs",
+      "Human approval of the exact plan revision before any edit (HIGH: more than 10 files; writes to the data dir)"
+    ]
+  },
+  "context": {
+    "facts": [
+      {
+        "id": "F1",
+        "statement": "Owner started the task with 'avvia T10' and chose: follow the system (ui.locale), live switching, a status-bar switch as well as settings.json, Executor translates and owner reviews.",
+        "source_ref": "A1",
+        "locator": "Owner decisions"
+      },
+      {
+        "id": "F2",
+        "statement": "src/lib/i18n/index.ts has an English catalog of 64 keys and t() with placeholders; t() is used by six components and by the CodeMirror phrases in src/lib/editor/editor.ts.",
+        "source_ref": "A2",
+        "locator": "Evidence"
+      },
+      {
+        "id": "F3",
+        "statement": "ui.colorScheme is read in App.svelte and applied by a controller that follows the OS live and logs each change; writeSettings writes settings.json atomically.",
+        "source_ref": "A2",
+        "locator": "Evidence"
+      }
+    ],
+    "assumptions": [
+      "U1: Svelte 5 $state read inside t() makes every template call reactive, so no call site has to change its form.",
+      "U2: navigator.languages in the Tauri web views (WebKitGTK, WebView2, WKWebView) reflects the OS language; checked on Linux in S2 and through the CI tests elsewhere."
+    ],
+    "blocking_unknowns": []
+  },
+  "artifacts": [
+    {
+      "id": "PLAN",
+      "path": "WORKFLOW_HANDOFFS/m1-i18n-foundation/plan.r1.approved.json",
+      "purpose": "Approved plan snapshot",
+      "sha256": "7028ed68751903c02de686595c648f1bde3fd8b585131e709d02277d1b0ff677"
+    },
+    {
+      "id": "A1",
+      "path": "WORKFLOW_HANDOFFS/m1-i18n-foundation/REQUEST.md",
+      "purpose": "Owner start message, owner decisions and the T10 task request"
+    },
+    {
+      "id": "A2",
+      "path": "WORKFLOW_HANDOFFS/m1-i18n-foundation/THINK.md",
+      "purpose": "Decision record: evidence, decisions, deviations, risk, rollback, Contingencies"
+    }
+  ],
+  "acceptance_criteria": [
+    {
+      "id": "AC1",
+      "condition": "en.json and it.json under src/lib/i18n/locales/ with the same keys and placeholders; t() interpolation, English fallback, live locale state, ui.locale parsing and system resolution, and the locale controller (logs ui.locale, sets document lang) are tested.",
+      "verification": {
+        "kind": "command",
+        "instruction": "npm run test -- --run src/lib/i18n",
+        "expected_result": "exit 0"
+      }
+    },
+    {
+      "id": "AC2",
+      "condition": "Every user-facing string in .svelte files goes through t() (guard test); App.svelte applies ui.locale and follows the OS; open editors switch CodeMirror phrases live; English UI unchanged.",
+      "verification": {
+        "kind": "command",
+        "instruction": "npm run verify",
+        "expected_result": "exit 0"
+      }
+    },
+    {
+      "id": "AC3",
+      "condition": "The status-bar EN/IT switch changes the language live and writes ui.locale keeping every other settings.json key; a failed write keeps the session language and shows the error (tests); checked once in the real app on Linux.",
+      "verification": {
+        "kind": "command",
+        "instruction": "npm run test -- --run src/app src/lib/i18n",
+        "expected_result": "exit 0"
+      }
+    },
+    {
+      "id": "AC4",
+      "condition": "The owner reviewed a screenshot of the app in Italian and the EN/IT string list (evidence/strings-it.txt) and approved the wording; requested changes applied.",
+      "verification": {
+        "kind": "observation",
+        "instruction": "Owner statement in the session about WORKFLOW_HANDOFFS/m1-i18n-foundation/evidence/it-workbench.png and strings-it.txt",
+        "expected_result": "wording approved"
+      }
+    },
+    {
+      "id": "AC5",
+      "condition": "README (ui.locale, the switch), CHANGELOG and FEATURES ED-15 updated; the PR's CI run is green on the three OS before the squash merge.",
+      "verification": {
+        "kind": "command",
+        "instruction": "gh run list --branch feat/m1-i18n-foundation --limit 1",
+        "expected_result": "conclusion success"
+      }
+    }
+  ],
+  "approval": {
+    "status": "pending",
+    "evidence": null
+  },
+  "payload": {
+    "plan_ref": "PLAN",
+    "step_id": "S4",
+    "status": "BLOCKED",
+    "changed_paths": [
+      "src/lib/i18n/locales",
+      "README.md",
+      "CHANGELOG.md",
+      "WORKFLOW_HANDOFFS/m1-i18n-foundation/evidence"
+    ],
+    "results": [
+      {
+        "criterion_ref": "AC4",
+        "status": "PASS",
+        "evidence": "Owner reviewed the Italian wording and approved it with 'va bene cosi' (2026-12-07), after seeing the screenshots evidence/it-workbench.png and en-workbench.png (owner's Meta+Print of the release build with ui.locale it and en; the data-dir line covered before saving; no account name or path visible) and the 68-key list evidence/strings-it.txt (key | English | Italian). No wording change requested, so it.json is unchanged in this step."
+      },
+      {
+        "criterion_ref": "AC5",
+        "status": "BLOCKED",
+        "evidence": "BLOCKED, merged by owner exception. README 'Language' section (default follows the OS, EN / IT switch, ui.locale values, editor texts, logging, data-dir warnings still English, catalog location and tests) and CHANGELOG entry committed in aee19d9. docs/FEATURES.md not changed: its status column records the origin of a request (requested / baseline), not delivery, and no earlier task changed it. PR #18 CI run 47851590908 on aee19d9: changes, actionlint, handoffs, msrv, verify (ubuntu-22.04) and verify (windows-latest) success; verify (macos-latest) cancelled four times without running a step (15:14, 15:30, 17:30 and 18:25 starts), GitHub annotation 'The job was not acquired by Runner of type hosted even after multiple attempts' / 'Due to capacity constraints, jobs targeting macOS arm64 runners may experience longer queue times'. The change has no macOS-specific code; verify (macos-latest) last passed on PR #15 (CI run 47828188196), before this task's code. Owner decision (2026-12-07): 'lasciamo perdere. Procediamo senza questo test. Concludiamo il task.' The next PR that runs the 3-OS matrix checks this code on macOS."
+      }
+    ],
+    "next_step": null
+  },
+  "next_action": "Step chain complete; AC5 blocked by GitHub macOS runner capacity and waived by the owner for the merge. Re-check macOS on the next 3-OS run."
+}
