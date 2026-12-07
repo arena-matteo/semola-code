@@ -128,6 +128,70 @@ jobs:
       - name: cargo check with the declared rust-version
         run: cargo check --manifest-path src-tauri/Cargo.toml --locked --all-targets
 
+  # Performance budgets on Linux for pushes to main and manual runs (owner decision; the three
+  # OS are measured by release.yml). Release build, packaged as for a release, measured on the
+  # tar.gz binary under Xvfb. Warn mode: over-budget values are warnings only.
+  perf:
+    name: perf (linux)
+    if: github.event_name != 'pull_request'
+    runs-on: ubuntu-22.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.13"
+
+      - name: Install psutil
+        run: python -m pip install psutil==7.2.2
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+
+      - uses: dtolnay/rust-toolchain@d5e4d57b030548f435d0befec15ff413a2c60eff # 1.100.0
+
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          workspaces: src-tauri -> target
+          key: perf
+
+      - name: Install Tauri system packages and Xvfb
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            libwebkit2gtk-4.1-dev libgtk-3-dev librsvg2-dev libayatana-appindicator3-dev \
+            libxdo-dev libssl-dev patchelf xvfb
+
+      - name: Install npm dependencies
+        run: npm ci
+
+      - name: Release build and packages
+        run: |
+          npm run tauri build -- --config src-tauri/tauri.release.conf.json --bundles appimage
+          python scripts/release/package.py linux dist-release
+          mkdir -p "$RUNNER_TEMP/unpacked"
+          tar -xzf dist-release/*.tar.gz -C "$RUNNER_TEMP/unpacked"
+
+      - name: npm run perf:check (median of 5 cold starts)
+        run: >-
+          xvfb-run -a npm run perf:check --
+          --out perf-linux.json
+          --artifact dist-release/semola-code-*-linux-x86_64.AppImage
+          --artifact dist-release/semola-code-*-linux-x86_64.tar.gz
+          -- "$RUNNER_TEMP/unpacked/semola-code/semola-code"
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: perf-linux
+          path: perf-linux.json
+          if-no-files-found: error
+          retention-days: 30
+
   handoffs:
     name: handoffs
     runs-on: ubuntu-22.04
