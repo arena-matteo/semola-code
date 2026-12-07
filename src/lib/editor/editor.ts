@@ -1,5 +1,5 @@
 // CodeMirror 6 set-up for the editor area: extensions, indentation folding, translated
-// phrases, the token theme, change batching for the activity log and the file shortcuts.
+// phrases (reconfigured live when the UI language changes), the token theme, change batching for the activity log and the file shortcuts.
 import { defaultKeymap, history, historyKeymap, indentWithTab } from "@codemirror/commands";
 import {
   bracketMatching,
@@ -8,7 +8,7 @@ import {
   foldService,
   indentUnit,
 } from "@codemirror/language";
-import { EditorState, countColumn, type Extension } from "@codemirror/state";
+import { Compartment, EditorState, countColumn, type Extension } from "@codemirror/state";
 import {
   EditorView,
   drawSelection,
@@ -36,6 +36,21 @@ export const CM_PHRASES = [
 
 export function phrases(): Record<string, string> {
   return Object.fromEntries(CM_PHRASES.map((p) => [p, t(`cm.${p}`)]));
+}
+
+/** Holds the language-dependent extensions: the phrases and the content's accessible label. */
+export const localized = new Compartment();
+
+function localizedExtensions(label: string): Extension {
+  return [
+    EditorState.phrases.of(phrases()),
+    EditorView.contentAttributes.of({ "aria-label": label }),
+  ];
+}
+
+/** Re-translates an open editor (phrases and label) in the current UI language; keeps its state. */
+export function relocalize(view: EditorView, label: string): void {
+  view.dispatch({ effects: localized.reconfigure(localizedExtensions(label)) });
 }
 
 /** Lines scanned below a line to find the end of its indented block. */
@@ -145,10 +160,9 @@ export function editorExtensions(callbacks: EditorCallbacks = {}, label = ""): E
     bracketMatching(),
     indentUnit.of("    "),
     EditorState.tabSize.of(4),
-    EditorState.phrases.of(phrases()),
+    localized.of(localizedExtensions(label)),
     // Tab indents; Esc then Tab moves focus out (CodeMirror's accessible tab handling).
     keymap.of([...defaultKeymap, ...historyKeymap, ...foldKeymap, indentWithTab]),
-    EditorView.contentAttributes.of({ "aria-label": label }),
     tokenTheme,
     EditorView.updateListener.of((update) => {
       if (update.docChanged) callbacks.onDocChanged?.(update);

@@ -1,7 +1,8 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { foldable } from "@codemirror/language";
 import { EditorState, type TransactionSpec } from "@codemirror/state";
-import type { ViewUpdate } from "@codemirror/view";
+import { EditorView, type ViewUpdate } from "@codemirror/view";
+import { setCurrentLocale } from "../i18n/state.svelte";
 import {
   CM_PHRASES,
   createEditBatcher,
@@ -9,6 +10,7 @@ import {
   cursorOf,
   matchFileShortcut,
   phrases,
+  relocalize,
 } from "./editor";
 
 /** The fold range of 1-based line `n`, or null. */
@@ -19,7 +21,10 @@ function foldOf(state: EditorState, n: number) {
 
 const key = (init: KeyboardEventInit) => new KeyboardEvent("keydown", init);
 
-afterEach(() => vi.useRealTimers());
+afterEach(() => {
+  vi.useRealTimers();
+  setCurrentLocale("en");
+});
 
 describe("editor set-up", () => {
   it("translates every CodeMirror phrase it uses through t()", () => {
@@ -28,6 +33,19 @@ describe("editor set-up", () => {
     for (const phrase of CM_PHRASES) expect(table[phrase]).toBe(phrase); // English catalog
     const state = createEditorState("x");
     expect(state.phrase("Fold line")).toBe("Fold line");
+  });
+
+  it("re-translates an open editor's phrases and label without touching its text or history", () => {
+    const view = new EditorView({ state: createEditorState("abc", {}, "Text of a.txt") });
+    view.dispatch({ changes: { from: 3, insert: "d" } });
+    setCurrentLocale("it");
+    relocalize(view, "Testo di a.txt");
+    expect(view.state.phrase("Fold line")).toBe("Comprimi riga");
+    expect(view.state.phrase("Selection deleted")).toBe("Selezione eliminata");
+    expect(view.contentDOM.getAttribute("aria-label")).toBe("Testo di a.txt");
+    expect(view.state.doc.toString()).toBe("abcd");
+    expect(phrases()["unfold"]).toBe("espandi");
+    view.destroy();
   });
 
   it("folds indented blocks, skipping inner blank lines but not trailing ones", () => {

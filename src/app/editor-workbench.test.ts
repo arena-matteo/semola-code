@@ -8,6 +8,7 @@ import Workbench from "./Workbench.svelte";
 import { createLayoutStore } from "./layout/store";
 import { createDocumentsStore, type DocumentsStore } from "../lib/editor/documents";
 import type { AppInfo, ReadResult } from "../lib/ipc/types";
+import { setCurrentLocale } from "../lib/i18n/state.svelte";
 
 beforeAll(() => {
   // jsdom has no layout: CodeMirror only needs these to exist.
@@ -80,6 +81,7 @@ function render(mac = false) {
 }
 
 afterEach(() => {
+  setCurrentLocale("en");
   if (app) unmount(app);
   app = null;
   target?.remove();
@@ -101,6 +103,29 @@ async function openFixture() {
 }
 
 describe("editor in the workbench", () => {
+  it("switches the whole UI and the open editor to another language live", async () => {
+    render();
+    await openFixture();
+    const v = view();
+    v.dispatch({ changes: { from: 0, insert: "x" } });
+    flushSync();
+    const before = v.state.doc.toString();
+    setCurrentLocale("it");
+    flushSync();
+    expect(q('[data-item="cursor"]')!.textContent).toBe("Riga 1, colonna 1");
+    expect(q(".cm-content")!.getAttribute("aria-label")).toBe("Testo di notes.txt");
+    expect(v.state.phrase("Fold line")).toBe("Comprimi riga");
+    expect(target.textContent).toContain("Terminale");
+    // same view, same text, undo history kept
+    expect(view()).toBe(v);
+    expect(v.state.doc.toString()).toBe(before);
+    setCurrentLocale("en");
+    flushSync();
+    expect(q(".cm-content")!.getAttribute("aria-label")).toBe("Text of notes.txt");
+    expect(v.state.phrase("Fold line")).toBe("Fold line");
+    expect(q('[data-item="cursor"]')!.textContent).toBe("Ln 1, Col 1");
+  });
+
   it("shows the welcome tab with an Open button until a file is opened", async () => {
     render();
     expect(q("#editor-tab-welcome")!.textContent).toContain("Welcome");
