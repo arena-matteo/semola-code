@@ -1,0 +1,50 @@
+# m0-portable-packaging S6: tag v0.1.0-alpha.1 and its release, 2026-12-07
+
+## Merge (end of S5)
+PR #13 squash-merged as a802929 on main.
+push-to-main CI run 47794646515: success  https://github.com/arena-matteo/semola-code/actions/runs/47794646515
+  jobs: actionlint success, changes success, handoffs success, msrv success, verify (ubuntu-22.04) success
+  (Linux only, as designed for pushes to main)
+
+## Tag
+annotated tag v0.1.0-alpha.1 -> a802929 (main), tag object 507c6d4090edb4f73839476bf2c6f59d37eee16b,
+tagger: local no-reply identity; pushed once (git push origin v0.1.0-alpha.1).
+
+## Release run 47796374608 (push of the tag): success  https://github.com/arena-matteo/semola-code/actions/runs/47796374608
+  package (linux)      | success  | 7:06
+  package (macos)      | success  | 3:40
+  package (windows)    | success  | 7:04
+  release (draft)      | success  | 0:10
+  estimated billed minutes: 65 (rounded up x OS multiplier)
+  tag check 'tag v0.1.0-alpha.1 matches tauri.conf.json' in all four jobs
+  launch smoke PASS in package (linux) x2, (windows), (macos, universal build run on the arm64 runner); app.start version 0.1.0-alpha.1
+
+## Draft release created by the run
+name: Semola Code v0.1.0-alpha.1; created as draft=true, prerelease=true (checked with gh release view before publishing)
+assets:
+  SHA256SUMS.txt                                              446 bytes
+  semola-code-0.1.0-alpha.1-linux-x86_64.AppImage        80804344 bytes
+  semola-code-0.1.0-alpha.1-linux-x86_64.tar.gz           2159460 bytes
+  semola-code-0.1.0-alpha.1-macos-universal.zip           4278920 bytes
+  semola-code-0.1.0-alpha.1-windows-x64.zip               2032751 bytes
+
+SHA256SUMS.txt (as attached):
+  5225a64684259a93decc17956c0c49e29b287ccc802a451061979755f1f59dff  semola-code-0.1.0-alpha.1-linux-x86_64.AppImage
+  2f53b34eef31670df61c77e2ab4cddada7dcd334c3b2b5809d3da0b025ddb3d4  semola-code-0.1.0-alpha.1-linux-x86_64.tar.gz
+  7e37f451cbaab63566d15af758c8b7a7332698c05db7815fa39480548319dde1  semola-code-0.1.0-alpha.1-macos-universal.zip
+  27995eef3ba7750f177e8a76397d22684faa09c12407f2a77413ccf113838d7f  semola-code-0.1.0-alpha.1-windows-x64.zip
+
+## Checks on the downloaded copies (gh release download into an empty folder)
+sha256sum -c SHA256SUMS.txt: all four OK
+macOS: Semola Code.app/Contents/MacOS/semola-code is a Mach-O universal binary (x86_64 + arm64); Info.plist CFBundleShortVersionString 0.1.0-alpha.1
+Linux: the downloaded AppImage has no execute bit (GitHub release assets keep no file modes): exec failed with Permission denied;
+       after chmod +x (as the README says) smoke PASS. The tar.gz binary keeps 0755 inside the archive: smoke PASS.
+no process left after the smokes.
+
+## Publication
+The owner wrote on 2026-12-07, before the tag was pushed: "procedi con S6 e ti autorizzo a pubblicare la futura bozza".
+This changes THINK decision 9 / AC6 ('nothing is published') by explicit owner instruction.
+After the checks above, published with: gh release edit v0.1.0-alpha.1 --draft=false --prerelease
+result: draft=false, prerelease=true, publishedAt 2026-12-07T10:13:00Z, https://github.com/arena-matteo/semola-code/releases/tag/v0.1.0-alpha.1
+The repository stays PRIVATE, so the release and its assets are visible only to people with access to the repository.
+
