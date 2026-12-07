@@ -160,7 +160,7 @@ These are data-only extension points; no third-party code is loaded at runtime.
 
 | Metric | Linux x64 | macOS arm64 | Windows x64 |
 | --- | --- | --- | --- |
-| Cold start to interactive workbench (`workbench.ready`) | ≤ 1500 ms | ≤ 1000 ms | ≤ 1500 ms |
+| Cold start to interactive workbench (`workbench.ready`) | ≤ 1500 ms | ≤ 2000 ms | ≤ 1500 ms |
 | Idle RAM (RSS), whole process tree, after 10 s | ≤ 475 MiB | ≤ 240 MiB | ≤ 350 MiB |
 | Portable artifact size (compressed, without bundled WebView2) | ≤ 15 MiB; AppImage (bundles WebKitGTK) ≤ 90 MiB | ≤ 15 MiB | ≤ 15 MiB |
 | Open a 10 MB text file (proposal, not measured yet) | ≤ 2 s | ≤ 2 s | ≤ 2 s |

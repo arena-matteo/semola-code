@@ -241,7 +241,7 @@ class CheckTest(unittest.TestCase):
         self.assertEqual(set(real["budgets"]), {"linux", "macos", "windows"})
         # owner decision 2026-12-07 (m0-perf-baseline S4)
         b = real["budgets"]
-        self.assertEqual([b[o]["cold_start_ms"] for o in ("linux", "macos", "windows")], [1500, 1000, 1500])
+        self.assertEqual([b[o]["cold_start_ms"] for o in ("linux", "macos", "windows")], [1500, 2000, 1500])
         self.assertEqual([b[o]["idle_rss_mib"] for o in ("linux", "macos", "windows")], [475, 240, 350])
         self.assertEqual(check.artifact_budget("semola-code-1-linux-x86_64.AppImage", b["linux"]), 90)
         self.assertEqual(check.artifact_budget("semola-code-1-linux-x86_64.tar.gz", b["linux"]), 15)

@@ -9,7 +9,7 @@
       "artifact_mib": 15,
       "artifact_patterns": { "*.AppImage": 90 }
     },
-    "macos": { "cold_start_ms": 1000, "idle_rss_mib": 240, "artifact_mib": 15 },
+    "macos": { "cold_start_ms": 2000, "idle_rss_mib": 240, "artifact_mib": 15 },
     "windows": { "cold_start_ms": 1500, "idle_rss_mib": 350, "artifact_mib": 15 }
   }
 }
