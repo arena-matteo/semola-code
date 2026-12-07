@@ -1,0 +1,52 @@
+# m0-portable-packaging S3: Windows bare-exe spike in a clean Windows 11 VM, 2026-12-06
+# Owner decision: local Windows 11 VM. Checklist run by the owner in the VM; versions and the
+# screenshot were taken by the Executor from the VM display (virsh screenshot), so no host
+# desktop is shown. The account name is left out of this record.
+
+## Machine
+host: owner's Fedora 45 PC, GNOME Boxes 50 (libvirt qemu:///session, KVM)
+VM: q35, UEFI with Secure Boot (OVMF secboot, enrolled keys), 6 GB RAM, 64 GB disk, user-mode network
+ISO: Windows11_Client_x64_it-it_26300_9457.iso, 8935671808 bytes, volume CCCOMA_X64FRE_IT-IT_DV9,
+     sha256 4a155cff6748f433b017761ff0b5b6029878ec6ef267674418d65e0fed7d0520
+     (downloaded by the owner from https://www.microsoft.com/software-download/windows11)
+installed: Windows 11 Pro, version 26H2, OS build 26300.9457 (winver), not activated, local account
+           (Shift+F10, 'start ms-cxh:localonly' at the Microsoft-account screen), privacy options declined
+WebView2 runtime: 158.0.4370.61, preinstalled (C:\Program Files (x86)\Microsoft\EdgeWebView\Application)
+extra software installed in the VM before the test: none
+
+## VM set-up issues (host side, not the app)
+1. Boxes created the VM without a TPM, and Setup refused: 'Il PC deve supportare TPM 2.0'.
+   Fix: VM powered off at the Setup error screen (nothing written to disk), a TPM 2.0 emulator
+   (tpm-crb, swtpm backend) added to the domain XML with virsh define.
+2. The VM NIC model was rtl8139, which Windows 11 has no in-box driver for; changed to e1000e
+   in the same edit.
+3. Boxes restarted the VM by itself right after the power-off, still with the old in-memory
+   config; a second power-off and start brought up the TPM (swtpm running) and e1000e.
+
+## Artifact under test
+semola-code-0.0.0-windows-x64.zip, 2032640 bytes,
+sha256 5213c69e944bad3b5cc8375874dc43d51bf67d3ceff87a8cbd61532c45308ac5
+(from Release run 47691218258 on PR #13, see release-build.txt)
+transfer: temporary 'python3 -m http.server 8765 --bind 127.0.0.1' on the host, serving only the zip;
+          the VM reached it as http://10.0.2.2:8765/ (user-mode network); one GET of the zip, 200;
+          server stopped right after the download.
+
+## Checklist (owner answers)
+1. Download in Edge                                   PASS  no Edge download warning
+2. Extract all (Esplora file)                         PASS  Semola Code\semola-code.exe and Semola Code\data\
+3. Start semola-code.exe, no installer                PASS  SmartScreen 'Windows ha protetto il PC' shown
+                                                            (unsigned exe with Mark of the Web);
+                                                            'Ulteriori informazioni' -> 'Esegui comunque'
+4. Administrator rights asked (UAC)                   PASS  no UAC prompt
+5. Window opens; status bar shows Portable            PASS  see windows-spike.png
+6. data\ beside the exe filled                        PASS  data\ holds README.txt and logs\ (Explorer, 21:53)
+7. Open, edit, save (Ctrl+O, Ctrl+S) data\README.txt; PASS  change kept after closing and reopening
+   close, restart, reopen the file
+8. Close the window                                   PASS
+
+## Result
+The bare Tauri exe runs portably on a clean Windows 11 Pro 26H2: no installer, no admin rights,
+WebView2 from the OS, data in data\ beside the exe. Only SmartScreen interrupts the first start,
+as expected for an unsigned download (signing is out of scope, see the README).
+Decision (THINK decision 6): the fixed-runtime WebView2 zip is not shipped in v0.1.0-alpha.1;
+it stays the documented fallback for machines without WebView2 (docs/STACK_DECISION.md, R1).

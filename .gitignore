@@ -29,6 +29,8 @@ test-results/
 *.zip
 *.tar.gz
 release/
+# ...but not the packaging scripts (m0-portable-packaging).
+!scripts/release/
 artifacts/
 
 # --- Portable data dir created by local runs ---

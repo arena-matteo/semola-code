@@ -6,8 +6,10 @@ VS Code and Xcode: left sidebar, tabbed editor, bottom panel, status bar.
 
 ## Status
 
-Pre-alpha, milestone M0 (skeleton). The Tauri 2 + Svelte + TypeScript scaffold opens an empty
-workbench window; editor features arrive with the next roadmap tasks.
+Pre-alpha, milestone M0 (skeleton), version `0.1.0-alpha.1`. The workbench opens a single file
+in a CodeMirror editor and saves it; tabs, folders, the terminal and languages arrive with the
+next roadmap tasks. Portable builds for Windows, macOS and Linux are produced on each version tag
+(see [Portable builds](#portable-builds)).
 
 - Knowledge base: [docs/KNOWLEDGE_BASE.md](docs/KNOWLEDGE_BASE.md)
 - Feature specification: [docs/FEATURES.md](docs/FEATURES.md)
@@ -124,6 +126,48 @@ The tab shows the file name, with a dot while there are unsaved changes. The sta
 **Log events.**
 - `file.dialog`, `file.open`, `file.save` and `app.closeGuard`.
 - The file text on open and save, and what is typed (batched after 1 s), go through the content API, with the same redaction and 1 MB cap as every log entry.
+
+## Portable builds
+
+Each version tag (`v*`) builds portable packages on GitHub Actions and attaches them to a
+**draft** pre-release; the maintainer publishes it by hand. Nothing is installed: unpack the
+package anywhere you can write, such as a folder in your home directory or a USB stick, and
+start the program.
+
+| Package | Contents | Start |
+| --- | --- | --- |
+| `semola-code-<version>-windows-x64.zip` | `Semola Code\semola-code.exe` and `Semola Code\data\` | Extract all, then double-click `semola-code.exe` |
+| `semola-code-<version>-macos-universal.zip` | `Semola Code.app` (Apple Silicon and Intel) and `semola-code-data/` | Unzip, then open `Semola Code.app` (see below) |
+| `semola-code-<version>-linux-x86_64.AppImage` | the whole app in one file | Make it executable if needed (`chmod +x`), then run it |
+| `semola-code-<version>-linux-x86_64.tar.gz` | `semola-code/semola-code` and `semola-code/data/` | `tar -xzf`, then run `semola-code/semola-code` |
+| `SHA256SUMS.txt` | SHA-256 of every package | `sha256sum -c SHA256SUMS.txt` (Linux), `shasum -a 256 -c SHA256SUMS.txt` (macOS), `Get-FileHash` (Windows) |
+
+Keep the data folder next to the program: settings and logs go there (see
+[Portable data directory](#portable-data-directory)). To move or copy Semola Code, move or copy
+the whole folder.
+
+**Requirements.**
+- Windows 10 or 11, x64, with the Microsoft Edge WebView2 runtime. Windows 11 includes it; the
+  bare exe was checked on a clean Windows 11 Pro 26H2. Windows 10 is not tested yet, and a build
+  with the runtime bundled is not offered yet.
+- macOS on Apple Silicon or Intel.
+- Linux x86_64 with glibc 2.35 or newer (Ubuntu 22.04 or later, recent Fedora). The tar.gz build
+  also needs WebKitGTK 4.1 and GTK 3 from the system; the AppImage brings its own.
+
+**Unsigned builds.** The packages are not code-signed yet, so each OS warns on first start:
+- Windows SmartScreen shows "Windows protected your PC": choose **More info**, then **Run anyway**.
+- macOS refuses to open an app from an unidentified developer and keeps it in quarantine, which
+  can also block the data folder. After unzipping, run once:
+  `xattr -dr com.apple.quarantine "Semola Code.app"`.
+  The macOS build is checked only by an automatic launch on GitHub's macOS runner.
+- File managers such as Dolphin ask before launching an executable file: choose **Launch**.
+
+How the packages are made: `.github/workflows/release.yml` builds each OS on its own runner
+(Linux on Ubuntu 22.04, for the glibc floor), assembles the layouts with
+`scripts/release/package.py`, starts every package once with `scripts/release/smoke.py` (the
+app must log `app.start` and `ui.ready`), and on a tag creates the draft release with
+`SHA256SUMS.txt`. Pull requests that change these files run the same build and launch check,
+without a release.
 
 ## Portable data directory
 

@@ -1,0 +1,50 @@
+# m0-portable-packaging S2: PR #13 runs (https://github.com/arena-matteo/semola-code/pull/13), 2026-12-06
+# Columns: job | conclusion | duration (m:ss). Estimated billed minutes = duration rounded up x OS multiplier (Linux 1, Windows 2, macOS 10); GitHub's own figure may differ.
+
+Release run 47691218258: success  https://github.com/arena-matteo/semola-code/actions/runs/47691218258  head 838dd8c25c5a
+  package (linux)            | success  | 4:59
+  package (macos)            | success  | 2:00
+  package (windows)          | success  | 5:11
+  release (draft)            | skipped (tags only)
+  estimated billed minutes: 37
+
+CI run 47691218252: success  https://github.com/arena-matteo/semola-code/actions/runs/47691218252  head 838dd8c25c5a
+  actionlint                 | success  | 0:08
+  changes                    | success  | 0:04
+  handoffs                   | success  | 0:11
+  msrv                       | success  | 0:54
+  verify (macos-latest)      | success  | 1:54
+  verify (ubuntu-22.04)      | success  | 2:20
+  verify (windows-latest)    | success  | 11:15
+  estimated billed minutes: 51
+
+estimated billed minutes for S2: 88
+
+# Assets uploaded by the Release run (macOS is arm64 on pull requests; universal on tags). Version 0.0.0 until S5.
+
+package-linux/semola-code-0.0.0-linux-x86_64.AppImage        80800248 bytes  sha256 3589571b3a50d172d18f88d1920e60df32a15667631fdd8de7ea3c341fd80355
+package-linux/semola-code-0.0.0-linux-x86_64.tar.gz           2159466 bytes  sha256 3793afd6cd630005368e48ee66db26904fb3164828840cd181393f22d8afca93
+package-macos/semola-code-0.0.0-macos-arm64.zip               2084161 bytes  sha256 4ff38084ba634d53a267b8c174e579b8c41d6294e59acf6c259db0993aa7894c
+package-windows/semola-code-0.0.0-windows-x64.zip             2032640 bytes  sha256 5213c69e944bad3b5cc8375874dc43d51bf67d3ceff87a8cbd61532c45308ac5
+
+# Contents
+windows zip: Semola Code/semola-code.exe (4717568 bytes), Semola Code/data/README.txt
+macos zip:   Semola Code.app/Contents/{MacOS/semola-code, Resources/icon.icns, Info.plist}, semola-code-data/README.txt
+tar.gz:      semola-code/semola-code (0755), semola-code/data/README.txt
+
+# Launch smoke (scripts/release/smoke.py) in the Release run: app.start and ui.ready seen, log lines trimmed
+package (linux)    app.start: 2026-12-06 19:28:53.91056798 +00:00:00 INFO  [semola] app.start {"arch":"x86_64","captureContent":true,"dataDir":"<temp>","dataDirWarnings":[],"launch":"6b15b7
+package (linux)    ui.ready: 2026-12-06 19:28:54.554148216 +00:00:00 INFO  [webview::$a@tauri://localhost/assets/index-DwwYqgPO.js:4:400] ui.ready
+package (linux)    smoke PASS
+package (linux)    app.start: 2026-12-06 19:28:55.501896735 +00:00:00 INFO  [semola] app.start {"arch":"x86_64","captureContent":true,"dataDir":"<temp>","dataDirWarnings":[],"launch":"6b15b
+package (linux)    ui.ready: 2026-12-06 19:28:56.16931096 +00:00:00 INFO  [webview::$a@tauri://localhost/assets/index-DwwYqgPO.js:4:400] ui.ready
+package (linux)    smoke PASS
+package (windows)  app.start: 2026-12-06 19:28:51.478948 +00:00:00 INFO  [semola] app.start {"arch":"x86_64","captureContent":true,"dataDir":"<temp>","dataDirWarnings":[],"launch":"6b15b773
+package (windows)  ui.ready: 2026-12-06 19:28:51.7024832 +00:00:00 INFO  [webview::no@http://tauri.localhost/assets/index-DwwYqgPO.js:4:578] ui.ready
+package (windows)  smoke PASS
+package (macos)    app.start: 2026-12-06 19:25:47.617348 +00:00:00 INFO  [semola] app.start {"arch":"aarch64","captureContent":true,"dataDir":"<temp>","dataDirWarnings":[],"launch":"6b15b6b
+package (macos)    ui.ready: 2026-12-06 19:25:48.82536 +00:00:00 INFO  [webview::no@tauri://localhost/assets/index-DwwYqgPO.js:4:578] ui.ready
+package (macos)    smoke PASS
+
+# Fixes needed: none. Both runs green on the first push.
+# The CI 'changes' job printed 'Files beyond records and docs', so verify ran on all three OS, as intended for a code PR.

@@ -96,6 +96,14 @@ Research does not contradict the hypothesis, so it is confirmed.
 | R9 | File-system writes and process spawning (terminal, external formatter) widen the attack surface. Capabilities do not protect against webview 0-days [S6] | Medium / High | Strict CSP. No remote content. Rust-side path validation. HIGH-risk approval for these tasks |
 | R10 | Several facts in this ADR are UNVERIFIED (npm sizes, licenses of portable-pty, notify and tree-sitter) | — | Verify in M0's dependency-review step before adding each dependency |
 
+### Status update 2026-12-06: R1 (m0-portable-packaging spike)
+
+- **Result:** the bare `semola-code.exe` from the portable zip runs on a clean Windows 11 Pro 26H2 VM (build 26300.9457, not activated, local account, nothing else installed). It needs no installer and no administrator rights, uses the preinstalled WebView2 runtime 158.0.4370.61, and keeps its data in `data\` beside the exe. Opening and saving a file work.
+- **Friction:** SmartScreen blocks the first start of the unsigned download until "More info → Run anyway". Signing stays a separate task.
+- **Decision:** the fixed-runtime WebView2 zip (≈180 MB) is not shipped in `v0.1.0-alpha.1`. It remains the fallback for machines without WebView2, mainly old Windows 10 installs, if users report them.
+- **Not covered:** Windows 10, and machines where WebView2 was removed.
+- Evidence: `WORKFLOW_HANDOFFS/m0-portable-packaging/evidence/windows-spike.txt` and `windows-spike.png`.
+
 ## Recommendation
 
 **Adopt Tauri 2 + TypeScript (Svelte) + CodeMirror 6 + xterm.js + portable-pty**, with a time-boxed M0 spike that measures Windows bare-exe portability, cold start and idle RAM on all three OSes. If the Windows portability spike fails and the fixed-runtime variant is unacceptable, fall back to Electron with the same TypeScript, CodeMirror and xterm.js front end.

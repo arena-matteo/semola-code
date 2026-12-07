@@ -1,0 +1,185 @@
+{
+  "schema_version": "1.0",
+  "task_id": "m0-portable-packaging",
+  "handoff_id": "m0-portable-packaging.report.S2.r1",
+  "revision": 1,
+  "created_at": "2026-12-06T19:36:32.323Z",
+  "stage": "report",
+  "producer": "Executor",
+  "consumer": "User",
+  "predecessor": {
+    "path": "WORKFLOW_HANDOFFS/m0-portable-packaging/plan.r2.approved.json",
+    "handoff_id": "m0-portable-packaging.plan.r2.approved",
+    "revision": 2,
+    "sha256": "3a26438bcacc9167951a634f268dc025ad4ec961b131123e18ed8419e73090fe"
+  },
+  "intent": {
+    "objective": "Produce portable artifacts on tag v*: Windows x64 zip (bare exe + data/), macOS universal zipped .app (+ semola-code-data/), Linux x86_64 AppImage and tar.gz (+ data/), with SHA256SUMS.txt, attached to a draft GitHub pre-release; spike the bare Windows exe in a clean Windows 11 VM first-hand and record it in docs/STACK_DECISION.md; first tag v0.1.0-alpha.1.",
+    "task_class": "substantial"
+  },
+  "scope": {
+    "allowed_paths": [
+      "scripts/release",
+      "src-tauri/tauri.release.conf.json",
+      ".github/workflows",
+      ".gitignore",
+      "package.json",
+      "package-lock.json",
+      "src-tauri/Cargo.toml",
+      "src-tauri/Cargo.lock",
+      "src-tauri/tauri.conf.json",
+      "docs/STACK_DECISION.md",
+      "README.md",
+      "CHANGELOG.md",
+      "WORKFLOW_HANDOFFS/m0-portable-packaging"
+    ],
+    "exclusions": [
+      "Code signing and notarization",
+      "Auto-update",
+      "Installers (MSI, NSIS, DMG, deb, rpm)",
+      "Publishing the release (owner action)",
+      "Windows ARM64 and Linux ARM64 builds",
+      "Product code changes (fixes to delivered work go through change-assurance)"
+    ],
+    "constraints": [
+      "Spike first: the bare exe in a clean Windows 11 VM (owner decision), result in docs/STACK_DECISION.md as a Status update",
+      "Release is a draft pre-release only; nothing is published",
+      "contents: write only in the tag-only release job, which checks tag == v + tauri.conf.json version",
+      "Actions pinned by commit SHA; no secrets beyond GITHUB_TOKEN; no signing",
+      "Linux artifacts built on ubuntu-22.04 (GLIBC floor)",
+      "Merge only after a green CI run; tag pushed once from merged main with the local no-reply identity",
+      "Plan <= 6 atomic steps, one Conventional Commit per step on branch chore/m0-portable-packaging, no-reply identity only, manual handoffs",
+      "Human approval of the exact plan revision before any edit (HIGH-risk candidate: cross-platform packaging; release step)",
+      "Revision 2: .gitignore may change only to un-ignore scripts/release/ (its 'release/' rule for packaging outputs also matches the scripts folder)"
+    ]
+  },
+  "context": {
+    "facts": [
+      {
+        "id": "F1",
+        "statement": "Owner started the task with 'avvia T07' and chose: Windows spike in a local Windows 11 VM; manual launch check on Linux only (no Windows PC, no Mac); first tag v0.1.0-alpha.1.",
+        "source_ref": "A1",
+        "locator": "Owner decisions"
+      },
+      {
+        "id": "F2",
+        "statement": "tauri-cli 2.13.0 supports --config, --bundles and --target universal-apple-darwin; bundle.active is false today; versions are 0.0.0; no tags or releases exist.",
+        "source_ref": "A2",
+        "locator": "Evidence"
+      },
+      {
+        "id": "F3",
+        "statement": "The host can run a Windows 11 VM: /dev/kvm, 15 GB RAM, swtpm, Secure Boot OVMF and GNOME Boxes 50 are installed; no Windows image is on disk.",
+        "source_ref": "A2",
+        "locator": "Evidence"
+      },
+      {
+        "id": "F4",
+        "statement": "Every launch logs app.start under <data>/logs/, which the CI launch smoke uses as its signal.",
+        "source_ref": "A2",
+        "locator": "Evidence"
+      }
+    ],
+    "assumptions": [
+      "U1: the bare Tauri exe starts on a clean Windows 11 because WebView2 is preinstalled (KB S2); S3 tests it, and a failure stops execution for a plan revision.",
+      "U2: the AppImage built on ubuntu-22.04 with linuxdeploy starts on the owner's Fedora 45; S4 tests it.",
+      "U3: the app starts headless enough for the launch smoke on the three runners (xvfb on Linux); if a runner cannot show a window, S2 records it and the smoke on that OS becomes build-only, reported."
+    ],
+    "blocking_unknowns": []
+  },
+  "artifacts": [
+    {
+      "id": "PLAN",
+      "path": "WORKFLOW_HANDOFFS/m0-portable-packaging/plan.r2.approved.json",
+      "purpose": "Approved plan snapshot",
+      "sha256": "3a26438bcacc9167951a634f268dc025ad4ec961b131123e18ed8419e73090fe"
+    },
+    {
+      "id": "A1",
+      "path": "WORKFLOW_HANDOFFS/m0-portable-packaging/REQUEST.md",
+      "purpose": "Owner start message, owner decisions and the T07 task request"
+    },
+    {
+      "id": "A2",
+      "path": "WORKFLOW_HANDOFFS/m0-portable-packaging/THINK.md",
+      "purpose": "Decision record: evidence, decisions, deviations, risk, rollback, Contingencies"
+    }
+  ],
+  "acceptance_criteria": [
+    {
+      "id": "AC1",
+      "condition": "scripts/release/package.py builds the four layouts of THINK decision 2 and SHA256SUMS.txt, with passing unittest tests; scripts/release/smoke.py waits for app.start; src-tauri/tauri.release.conf.json; .github/workflows/release.yml per THINK decision 3 and the ci.yml changes job per decision 4 pass actionlint 1.7.12; a local Linux release build produces the AppImage and tar.gz and both pass the smoke locally.",
+      "verification": {
+        "kind": "command",
+        "instruction": "podman run --rm -v \"$PWD:/repo:Z\" --workdir /repo docker.io/rhysd/actionlint@sha256:9d36088643581e728c969f35141f88139fec77280b2be23c1f66f8e40e1025e7 -color && .venv/bin/python -m unittest discover -s scripts/release -p 'test_*.py'",
+        "expected_result": "exit 0"
+      }
+    },
+    {
+      "id": "AC2",
+      "condition": "On the draft PR, ci.yml and release.yml runs are green; release.yml's three package jobs pass the launch smoke and upload the Windows zip, the macOS (arm64) zip, the AppImage and the tar.gz; evidence/release-build.txt records run URLs, asset names, sizes, SHA-256 and billed-minute estimates.",
+      "verification": {
+        "kind": "command",
+        "instruction": "gh run list --branch chore/m0-portable-packaging --limit 2",
+        "expected_result": "both conclusion success"
+      }
+    },
+    {
+      "id": "AC3",
+      "condition": "Windows spike done in a clean Windows 11 VM: the bare exe from the PR artifacts starts without installer or admin rights, data/ fills beside it, a file opens and saves; evidence/windows-spike.txt (Windows build, WebView2 version, SmartScreen behaviour, steps and results) and a screenshot; docs/STACK_DECISION.md has a dated R1 Status update with the decision on the fixed-runtime zip.",
+      "verification": {
+        "kind": "observation",
+        "instruction": "Owner runs the checklist in the VM; Executor records the answers",
+        "expected_result": "all checklist items PASS, or execution stops for a plan revision"
+      }
+    },
+    {
+      "id": "AC4",
+      "condition": "Owner launches the AppImage and the tar.gz binary on this Linux PC: window opens, data dir beside the file is used, a file opens and saves; evidence/manual-check.txt lists each artifact with result and how macOS was covered (CI smoke only).",
+      "verification": {
+        "kind": "observation",
+        "instruction": "Owner checklist on Linux",
+        "expected_result": "all items PASS"
+      }
+    },
+    {
+      "id": "AC5",
+      "condition": "Version 0.1.0-alpha.1 in the five manifest files; README 'Portable builds' and CHANGELOG; PR CI and release runs green; squash-merged; the push-to-main run green.",
+      "verification": {
+        "kind": "command",
+        "instruction": "gh run list --branch main --limit 1",
+        "expected_result": "conclusion success"
+      }
+    },
+    {
+      "id": "AC6",
+      "condition": "Annotated tag v0.1.0-alpha.1 on merged main pushed once; the release run is green and the draft pre-release holds the Windows zip, the macOS universal zip, the AppImage, the tar.gz and SHA256SUMS.txt, whose sums match the downloaded files; nothing is published; evidence/release.txt; the S6 record reaches main through a green record-only PR.",
+      "verification": {
+        "kind": "command",
+        "instruction": "gh release view v0.1.0-alpha.1 --json assets,isDraft,isPrerelease",
+        "expected_result": "5 assets, isDraft true, isPrerelease true"
+      }
+    }
+  ],
+  "approval": {
+    "status": "pending",
+    "evidence": null
+  },
+  "payload": {
+    "plan_ref": "PLAN",
+    "step_id": "S2",
+    "status": "PASS",
+    "changed_paths": [
+      "WORKFLOW_HANDOFFS/m0-portable-packaging/evidence/release-build.txt"
+    ],
+    "results": [
+      {
+        "criterion_ref": "AC2",
+        "status": "PASS",
+        "evidence": "Draft PR #13 (https://github.com/arena-matteo/semola-code/pull/13), head 838dd8c25c5a. Release run 47691218258 green: package (linux) 4:59, package (windows) 5:11, package (macos) 2:00, release (draft) skipped as designed (tags only); each job built, assembled and passed the launch smoke (app.start and ui.ready) on its OS: AppImage and tar.gz under Xvfb, the Windows exe through WebView2 on the runner, the macOS arm64 .app. CI run 47691218252 green on all seven jobs (changes, verify on 3 OS, msrv, handoffs, actionlint); the changes job saw code files, so verify ran on 3 OS. Assets downloaded: windows-x64.zip 2032640 bytes, macos-arm64.zip 2084161, linux AppImage 80800248, tar.gz 2159466, layouts as in THINK decision 2; names, sizes and SHA-256 in evidence/release-build.txt. No fixes needed. Estimated billed minutes: 88 (37 Release + 51 CI), below the plan's estimate of about 165 for one pass. This record is committed with [skip ci], since a PR push re-runs the full CI."
+      }
+    ],
+    "next_step": "S3"
+  },
+  "next_action": "Continue with the next approved step."
+}
