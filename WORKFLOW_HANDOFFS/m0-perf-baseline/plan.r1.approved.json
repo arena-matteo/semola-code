@@ -1,0 +1,233 @@
+{
+  "schema_version": "1.0",
+  "task_id": "m0-perf-baseline",
+  "revision": 1,
+  "created_at": "2026-12-07T10:42:33.603Z",
+  "predecessor": {
+    "path": "WORKFLOW_HANDOFFS/m0-perf-baseline/prompt.r1.json",
+    "handoff_id": "m0-perf-baseline.prompt.r1",
+    "revision": 1,
+    "sha256": "ac16217fb7c4b5d7f68a27d7dc6af9453a515b9848a681593a2ea4298c4b4dd3"
+  },
+  "intent": {
+    "objective": "Add a repeatable measurement (cold start to first editable editor, idle RAM of the whole process tree after 10 s, package sizes; median of 5 runs) and a budget check (npm run perf:check, warn mode with 10 % tolerance) run in CI on Linux for pushes to main and on 3 OS in the release workflow; record per-OS baselines from the CI runners and the owner's Fedora PC in docs/PERFORMANCE.md; the owner confirms or revises the budgets.",
+    "task_class": "substantial"
+  },
+  "scope": {
+    "allowed_paths": [
+      "src/app",
+      "scripts/perf",
+      "package.json",
+      ".github/workflows",
+      "docs/PERFORMANCE.md",
+      "docs/ROADMAP.md",
+      "docs/STACK_DECISION.md",
+      "docs/DEPENDENCIES.md",
+      "README.md",
+      "CHANGELOG.md",
+      "WORKFLOW_HANDOFFS/m0-perf-baseline"
+    ],
+    "exclusions": [
+      "Performance optimisations",
+      "Measuring 'open a 10 MB file' (listed as not measured yet)",
+      "Switching the gate to fail mode (after three within-budget runs, through change-assurance)",
+      "Branch protection or required checks",
+      "Shipping psutil or any new runtime dependency in the app"
+    ],
+    "constraints": [
+      "The app logs editor.ready (epoch ms) when the editor is focusable; the script reads it",
+      "5 runs per measurement, median reported",
+      "Gate in warn mode in this task; warn-to-fail rule documented",
+      "Owner decisions: Linux perf job on pushes to main, 3 OS perf in the release workflow (tags and release/perf PRs); baselines from CI runners and the owner's Fedora PC",
+      "psutil 7.2.2 pinned, CI and local tooling only; actions pinned by SHA; read-only permissions",
+      "Every edited file must be inside the current step's paths",
+      "Plan <= 6 atomic steps, one Conventional Commit per step on branch chore/m0-perf-baseline, no-reply identity only, manual handoffs",
+      "Human approval of the exact plan revision before any edit"
+    ]
+  },
+  "context": {
+    "facts": [
+      {
+        "id": "F1",
+        "statement": "Owner started the task with 'avvia T08' and chose: Linux on main + 3 OS on tags for the perf check; baselines from CI runners + the owner's Fedora PC.",
+        "source_ref": "A1",
+        "locator": "Owner decisions"
+      },
+      {
+        "id": "F2",
+        "statement": "Proposed budgets: start <= 1.0 s Linux/macOS, <= 1.5 s Windows; idle RAM <= 150 MB Linux/macOS, <= 350 MB Windows; artifact <= 15 MB; the v0.1.0-alpha.1 AppImage is 80.8 MB.",
+        "source_ref": "A2",
+        "locator": "Evidence"
+      },
+      {
+        "id": "F3",
+        "statement": "On macOS the WebKit XPC processes are not descendants of the app; on Linux and Windows the web processes are.",
+        "source_ref": "A2",
+        "locator": "Evidence"
+      },
+      {
+        "id": "F4",
+        "statement": "psutil 7.2.2 (BSD-3-Clause) has abi3 wheels for the three OS.",
+        "source_ref": "A2",
+        "locator": "Evidence"
+      }
+    ],
+    "assumptions": [
+      "U1: editor.ready right after the first view.focus() is a fair 'first editable editor' point; S1 checks it fires once per launch.",
+      "U2: Xvfb on the Linux runner gives usable start times; if the runner numbers are unstable (spread > 50 % between runs) S3 says so and the owner's PC numbers carry more weight in S4.",
+      "U3: on the macOS runner no foreign com.apple.WebKit processes start during a run; the per-process list in perf-macos.json shows it."
+    ],
+    "blocking_unknowns": []
+  },
+  "artifacts": [
+    {
+      "id": "A1",
+      "path": "WORKFLOW_HANDOFFS/m0-perf-baseline/REQUEST.md",
+      "purpose": "Owner start message, owner decisions and the T08 task request"
+    },
+    {
+      "id": "A2",
+      "path": "WORKFLOW_HANDOFFS/m0-perf-baseline/THINK.md",
+      "purpose": "Decision record: evidence, decisions, deviations, risk, rollback, Contingencies"
+    }
+  ],
+  "acceptance_criteria": [
+    {
+      "id": "AC1",
+      "condition": "editor.ready logged once per launch after the first focus, with at and sinceNavigation (unit test); scripts/perf/measure.py and check.py with budgets.json (warn mode, 10 % tolerance) per THINK decisions 2-3, unittest tests passing; npm run perf:check works locally on a release build; psutil in docs/DEPENDENCIES.md; npm run verify green.",
+      "verification": {
+        "kind": "command",
+        "instruction": ".venv/bin/python -m unittest discover -s scripts/perf -p 'test_*.py' && npm run verify",
+        "expected_result": "exit 0"
+      }
+    },
+    {
+      "id": "AC2",
+      "condition": "ci.yml perf (linux) job (push to main and workflow_dispatch) and the perf step in release.yml package jobs per THINK decision 5 pass actionlint; on the PR the release run is green on 3 OS with perf-<os>.json uploaded and the warn-mode table in each job summary; evidence/perf-ci.txt.",
+      "verification": {
+        "kind": "command",
+        "instruction": "gh run list --branch chore/m0-perf-baseline --limit 2",
+        "expected_result": "both conclusion success"
+      }
+    },
+    {
+      "id": "AC3",
+      "condition": "docs/PERFORMANCE.md: method, medians of 5 per OS from the CI runners and from the owner's Fedora PC (AppImage and tar.gz), comparison with the proposed budgets and R2/R3, the within-budget run list; evidence/perf-local.txt.",
+      "verification": {
+        "kind": "observation",
+        "instruction": "Read docs/PERFORMANCE.md against evidence/perf-ci.txt and evidence/perf-local.txt",
+        "expected_result": "every number traceable to a run"
+      }
+    },
+    {
+      "id": "AC4",
+      "condition": "Owner decision on each budget recorded (PERFORMANCE.md decision note, ROADMAP §Quality gates, budgets.json); R2/R3 Status update in STACK_DECISION; README and CHANGELOG; PR CI green, squash-merged; the push-to-main run green including perf (linux).",
+      "verification": {
+        "kind": "command",
+        "instruction": "gh run list --branch main --limit 1",
+        "expected_result": "conclusion success with a perf (linux) job"
+      }
+    }
+  ],
+  "approval": {
+    "status": "approved",
+    "evidence": {
+      "source_ref": "Claude Code session, owner message of 2026-12-07 replying to the presentation of plan r1 (plan.r1.json sha256 427795d68afc896435244e996f8caf6075711bff4c33964b2d956ad152ccabea): 4 steps; editor.ready + measure/check tooling in warn mode; perf (linux) on main and 3 OS in the release workflow (owner choice); baselines from CI runners and the owner's PC (owner choice); warn-to-fail as a later committed change; AppImage size budget decided in S4; risk MEDIUM",
+      "statement": "approvo",
+      "approved_revision": 1
+    }
+  },
+  "handoff_id": "m0-perf-baseline.plan.r1.approved",
+  "stage": "plan",
+  "producer": "Planner",
+  "consumer": "Executor",
+  "payload": {
+    "summary": "4 steps: editor.ready + measure/check tooling (warn mode); CI wiring (perf (linux) on main, 3 OS in the release workflow) proven on the PR; baselines from CI and the owner's PC in docs/PERFORMANCE.md; owner budget decision, docs, merge after green. Risk MEDIUM (CI configuration, CI-only dependency psutil, one log event). Deviations: warn-to-fail switch as a committed change; macOS RAM includes WebKit XPC processes by name and start time. Rollback: git revert.",
+    "decision_record": "A2",
+    "steps": [
+      {
+        "id": "S1",
+        "action": "editor.ready in src/app/CodeEditor.svelte with a unit test; scripts/perf/measure.py, check.py, budgets.json and tests; package.json script perf:check; psutil in docs/DEPENDENCIES.md; local run of npm run perf:check on a local Linux release build (tar.gz layout) as a smoke of the tooling.",
+        "paths": [
+          "src/app",
+          "scripts/perf",
+          "package.json",
+          "docs/DEPENDENCIES.md"
+        ],
+        "depends_on": [],
+        "acceptance_refs": [
+          "AC1"
+        ],
+        "verification": {
+          "kind": "command",
+          "instruction": ".venv/bin/python -m unittest discover -s scripts/perf -p 'test_*.py' && npm run verify",
+          "expected_result": "exit 0"
+        }
+      },
+      {
+        "id": "S2",
+        "action": "ci.yml job perf (linux) and the perf step in release.yml package jobs (THINK 5), scripts/perf/** in release.yml PR paths; actionlint; push, draft PR; iterate until ci.yml and release.yml are green (fixes in scripts/perf, .github/workflows or src/app, one commit each); download perf-<os>.json; evidence/perf-ci.txt.",
+        "paths": [
+          ".github/workflows",
+          "scripts/perf",
+          "src/app",
+          "WORKFLOW_HANDOFFS/m0-perf-baseline/evidence"
+        ],
+        "depends_on": [
+          "S1"
+        ],
+        "acceptance_refs": [
+          "AC2"
+        ],
+        "verification": {
+          "kind": "command",
+          "instruction": "gh run list --branch chore/m0-perf-baseline --limit 2",
+          "expected_result": "both conclusion success"
+        }
+      },
+      {
+        "id": "S3",
+        "action": "Run measure.py on the owner's Fedora PC on the PR's AppImage and tar.gz (5 launches each); evidence/perf-local.txt; write docs/PERFORMANCE.md (method, CI and local medians, budgets comparison, R2/R3, run list); present the numbers and a budget proposal to the owner.",
+        "paths": [
+          "docs/PERFORMANCE.md",
+          "WORKFLOW_HANDOFFS/m0-perf-baseline/evidence"
+        ],
+        "depends_on": [
+          "S2"
+        ],
+        "acceptance_refs": [
+          "AC3"
+        ],
+        "verification": {
+          "kind": "observation",
+          "instruction": "Read docs/PERFORMANCE.md against evidence/perf-ci.txt and evidence/perf-local.txt",
+          "expected_result": "every number traceable to a run"
+        }
+      },
+      {
+        "id": "S4",
+        "action": "Apply the owner's budget decision to scripts/perf/budgets.json, docs/ROADMAP.md §Quality gates and the PERFORMANCE.md decision note; R2/R3 Status update in docs/STACK_DECISION.md; README (performance section, editor.ready, perf:check) and CHANGELOG; push, wait for green, ready, squash-merge; confirm the push-to-main run green with perf (linux).",
+        "paths": [
+          "scripts/perf",
+          "docs/ROADMAP.md",
+          "docs/PERFORMANCE.md",
+          "docs/STACK_DECISION.md",
+          "README.md",
+          "CHANGELOG.md"
+        ],
+        "depends_on": [
+          "S3"
+        ],
+        "acceptance_refs": [
+          "AC4"
+        ],
+        "verification": {
+          "kind": "command",
+          "instruction": "gh run list --branch main --limit 1",
+          "expected_result": "conclusion success with a perf (linux) job"
+        }
+      }
+    ]
+  },
+  "next_action": "Executor runs S1 only."
+}

@@ -1,0 +1,64 @@
+m0-perf-baseline S3: owner PC baselines
+Source: the Linux packages of Release run 47817839433 (PR #15, commit 0be5fa7), downloaded with gh run download;
+AppImage sha256 starts c6bc58aa972f11b2, tar.gz sha256 starts 2dcc4c0a807550e6. Measured on 2026-12-07 with
+.venv/bin/python scripts/perf/measure.py --check --artifact <tar.gz> --artifact <program> -- <program>, 5 runs, idle 10 s,
+desktop session in use (KDE Plasma, Wayland), no other load started. The tar.gz run also listed the unpacked
+binary as an artifact (5.13 MiB) by mistake; that line is removed below because it is not a package.
+
+===== tar.gz binary (semola-code/semola-code) =====
+perf on linux (Linux-7.3.6-300.fc45.x86_64-x86_64-with-glibc2.44), semola-code, cold start to workbench.ready
+run  cold start ms  idle RSS MiB  USS MiB  PSS MiB  processes
+  1            490         424.1    166.9    213.2  3
+  2            539         424.2    167.5    213.5  3
+  3            543         424.4    167.6    213.8  3
+  4            495         423.9    167.1    213.3  3
+  5            525         423.6    167.0    213.0  3
+median        525         424.1    167.1    213.3
+artifact semola-code-0.1.0-alpha.1-linux-x86_64.tar.gz: 2.06 MiB
+machine: Linux-7.3.6-300.fc45.x86_64-x86_64-with-glibc2.44, 8 CPUs, 15920 MiB RAM
+processes counted (RSS MiB):
+  run 1: WebKitWebProcess 208.2, semola-code 164.3, WebKitNetworkProcess 51.6
+  run 2: WebKitWebProcess 208.1, semola-code 164.5, WebKitNetworkProcess 51.6
+  run 3: WebKitWebProcess 208.6, semola-code 164.1, WebKitNetworkProcess 51.7
+  run 4: WebKitWebProcess 208.2, semola-code 164.3, WebKitNetworkProcess 51.4
+  run 5: WebKitWebProcess 208.2, semola-code 164.0, WebKitNetworkProcess 51.4
+
+### Performance on linux (median of 5 runs, mode warn, tolerance 10%)
+
+| Metric | Value | Budget | Result |
+| --- | --- | --- | --- |
+| Cold start to interactive workbench | 525 ms | 1000 ms | PASS |
+| Idle RAM, whole process tree, after 10 s | 424.1 MiB | 150 MiB | OVER |
+| Artifact semola-code-0.1.0-alpha.1-linux-x86_64.tar.gz | 2.06 MiB | 15 MiB | PASS |
+
+Idle RAM for comparison (not budgeted): USS 167.1 MiB, PSS 213.3 MiB.
+
+===== AppImage =====
+perf on linux (Linux-7.3.6-300.fc45.x86_64-x86_64-with-glibc2.44), semola-code-0.1.0-alpha.1-linux-x86_64.AppImage, cold start to workbench.ready
+run  cold start ms  idle RSS MiB  USS MiB  PSS MiB  processes
+  1            926         393.9    146.6    205.3  3
+  2            951         394.3    146.6    205.3  3
+  3            998         394.1    146.6    205.3  3
+  4            955         395.1    147.3    206.1  3
+  5            977         393.8    146.2    205.0  3
+median        955         394.1    146.6    205.3
+artifact semola-code-0.1.0-alpha.1-linux-x86_64.tar.gz: 2.06 MiB
+artifact semola-code-0.1.0-alpha.1-linux-x86_64.AppImage: 77.06 MiB
+machine: Linux-7.3.6-300.fc45.x86_64-x86_64-with-glibc2.44, 8 CPUs, 15920 MiB RAM
+processes counted (RSS MiB):
+  run 1: WebKitWebProcess 180.9, semola-code 164.4, WebKitNetworkProcess 48.6
+  run 2: WebKitWebProcess 180.8, semola-code 164.8, WebKitNetworkProcess 48.7
+  run 3: WebKitWebProcess 180.7, semola-code 165.0, WebKitNetworkProcess 48.4
+  run 4: WebKitWebProcess 181.5, semola-code 165.1, WebKitNetworkProcess 48.5
+  run 5: WebKitWebProcess 180.8, semola-code 164.5, WebKitNetworkProcess 48.5
+
+### Performance on linux (median of 5 runs, mode warn, tolerance 10%)
+
+| Metric | Value | Budget | Result |
+| --- | --- | --- | --- |
+| Cold start to interactive workbench | 955 ms | 1000 ms | PASS |
+| Idle RAM, whole process tree, after 10 s | 394.1 MiB | 150 MiB | OVER |
+| Artifact semola-code-0.1.0-alpha.1-linux-x86_64.AppImage | 77.06 MiB | 15 MiB | OVER |
+| Artifact semola-code-0.1.0-alpha.1-linux-x86_64.tar.gz | 2.06 MiB | 15 MiB | PASS |
+
+Idle RAM for comparison (not budgeted): USS 146.6 MiB, PSS 205.3 MiB.
