@@ -1,0 +1,143 @@
+{
+  "schema_version": "1.0",
+  "task_id": "m1-i18n-foundation",
+  "revision": 1,
+  "intent": {
+    "objective": "Introduce the i18n layer (ED-15): EN and IT JSON catalogs under src/lib/i18n/locales/, live locale with t() interpolation and English fallback, setting ui.locale (system default, follows the OS), CodeMirror phrases reconfigured live, a status-bar EN/IT switch that writes ui.locale, all UI strings through t() guarded by a test; Italian wording reviewed by the owner.",
+    "task_class": "substantial"
+  },
+  "scope": {
+    "allowed_paths": [
+      "src/lib/i18n",
+      "src/App.svelte",
+      "src/app",
+      "src/lib/editor",
+      "README.md",
+      "CHANGELOG.md",
+      "docs/FEATURES.md",
+      "WORKFLOW_HANDOFFS/m1-i18n-foundation"
+    ],
+    "exclusions": [
+      "Languages other than English and Italian",
+      "The Settings UI (T12)",
+      "Translating log events, IPC error codes or Rust messages (technical, not UI)",
+      "Fixes to delivered work (change-assurance)"
+    ],
+    "constraints": [
+      "Catalogs are JSON under src/lib/i18n/locales/",
+      "A test fails if a key exists in one locale only, or if a .svelte file contains user-facing text outside t()",
+      "Owner decisions: ui.locale system|en|it, system follows the OS with English fallback; live switching; status-bar EN/IT switch writing ui.locale; Executor translates, owner reviews before merge",
+      "settings.json writes only through the existing atomic write_settings command, keeping every other key",
+      "No new dependency",
+      "Every edited file must be inside the current step's paths",
+      "Plan <= 6 atomic steps, one Conventional Commit per step on branch feat/m1-i18n-foundation, no-reply identity only, manual handoffs",
+      "Human approval of the exact plan revision before any edit (HIGH: more than 10 files; writes to the data dir)"
+    ]
+  },
+  "context": {
+    "facts": [
+      {
+        "id": "F1",
+        "statement": "Owner started the task with 'avvia T10' and chose: follow the system (ui.locale), live switching, a status-bar switch as well as settings.json, Executor translates and owner reviews.",
+        "source_ref": "A1",
+        "locator": "Owner decisions"
+      },
+      {
+        "id": "F2",
+        "statement": "src/lib/i18n/index.ts has an English catalog of 64 keys and t() with placeholders; t() is used by six components and by the CodeMirror phrases in src/lib/editor/editor.ts.",
+        "source_ref": "A2",
+        "locator": "Evidence"
+      },
+      {
+        "id": "F3",
+        "statement": "ui.colorScheme is read in App.svelte and applied by a controller that follows the OS live and logs each change; writeSettings writes settings.json atomically.",
+        "source_ref": "A2",
+        "locator": "Evidence"
+      }
+    ],
+    "assumptions": [
+      "U1: Svelte 5 $state read inside t() makes every template call reactive, so no call site has to change its form.",
+      "U2: navigator.languages in the Tauri web views (WebKitGTK, WebView2, WKWebView) reflects the OS language; checked on Linux in S2 and through the CI tests elsewhere."
+    ],
+    "blocking_unknowns": []
+  },
+  "artifacts": [
+    {
+      "id": "A1",
+      "path": "WORKFLOW_HANDOFFS/m1-i18n-foundation/REQUEST.md",
+      "purpose": "Owner start message, owner decisions and the T10 task request"
+    },
+    {
+      "id": "A2",
+      "path": "WORKFLOW_HANDOFFS/m1-i18n-foundation/THINK.md",
+      "purpose": "Decision record: evidence, decisions, deviations, risk, rollback, Contingencies"
+    }
+  ],
+  "acceptance_criteria": [
+    {
+      "id": "AC1",
+      "condition": "en.json and it.json under src/lib/i18n/locales/ with the same keys and placeholders; t() interpolation, English fallback, live locale state, ui.locale parsing and system resolution, and the locale controller (logs ui.locale, sets document lang) are tested.",
+      "verification": {
+        "kind": "command",
+        "instruction": "npm run test -- --run src/lib/i18n",
+        "expected_result": "exit 0"
+      }
+    },
+    {
+      "id": "AC2",
+      "condition": "Every user-facing string in .svelte files goes through t() (guard test); App.svelte applies ui.locale and follows the OS; open editors switch CodeMirror phrases live; English UI unchanged.",
+      "verification": {
+        "kind": "command",
+        "instruction": "npm run verify",
+        "expected_result": "exit 0"
+      }
+    },
+    {
+      "id": "AC3",
+      "condition": "The status-bar EN/IT switch changes the language live and writes ui.locale keeping every other settings.json key; a failed write keeps the session language and shows the error (tests); checked once in the real app on Linux.",
+      "verification": {
+        "kind": "command",
+        "instruction": "npm run test -- --run src/app src/lib/i18n",
+        "expected_result": "exit 0"
+      }
+    },
+    {
+      "id": "AC4",
+      "condition": "The owner reviewed a screenshot of the app in Italian and the EN/IT string list (evidence/strings-it.txt) and approved the wording; requested changes applied.",
+      "verification": {
+        "kind": "observation",
+        "instruction": "Owner statement in the session about WORKFLOW_HANDOFFS/m1-i18n-foundation/evidence/it-workbench.png and strings-it.txt",
+        "expected_result": "wording approved"
+      }
+    },
+    {
+      "id": "AC5",
+      "condition": "README (ui.locale, the switch), CHANGELOG and FEATURES ED-15 updated; the PR's CI run is green on the three OS before the squash merge.",
+      "verification": {
+        "kind": "command",
+        "instruction": "gh run list --branch feat/m1-i18n-foundation --limit 1",
+        "expected_result": "conclusion success"
+      }
+    }
+  ],
+  "approval": {
+    "status": "pending",
+    "evidence": null
+  },
+  "created_at": "2026-12-07T14:28:51.865Z",
+  "predecessor": {
+    "path": "WORKFLOW_HANDOFFS/m1-i18n-foundation/brief.r1.json",
+    "handoff_id": "m1-i18n-foundation.brief.r1",
+    "revision": 1,
+    "sha256": "9b323819a3eef56ab9c177ba76c8d117f7a0771ccba544557e70029f6882824a"
+  },
+  "handoff_id": "m1-i18n-foundation.prompt.r1",
+  "stage": "prompt",
+  "producer": "Prompter",
+  "consumer": "Planner",
+  "payload": {
+    "implementation_prompt": "Implement THINK decisions 1-8: JSON catalogs and live locale in src/lib/i18n with parity and interpolation tests; locale controller and ui.locale in App.svelte, CodeMirror phrases in a Compartment, the Svelte guard test; the status-bar switch with a settings read-modify-write; Italian review, docs, PR green on three OS, merge.",
+    "done_when": "AC1-AC5 PASS."
+  },
+  "next_action": "Planner writes the plan."
+}
