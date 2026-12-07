@@ -1,7 +1,7 @@
 {
   "name": "semola-code",
   "private": true,
-  "version": "0.0.0",
+  "version": "0.1.0-alpha.1",
   "description": "Portable, cross-platform, lightweight code and text editor",
   "license": "MIT",
   "type": "module",

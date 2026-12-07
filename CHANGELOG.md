@@ -29,6 +29,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - `npm run verify` and a debug build on Ubuntu 22.04, Windows and macOS for pull requests, and Ubuntu only for pushes to `main`;
   - an MSRV check with Rust 1.94, validation of changed workflow handoffs, and actionlint;
   - actions pinned by SHA, read-only permissions.
+- Portable packages on version tags (GitHub Actions), attached to a draft pre-release with `SHA256SUMS.txt`:
+  - Windows x64 zip with the bare exe, macOS universal zip with the `.app`, Linux x86_64 AppImage and tar.gz, each with its data folder;
+  - every package is started once on its OS in CI;
+  - the Windows exe was checked by hand on a clean Windows 11 VM, and the Linux packages on Fedora.
+- Version `0.1.0-alpha.1`.
 - Activity log in `<data>/logs/`:
   - one file per launch, with lifecycle, crash, settings, environment and content events (1 MB cap with SHA-256) and terminal session files;
   - passwords, usernames and session tokens are redacted in Rust before writing;

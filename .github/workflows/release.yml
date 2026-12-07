@@ -1,7 +1,8 @@
 # Portable release assets (m0-portable-packaging, WORKFLOW_HANDOFFS/m0-portable-packaging/THINK.md).
 # Tag v*: build the four layouts on their OS, launch each once, attach them with SHA256SUMS.txt
 # to a DRAFT pre-release (publishing is an owner action). Pull requests that change the release
-# files: build, launch and upload workflow artifacts only. Third-party actions pinned by SHA.
+# files or the app configuration (version, bundle): build, launch and upload workflow artifacts
+# only. Third-party actions pinned by SHA.
 name: Release
 
 on:
@@ -12,6 +13,7 @@ on:
     paths:
       - .github/workflows/release.yml
       - scripts/release/**
+      - src-tauri/tauri.conf.json
       - src-tauri/tauri.release.conf.json
 
 permissions:
