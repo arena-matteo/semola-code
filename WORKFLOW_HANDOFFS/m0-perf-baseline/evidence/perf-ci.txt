@@ -1,0 +1,88 @@
+m0-perf-baseline S3: CI baselines
+Source: Release workflow run 47817839433 on PR #15, commit 0be5fa7 (release builds; macOS aarch64 on PRs),
+artifacts perf-linux, perf-windows, perf-macos (scripts/perf/measure.py --check, 5 runs, idle 10 s).
+Budgets: scripts/perf/budgets.json at 0be5fa7 (ROADMAP proposals, warn mode, tolerance 10 %).
+
+===== linux =====
+perf on linux (Linux-6.8.0-1073-azure-x86_64-with-glibc2.35), semola-code, cold start to workbench.ready
+run  cold start ms  idle RSS MiB  USS MiB  PSS MiB  processes
+  1           1553         461.4    214.5    297.7  3
+  2           1059         455.9    209.7    292.7  3
+  3           1001         454.1    208.0    290.7  3
+  4            632         454.1    207.8    290.8  3
+  5            988         454.7    208.0    291.1  3
+median       1001         454.7    208.0    291.1
+artifact semola-code-0.1.0-alpha.1-linux-x86_64.AppImage: 77.06 MiB
+artifact semola-code-0.1.0-alpha.1-linux-x86_64.tar.gz: 2.06 MiB
+machine: Linux-6.8.0-1073-azure-x86_64-with-glibc2.35, 2 CPUs, 7937 MiB RAM
+processes counted (RSS MiB):
+  run 1: WebKitWebProcess 259.5, semola-code 154.3, WebKitNetworkProcess 47.6
+  run 2: WebKitWebProcess 254.2, semola-code 154.1, WebKitNetworkProcess 47.6
+  run 3: WebKitWebProcess 252.0, semola-code 154.4, WebKitNetworkProcess 47.7
+  run 4: WebKitWebProcess 252.2, semola-code 154.1, WebKitNetworkProcess 47.8
+  run 5: WebKitWebProcess 252.7, semola-code 154.3, WebKitNetworkProcess 47.7
+
+### Performance on linux (median of 5 runs, mode warn, tolerance 10%)
+
+| Metric | Value | Budget | Result |
+| --- | --- | --- | --- |
+| Cold start to interactive workbench | 1001 ms | 1000 ms | PASS (within tolerance) |
+| Idle RAM, whole process tree, after 10 s | 454.7 MiB | 150 MiB | OVER |
+| Artifact semola-code-0.1.0-alpha.1-linux-x86_64.AppImage | 77.06 MiB | 15 MiB | OVER |
+| Artifact semola-code-0.1.0-alpha.1-linux-x86_64.tar.gz | 2.06 MiB | 15 MiB | PASS |
+
+Idle RAM for comparison (not budgeted): USS 208.0 MiB, PSS 291.1 MiB.
+
+===== windows =====
+perf on windows (Windows-2025Server-10.0.26100-SP0), semola-code.exe, cold start to workbench.ready
+run  cold start ms  idle RSS MiB  USS MiB  PSS MiB  processes
+  1            895         325.3    144.4        -  7
+  2            876         326.4    144.7        -  7
+  3            913         332.5    145.6        -  7
+  4            841         329.5    145.9        -  7
+  5            871         329.5    145.6        -  7
+median        876         329.5    145.6        -
+artifact semola-code-0.1.0-alpha.1-windows-x64.zip: 1.94 MiB
+machine: Windows-2025Server-10.0.26100-SP0, 2 CPUs, 8187 MiB RAM
+processes counted (RSS MiB):
+  run 1: msedgewebview2.exe 105.2, msedgewebview2.exe 69.7, msedgewebview2.exe 45.1, semola-code.exe 39.9, msedgewebview2.exe 37.0, msedgewebview2.exe 19.1, msedgewebview2.exe 9.3
+  run 2: msedgewebview2.exe 107.9, msedgewebview2.exe 68.5, msedgewebview2.exe 44.9, semola-code.exe 42.6, msedgewebview2.exe 33.7, msedgewebview2.exe 19.2, msedgewebview2.exe 9.6
+  run 3: msedgewebview2.exe 111.1, msedgewebview2.exe 71.3, msedgewebview2.exe 45.3, semola-code.exe 39.1, msedgewebview2.exe 37.0, msedgewebview2.exe 19.1, msedgewebview2.exe 9.6
+  run 4: msedgewebview2.exe 108.6, msedgewebview2.exe 67.8, msedgewebview2.exe 45.0, semola-code.exe 42.3, msedgewebview2.exe 37.1, msedgewebview2.exe 19.1, msedgewebview2.exe 9.6
+  run 5: msedgewebview2.exe 111.1, msedgewebview2.exe 68.5, msedgewebview2.exe 45.0, semola-code.exe 39.2, msedgewebview2.exe 37.0, msedgewebview2.exe 19.1, msedgewebview2.exe 9.6
+
+### Performance on windows (median of 5 runs, mode warn, tolerance 10%)
+
+| Metric | Value | Budget | Result |
+| --- | --- | --- | --- |
+| Cold start to interactive workbench | 876 ms | 1500 ms | PASS |
+| Idle RAM, whole process tree, after 10 s | 329.5 MiB | 350 MiB | PASS |
+| Artifact semola-code-0.1.0-alpha.1-windows-x64.zip | 1.94 MiB | 15 MiB | PASS |
+
+Idle RAM for comparison (not budgeted): USS 145.6 MiB.
+
+===== macos =====
+perf on macos (macOS-26.7.2-arm64-arm-64bit-Mach-O), semola-code, cold start to workbench.ready
+run  cold start ms  idle RSS MiB  USS MiB  PSS MiB  processes
+  1           1581         352.7        -        -  8
+  2            435         232.9        -        -  4
+  3            421         223.8        -        -  4
+  4            391         221.9        -        -  4
+  5           1562         216.2        -        -  4
+median        435         223.8        -        -
+artifact semola-code-0.1.0-alpha.1-macos-arm64.zip: 1.99 MiB
+machine: macOS-26.7.2-arm64-arm-64bit-Mach-O, 5 CPUs, 14336 MiB RAM
+processes counted (RSS MiB):
+  run 1: semola-code 111.3, com.apple.WebKit.WebContent 55.7, com.apple.WebKit.WebContent 41.0, com.apple.WebKit.WebContent 40.4, com.apple.WebKit.GPU 33.0, com.apple.WebKit.GPU 25.9, com.apple.WebKit.Networking 23.5, com.apple.WebKit.Networking 21.9
+  run 2: semola-code 111.3, com.apple.WebKit.WebContent 59.4, com.apple.WebKit.GPU 36.4, com.apple.WebKit.Networking 25.8
+  run 3: semola-code 112.0, com.apple.WebKit.WebContent 56.3, com.apple.WebKit.GPU 33.1, com.apple.WebKit.Networking 22.4
+  run 4: semola-code 111.2, com.apple.WebKit.WebContent 55.7, com.apple.WebKit.GPU 33.0, com.apple.WebKit.Networking 22.0
+  run 5: semola-code 106.1, com.apple.WebKit.WebContent 55.5, com.apple.WebKit.GPU 32.7, com.apple.WebKit.Networking 21.9
+
+### Performance on macos (median of 5 runs, mode warn, tolerance 10%)
+
+| Metric | Value | Budget | Result |
+| --- | --- | --- | --- |
+| Cold start to interactive workbench | 435 ms | 1000 ms | PASS |
+| Idle RAM, whole process tree, after 10 s | 223.8 MiB | 150 MiB | OVER |
+| Artifact semola-code-0.1.0-alpha.1-macos-arm64.zip | 1.99 MiB | 15 MiB | PASS |
