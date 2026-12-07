@@ -305,6 +305,41 @@ mod tests {
         Redactor::new(Some("semola".into()), false)
     }
 
+    /// src/lib/settings/schema.json is the single source of the settings' defaults
+    /// (m1-settings-layering): Rust's own log.* defaults and accepted levels must match it.
+    #[test]
+    fn log_settings_match_the_schema() {
+        let schema: Value =
+            serde_json::from_str(include_str!("../../src/lib/settings/schema.json")).unwrap();
+        let settings = &schema["settings"];
+        let defaults = LogConfig::default();
+
+        let capture = &settings[CAPTURE_SETTING];
+        assert_eq!(capture["type"], "boolean");
+        assert_eq!(capture["default"], Value::Bool(defaults.capture_content));
+
+        let level = &settings[LEVEL_SETTING];
+        assert_eq!(level["type"], "string");
+        assert_eq!(
+            parse_level(level["default"].as_str().unwrap()),
+            Some(defaults.level)
+        );
+        let allowed: Vec<&str> = level["enum"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|v| v.as_str().unwrap())
+            .collect();
+        assert_eq!(allowed, ["error", "warn", "info", "debug", "trace"]);
+        for name in &allowed {
+            assert!(
+                parse_level(name).is_some(),
+                "{name} is not accepted by Rust"
+            );
+        }
+        assert!(parse_level("loud").is_none());
+    }
+
     fn fields(message: &str, name: &str) -> Value {
         let json = message.strip_prefix(name).expect("event name").trim();
         serde_json::from_str(json).expect("event fields")
