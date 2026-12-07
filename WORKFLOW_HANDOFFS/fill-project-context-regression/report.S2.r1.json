@@ -1,0 +1,140 @@
+{
+  "schema_version": "1.0",
+  "task_id": "fill-project-context-regression",
+  "handoff_id": "fill-project-context-regression.report.S2.r1",
+  "revision": 1,
+  "created_at": "2026-12-07T14:13:56.623Z",
+  "stage": "report",
+  "producer": "Executor",
+  "consumer": "User",
+  "predecessor": {
+    "path": "WORKFLOW_HANDOFFS/fill-project-context-regression/plan.r1.approved.json",
+    "handoff_id": "fill-project-context-regression.plan.r1.approved",
+    "revision": 1,
+    "sha256": "c8dd00d27b2d5a9ea6119eb1e16c42c564e4fecf842657fb6217439f5845ab32"
+  },
+  "intent": {
+    "objective": "Replace `<TBD after M0 skeleton>` in project-context.md with the real regression-suite commands of M0 (THINK decision 1, owner decisions in REQUEST.md), each run green once on the code of main, with its output tail as evidence.",
+    "task_class": "small_change"
+  },
+  "scope": {
+    "allowed_paths": [
+      "project-context.md",
+      "WORKFLOW_HANDOFFS/fill-project-context-regression"
+    ],
+    "exclusions": [
+      "Any other project-context.md change",
+      "Changing docs/ROADMAP.md (its list stays as planned; the deviation is recorded in THINK.md)",
+      "Adding an E2E suite",
+      "Fixes to delivered work (change-assurance)"
+    ],
+    "constraints": [
+      "Only the 'Regression suite commands' bullet of project-context.md changes",
+      "Every listed command must have been run green on the code of main once; its exit code and output tail are evidence",
+      "Owner decisions: E2E omitted with a note; perf check as the full build + perf:check command; the three script test suites included",
+      "Evidence without local paths or account names",
+      "Every edited file must be inside the current step's paths",
+      "Plan <= 6 atomic steps, one Conventional Commit per step on branch chore/fill-project-context-regression, no-reply identity only, manual handoffs",
+      "Human approval of the exact plan revision before any edit"
+    ]
+  },
+  "context": {
+    "facts": [
+      {
+        "id": "F1",
+        "statement": "Owner started the task with 'avvia T09' and chose: E2E omitted with a note; full perf command; Python tests of scripts/ci, scripts/release and scripts/perf included.",
+        "source_ref": "A1",
+        "locator": "Owner decisions"
+      },
+      {
+        "id": "F2",
+        "statement": "project-context.md holds the placeholder `<TBD after M0 skeleton>` in the Regression suite commands bullet; it is not a protected path.",
+        "source_ref": "A2",
+        "locator": "Evidence"
+      },
+      {
+        "id": "F3",
+        "statement": "package.json on main has no test:e2e script; perf:check needs a release build and the program path and is warn-only.",
+        "source_ref": "A2",
+        "locator": "Evidence"
+      }
+    ],
+    "assumptions": [
+      "U1: running the commands on the branch before it changes anything outside WORKFLOW_HANDOFFS/ is running them on the code of main (checked with git diff main --stat)."
+    ],
+    "blocking_unknowns": []
+  },
+  "artifacts": [
+    {
+      "id": "PLAN",
+      "path": "WORKFLOW_HANDOFFS/fill-project-context-regression/plan.r1.approved.json",
+      "purpose": "Approved plan snapshot",
+      "sha256": "c8dd00d27b2d5a9ea6119eb1e16c42c564e4fecf842657fb6217439f5845ab32"
+    },
+    {
+      "id": "A1",
+      "path": "WORKFLOW_HANDOFFS/fill-project-context-regression/REQUEST.md",
+      "purpose": "Owner start message, owner decisions and the T09 task request"
+    },
+    {
+      "id": "A2",
+      "path": "WORKFLOW_HANDOFFS/fill-project-context-regression/THINK.md",
+      "purpose": "Decision record: evidence, decisions, deviations, risk, rollback, Contingencies"
+    }
+  ],
+  "acceptance_criteria": [
+    {
+      "id": "AC1",
+      "condition": "Each command of THINK decision 1 (npm ci; npm run verify; .venv/bin/python -m unittest discover -s scripts/ci|scripts/release|scripts/perf -p 'test_*.py'; .venv/bin/python skills/agent-workflow/validate_handoff.py skills/agent-workflow/handoff.example.json --check-files; npm run tauri build -- --no-bundle && npm run perf:check -- -- src-tauri/target/release/semola-code) ran with exit 0 on the code of main 8ae3f23; exit codes and output tails are in WORKFLOW_HANDOFFS/fill-project-context-regression/evidence/regression-run.txt.",
+      "verification": {
+        "kind": "command",
+        "instruction": "grep -c '^exit=0$' WORKFLOW_HANDOFFS/fill-project-context-regression/evidence/regression-run.txt",
+        "expected_result": "7"
+      }
+    },
+    {
+      "id": "AC2",
+      "condition": "project-context.md has no TBD placeholder and the diff against main changes only the Regression suite commands bullet, which lists those commands with the perf and E2E notes.",
+      "verification": {
+        "kind": "command",
+        "instruction": "grep -c 'TBD after M0' project-context.md; git diff main --stat -- project-context.md",
+        "expected_result": "0; one file changed, only lines of that bullet"
+      }
+    },
+    {
+      "id": "AC3",
+      "condition": "The PR's CI run is green before the squash merge.",
+      "verification": {
+        "kind": "command",
+        "instruction": "gh run list --branch chore/fill-project-context-regression --limit 1",
+        "expected_result": "conclusion success"
+      }
+    }
+  ],
+  "approval": {
+    "status": "pending",
+    "evidence": null
+  },
+  "payload": {
+    "plan_ref": "PLAN",
+    "step_id": "S2",
+    "status": "PASS",
+    "changed_paths": [
+      "project-context.md"
+    ],
+    "results": [
+      {
+        "criterion_ref": "AC2",
+        "status": "PASS",
+        "evidence": "grep -c 'TBD after M0' project-context.md -> 0. git diff main --stat -- project-context.md -> 1 file changed, 17 insertions(+), 2 deletions(-), one hunk @@ -55,2 +55,17 @@: only the Regression suite commands bullet, now the seven commands of THINK decision 1 in a sh code block and the notes of decision 2 (psutil and five windows for the perf check; warn-only, compare numbers between baseline and post runs; no E2E suite yet, add npm run test:e2e when the E2E task lands). Prettier clean. Commit e73e511."
+      },
+      {
+        "criterion_ref": "AC3",
+        "status": "PASS",
+        "evidence": "PR #17 CI run 47838527169 on e73e511: success (changes, actionlint, handoffs, msrv, verify (ubuntu-22.04); Markdown-only change, so verify ran on Linux only by the changes job; perf (linux) skipped on pull requests by design). Squash-merge after this report."
+      }
+    ],
+    "next_step": null
+  },
+  "next_action": "Step chain complete."
+}

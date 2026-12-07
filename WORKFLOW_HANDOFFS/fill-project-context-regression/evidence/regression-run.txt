@@ -1,0 +1,91 @@
+fill-project-context-regression S1: regression suite run
+Date: 2026-12-07. Branch head 2c2eafd; code identical to main 8ae3f23 outside WORKFLOW_HANDOFFS/ (git diff main --stat: empty).
+Machine: owner's Fedora 45 PC. Each block: the command, its exit code, then the last lines of its output, stdout first and stderr after it (so in block 7 the result table comes before the build and progress lines); local paths shown as ~ or <tmp>.
+
+===== 1. npm ci
+exit=0
+--- output tail ---
+added 215 packages, and audited 216 packages in 6s
+65 packages are looking for funding
+  run `npm fund` for details
+found 0 vulnerabilities
+
+===== 2. npm run verify
+exit=0
+--- output tail ---
+test result: ok. 73 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.48s
+running 0 tests
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+running 0 tests
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.38s
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.18s
+     Running unittests src/lib.rs (src-tauri/target/debug/build/semola-code/f0aa625dafe1732e/out/semola_code_lib-f0aa625dafe1732e)
+     Running unittests src/main.rs (src-tauri/target/debug/build/semola-code/431f9a297c831d68/out/semola_code-431f9a297c831d68)
+   Doc-tests semola_code_lib
+
+===== 3. .venv/bin/python -m unittest discover -s scripts/ci -p 'test_*.py'
+exit=0
+--- output tail ---
+.......
+----------------------------------------------------------------------
+Ran 7 tests in 0.252s
+OK
+
+===== 4. .venv/bin/python -m unittest discover -s scripts/release -p 'test_*.py'
+exit=0
+--- output tail ---
+............
+----------------------------------------------------------------------
+Ran 12 tests in 3.839s
+OK
+
+===== 5. .venv/bin/python -m unittest discover -s scripts/perf -p 'test_*.py'
+exit=0
+--- output tail ---
+perf: reading memory of 2 processes
+.perf: workbench.ready after 127 ms; idle 0 s
+perf: reading memory of 2 processes
+.perf: run 1/1
+perf: workbench.ready after 126 ms; idle 0 s
+perf: reading memory of 2 processes
+.....
+----------------------------------------------------------------------
+Ran 18 tests in 11.167s
+OK
+
+===== 6. .venv/bin/python skills/agent-workflow/validate_handoff.py skills/agent-workflow/handoff.example.json --check-files
+exit=0
+--- output tail ---
+PASS: structure and references valid; human approval authenticity must be checked separately.
+task_id=example-documentation handoff_id=example-documentation.brief.r1 revision=1
+sha256=e2ee7152422d8e31ace1a60122e761ce402f6e7ac192b4cfc829753776ff5567
+
+===== 7. npm run tauri build -- --no-bundle && npm run perf:check -- -- src-tauri/target/release/semola-code
+exit=0
+--- output tail ---
+| --- | --- | --- | --- |
+| Cold start to interactive workbench | 524 ms | 1500 ms | PASS |
+| Idle RAM, whole process tree, after 10 s | 424.3 MiB | 475 MiB | PASS |
+Idle RAM for comparison (not budgeted): USS 167.1 MiB, PSS 213.2 MiB.
+perf check: 0 value(s) over budget
+        Info Looking up installed tauri packages to check mismatched versions...
+     Running beforeBuildCommand `npm run build`
+   Compiling semola-code v0.1.0-alpha.1 (~/Documents/workspace/semola-code/src-tauri)
+    Finished `release` profile [optimized] target(s) in 47.98s
+       Built application at: ~/Documents/workspace/semola-code/src-tauri/target/release/semola-code
+perf: run 1/5
+perf: workbench.ready after 512 ms; idle 10 s
+perf: reading memory of 3 processes
+perf: run 2/5
+perf: workbench.ready after 537 ms; idle 10 s
+perf: reading memory of 3 processes
+perf: run 3/5
+perf: workbench.ready after 511 ms; idle 10 s
+perf: reading memory of 3 processes
+perf: run 4/5
+perf: workbench.ready after 531 ms; idle 10 s
+perf: reading memory of 3 processes
+perf: run 5/5
+perf: workbench.ready after 524 ms; idle 10 s
+perf: reading memory of 3 processes

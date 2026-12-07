@@ -52,8 +52,23 @@ belong in `agents/`, `instructions/` and `skills/`.
   spawning, file-system writes outside the app data dir.
 - Fixes, change requests and evolutions on delivered work follow `skills/change-assurance/SKILL.md`.
   They are never absorbed into a new feature task.
-- **Regression suite commands** (baseline/post runs for change assurance):
-  `<TBD after M0 skeleton>`. Task `fill-project-context-regression` fills this in when M0 lands.
+- **Regression suite commands** (baseline/post runs for change assurance), from the repository
+  root, in this order; each must exit 0:
+
+  ```sh
+  npm ci
+  npm run verify
+  .venv/bin/python -m unittest discover -s scripts/ci -p 'test_*.py'
+  .venv/bin/python -m unittest discover -s scripts/release -p 'test_*.py'
+  .venv/bin/python -m unittest discover -s scripts/perf -p 'test_*.py'
+  .venv/bin/python skills/agent-workflow/validate_handoff.py skills/agent-workflow/handoff.example.json --check-files
+  npm run tauri build -- --no-bundle && npm run perf:check -- -- src-tauri/target/release/semola-code
+  ```
+
+  The perf check needs psutil 7.2.2 for `python3` and opens the app window five times. It is
+  warn-only until `docs/PERFORMANCE.md` lists three within-budget CI runs, so compare its numbers
+  between the baseline and post runs, not only its exit code. No E2E suite exists yet: add
+  `npm run test:e2e` here when the E2E task lands.
 - Keep behavior and data formats (settings, workspace, theme and formatting-rules files) unchanged
   unless explicitly approved.
 
