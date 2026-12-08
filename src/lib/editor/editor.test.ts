@@ -8,7 +8,6 @@ import {
   createEditBatcher,
   createEditorState,
   cursorOf,
-  matchFileShortcut,
   phrases,
   relocalize,
 } from "./editor";
@@ -18,8 +17,6 @@ function foldOf(state: EditorState, n: number) {
   const line = state.doc.line(n);
   return foldable(state, line.from, line.to);
 }
-
-const key = (init: KeyboardEventInit) => new KeyboardEvent("keydown", init);
 
 afterEach(() => {
   vi.useRealTimers();
@@ -106,21 +103,5 @@ describe("editor set-up", () => {
     batcher.flush(); // nothing pending: no empty batch
     expect(batches.at(-1)).toEqual([{ from: 3, to: 3, insert: "\nd" }]);
     expect(batches).toHaveLength(2);
-  });
-
-  it("file shortcuts: Ctrl on Windows/Linux, Cmd on macOS", () => {
-    expect(matchFileShortcut(key({ key: "o", ctrlKey: true }), false)).toBe("open");
-    expect(matchFileShortcut(key({ key: "s", ctrlKey: true }), false)).toBe("save");
-    expect(matchFileShortcut(key({ key: "S", ctrlKey: true, shiftKey: true }), false)).toBe(
-      "saveAs",
-    );
-    expect(matchFileShortcut(key({ key: "s", metaKey: true }), true)).toBe("save");
-    expect(matchFileShortcut(key({ key: "s", ctrlKey: true }), true)).toBeNull();
-    expect(matchFileShortcut(key({ key: "s", metaKey: true }), false)).toBeNull();
-    expect(matchFileShortcut(key({ key: "O", ctrlKey: true, shiftKey: true }), false)).toBeNull();
-    expect(matchFileShortcut(key({ key: "s", ctrlKey: true, altKey: true }), false)).toBeNull();
-    expect(matchFileShortcut(key({ key: "s", ctrlKey: true, repeat: true }), false)).toBeNull();
-    expect(matchFileShortcut(key({ key: "ы", code: "KeyS", ctrlKey: true }), false)).toBe("save");
-    expect(matchFileShortcut(key({ key: "b", ctrlKey: true }), false)).toBeNull();
   });
 });

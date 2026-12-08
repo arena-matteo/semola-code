@@ -5,12 +5,14 @@ import type { ActivityView, PanelTab } from "./model";
 import type { LayoutStore } from "./store";
 
 export type Region = "sidebar" | "panel";
-export type ToggleSource = "keyboard" | "activityBar" | "button";
+export type ToggleSource = "keyboard" | "activityBar" | "button" | "palette";
 export type LogFn = (name: string, fields?: EventFields) => unknown;
 
 export interface LayoutActions {
   toggle(region: Region, via: ToggleSource): void;
   selectView(view: ActivityView): void;
+  /** Shows `view` in the side bar (never hides it), as the Show Explorer / Show Search commands. */
+  showView(view: ActivityView, via: ToggleSource): void;
   selectPanelTab(tab: PanelTab): void;
   /** End of a splitter gesture: logs the final size once. */
   commitResize(region: Region): void;
@@ -34,6 +36,14 @@ export function createLayoutActions(store: LayoutStore, log: LogFn = logEvent): 
       const after = store.current();
       if (after.activeView !== before.activeView) log("layout.view", { view });
       if (after.sidebarVisible !== before.sidebarVisible) logToggle("sidebar", "activityBar");
+    },
+    showView(view, via) {
+      const before = store.current();
+      if (before.activeView === view && before.sidebarVisible) return;
+      store.selectView(view);
+      const after = store.current();
+      if (after.activeView !== before.activeView) log("layout.view", { view });
+      if (after.sidebarVisible !== before.sidebarVisible) logToggle("sidebar", via);
     },
     selectPanelTab(tab) {
       const before = store.current().activePanelTab;

@@ -191,3 +191,69 @@ describe("chordLabel", () => {
     expect(chordLabel(parseChord(text), mac)).toBe(label),
   );
 });
+
+// Cases of the former hand-written matchers (layout, file and settings shortcuts), now served by
+// the keymap: the same keys must trigger the same actions, with real KeyboardEvents.
+describe("shortcuts kept from before the keymap", () => {
+  const win = bindingsFor(false);
+  const mac = bindingsFor(true);
+  const key = (init: KeyboardEventInit) => new KeyboardEvent("keydown", init);
+  const run = (init: KeyboardEventInit, isMac = false) =>
+    commandForEvent(key(init), isMac ? mac : win);
+
+  it("Ctrl+B / Ctrl+J on Windows and Linux, also with Caps Lock", () => {
+    expect(run({ key: "b", ctrlKey: true })).toBe("workbench.action.toggleSidebarVisibility");
+    expect(run({ key: "j", ctrlKey: true })).toBe("workbench.action.togglePanel");
+    expect(run({ key: "B", ctrlKey: true })).toBe("workbench.action.toggleSidebarVisibility");
+    expect(run({ key: "b", metaKey: true })).toBeNull();
+    expect(run({ key: "b" })).toBeNull();
+  });
+
+  it("Cmd+B / Cmd+J on macOS, not Ctrl", () => {
+    expect(run({ key: "b", metaKey: true }, true)).toBe("workbench.action.toggleSidebarVisibility");
+    expect(run({ key: "j", metaKey: true }, true)).toBe("workbench.action.togglePanel");
+    expect(run({ key: "b", ctrlKey: true }, true)).toBeNull();
+    expect(run({ key: "b", ctrlKey: true, metaKey: true }, true)).toBeNull();
+  });
+
+  it("ignores other modifiers, other keys, repeats and handled events", () => {
+    expect(run({ key: "b", ctrlKey: true, shiftKey: true })).toBeNull();
+    expect(run({ key: "b", ctrlKey: true, altKey: true })).toBeNull();
+    expect(run({ key: "k", ctrlKey: true })).toBeNull();
+    expect(run({ key: "b", ctrlKey: true, repeat: true })).toBeNull();
+    const handled = key({ key: "b", ctrlKey: true, cancelable: true });
+    handled.preventDefault();
+    expect(commandForEvent(handled, win)).toBeNull();
+  });
+
+  it("uses the physical key on layouts where the letters type other characters", () => {
+    expect(run({ key: "и", code: "KeyB", ctrlKey: true })).toBe(
+      "workbench.action.toggleSidebarVisibility",
+    );
+    expect(run({ key: "о", code: "KeyJ", ctrlKey: true })).toBe("workbench.action.togglePanel");
+    expect(run({ key: "ы", code: "KeyS", ctrlKey: true })).toBe("workbench.action.files.save");
+  });
+
+  it("file shortcuts: Ctrl on Windows/Linux, Cmd on macOS", () => {
+    expect(run({ key: "o", ctrlKey: true })).toBe("workbench.action.files.openFile");
+    expect(run({ key: "s", ctrlKey: true })).toBe("workbench.action.files.save");
+    expect(run({ key: "S", ctrlKey: true, shiftKey: true })).toBe("workbench.action.files.saveAs");
+    expect(run({ key: "s", metaKey: true }, true)).toBe("workbench.action.files.save");
+    expect(run({ key: "s", ctrlKey: true }, true)).toBeNull();
+    expect(run({ key: "s", metaKey: true })).toBeNull();
+    expect(run({ key: "O", ctrlKey: true, shiftKey: true })).toBeNull();
+    expect(run({ key: "s", ctrlKey: true, altKey: true })).toBeNull();
+    expect(run({ key: "s", ctrlKey: true, repeat: true })).toBeNull();
+  });
+
+  it("settings shortcut: Ctrl+, (Cmd+, on macOS), by character or by key", () => {
+    const settings = "workbench.action.openSettings";
+    expect(run({ key: ",", code: "Comma", ctrlKey: true })).toBe(settings);
+    expect(run({ key: ",", code: "Comma", metaKey: true }, true)).toBe(settings);
+    expect(run({ key: ",", code: "Comma", metaKey: true })).toBeNull();
+    expect(run({ key: ",", code: "Comma", ctrlKey: true }, true)).toBeNull();
+    expect(run({ key: ";", code: "Comma", ctrlKey: true })).toBe(settings);
+    expect(run({ key: ",", code: "Comma", ctrlKey: true, shiftKey: true })).toBeNull();
+    expect(run({ key: ",", code: "Comma", ctrlKey: true, altKey: true })).toBeNull();
+  });
+});

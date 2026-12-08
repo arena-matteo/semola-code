@@ -215,28 +215,3 @@ export function createEditBatcher(
     flush,
   };
 }
-
-export type FileShortcut = "open" | "save" | "saveAs";
-
-interface KeyInfo {
-  key: string;
-  code?: string;
-  ctrlKey: boolean;
-  metaKey: boolean;
-  altKey: boolean;
-  shiftKey: boolean;
-  repeat?: boolean;
-  defaultPrevented?: boolean;
-}
-
-/** Ctrl+O / Ctrl+S / Ctrl+Shift+S (Cmd on macOS). Physical key code as a fallback. */
-export function matchFileShortcut(event: KeyInfo, mac: boolean): FileShortcut | null {
-  if (event.defaultPrevented || event.repeat || event.altKey) return null;
-  const primary = mac ? event.metaKey && !event.ctrlKey : event.ctrlKey && !event.metaKey;
-  if (!primary) return null;
-  const key = event.key.length === 1 ? event.key.toLowerCase() : "";
-  const is = (letter: string) => key === letter || event.code === `Key${letter.toUpperCase()}`;
-  if (is("o") && !event.shiftKey) return "open";
-  if (is("s")) return event.shiftKey ? "saveAs" : "save";
-  return null;
-}
