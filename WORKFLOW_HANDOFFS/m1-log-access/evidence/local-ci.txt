@@ -1,0 +1,57 @@
+Local reproduction of every CI job (GitHub Actions quota used up until 2027-01-01), 2026-12-08T15:51Z, commit ba53351, Linux 7.3.8-300.fc45.x86_64
+
+=== actionlint
+exit 0
+
+=== scripts/ci unittest
+----------------------------------------------------------------------
+Ran 7 tests in 0.250s
+
+OK
+exit 0
+
+=== agent-workflow tests
+----------------------------------------------------------------------
+Ran 686 tests in 14.122s
+
+OK (skipped=20)
+exit 0
+
+=== certify_change tests (path as in ci.yml: skills/change-assurance/test_certify_change.py; first attempt used a wrong path)
+----------------------------------------------------------------------
+Ran 27 tests in 0.112s
+
+OK
+exit 0
+
+=== validate changed handoffs
+PASS WORKFLOW_HANDOFFS/m1-log-access/prompt.r1.json
+PASS WORKFLOW_HANDOFFS/m1-log-access/report.S1.r1.json
+PASS WORKFLOW_HANDOFFS/m1-log-access/report.S2.r1.json
+6 changed handoff(s) validated, 2 skipped: all PASS
+exit 0
+
+=== npm ci
+65 packages are looking for funding
+  run `npm fund` for details
+
+found 0 vulnerabilities
+exit 0
+
+=== npm run verify
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+exit 0
+
+=== tauri debug build
+   Compiling tauri-plugin-dialog v2.9.0
+   Compiling semola-code v0.1.0-alpha.1 (<repo>/src-tauri)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 19.33s
+       Built application at: <repo>/src-tauri/target/debug/semola-code
+exit 0
+
+=== MSRV cargo +1.94.0 check
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.33s
+exit 0
