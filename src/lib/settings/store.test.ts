@@ -250,4 +250,17 @@ describe("settings store", () => {
     copy["files.exclude"]!.a = false;
     expect(store.layer("user")).toEqual({ "files.exclude": { a: true } });
   });
+
+  it("tells layer listeners about every layer change, even when no value changes", async () => {
+    const store = createSettingsStore(fakeIo({}), TEST);
+    const listener = vi.fn();
+    const stop = store.onLayers(listener);
+    store.setLayer("user", { "ui.theme": "a" });
+    store.setLayer("user", {});
+    store.setLanguage("md");
+    expect(listener).toHaveBeenCalledTimes(3);
+    stop();
+    store.setLayer("user", { "ui.theme": "b" });
+    expect(listener).toHaveBeenCalledTimes(3);
+  });
 });

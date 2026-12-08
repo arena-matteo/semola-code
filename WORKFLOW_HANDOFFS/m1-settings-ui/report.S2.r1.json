@@ -1,0 +1,141 @@
+{
+  "schema_version": "2.0",
+  "task_id": "m1-settings-ui",
+  "handoff_id": "m1-settings-ui.report.S2.r1",
+  "revision": 1,
+  "created_at": "2026-12-08T14:47:57Z",
+  "stage": "report",
+  "producer": "Executor",
+  "consumer": "User",
+  "predecessor": {
+    "path": "WORKFLOW_HANDOFFS/m1-settings-ui/plan.r1.approved.json",
+    "handoff_id": "m1-settings-ui.plan.r1.approved",
+    "revision": 1,
+    "sha256": "bf79064323444b3f548998c5d8a422651f55a1cd5901f09216448c4df19efab9"
+  },
+  "intent": {
+    "objective": "Settings editor in the editor area generated from the schema (labels via i18n keys), with search, saving at once, reset to default, an issue marker per row and an 'Open settings.json' action that opens the file in the editor and reloads the settings after saving it.",
+    "task_class": "substantial"
+  },
+  "scope": {
+    "allowed_paths": [
+      "src/lib/settings",
+      "src/lib/i18n",
+      "src/lib/editor",
+      "src/app",
+      "README.md",
+      "CHANGELOG.md",
+      "WORKFLOW_HANDOFFS/m1-settings-ui"
+    ],
+    "exclusions": [
+      "Keybinding editor",
+      "New settings beyond the four in use",
+      "Workspace-level settings storage",
+      "E2E test suite (later task)",
+      "Rust changes",
+      "Fixes to delivered work (change-assurance)"
+    ],
+    "constraints": [
+      "Labels, descriptions and enum labels via i18n keys, EN and IT",
+      "Rows generated from src/lib/settings/schema.json; no per-setting code in the view",
+      "Every write through the settings store (atomic write_settings), keeping other keys, never over an unreadable or non-object file",
+      "Owner decisions: editor-area view with gear and Ctrl/Cmd+, ; save at once with reset to default; keep the four settings; component tests plus a real-app check",
+      "Verification commands are single exact commands",
+      "Every edited file must be inside the current step's paths",
+      "Plan <= 6 atomic steps, one Conventional Commit per step on branch feat/m1-settings-ui, no-reply identity only, manual handoffs",
+      "Owner approves the exact plan revision with wf approve before any edit (HIGH: data-dir writes, more than 10 files)"
+    ]
+  },
+  "context": {
+    "facts": [],
+    "assumptions": [],
+    "blocking_unknowns": []
+  },
+  "artifacts": [
+    {
+      "id": "PLAN",
+      "path": "WORKFLOW_HANDOFFS/m1-settings-ui/plan.r1.approved.json",
+      "purpose": "Approved plan executed by this report",
+      "sha256": "bf79064323444b3f548998c5d8a422651f55a1cd5901f09216448c4df19efab9"
+    }
+  ],
+  "acceptance_criteria": [
+    {
+      "id": "AC1",
+      "condition": "Schema titles and enum labels (i18n keys, EN and IT), the form model (rows, controls, modified, issues), search (all words, current language and English) and store.reset are covered by tests.",
+      "verification": {
+        "kind": "command",
+        "instruction": "npx vitest run src/lib/settings",
+        "expected_result": "exit 0",
+        "match": {
+          "exit_code": 0
+        }
+      }
+    },
+    {
+      "id": "AC2",
+      "condition": "The Settings view (search, rows, save at once, invalid input not written, reset, write errors, Open settings.json creating the file when missing and opening it in the editor, store reload after saving settings.json) opens from the gear and Ctrl/Cmd+, in the editor area; component tests with a fake backend check what is written; npm run verify passes; the owner checks it once in the real app.",
+      "verification": {
+        "kind": "command",
+        "instruction": "npm run verify",
+        "expected_result": "exit 0",
+        "match": {
+          "exit_code": 0
+        }
+      }
+    },
+    {
+      "id": "AC3",
+      "condition": "README and CHANGELOG document the settings UI; the PR's CI run is green before the squash merge, or the owner records an exception with local CI evidence while the Actions quota is used up.",
+      "verification": {
+        "kind": "command",
+        "instruction": "gh run list --branch feat/m1-settings-ui --workflow CI --limit 1",
+        "expected_result": "the latest run is listed; conclusion success, or failure with no job started (quota) and the local CI evidence",
+        "match": {
+          "exit_code": 0
+        }
+      }
+    }
+  ],
+  "approval": {
+    "status": "pending",
+    "evidence": null
+  },
+  "payload": {
+    "plan_ref": "PLAN",
+    "step_id": "S2",
+    "status": "PASS",
+    "correction_cycles": 3,
+    "changed_paths": [
+      "src/app/ActivityBar.svelte",
+      "src/app/EditorArea.svelte",
+      "src/app/SettingsView.svelte",
+      "src/app/Workbench.svelte",
+      "src/app/layout/layout-shortcuts.test.ts",
+      "src/app/layout/shortcuts.ts",
+      "src/app/settings-view.test.ts",
+      "src/app/settings-workbench.test.ts",
+      "src/lib/editor/documents.test.ts",
+      "src/lib/editor/documents.ts",
+      "src/lib/i18n/locales/en.json",
+      "src/lib/i18n/locales/it.json",
+      "src/lib/settings/file.test.ts",
+      "src/lib/settings/file.ts",
+      "src/lib/settings/store.test.ts",
+      "src/lib/settings/store.ts"
+    ],
+    "results": [
+      {
+        "criterion_ref": "AC2",
+        "status": "PASS",
+        "evidence": "exit_code=0; output_sha256=bf5895c423f028bb94817eeca7280ccd0e8ee9a71039756ab9ea31a060c3d667; npm run verify: 269 front-end tests (+43 in S2) and 74 Rust tests, lint, format, svelte-check with --fail-on-warnings. SettingsView.svelte: search (count and 'no settings match' as status), rows from the schema with select/checkbox/text-number/'Edit in settings.json', save at once through the store, invalid input not written with the reason (aria-invalid), write errors per row (io, notObject), Modified marker, Reset to default (also when the value equals the default), issue line, Open settings.json; follows layer changes through the new store.onLayers and the language live. EditorArea: a Settings tab next to the document or welcome tab, close button, arrow keys between tabs, the hidden panel keeps the document's editor. ActivityBar: gear at the bottom (aria-pressed). Workbench: gear and Ctrl/Cmd+, (matchSettingsShortcut) open it; Open settings.json uses documents.openPath(path, {create: write_settings {}}) on <data dir>/settings.json (settings/file.ts) or only switches to it when already open; saving settings.json reloads the store; Ctrl+S does nothing while the Settings tab is shown. EN/IT texts. Tests: settings-view.test.ts (9: labels, search, writes keep other keys, invalid number/text never written, reset, issues, write errors, open file, live hand edits and language), settings-workbench.test.ts (7: gear, close, Ctrl+, and Cmd+, , arrow keys, write_settings payload, missing file created as {} then opened, save reloads read_settings, Italian labels), openPath (4), matchSettingsShortcut (11), settings.json path (11), onLayers (1). Real app (owner, 2026-12-08, screenshot evidence/settings-ui.png): 'va tutto bene tranne l'icona dell'ingranaggio sembra un sole'; the gear icon was redrawn (8 teeth and a hole, preview checked) and verify re-run. Correction cycles: two lint errors (unused svelte-ignore, unused destructured variable) and one test typing error; the gear icon. Known limit (told to the owner): if settings.json is open in the editor and the view changes a value, the editor text is not refreshed; saving it then overwrites that change; external-change detection or real tabs (T15) address it.",
+        "evidence_ref": {
+          "path": "WORKFLOW_HANDOFFS/m1-settings-ui/evidence/S2.AC2.r1.json",
+          "sha256": "98598c5564b5ffa10372f3a07cfa5844cdeb4207df34b1e7665cca1ee830a0f4"
+        }
+      }
+    ],
+    "next_step": "S3"
+  },
+  "next_action": "Human reviews the report; the next step starts only on an explicit go-ahead."
+}

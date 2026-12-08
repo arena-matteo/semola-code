@@ -96,5 +96,21 @@
   "settings.log.level.warn": "Avvisi",
   "settings.log.level.info": "Informazioni",
   "settings.log.level.debug": "Debug",
-  "settings.log.level.trace": "Traccia"
+  "settings.log.level.trace": "Traccia",
+  "activity.settings": "Impostazioni ({keys})",
+  "settingsView.tab": "Impostazioni",
+  "settingsView.close": "Chiudi Impostazioni",
+  "settingsView.search": "Cerca nelle impostazioni",
+  "settingsView.count": "{shown} di {total} impostazioni",
+  "settingsView.empty": "Nessuna impostazione corrisponde a “{query}”.",
+  "settingsView.modified": "Modificata",
+  "settingsView.reset": "Ripristina predefinito",
+  "settingsView.resetLabel": "Ripristina il valore predefinito di “{title}”",
+  "settingsView.default": "Predefinito: {value}",
+  "settingsView.openFile": "Apri settings.json",
+  "settingsView.editInFile": "Modifica in settings.json",
+  "settingsView.invalidInput": "Non salvato: {reason}.",
+  "settingsView.error.io": "Impossibile salvare settings.json.",
+  "settingsView.error.notObject": "Non salvato: settings.json non contiene un oggetto JSON. Correggilo con “Apri settings.json”.",
+  "settingsView.error.invalid": "Non salvato: valore non ammesso."
 }

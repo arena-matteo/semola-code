@@ -1,4 +1,4 @@
-// Workbench shortcuts: Ctrl+B / Ctrl+J, Cmd+B / Cmd+J on macOS.
+// Workbench shortcuts: Ctrl+B / Ctrl+J / Ctrl+, , Cmd+B / Cmd+J / Cmd+, on macOS.
 // m1-command-palette moves them into the command registry with configurable keybindings.
 
 export type LayoutShortcut = "toggleSidebar" | "togglePanel";
@@ -18,4 +18,11 @@ export function matchShortcut(event: KeyInfo, mac: boolean): LayoutShortcut | nu
   if (!primary) return null;
   // `code` covers keyboard layouts whose B/J keys produce other characters.
   return KEYS[event.key.toLowerCase()] ?? CODES[event.code] ?? null;
+}
+
+/** True for Ctrl+, (Cmd+, on macOS): open the settings editor (m1-settings-ui). */
+export function matchSettingsShortcut(event: KeyInfo, mac: boolean): boolean {
+  if (event.defaultPrevented || event.repeat || event.altKey || event.shiftKey) return false;
+  const primary = mac ? event.metaKey && !event.ctrlKey : event.ctrlKey && !event.metaKey;
+  return primary && (event.key === "," || event.code === "Comma");
 }

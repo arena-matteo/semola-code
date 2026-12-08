@@ -51,6 +51,11 @@ export interface DocumentsStore extends Readable<DocumentsState> {
   current(): OpenDocument | null;
   /** Asks to discard unsaved changes if needed, shows the Open dialog and reads the file. */
   open(): Promise<OpenOutcome>;
+  /**
+   * Like `open` without the dialog: asks to discard unsaved changes if needed and reads `path`.
+   * When the file does not exist and `create` is given, calls it once and reads again.
+   */
+  openPath(path: string, options?: { create?: () => Promise<void> }): Promise<OpenOutcome>;
   /** Saves `text` to the document's file. */
   save(text: string): Promise<SaveOutcome>;
   /** Asks for a new path, then saves there. */
@@ -154,6 +159,53 @@ export function createDocumentsStore(): DocumentsStore {
     return writeTo(path, text);
   }
 
+  /** Reads `path` into the editor (the Open flow after the file is chosen). */
+  async function readInto(path: string, create?: () => Promise<void>): Promise<OpenOutcome> {
+    const name = baseName(path);
+    try {
+      let result: Awaited<ReturnType<typeof files.readFile>>;
+      try {
+        result = await files.readFile(path);
+      } catch (reason) {
+        if (!create || !isIpcError(reason) || reason.code !== "NotFound") throw reason;
+        await create();
+        result = await files.readFile(path);
+      }
+      if (files.isLargeFile(result) || result.isBinary) {
+        patch({
+          notice: { kind: files.isLargeFile(result) ? "largeFile" : "binary", name },
+          error: null,
+        });
+        return "notShown";
+      }
+      // The editor works with LF; the file's own style is restored on save.
+      const text = result.text.replace(/\r\n/g, "\n");
+      savedText = latestText = text;
+      const wasDirty = get(state).current?.dirty ?? false;
+      patch({
+        current: {
+          id: nextId++,
+          path,
+          name,
+          encoding: result.encoding,
+          bom: result.hadBom,
+          eol: result.eol,
+          size: result.size,
+          text,
+          dirty: false,
+        },
+        notice: null,
+        error: null,
+      });
+      // The discarded document no longer needs the close question.
+      if (wasDirty) files.setDirty(false).catch(() => undefined);
+      return "opened";
+    } catch (reason) {
+      patch({ error: toError("open", name, reason) });
+      return "failed";
+    }
+  }
+
   return {
     subscribe: state.subscribe,
     current: () => get(state).current,
@@ -169,42 +221,12 @@ export function createDocumentsStore(): DocumentsStore {
       }
       void logEvent("file.dialog", { kind: "open", outcome: path ? "picked" : "cancelled" });
       if (!path) return "cancelled";
-      const name = baseName(path);
-      try {
-        const result = await files.readFile(path);
-        if (files.isLargeFile(result) || result.isBinary) {
-          patch({
-            notice: { kind: files.isLargeFile(result) ? "largeFile" : "binary", name },
-            error: null,
-          });
-          return "notShown";
-        }
-        // The editor works with LF; the file's own style is restored on save.
-        const text = result.text.replace(/\r\n/g, "\n");
-        savedText = latestText = text;
-        const wasDirty = get(state).current?.dirty ?? false;
-        patch({
-          current: {
-            id: nextId++,
-            path,
-            name,
-            encoding: result.encoding,
-            bom: result.hadBom,
-            eol: result.eol,
-            size: result.size,
-            text,
-            dirty: false,
-          },
-          notice: null,
-          error: null,
-        });
-        // The discarded document no longer needs the close question.
-        if (wasDirty) files.setDirty(false).catch(() => undefined);
-        return "opened";
-      } catch (reason) {
-        patch({ error: toError("open", name, reason) });
-        return "failed";
-      }
+      return readInto(path);
+    },
+
+    async openPath(path, options) {
+      if (!(await mayDiscard())) return "cancelled";
+      return readInto(path, options?.create);
     },
 
     async save(text) {

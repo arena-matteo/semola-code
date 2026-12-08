@@ -5,14 +5,19 @@
   import { t } from "../lib/i18n";
   import type { AppInfo } from "../lib/ipc/types";
   import ActivityBar from "./ActivityBar.svelte";
-  import EditorArea from "./EditorArea.svelte";
+  import EditorArea, { type EditorTab } from "./EditorArea.svelte";
+  import SettingsView from "./SettingsView.svelte";
   import Panel from "./Panel.svelte";
   import Sidebar from "./Sidebar.svelte";
   import Splitter from "./Splitter.svelte";
   import StatusBar from "./StatusBar.svelte";
   import { UNBOUNDED, panelBounds, sidebarBounds, type Container } from "./layout/model";
   import { createLayoutActions, type LogFn } from "./layout/actions";
-  import { matchShortcut } from "./layout/shortcuts";
+  import { matchSettingsShortcut, matchShortcut } from "./layout/shortcuts";
+  import { activeSettingsStore } from "../lib/settings/app";
+  import { isSettingsFile, settingsFilePath } from "../lib/settings/file";
+  import type { SettingsStore } from "../lib/settings/store";
+  import { writeSettings } from "../lib/ipc/app";
   import { layout as appLayout, type LayoutStore } from "./layout/store";
   import { logContent, logEvent, type ContentKind } from "../lib/log";
   import { documents as appDocuments, type DocumentsStore } from "../lib/editor/documents";
@@ -36,6 +41,8 @@
     mac?: boolean;
     documents?: DocumentsStore;
     content?: (kind: ContentKind, source: string, text: string) => unknown;
+    /** The settings store; the app's active one when not given. */
+    settings?: SettingsStore | null;
   }
   let {
     info,
@@ -45,6 +52,7 @@
     mac = isMacPlatform(),
     documents = appDocuments,
     content = logContent,
+    settings = null,
   }: Props = $props();
 
   const actions = $derived(createLayoutActions(store, log));
@@ -73,19 +81,67 @@
     documents.edited(update.state.doc.toString());
   }
 
+  // The Settings tab (m1-settings-ui): opened by the gear and Ctrl/Cmd+, , next to the document.
+  let settingsOpen = $state(false);
+  let activeTab = $state<EditorTab>("document");
+  let settingsStore = $state<SettingsStore | null>(null);
+  const settingsTitle = $derived(t("activity.settings", { keys: shortcutLabel(",", mac) }));
+
+  function openSettings() {
+    settingsStore = settings ?? activeSettingsStore();
+    settingsOpen = true;
+    activeTab = "settings";
+  }
+
+  function activate(tab: EditorTab) {
+    activeTab = tab;
+    if (tab === "document") editor?.focus();
+  }
+
+  function closeSettings() {
+    settingsOpen = false;
+    activate("document");
+  }
+
+  const isSettingsPath = (path: string) =>
+    info !== null && isSettingsFile(path, info.dataDir, info.os === "windows");
+
+  /** Opens settings.json in the editor, creating it as {} when it does not exist yet. */
+  async function openSettingsFile() {
+    if (!info) return;
+    edits.flush();
+    const path = settingsFilePath(info.dataDir);
+    if (!isSettingsPath(documents.current()?.path ?? "")) {
+      await documents.openPath(path, { create: () => writeSettings({}) });
+    }
+    if (isSettingsPath(documents.current()?.path ?? "")) activate("document");
+  }
+
   async function runFile(action: FileShortcut) {
     edits.flush();
     if (action === "open") {
-      await documents.open();
+      if ((await documents.open()) === "opened") activeTab = "document";
       return;
     }
-    if (!editor) return;
+    if (!editor || !showingDocument) return;
     const text = editor.getText();
-    await (action === "save" ? documents.save(text) : documents.saveAs(text));
+    const outcome = await (action === "save" ? documents.save(text) : documents.saveAs(text));
+    // A hand edit of settings.json applies at once (and updates the warning).
+    const path = documents.current()?.path ?? "";
+    if (outcome === "saved" && isSettingsPath(path)) {
+      (settings ?? activeSettingsStore())?.load().catch(() => undefined);
+    }
     editor?.focus();
   }
 
+  const showingDocument = $derived(!settingsOpen || activeTab === "document");
+
   function onkeydown(event: KeyboardEvent) {
+    if (matchSettingsShortcut(event, mac)) {
+      event.preventDefault();
+      openSettings();
+      return;
+    }
     const file = matchFileShortcut(event, mac);
     if (file) {
       event.preventDefault();
@@ -134,6 +190,9 @@
       activeView={current.activeView}
       sidebarVisible={current.sidebarVisible}
       onselect={(view) => actions.selectView(view)}
+      settingsActive={settingsOpen && activeTab === "settings"}
+      {settingsTitle}
+      onsettings={openSettings}
     />
     {#if current.sidebarVisible}
       <Sidebar view={current.activeView} width={current.sidebarWidth} />
@@ -159,7 +218,21 @@
         {onchange}
         oncursor={(c) => (cursor = c)}
         onready={(api) => (editor = api)}
-      />
+        {settingsOpen}
+        active={activeTab}
+        onactivate={activate}
+        onclosesettings={closeSettings}
+      >
+        {#snippet settingsPanel()}
+          {#if settingsStore}
+            <SettingsView
+              store={settingsStore}
+              canOpenFile={info !== null}
+              onopenfile={() => void openSettingsFile()}
+            />
+          {/if}
+        {/snippet}
+      </EditorArea>
       {#if current.panelVisible}
         <Splitter
           orientation="horizontal"

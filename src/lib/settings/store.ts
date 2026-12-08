@@ -32,6 +32,8 @@ export interface SettingsStore {
   /** Calls `listener` whenever the resolved value of `key` (or of any key, for "*") changes. */
   onChange(key: string, listener: ChangeListener): () => void;
   onIssues(listener: IssuesListener): () => void;
+  /** Calls `listener` after every change of a layer or of the language, even when no value changes. */
+  onLayers(listener: () => void): () => void;
   setLayer(name: LayerName, json: unknown): void;
   setLanguage(language: string | null): void;
   /** Reads the user layer; on failure the layer stays as it was and the error is rethrown. */
@@ -68,6 +70,7 @@ export function createSettingsStore(
   let state = resolveSettings(layers, language, schema);
   const listeners = new Map<string, Set<ChangeListener>>();
   const issueListeners = new Set<IssuesListener>();
+  const layerListeners = new Set<() => void>();
 
   const recompute = () => {
     const before = state;
@@ -81,6 +84,7 @@ export function createSettingsStore(
     if (!deepEqual(before.issues, state.issues)) {
       for (const listener of [...issueListeners]) listener(state.issues);
     }
+    for (const listener of [...layerListeners]) listener();
   };
 
   /**
@@ -123,6 +127,10 @@ export function createSettingsStore(
     onIssues(listener) {
       issueListeners.add(listener);
       return () => issueListeners.delete(listener);
+    },
+    onLayers(listener) {
+      layerListeners.add(listener);
+      return () => layerListeners.delete(listener);
     },
     setLayer(name, json) {
       layers[name] = structuredClone(json);
