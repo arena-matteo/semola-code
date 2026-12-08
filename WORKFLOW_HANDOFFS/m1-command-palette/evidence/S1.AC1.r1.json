@@ -1,0 +1,20 @@
+{
+  "schema": 1,
+  "task_id": "m1-command-palette",
+  "plan_path": "WORKFLOW_HANDOFFS/m1-command-palette/plan.r1.approved.json",
+  "plan_sha256": "1791444aff330c3580e31a2ac4f728fcad2fceafbaf09b532bcb0fec3ad0a697",
+  "step_id": "S1",
+  "criterion_ref": "AC1",
+  "command": "npx vitest run src/lib/commands",
+  "cwd": ".",
+  "started_at": "2026-12-08T15:04:26Z",
+  "duration_seconds": 2.154,
+  "exit_code": 0,
+  "timed_out": false,
+  "output_tail": "\n RUN  v5.1.2 <repo>\n\n\n Test Files  3 passed (3)\n      Tests  78 passed (78)\n   Start at  16:04:27\n   Duration  1.03s (environment 89%, import 6%, tests 3%, transform 1%, worker 1%)\n\n",
+  "output_sha256": "99a1787c8b48d3acb720e5fc157f6d27260973e80f1bdb24e7621d6c8e32cf09",
+  "match": {
+    "exit_code": 0
+  },
+  "match_result": true
+}

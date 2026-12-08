@@ -112,5 +112,19 @@
   "settingsView.invalidInput": "Non salvato: {reason}.",
   "settingsView.error.io": "Impossibile salvare settings.json.",
   "settingsView.error.notObject": "Non salvato: settings.json non contiene un oggetto JSON. Correggilo con “Apri settings.json”.",
-  "settingsView.error.invalid": "Non salvato: valore non ammesso."
+  "settingsView.error.invalid": "Non salvato: valore non ammesso.",
+  "command.category.view": "Visualizza",
+  "command.category.file": "File",
+  "command.category.preferences": "Preferenze",
+  "command.workbench.action.showCommands": "Mostra tutti i comandi",
+  "command.workbench.action.toggleSidebarVisibility": "Mostra/nascondi barra laterale",
+  "command.workbench.action.togglePanel": "Mostra/nascondi pannello",
+  "command.workbench.view.explorer": "Mostra Esplora risorse",
+  "command.workbench.view.search": "Mostra Cerca",
+  "command.workbench.action.files.openFile": "Apri file…",
+  "command.workbench.action.files.save": "Salva",
+  "command.workbench.action.files.saveAs": "Salva con nome…",
+  "command.workbench.action.openSettings": "Apri impostazioni",
+  "command.workbench.action.openSettingsJson": "Apri impostazioni (JSON)",
+  "command.workbench.action.switchLanguage": "Cambia lingua dell'interfaccia (EN / IT)"
 }
