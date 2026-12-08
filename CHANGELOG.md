@@ -51,6 +51,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - CI runs it on Linux for pushes to `main`, and the release workflow on all three OS; over-budget values are warnings until three CI runs in a row are within budget;
   - budgets set by the owner from the measured baselines: cold start 1.5 s on Linux and Windows, 2.0 s on macOS; idle RAM 475 / 350 / 240 MiB (Linux / Windows / macOS); packages 15 MiB, AppImage 90 MiB.
 
+### Changed
+
+- Development method: agent-workflow upgraded from 1.5.2 to 2.0.0 (`skills/`, `agents/`, `instructions/`, `agent-workflow-docs/`):
+  - the `wf` command line (`skills/agent-workflow/wf.py`) runs the step flow (`wf step`, `wf check`, `wf report`) and shows task status;
+  - new plans use envelope schema 2.0, whose approval, written by the owner with `wf approve`, is bound to the plan content; existing schema 1.0 records stay valid (the validator gives the same result on all of them);
+  - CI also runs the method's own tests in the `handoffs` job.
+
 ### Fixed
 
 - `pre-push` hook no longer rejects commits that are already published on the remote.

@@ -16,7 +16,20 @@ Task `report-export`: "Add an export function to module `exporter/` and document
 
 Plan r1 (summary): step-1 creates `exporter/export.<ext>` (check: `<test command>` → expected result); step-2 documents it in `docs/` with `depends_on: ["step-1"]`. Risk: LOW.
 
-Before running: `validate_handoff.py plan.r1.approved.json --check-files --require-approved-plan` must pass.
+Commands (`wf` stands for `python skills/agent-workflow/wf.py`):
+
+```text
+wf new brief report-export --objective "Add an export function to exporter/ and document it"   # skeleton; the agents fill the placeholders
+wf approve WORKFLOW_HANDOFFS/report-export/plan.r1.json                  # you, in your terminal: writes plan.r1.approved.json
+wf step start WORKFLOW_HANDOFFS/report-export/plan.r1.approved.json step-1   # preflight: validation, dependencies, baseline
+# ... the Executor makes the change, then:
+wf check  WORKFLOW_HANDOFFS/report-export/plan.r1.approved.json step-1       # runs the approved check, stores evidence
+wf report report-export --plan WORKFLOW_HANDOFFS/report-export/plan.r1.approved.json --step step-1 --cycles 0
+wf validate WORKFLOW_HANDOFFS/report-export/report.step-1.r1.json --check-files
+wf step finish report-export
+```
+
+The preflight (`validate_handoff.py plan.r1.approved.json --check-files --require-approved-plan`, run by `wf step start`) must pass. Because this plan is LOW risk, the Planner could instead declare a batch (`payload.execution`) of `step-1` and `step-2`: the Executor then runs both in one invocation, each with its own check and report.
 
 ## 2. A step fails
 
@@ -29,9 +42,9 @@ The human picks an outcome from the [feedback-loop](./skills/feedback-loop/SKILL
 While testing, the user finds that the export must also support a second format (an evolution, not a failed step).
 
 1. Prompter writes `brief.r2.json` / `prompt.r2.json` with the change request and its new criteria.
-2. Planner analyses impact, chooses the insertion point by the insertion policy, and writes `plan.r3.json` as a new revision with: a `baseline` step (run the full non-regression suite before touching code), the `change` step(s), and a `post` step (the same suite again). All sequential.
+2. Planner analyses impact, chooses the insertion point by the insertion policy, and writes `plan.r3.json` as a new revision with: a `baseline` step (run the full non-regression suite before touching code), the `change` step(s), and a `post` step (the same suite again). All sequential. `wf replan plan.r2.approved.json plan.r3.json` prints the skeleton of the declared differences (`added`, `modified`, ...) from the real plan diff.
 3. Human approves revision 3.
-4. Executor runs `baseline → change → post`, saving run files under `change/runs/`.
+4. Executor runs `baseline → change → post`, saving run files under `change/runs/` (`wf run-suite --junit <report.xml> ...` converts the suite's own JUnit/TRX report into that format).
 5. The change record `change/change-record.r3.json` links request, impact, plan diff, runs and coverage.
 6. Certification (dry run first, then write):
 

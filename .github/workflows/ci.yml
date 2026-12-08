@@ -213,6 +213,14 @@ jobs:
       - name: Test the selection script
         run: python -m unittest discover -s scripts/ci -p "test_*.py" -v
 
+      # The agent-workflow method's own tooling (agent-workflow-2-upgrade): wf CLI, validator,
+      # state/audit scripts and the change certifier.
+      - name: Test the workflow tooling
+        run: python -m unittest discover -s skills/agent-workflow/tests
+
+      - name: Test the change certifier
+        run: python skills/change-assurance/test_certify_change.py
+
       - name: Validate changed handoffs
         env:
           BASE: ${{ github.event.pull_request.base.sha || github.event.before || '' }}

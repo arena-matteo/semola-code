@@ -43,9 +43,9 @@ a step lacks its own check          → chain until it has one
 none of the above                   → may be declared independent (≤ 3 steps) in decision_record
 ```
 
-Each step is still a separate, human-launched Executor invocation, unless the user explicitly authorizes the opt-in [multi-agent-scalability](./skills/multi-agent-scalability/SKILL.md) extension (recorded in the plan; never in the change path). The change path never declares independent steps.
+Each step is still a separate, human-launched Executor invocation, with two opt-in exceptions: a LOW-risk **batch** (`payload.execution`, 2-5 contiguous steps, sequential, approved with the plan, validator-enforced) and the [multi-agent-scalability](./skills/multi-agent-scalability/SKILL.md) extension (explicit user authorization recorded in the plan). Neither is ever used in the change path, which also never declares independent steps.
 
-**Output:** `depends_on` structure + optional `Independent:` note in `decision_record`.
+**Output:** `depends_on` structure + optional `Independent:` note in `decision_record` + optional `payload.execution` batch.
 
 ---
 
@@ -120,7 +120,8 @@ Before handoff to the Executor:
 □ Every step path lies inside scope.allowed_paths?
 □ Rollback described in decision_record (mandatory for HIGH risk)?
 □ Any independence declaration satisfies the orchestration-guide rule?
-□ Risk level computed and its triggers listed (approval-gate)?
+□ Risk level computed and its triggers listed (approval-gate) and recorded in `payload.risk`?
+□ A batch (`payload.execution`) only for LOW risk, 2-5 contiguous steps, never in the change path?
 □ Steps atomic, one concern each?
 □ Change to delivered work? Record indexed, baseline < change < post order,
   reopened steps re-verified, completed steps untouched, Contingencies K1..K12
@@ -176,7 +177,8 @@ Apply Decision 4's table. Between 50% and 60%: finish the current deliverable, w
 Handoff produced.
   ├─→ Brief (Promptizer → Prompter)  → read by the human; no recorded approval needed
   ├─→ Prompt (Prompter → Planner)    → human reviews objective, constraints, measurable criteria; records approval
-  ├─→ Plan (Planner → Executor)      → human MUST approve the exact revision before execution;
+  ├─→ Plan (Planner → Executor)      → human MUST approve the exact revision before execution (2.0: `wf approve`,
+  │                                     bound to the plan content);
   │                                     evidence required depends on the computed risk level (approval-gate)
   └─→ Report (Executor → User)       → no approval; evidence the human reads and accepts or rejects
 ```
@@ -218,6 +220,26 @@ Finish: python skills/change-assurance/certify_change.py <change-record>   (dry 
 
 ---
 
+## Decision 12: Adopt the Method or Upgrade It?
+
+```
+START: "I have a project and want to work with the method"
+  ├─→ No method files in the project yet?
+  │     ADOPT: wf detect → wf adopt (dry-run) → review → wf adopt --apply
+  │            → complete project-context.md → wf doctor        (ADOPTION_GUIDE.md)
+  ├─→ The method is installed, at any older version?
+  │     UPGRADE: wf detect → wf upgrade (dry-run) → review → wf upgrade --apply
+  │              → resolve every <name>.new → wf doctor        (UPGRADE_GUIDE.md)
+  ├─→ A feature is half-built outside the method?
+  │     wf adopt-task <slug> --base <git ref>; the Promptizer plans only the remaining work from the evidence pack
+  └─→ Something went wrong?
+        wf rollback (restores the state before the last operation)
+```
+
+Applying, rolling back and uninstalling are human-only operations; agents may run the dry-runs and the read-only commands (`skills/adoption-upgrade/SKILL.md`). Project code and `WORKFLOW_HANDOFFS/` are never modified by them.
+
+---
+
 ## Done When
 
 - You can classify any task and pick the path (normal, failed step, change)
@@ -227,3 +249,4 @@ Finish: python skills/change-assurance/certify_change.py <change-record>   (dry 
 - A failed step ends in exactly one outcome code
 - You know who approves what, and that approval is always human
 - A late fix, CR, or evolution ends with a certificate verdict
+- You can bring the method into an existing project, or upgrade an older installation, without touching project code or in-flight artifacts
