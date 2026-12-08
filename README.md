@@ -123,6 +123,14 @@ Every action of the workbench is a command with an id, as in VS Code (for exampl
 | Developer: Open Logs Folder | — | — |
 | Developer: Copy Current Log Path | — | — |
 | Developer: Add Log Marker… | — | — |
+| View: Close Editor | Ctrl+W | Cmd+W |
+| View: Close Other Editors | — | — |
+| View: Close All Editors | — | — |
+| View: Open Next Editor | Ctrl+PageDown, Ctrl+Tab | Cmd+Alt+Right, Ctrl+Tab |
+| View: Open Previous Editor | Ctrl+PageUp, Ctrl+Shift+Tab | Cmd+Alt+Left, Ctrl+Shift+Tab |
+| View: Move Editor Left | Ctrl+Shift+PageUp | Cmd+Shift+PageUp |
+| View: Move Editor Right | Ctrl+Shift+PageDown | Cmd+Shift+PageDown |
+| View: Keep Editor Open | — | — |
 
 Keys follow the physical key, so they work on other keyboard layouts too. A test keeps every key bound once and clear of the editor's own keys (undo, folding, indentation). Changing the keys from a `keybindings.json` is planned (`m2-keybinding-overrides`).
 
@@ -150,7 +158,7 @@ Translations live in `src/lib/i18n/locales/en.json` and `it.json`. Tests check t
 
 ## Editor
 
-The editor area hosts a [CodeMirror 6](https://codemirror.net/) editor, one file at a time for now (tabs come with `m1-tabs-documents`).
+The editor area hosts a [CodeMirror 6](https://codemirror.net/) editor with one tab per open file.
 
 | Action | Windows / Linux | macOS |
 | --- | --- | --- |
@@ -160,11 +168,22 @@ The editor area hosts a [CodeMirror 6](https://codemirror.net/) editor, one file
 
 The editor has:
 - line numbers and active-line highlight;
-- undo and redo (history per opened file);
+- undo and redo, with a history per file that survives tab switches;
 - bracket matching;
 - folding by indentation, until languages arrive.
 
-The tab shows the file name, with a dot while there are unsaved changes. The status bar shows the cursor position, the encoding and the line-break style.
+The status bar shows the cursor position, the encoding and the line-break style of the file in the active tab.
+
+**Tabs.**
+- Each open file has its own tab; the full path is in its tooltip. Opening a file that is already open goes to its tab. New tabs open to the right of the active one.
+- Switching tabs keeps each file's text, selection, scroll position and undo history.
+- A dot (●) marks unsaved changes; it turns into × on hover. The active tab always shows ×, other tabs on hover.
+- Close a tab with its ×, a middle click, Delete on the focused tab or Ctrl/Cmd+W. A file with unsaved changes asks **Save / Don't Save / Cancel**; if saving fails, the tab stays open. Close Others and Close All ask for each such file and stop at the first Cancel.
+- Reorder tabs by dragging them (Esc cancels), with Ctrl/Cmd+Shift+PageUp/PageDown, or from the tab menu.
+- The tab menu (right click, Shift+F10 or the Menu key): Close, Close Others, Close All, Move Left, Move Right, and Keep Open for a preview tab.
+- Ctrl+Tab and Ctrl+PageDown go to the next tab, in strip order (not by recent use); Ctrl+Shift+Tab and Ctrl+PageUp to the previous one. In the tab strip, Left/Right/Home/End move the focus and Enter or Space opens the tab.
+- A **preview tab** (name in italics) is replaced by the next preview instead of adding a tab, until you edit it, save it, double-click it or choose Keep Open. Nothing opens previews yet: the explorer will (`m1-explorer-multiroot`).
+- Settings is a tab like the others. Welcome shows when no tab is open.
 
 **Files.**
 - Only UTF-8 text for now (other encodings come with `m1-encoding-eol`). Binary files, invalid UTF-8 and files above 10 MB are not opened, and a message says why.
@@ -173,10 +192,10 @@ The tab shows the file name, with a dot while there are unsaved changes. The sta
 
 **Access and safety.**
 - The Open and Save dialogs are opened by the Rust side. The app reads and writes only the files picked there during the session, plus its data directory. The web view has no file-system or dialog permission.
-- With unsaved changes, opening another file or closing the window asks first.
+- Closing the window with unsaved changes asks first (Discard / Cancel); the message names the file, or says how many files have unsaved changes. Saving from that question is not available yet.
 
 **Log events.**
-- `file.dialog`, `file.open`, `file.save` and `app.closeGuard`.
+- `file.dialog`, `file.open`, `file.save`, `tab.close {choice}` (when the save question was asked) and `app.closeGuard`.
 - The file text on open and save, and what is typed (batched after 1 s), go through the content API, with the same redaction and 1 MB cap as every log entry.
 
 ## Portable builds

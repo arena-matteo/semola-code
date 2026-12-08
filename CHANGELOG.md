@@ -70,9 +70,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - Add Log Marker… writes a note to the log (`log.marker`) from a palette-style box, and warns when the running log level would drop it;
   - a Full log status-bar item while content capture is on, which opens Settings at the log settings;
   - status-bar messages for confirmations and warnings.
+- Tabs and the document manager (`src/lib/editor/documents.ts`, `src/app/TabStrip.svelte`):
+  - several open files, each with its own editor state: switching tabs keeps text, selection, scroll and undo history;
+  - a tab strip with the unsaved-changes dot, close button, middle-click close, sideways scroll and a tab menu (Close, Close Others, Close All, Move Left/Right, Keep Open);
+  - Save / Don't Save / Cancel when a tab with unsaved changes is closed (native dialog, `confirm_save`);
+  - reorder by pointer drag or keys; preview tabs (italic, replaced by the next preview) ready for the explorer;
+  - commands and keys: Close Editor (Ctrl/Cmd+W), Close Other/All Editors, Next/Previous Editor (Ctrl+PageDown/PageUp, Ctrl+Tab/Ctrl+Shift+Tab; Cmd+Alt+Right/Left on macOS), Move Editor Left/Right (Ctrl/Cmd+Shift+PageUp/PageDown), Keep Editor Open;
+  - the Settings tab is a tab of the strip.
 
 ### Changed
 
+- Opening another file adds a tab instead of replacing the open file, so it no longer asks to discard unsaved changes; the window-close question names how many files have unsaved changes.
 - Development method: agent-workflow upgraded from 1.5.2 to 2.0.0 (`skills/`, `agents/`, `instructions/`, `agent-workflow-docs/`):
   - the `wf` command line (`skills/agent-workflow/wf.py`) runs the step flow (`wf step`, `wf check`, `wf report`) and shows task status;
   - new plans use envelope schema 2.0, whose approval, written by the owner with `wf approve`, is bound to the plan content; existing schema 1.0 records stay valid (the validator gives the same result on all of them);
