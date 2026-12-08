@@ -85,11 +85,43 @@ Double-click a bar to restore the default size. Sizes always leave the editor at
 | --- | --- | --- |
 | Show or hide the side bar | Ctrl+B | Cmd+B |
 | Show or hide the panel | Ctrl+J | Cmd+J |
+| Show the Explorer | Ctrl+Shift+E | Cmd+Shift+E |
+| Show Search | Ctrl+Shift+F | Cmd+Shift+F |
 | Open the settings editor | Ctrl+, | Cmd+, |
+
+Show the Explorer and Show Search open their view and never hide the side bar; clicking the view's icon in the activity bar still toggles it.
 
 Every layout change is recorded in the activity log (`layout.toggle`, `layout.resize`, `layout.view`, `layout.panelTab`).
 
 The regions show placeholders until the features that fill them arrive.
+
+## Commands
+
+Every action of the workbench is a command with an id, as in VS Code (for example `workbench.action.togglePanel`). The shortcuts, the buttons and the command palette all run the same commands, and each run is recorded in the activity log as `command.run {id, source}`.
+
+**Command palette.** Ctrl+Shift+P or F1 (Cmd+Shift+P or F1 on macOS) opens it at the top of the window:
+- each row shows the category, the title and the shortcut, if any; commands that cannot run now are not listed (for example Save with no file open);
+- type a few letters in order (for example `tog pan`): the best matches come first and the matched letters are highlighted; English titles also match in the Italian interface;
+- with nothing typed, the commands used since the app started come first, marked **recently used**;
+- Up and Down (wrapping), Page Up and Page Down, Home and End move; Enter runs; Esc or a click outside closes it and gives the focus back.
+
+**Default keys** (`src/lib/commands/keymap.json`, in VS Code's format: `key` for Windows and Linux, `mac` for macOS):
+
+| Command | Windows / Linux | macOS |
+| --- | --- | --- |
+| View: Show All Commands | Ctrl+Shift+P, F1 | Cmd+Shift+P, F1 |
+| View: Toggle Side Bar | Ctrl+B | Cmd+B |
+| View: Toggle Panel | Ctrl+J | Cmd+J |
+| View: Show Explorer | Ctrl+Shift+E | Cmd+Shift+E |
+| View: Show Search | Ctrl+Shift+F | Cmd+Shift+F |
+| File: Open File… | Ctrl+O | Cmd+O |
+| File: Save | Ctrl+S | Cmd+S |
+| File: Save As… | Ctrl+Shift+S | Cmd+Shift+S |
+| Preferences: Open Settings | Ctrl+, | Cmd+, |
+| Preferences: Open Settings (JSON) | — | — |
+| Preferences: Switch Interface Language (EN / IT) | — | — |
+
+Keys follow the physical key, so they work on other keyboard layouts too. A test keeps every key bound once and clear of the editor's own keys (undo, folding, indentation). Changing the keys from a `keybindings.json` is planned (`m2-keybinding-overrides`).
 
 ### Look
 

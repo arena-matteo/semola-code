@@ -22,6 +22,11 @@ belong in `agents/`, `instructions/` and `skills/`.
 - One Executor invocation runs one approved atomic step and its check.
 - Application stack (proposed in ADR-0001, confirmed by M0): Tauri 2 (Rust backend) + TypeScript
   (Svelte) UI + CodeMirror 6 + xterm.js + portable-pty.
+- **Commands** (since `m1-command-palette`): every user action registers a command
+  (`src/lib/commands/`: id in VS Code style, title and category as i18n keys in
+  `catalog.ts`, handler and `when` in the component that owns the action). Its default key, if any,
+  goes in `src/lib/commands/keymap.json`, never in a hand-written key handler; the keymap tests must
+  stay free of duplicate keys and of clashes with CodeMirror's keymaps.
 
 ## Repository Conventions
 

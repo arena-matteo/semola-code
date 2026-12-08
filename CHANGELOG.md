@@ -60,6 +60,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - search over keys, titles, descriptions and value names, in the interface language and English;
   - changes saved at once into `settings.json` (other keys kept), invalid input never written, a Modified marker and Reset to default per setting;
   - Open settings.json opens the file in the editor (creating it as `{}` when missing), and saving it there applies the settings at once.
+- Commands and command palette (`src/lib/commands/`):
+  - a command registry: every workbench action is a command with an id, a translated title and category, and a condition; runs are logged as `command.run`;
+  - the default keymap is data (`keymap.json`, VS Code format, per OS), with tests that no key is bound twice or clashes with the editor's keys; new keys Ctrl/Cmd+Shift+E (Show Explorer) and Ctrl/Cmd+Shift+F (Show Search);
+  - the command palette (Ctrl/Cmd+Shift+P, F1): fuzzy search on the translated and English titles with highlighted matches, shortcut hints, commands used in this session first, keyboard and screen-reader support.
 
 ### Changed
 
