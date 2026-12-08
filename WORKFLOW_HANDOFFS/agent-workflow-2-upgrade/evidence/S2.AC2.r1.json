@@ -2,7 +2,7 @@
   "schema": 1,
   "task_id": "agent-workflow-2-upgrade",
   "plan_path": "WORKFLOW_HANDOFFS/agent-workflow-2-upgrade/plan.r2.approved.json",
-  "plan_sha256": "b80500ef973bb012edf853dc59cf0be023f075bb4323500f62d66d0380d1f153",
+  "plan_sha256": "4ad1388f16953e8166b6ceae5c33170cfde4769f552516ce1833494b6915f993",
   "step_id": "S2",
   "criterion_ref": "AC2",
   "command": "cmp each agent-workflow-docs file with the template; actionlint; npm run verify",

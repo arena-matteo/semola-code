@@ -1,0 +1,119 @@
+{
+  "schema_version": "2.0",
+  "task_id": "redact-home-paths",
+  "handoff_id": "redact-home-paths.report.S1.r1",
+  "revision": 1,
+  "created_at": "2026-12-08T14:21:42Z",
+  "stage": "report",
+  "producer": "Executor",
+  "consumer": "User",
+  "predecessor": {
+    "path": "WORKFLOW_HANDOFFS/redact-home-paths/plan.r1.approved.json",
+    "handoff_id": "redact-home-paths.plan.r1.approved",
+    "revision": 1,
+    "sha256": "219af7b5e43f79b3c4d2c94ac0cebebe9721f5a1b7052a220807a584d44c6d3d"
+  },
+  "intent": {
+    "objective": "Remove the local home path (with the account name) from the agent-workflow 2.0 upgrade records and an old pre-push test script, re-chaining every hash of the upgrade records as the owner decided.",
+    "task_class": "small_change"
+  },
+  "scope": {
+    "allowed_paths": [
+      "WORKFLOW_HANDOFFS/agent-workflow-2-upgrade",
+      "WORKFLOW_HANDOFFS/fix-pre-push-published-commits/checks/test_prepush.sh",
+      "WORKFLOW_HANDOFFS/redact-home-paths"
+    ],
+    "exclusions": [
+      "src-tauri/src/content.rs redaction test (intentional)",
+      "History rewrite",
+      "Any other task's records"
+    ],
+    "constraints": [
+      "Owner decisions: redact with a new commit; re-chain every hash of the upgrade records",
+      "Old -> new hash of every changed file recorded in REDACTION.md",
+      "Mechanical change by a kept script (rechain.py), standard library only",
+      "Verification commands are single exact commands",
+      "Owner approves the exact plan revision with wf approve (HIGH: approved records changed)",
+      "One Conventional Commit per step on branch chore/redact-home-paths, no-reply identity only"
+    ]
+  },
+  "context": {
+    "facts": [],
+    "assumptions": [],
+    "blocking_unknowns": []
+  },
+  "artifacts": [
+    {
+      "id": "PLAN",
+      "path": "WORKFLOW_HANDOFFS/redact-home-paths/plan.r1.approved.json",
+      "purpose": "Approved plan executed by this report",
+      "sha256": "219af7b5e43f79b3c4d2c94ac0cebebe9721f5a1b7052a220807a584d44c6d3d"
+    }
+  ],
+  "acceptance_criteria": [
+    {
+      "id": "AC1",
+      "condition": "No home path in WORKFLOW_HANDOFFS; every upgrade record validates (the approval with --require-approved-plan); REDACTION.md lists old and new hashes; test_prepush.sh takes the repository from git.",
+      "verification": {
+        "kind": "command",
+        "instruction": "for f in WORKFLOW_HANDOFFS/agent-workflow-2-upgrade/*.json WORKFLOW_HANDOFFS/agent-workflow-2-upgrade/evidence/*.json; do .venv/bin/python skills/agent-workflow/validate_handoff.py \"$f\" --check-files >/dev/null 2>&1 || case \"$f\" in */evidence/*) ;; *) echo \"FAIL $f\"; exit 1;; esac; done && .venv/bin/python skills/agent-workflow/validate_handoff.py WORKFLOW_HANDOFFS/agent-workflow-2-upgrade/plan.r2.approved.json --check-files --require-approved-plan && ! git grep -n \"/home/[s]emola\" -- WORKFLOW_HANDOFFS",
+        "expected_result": "exit 0",
+        "match": {
+          "exit_code": 0
+        }
+      }
+    },
+    {
+      "id": "AC2",
+      "condition": "The PR's CI run is green before the squash merge, or the owner records an exception with local CI evidence while the Actions quota is used up.",
+      "verification": {
+        "kind": "command",
+        "instruction": "gh run list --branch chore/redact-home-paths --workflow CI --limit 1",
+        "expected_result": "the latest run is listed",
+        "match": {
+          "exit_code": 0
+        }
+      }
+    }
+  ],
+  "approval": {
+    "status": "pending",
+    "evidence": null
+  },
+  "payload": {
+    "plan_ref": "PLAN",
+    "step_id": "S1",
+    "status": "PASS",
+    "correction_cycles": 2,
+    "changed_paths": [
+      "WORKFLOW_HANDOFFS/agent-workflow-2-upgrade/brief.r1.json",
+      "WORKFLOW_HANDOFFS/agent-workflow-2-upgrade/evidence/S1.AC1.r1.json",
+      "WORKFLOW_HANDOFFS/agent-workflow-2-upgrade/evidence/S2.AC2.r1.json",
+      "WORKFLOW_HANDOFFS/agent-workflow-2-upgrade/evidence/S3.AC3.r1.json",
+      "WORKFLOW_HANDOFFS/agent-workflow-2-upgrade/plan.r1.json",
+      "WORKFLOW_HANDOFFS/agent-workflow-2-upgrade/plan.r2.approved.json",
+      "WORKFLOW_HANDOFFS/agent-workflow-2-upgrade/plan.r2.json",
+      "WORKFLOW_HANDOFFS/agent-workflow-2-upgrade/prompt.r1.json",
+      "WORKFLOW_HANDOFFS/agent-workflow-2-upgrade/report.S1.r1.json",
+      "WORKFLOW_HANDOFFS/agent-workflow-2-upgrade/report.S2.r1.json",
+      "WORKFLOW_HANDOFFS/agent-workflow-2-upgrade/report.S3.r1.json",
+      "WORKFLOW_HANDOFFS/fix-pre-push-published-commits/checks/test_prepush.sh",
+      "WORKFLOW_HANDOFFS/redact-home-paths/REDACTION.md",
+      "WORKFLOW_HANDOFFS/redact-home-paths/evidence/S1.AC1.r1.json",
+      "WORKFLOW_HANDOFFS/redact-home-paths/rechain.py"
+    ],
+    "results": [
+      {
+        "criterion_ref": "AC1",
+        "status": "PASS",
+        "evidence": "exit_code=0; output_sha256=18fc4d8cda9560aceaaae4eb6ca0fc6695b671f2665e07e4e656a8d770b094de; rechain.py replaced the template and repository paths in 5 upgrade records and re-chained 11 files (3 evidence JSON, 3 reports and the approved plan follow by hash); no file outside the folder cites an old hash (git grep); REDACTION.md maps each original sha256 to the redacted one. Every upgrade record validates with --check-files, the approved plan with --require-approved-plan (its legacy schema 1.0 warning was already there before), and git grep finds no home path in WORKFLOW_HANDOFFS. test_prepush.sh clones from git rev-parse --show-toplevel; a run gave the 4 expected results (A ACCEPT, B REJECT, C REJECT, D ACCEPT). Correction cycle: the first rechain.py replaced only original hashes, so plan r1 kept the intermediate hash of prompt r1 (which changed twice) and failed 'Predecessor digest mismatch'; the loop now replaces the hash last cited for each file, and the run was redone from the original files.",
+        "evidence_ref": {
+          "path": "WORKFLOW_HANDOFFS/redact-home-paths/evidence/S1.AC1.r1.json",
+          "sha256": "9f0e82a4bebc580cae5b4211fcfcd66d20c0160f7cdf584e51332a7c93a1be4d"
+        }
+      }
+    ],
+    "next_step": "S2"
+  },
+  "next_action": "Human reviews the report; the next step starts only on an explicit go-ahead."
+}

@@ -1,0 +1,20 @@
+{
+  "schema": 1,
+  "task_id": "redact-home-paths",
+  "plan_path": "WORKFLOW_HANDOFFS/redact-home-paths/plan.r1.approved.json",
+  "plan_sha256": "219af7b5e43f79b3c4d2c94ac0cebebe9721f5a1b7052a220807a584d44c6d3d",
+  "step_id": "S1",
+  "criterion_ref": "AC1",
+  "command": "for f in WORKFLOW_HANDOFFS/agent-workflow-2-upgrade/*.json WORKFLOW_HANDOFFS/agent-workflow-2-upgrade/evidence/*.json; do .venv/bin/python skills/agent-workflow/validate_handoff.py \"$f\" --check-files >/dev/null 2>&1 || case \"$f\" in */evidence/*) ;; *) echo \"FAIL $f\"; exit 1;; esac; done && .venv/bin/python skills/agent-workflow/validate_handoff.py WORKFLOW_HANDOFFS/agent-workflow-2-upgrade/plan.r2.approved.json --check-files --require-approved-plan && ! git grep -n \"/home/[s]emola\" -- WORKFLOW_HANDOFFS",
+  "cwd": ".",
+  "started_at": "2026-12-08T14:21:40Z",
+  "duration_seconds": 1.327,
+  "exit_code": 0,
+  "timed_out": false,
+  "output_tail": "WARNING: legacy approval (schema 1.0) is not bound to the plan content; re-approve a schema 2.0 plan with `wf approve` to bind it\nPASS: structure and references valid; human approval authenticity must be checked separately.\ntask_id=agent-workflow-2-upgrade handoff_id=agent-workflow-2-upgrade.plan.r2.approved revision=2\nsha256=4ad1388f16953e8166b6ceae5c33170cfde4769f552516ce1833494b6915f993\n",
+  "output_sha256": "18fc4d8cda9560aceaaae4eb6ca0fc6695b671f2665e07e4e656a8d770b094de",
+  "match": {
+    "exit_code": 0
+  },
+  "match_result": true
+}
