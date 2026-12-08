@@ -55,6 +55,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - values resolve default < user (`settings.json`) < workspace < `[language]` blocks; objects merge key by key, lists and other values replace; the workspace level and language blocks are modeled and tested, ready for when workspaces and language detection arrive;
   - an invalid value is ignored for the level below, shown in a status-bar warning (count, and a tooltip with each key, value, reason and the value used) and logged once as `settings.invalid`;
   - the color scheme and the language follow the settings store, and the EN / IT switch saves through it.
+- Settings editor: a Settings tab in the editor area, opened by the gear in the activity bar or Ctrl/Cmd+, :
+  - rows generated from the schema, with titles, descriptions and value names translated (EN / IT);
+  - search over keys, titles, descriptions and value names, in the interface language and English;
+  - changes saved at once into `settings.json` (other keys kept), invalid input never written, a Modified marker and Reset to default per setting;
+  - Open settings.json opens the file in the editor (creating it as `{}` when missing), and saving it there applies the settings at once.
 
 ### Changed
 
