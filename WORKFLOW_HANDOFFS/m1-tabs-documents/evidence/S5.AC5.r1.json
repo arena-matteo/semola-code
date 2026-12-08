@@ -1,0 +1,20 @@
+{
+  "schema": 1,
+  "task_id": "m1-tabs-documents",
+  "plan_path": "WORKFLOW_HANDOFFS/m1-tabs-documents/plan.r1.approved.json",
+  "plan_sha256": "58e7248126339ab367fbbb84da32d7726a4589e4991dda656615f417d161b35f",
+  "step_id": "S5",
+  "criterion_ref": "AC5",
+  "command": "gh run list --branch feat/m1-tabs-documents --workflow CI --limit 1",
+  "cwd": ".",
+  "started_at": "2026-12-08T17:15:18Z",
+  "duration_seconds": 1.153,
+  "exit_code": 0,
+  "timed_out": false,
+  "output_tail": "completed\tfailure\tfeat(editor): tabs with one editor state per document (T15)\tCI\tfeat/m1-tabs-documents\tpull_request\t48115744407\t4s\t2026-12-08T17:13:56Z\n",
+  "output_sha256": "b96a2c7f36c65314920d0b61eb8e73d60d4c8ed46f7cccbeb8894fdeb4ff8342",
+  "match": {
+    "exit_code": 0
+  },
+  "match_result": true
+}
