@@ -1,0 +1,224 @@
+{
+  "schema_version": "2.0",
+  "task_id": "agent-workflow-2-upgrade",
+  "handoff_id": "agent-workflow-2-upgrade.report.S1.r1",
+  "revision": 1,
+  "created_at": "2026-12-08T13:14:01Z",
+  "stage": "report",
+  "producer": "Executor",
+  "consumer": "User",
+  "predecessor": {
+    "path": "WORKFLOW_HANDOFFS/agent-workflow-2-upgrade/plan.r2.approved.json",
+    "handoff_id": "agent-workflow-2-upgrade.plan.r2.approved",
+    "revision": 2,
+    "sha256": "b80500ef973bb012edf853dc59cf0be023f075bb4323500f62d66d0380d1f153"
+  },
+  "intent": {
+    "objective": "Upgrade the project's agent-workflow method from 1.5.2 to 2.0.0 without regressions: run the template's upgrade, fix what the trial found, refresh agent-workflow-docs, record the 2.0 conventions (approver semola) in project-context.md, test the method tooling in CI, then resume T11 under 2.0.",
+    "task_class": "substantial"
+  },
+  "scope": {
+    "allowed_paths": [
+      "agents",
+      "instructions",
+      "skills",
+      ".agent-workflow",
+      ".gitignore",
+      ".prettierignore",
+      ".gitattributes",
+      "agent-workflow-docs",
+      "project-context.md",
+      ".github/workflows/ci.yml",
+      "CHANGELOG.md",
+      "WORKFLOW_HANDOFFS/agent-workflow-2-upgrade"
+    ],
+    "exclusions": [
+      "Product code (src/, src-tauri/, scripts/ other than as run)",
+      "Existing WORKFLOW_HANDOFFS/ artifacts of other tasks",
+      "Optional guard hooks and non-local harness profiles",
+      "Re-approval of T11 plan r1",
+      "History rewrite of any branch"
+    ],
+    "constraints": [
+      "wf upgrade --apply and wf approve are run by the owner (human-only in 2.0)",
+      "Approver identity semola (owner decision at approval), always passed explicitly with --approver",
+      "Home paths never appear in committed files; the account name only as the approver",
+      "Every handoff validates with the same exit code under the old and the new validator",
+      "npm run verify stays green",
+      "Every edited file must be inside the current step's paths",
+      "Plan <= 6 atomic steps, one Conventional Commit per step on branch chore/agent-workflow-2, no-reply identity only, manual handoffs",
+      "Human approval of the exact plan revision before any edit (HIGH: protected paths, more than 10 files, CI workflow)"
+    ]
+  },
+  "context": {
+    "facts": [],
+    "assumptions": [],
+    "blocking_unknowns": []
+  },
+  "artifacts": [
+    {
+      "id": "PLAN",
+      "path": "WORKFLOW_HANDOFFS/agent-workflow-2-upgrade/plan.r2.approved.json",
+      "purpose": "Approved plan executed by this report",
+      "sha256": "b80500ef973bb012edf853dc59cf0be023f075bb4323500f62d66d0380d1f153"
+    }
+  ],
+  "acceptance_criteria": [
+    {
+      "id": "AC1",
+      "condition": "Method 2.0.0 installed by the owner's wf upgrade --apply; wf doctor reports 0 problems and 0 warnings; every tracked handoff gives the same validator exit code as under 1.5.2 (evidence file); method tests pass; npm run verify exit 0; no home path in the added files.",
+      "verification": {
+        "kind": "command",
+        "instruction": ".venv/bin/python skills/agent-workflow/wf.py doctor --target . && .venv/bin/python -m unittest discover -s skills/agent-workflow/tests && npm run verify",
+        "expected_result": "exit 0, doctor 0 problem(s) 0 warning(s)"
+      }
+    },
+    {
+      "id": "AC2",
+      "condition": "agent-workflow-docs holds the 2.0 documents (byte-identical to the template); project-context.md records the 2.0 tooling, the owner-run commands and the approver semola; the CI handoffs job runs the method tests; CHANGELOG notes the upgrade.",
+      "verification": {
+        "kind": "command",
+        "instruction": "cmp each agent-workflow-docs file with the template; actionlint; npm run verify",
+        "expected_result": "identical; exit 0"
+      }
+    },
+    {
+      "id": "AC3",
+      "condition": "The PR's CI run is green before the squash merge; main is merged into feat/m1-settings-layering without history rewrite and wf status m1-settings-layering shows S1-S2 PASS, S3-S4 pending.",
+      "verification": {
+        "kind": "command",
+        "instruction": "gh run list --branch chore/agent-workflow-2 --limit 1; wf status m1-settings-layering",
+        "expected_result": "conclusion success; status as described"
+      }
+    }
+  ],
+  "approval": {
+    "status": "pending",
+    "evidence": null
+  },
+  "payload": {
+    "plan_ref": "PLAN",
+    "step_id": "S1",
+    "status": "PASS",
+    "correction_cycles": 1,
+    "changed_paths": [
+      ".agent-workflow/base.zip",
+      ".agent-workflow/install.json",
+      ".agent-workflow/upgrade-report.md",
+      ".gitattributes",
+      ".gitignore",
+      ".prettierignore",
+      "WORKFLOW_HANDOFFS/agent-workflow-2-upgrade/evidence/S1-checks.txt",
+      "WORKFLOW_HANDOFFS/agent-workflow-2-upgrade/evidence/S1.AC1.r1.json",
+      "WORKFLOW_HANDOFFS/agent-workflow-2-upgrade/evidence/parity.txt",
+      "WORKFLOW_HANDOFFS/agent-workflow-2-upgrade/report.S1.r1.json",
+      "agents/executor.agent.md",
+      "agents/mcp-agent.agent.md",
+      "agents/planner.agent.md",
+      "agents/prompter.agent.md",
+      "agents/promptizer.agent.md",
+      "instructions/create-prompt.instructions.md",
+      "instructions/mcp-integration.instructions.md",
+      "skills/acceptance-criteria-checks/SKILL.md",
+      "skills/adoption-upgrade/SKILL.md",
+      "skills/agent-workflow/SKILL.md",
+      "skills/agent-workflow/handoff.example.v2.json",
+      "skills/agent-workflow/handoff.schema.v2.json",
+      "skills/agent-workflow/harness/profiles.json",
+      "skills/agent-workflow/hooks/hooks.example.json",
+      "skills/agent-workflow/hooks/workflow_guard.py",
+      "skills/agent-workflow/references/envelope.md",
+      "skills/agent-workflow/references/hooks.md",
+      "skills/agent-workflow/references/tooling.md",
+      "skills/agent-workflow/references/validation.md",
+      "skills/agent-workflow/templates/brief.template.json",
+      "skills/agent-workflow/templates/plan.template.json",
+      "skills/agent-workflow/templates/prompt.template.json",
+      "skills/agent-workflow/templates/report.template.json",
+      "skills/agent-workflow/tests/test_audit_log.py",
+      "skills/agent-workflow/tests/test_common.py",
+      "skills/agent-workflow/tests/test_discovery.py",
+      "skills/agent-workflow/tests/test_guard.py",
+      "skills/agent-workflow/tests/test_install.py",
+      "skills/agent-workflow/tests/test_layout.py",
+      "skills/agent-workflow/tests/test_legacy_parity.py",
+      "skills/agent-workflow/tests/test_render_agents.py",
+      "skills/agent-workflow/tests/test_runner.py",
+      "skills/agent-workflow/tests/test_scaffold.py",
+      "skills/agent-workflow/tests/test_status.py",
+      "skills/agent-workflow/tests/test_validate_handoff.py",
+      "skills/agent-workflow/tests/test_wf_cli.py",
+      "skills/agent-workflow/tests/test_workflow_state.py",
+      "skills/agent-workflow/validate_handoff.py",
+      "skills/agent-workflow/wf.py",
+      "skills/agent-workflow/wflib/__init__.py",
+      "skills/agent-workflow/wflib/cmd_core.py",
+      "skills/agent-workflow/wflib/common.py",
+      "skills/agent-workflow/wflib/digest.py",
+      "skills/agent-workflow/wflib/discovery.py",
+      "skills/agent-workflow/wflib/frontmatter.py",
+      "skills/agent-workflow/wflib/hooks_cmd.py",
+      "skills/agent-workflow/wflib/inst_apply.py",
+      "skills/agent-workflow/wflib/inst_blocks.py",
+      "skills/agent-workflow/wflib/inst_detect.py",
+      "skills/agent-workflow/wflib/inst_doctor.py",
+      "skills/agent-workflow/wflib/inst_fs.py",
+      "skills/agent-workflow/wflib/inst_match.py",
+      "skills/agent-workflow/wflib/inst_model.py",
+      "skills/agent-workflow/wflib/inst_plan.py",
+      "skills/agent-workflow/wflib/inst_registry.py",
+      "skills/agent-workflow/wflib/inst_report.py",
+      "skills/agent-workflow/wflib/inst_scan.py",
+      "skills/agent-workflow/wflib/inst_state.py",
+      "skills/agent-workflow/wflib/inst_task.py",
+      "skills/agent-workflow/wflib/install.py",
+      "skills/agent-workflow/wflib/layout.py",
+      "skills/agent-workflow/wflib/manifest.py",
+      "skills/agent-workflow/wflib/render_agents.py",
+      "skills/agent-workflow/wflib/runner.py",
+      "skills/agent-workflow/wflib/scaffold.py",
+      "skills/agent-workflow/wflib/scf_baseline.py",
+      "skills/agent-workflow/wflib/scf_build.py",
+      "skills/agent-workflow/wflib/scf_check.py",
+      "skills/agent-workflow/wflib/scf_common.py",
+      "skills/agent-workflow/wflib/scf_next.py",
+      "skills/agent-workflow/wflib/scf_steps.py",
+      "skills/agent-workflow/wflib/scf_suite.py",
+      "skills/agent-workflow/wflib/scf_task.py",
+      "skills/agent-workflow/wflib/selftest.py",
+      "skills/agent-workflow/wflib/status.py",
+      "skills/agent-workflow/workflow_state.py",
+      "skills/approval-gate/SKILL.md",
+      "skills/ask-questions/SKILL.md",
+      "skills/audit-logging/SKILL.md",
+      "skills/audit-logging/audit_log.py",
+      "skills/change-assurance/SKILL.md",
+      "skills/change-assurance/certify_change.py",
+      "skills/change-assurance/test_certify_change.py",
+      "skills/context-budget-tracking/SKILL.md",
+      "skills/context-efficiency/SKILL.md",
+      "skills/create-plan/SKILL.md",
+      "skills/feedback-loop/SKILL.md",
+      "skills/model-selection/SKILL.md",
+      "skills/multi-agent-scalability/SKILL.md",
+      "skills/orchestration-guide/SKILL.md",
+      "skills/prompter/SKILL.md",
+      "skills/task-patterns/SKILL.md",
+      "skills/usage-analysis/SKILL.md",
+      "skills/validate-output/SKILL.md"
+    ],
+    "results": [
+      {
+        "criterion_ref": "AC1",
+        "status": "PASS",
+        "evidence": "exit_code=0; output_sha256=bb353c4f215c6112caa98abe0c8946c6b8899d6cd738008e119ee5b1d9fbf3cc; wf check ran the approved command (wf doctor: 0 problems, 0 warnings; 686 method tests OK, 20 skipped; npm run verify exit 0). Not covered by the command, recorded in evidence/S1-checks.txt: the owner-run upgrade (replace 28, add 67, remove-obsolete 1, 0 conflicts, same as the trial); fixes in .prettierignore, .gitattributes (renormalize changed no file) and .gitignore (!.agent-workflow/base.zip, hidden by the project's *.zip rule); validator parity 1.5.2 vs 2.0.0 on 201 handoff JSON files with 0 different exit codes (evidence/parity.txt; a first attempt without the old schema was redone); test_certify_change.py OK; no /home/ path in the added files or in this evidence. Correction cycle: the first wf report call passed text instead of a wf check evidence file.",
+        "evidence_ref": {
+          "path": "WORKFLOW_HANDOFFS/agent-workflow-2-upgrade/evidence/S1.AC1.r1.json",
+          "sha256": "cb27abea096bcbc11c21c25f816c839a59d85c2b1a3055ea1b6789e87e68d551"
+        }
+      }
+    ],
+    "next_step": "S2"
+  },
+  "next_action": "Human reviews the report; the next step starts only on an explicit go-ahead."
+}

@@ -1,454 +1,93 @@
-# Agent Workflow v2 — Complete Navigation Index
+# Agent Workflow — Navigation Index
 
-**Navigation for the foundational workflow and its advanced capabilities.**
+## Start here
 
----
+| Situation | Go to |
+| --- | --- |
+| I want to run my first task | [QUICKSTART.md](./QUICKSTART.md) (5 min) |
+| My project already exists (even partly built without the method) | [ADOPTION_GUIDE.md](./ADOPTION_GUIDE.md) |
+| My project uses an older version of the method | [UPGRADE_GUIDE.md](./UPGRADE_GUIDE.md) |
+| I want to see the three paths end to end (normal, failed step, late change) | [INTEGRATED_FLOW_EXAMPLE.md](./INTEGRATED_FLOW_EXAMPLE.md) |
+| The Planner is confused / I need a decision | [OPERATIONS_GUIDE.md](./OPERATIONS_GUIDE.md) (Decisions 1-12) |
+| A step failed | [feedback-loop](./skills/feedback-loop/SKILL.md) (outcomes R1-R6) |
+| Testing delivered work revealed a fix / CR / evolution | [change-assurance](./skills/change-assurance/SKILL.md) |
+| I want the design reference | [ARCHITECTURE.md](./ARCHITECTURE.md) |
+| What changed between versions | [CHANGELOG.md](./CHANGELOG.md) |
 
-## 🚀 Getting Started (Choose Your Path)
+## Documents
 
-### I'm New Here
-1. Read: [QUICKSTART.md](./QUICKSTART.md) ← **Start here!** (5 min)
-2. Run: Your first task (25 min)
-3. Read: [ARCHITECTURE.md](./ARCHITECTURE.md) (15 min)
-4. Keep: [OPERATIONS_GUIDE.md](./OPERATIONS_GUIDE.md) handy
+| File | Purpose |
+| --- | --- |
+| [README.md](./README.md) | Overview, roles, contracts, tooling, structure |
+| [QUICKSTART.md](./QUICKSTART.md) | First task, step by step |
+| [ARCHITECTURE.md](./ARCHITECTURE.md) | Design, roles, communication contract, state, failure and change paths |
+| [OPERATIONS_GUIDE.md](./OPERATIONS_GUIDE.md) | Decision trees |
+| [INTEGRATED_FLOW_EXAMPLE.md](./INTEGRATED_FLOW_EXAMPLE.md) | Neutral end-to-end example with commands |
+| [ADOPTION_GUIDE.md](./ADOPTION_GUIDE.md), [UPGRADE_GUIDE.md](./UPGRADE_GUIDE.md) | Bring the method into a project, move an older installation to 2.0 |
+| [CHANGELOG.md](./CHANGELOG.md) | Release history |
+| [project-context.example.md](./project-context.example.md) | Model of the short global context file |
 
-### I Want to See an End-to-End Example
-→ [INTEGRATED_FLOW_EXAMPLE.md](./INTEGRATED_FLOW_EXAMPLE.md) — Neutral worked example: normal flow, failed step, and a late change with certificate (10 min)
+## Core files by role
 
-### I Need to Plan/Planner Is Confused
-→ [OPERATIONS_GUIDE.md](./OPERATIONS_GUIDE.md) — Decision Trees
+| Role | Agent | Read |
+| --- | --- | --- |
+| Promptizer | [agents/promptizer.agent.md](./agents/promptizer.agent.md) | [agent-workflow](./skills/agent-workflow/SKILL.md) + [envelope reference](./skills/agent-workflow/references/envelope.md), `templates/brief.template.json`, [ask-questions](./skills/ask-questions/SKILL.md), [model-selection](./skills/model-selection/SKILL.md) |
+| Prompter | [agents/prompter.agent.md](./agents/prompter.agent.md) | [prompter](./skills/prompter/SKILL.md), [envelope reference](./skills/agent-workflow/references/envelope.md), `templates/prompt.template.json`, [create-prompt instruction](./instructions/create-prompt.instructions.md) |
+| Planner | [agents/planner.agent.md](./agents/planner.agent.md) | [create-plan](./skills/create-plan/SKILL.md), [approval-gate](./skills/approval-gate/SKILL.md), [orchestration-guide](./skills/orchestration-guide/SKILL.md), [envelope reference](./skills/agent-workflow/references/envelope.md), `templates/plan.template.json` |
+| Executor | [agents/executor.agent.md](./agents/executor.agent.md) | [validation reference](./skills/agent-workflow/references/validation.md), [validate-output](./skills/validate-output/SKILL.md), [tooling reference](./skills/agent-workflow/references/tooling.md) |
+| MCP Agent (optional) | [agents/mcp-agent.agent.md](./agents/mcp-agent.agent.md) | [mcp-integration instruction](./instructions/mcp-integration.instructions.md) |
+| Any (late change) | | [change-assurance](./skills/change-assurance/SKILL.md) |
 
-**Find your decision:**
-- Decision 1: What type of task is this?
-- Decision 2: Should I parallelize?
-- Decision 3: What acceptance check?
-- Decision 4: When to checkpoint?
-- Decision 5–11: ...and more
+## Skills (alphabetical)
 
-### I Found a Fix / CR / Evolution While Testing Delivered Work
-→ [skills/change-assurance/SKILL.md](./skills/change-assurance/SKILL.md) — impact analysis, replan insertion point, non-regression runs, quality certificate
-→ [OPERATIONS_GUIDE.md](./OPERATIONS_GUIDE.md) — Decision 11
+| Skill | Purpose |
+| --- | --- |
+| [acceptance-criteria-checks](./skills/acceptance-criteria-checks/SKILL.md) | Turn vague criteria into executable checks (`kind`, `match`) |
+| [adoption-upgrade](./skills/adoption-upgrade/SKILL.md) | Procedure for adopting the method in a project and upgrading an older installation |
+| [agent-workflow](./skills/agent-workflow/SKILL.md) | Core protocol; references: [envelope](./skills/agent-workflow/references/envelope.md), [validation](./skills/agent-workflow/references/validation.md), [tooling](./skills/agent-workflow/references/tooling.md), [hooks](./skills/agent-workflow/references/hooks.md) |
+| [approval-gate](./skills/approval-gate/SKILL.md) | Computed risk level, required approval evidence |
+| [ask-questions](./skills/ask-questions/SKILL.md) | One focused blocking question |
+| [audit-logging](./skills/audit-logging/SKILL.md) | Optional append-only event log |
+| [change-assurance](./skills/change-assurance/SKILL.md) | Late fix/CR/evolution: impact, replan, safety net, quality certificate |
+| [context-budget-tracking](./skills/context-budget-tracking/SKILL.md) | The single context threshold table (50% handoff, 60% stop) |
+| [context-efficiency](./skills/context-efficiency/SKILL.md) | Techniques to reduce context |
+| [create-plan](./skills/create-plan/SKILL.md) | Decompose into atomic steps |
+| [feedback-loop](./skills/feedback-loop/SKILL.md) | Failed step: 5 cycles, outcomes R1-R6, human-approved replan |
+| [model-selection](./skills/model-selection/SKILL.md) | Lightweight / Versatile / Powerful / Auto, per-role model preference |
+| [multi-agent-scalability](./skills/multi-agent-scalability/SKILL.md) | Opt-in parallel sub-agents |
+| [orchestration-guide](./skills/orchestration-guide/SKILL.md) | Step ordering, independence, LOW-risk batch |
+| [prompter](./skills/prompter/SKILL.md) | Prompter system instructions |
+| [task-patterns](./skills/task-patterns/SKILL.md) | Reusable plan templates |
+| [usage-analysis](./skills/usage-analysis/SKILL.md) | Measure waste from artifacts, test one change at a time |
+| [validate-output](./skills/validate-output/SKILL.md) | Check evidence against criteria before reporting |
 
-```bash
-python skills/change-assurance/certify_change.py WORKFLOW_HANDOFFS/<task>/change/change-record.r2.json --write
+## Tooling
+
+`python skills/agent-workflow/wf.py --help` lists every command; the table with who runs what is in the [tooling reference](./skills/agent-workflow/references/tooling.md). Other scripts: `validate_handoff.py` (same as `wf validate`), `certify_change.py` (change certificate), `workflow_state.py` and `audit_log.py` (optional manual logs).
+
+```text
+wf validate <file> [--check-files] [--require-approved-plan] [--strict]    exit 0 valid | 1 invalid | 2 blocked
+python skills/change-assurance/certify_change.py <change-record.rN.json> [--root DIR] [--task-dir DIR] [--write]   exit 0 certified | 1 not certified | 2 blocked
+wf selftest [--quick]                                                       unit tests + documentation checks
 ```
 
-### I Need to Execute/Something Failed
-→ [OPERATIONS_GUIDE.md](./OPERATIONS_GUIDE.md) — Decision 5: Executor Failure
-
-**Commands:**
-```bash
-# Check workflow status
-python skills/agent-workflow/workflow_state.py <task> dashboard
-
-# View audit log
-python skills/audit-logging/audit_log.py <task> timeline
-
-# Validate a plan
-python skills/agent-workflow/validate_handoff.py WORKFLOW_HANDOFFS/<task>/plan.r1.approved.json --check-files --require-approved-plan
-```
-
-### I Want to Understand Everything
-→ [ARCHITECTURE.md](./ARCHITECTURE.md) — Full Design Reference
-
----
-
-## 📚 Documentation Structure
-
-| File | Purpose | Read Time |
-|------|---------|-----------|
-| [README.md](./README.md) | Project overview + links | 2 min |
-| [QUICKSTART.md](./QUICKSTART.md) | Your first workflow task | 5 min |
-| [ARCHITECTURE.md](./ARCHITECTURE.md) | Design, roles, communication | 15 min |
-| [OPERATIONS_GUIDE.md](./OPERATIONS_GUIDE.md) | Decision trees + reference | 20 min |
-| [INTEGRATED_FLOW_EXAMPLE.md](./INTEGRATED_FLOW_EXAMPLE.md) | Neutral end-to-end example | 10 min |
-| [CHANGELOG.md](./CHANGELOG.md) | Release history, including original improvements | Reference |
-| [INDEX.md](./INDEX.md) | This file — navigation | 2 min |
-
----
-
-## 🛠️ Core Files by Role
-
-### Promptizer
-- Agent: [agents/promptizer.agent.md](./agents/promptizer.agent.md)
-- Skill: [skills/ask-questions/SKILL.md](./skills/ask-questions/SKILL.md)
-- Skill: [skills/model-selection/SKILL.md](./skills/model-selection/SKILL.md)
-
-### Prompter
-- Agent: [agents/prompter.agent.md](./agents/prompter.agent.md)
-- Skill: [skills/promptizer/prompter-system-instructions.md](./skills/promptizer/prompter-system-instructions.md)
-- Skill (changes to delivered work): [skills/change-assurance/SKILL.md](./skills/change-assurance/SKILL.md)
-
-### Planner
-- Agent: [agents/planner.agent.md](./agents/planner.agent.md)
-- Skill: [skills/create-plan/SKILL.md](./skills/create-plan/SKILL.md)
-- Skill (changes to delivered work): [skills/change-assurance/SKILL.md](./skills/change-assurance/SKILL.md)
-
-### Executor
-- Agent: [agents/executor.agent.md](./agents/executor.agent.md)
-- Skill: [skills/validate-output/SKILL.md](./skills/validate-output/SKILL.md)
-- Skill (changes to delivered work): [skills/change-assurance/SKILL.md](./skills/change-assurance/SKILL.md)
-
-### MCP Agent (Optional)
-- Agent: [agents/mcp-agent.agent.md](./agents/mcp-agent.agent.md)
-- Instructions: [instructions/mcp-integration.instructions.md](./instructions/mcp-integration.instructions.md)
-
----
-
-## 🎯 Skills Directory (Alphabetical)
-
-### Core Workflow
-| Skill | Purpose | File |
-|-------|---------|------|
-| **agent-workflow** | Core handoff protocol & validation | [skills/agent-workflow/SKILL.md](./skills/agent-workflow/SKILL.md) |
-| **acceptance-criteria-checks** | Transform vague criteria into executable checks | [skills/acceptance-criteria-checks/SKILL.md](./skills/acceptance-criteria-checks/SKILL.md) |
-| **context-budget-tracking** | Canonical context thresholds (50% handoff, 60% stop) | [skills/context-budget-tracking/SKILL.md](./skills/context-budget-tracking/SKILL.md) |
-| **context-efficiency** | Optimize context consumption | [skills/context-efficiency/SKILL.md](./skills/context-efficiency/SKILL.md) |
-
-### Planning & Execution
-| Skill | Purpose | File |
-|-------|---------|------|
-| **create-plan** | Decompose into atomic steps | [skills/create-plan/SKILL.md](./skills/create-plan/SKILL.md) |
-| **feedback-loop** | Failed-step handling: 5 cycles, outcome table R1–R6, human-approved replan | [skills/feedback-loop/SKILL.md](./skills/feedback-loop/SKILL.md) |
-| **orchestration-guide** | Deterministic step ordering and independence rule | [skills/orchestration-guide/SKILL.md](./skills/orchestration-guide/SKILL.md) |
-| **multi-agent-scalability** | Opt-in extension: parallel sub-agents, partial merge, deferred completion (explicit user authorization required) | [skills/multi-agent-scalability/SKILL.md](./skills/multi-agent-scalability/SKILL.md) |
-| **task-patterns** | Reusable plan templates (11 patterns) | [skills/task-patterns/SKILL.md](./skills/task-patterns/SKILL.md) |
-| **change-assurance** | Late fix/CR/evolution: impact, replan insertion point, non-regression safety net, **quality certificate** | [skills/change-assurance/SKILL.md](./skills/change-assurance/SKILL.md) |
-
-### Operations & Quality
-| Skill | Purpose | File |
-|-------|---------|------|
-| **ask-questions** | Focused clarification questions | [skills/ask-questions/SKILL.md](./skills/ask-questions/SKILL.md) |
-| **approval-gate** | Computed risk level and required human approval evidence | [skills/approval-gate/SKILL.md](./skills/approval-gate/SKILL.md) |
-| **audit-logging** | Append-only event log system | [skills/audit-logging/SKILL.md](./skills/audit-logging/SKILL.md) |
-| **model-selection** | Choose Lightweight/Versatile/Powerful/Auto | [skills/model-selection/SKILL.md](./skills/model-selection/SKILL.md) |
-| **usage-analysis** | Optimize repeated tasks | [skills/usage-analysis/SKILL.md](./skills/usage-analysis/SKILL.md) |
-| **validate-output** | Check evidence against criteria | [skills/validate-output/SKILL.md](./skills/validate-output/SKILL.md) |
-
----
-
-## 🐍 Python Utilities
-
-### Workflow State Tracker
-**File:** [skills/agent-workflow/workflow_state.py](./skills/agent-workflow/workflow_state.py)
-
-```bash
-python skills/agent-workflow/workflow_state.py <task> phase_start <phase> <actor> [description]
-python skills/agent-workflow/workflow_state.py <task> phase_complete <phase> <status> [evidence]
-python skills/agent-workflow/workflow_state.py <task> approval <stage> <approved_by> <statement> <revision>
-python skills/agent-workflow/workflow_state.py <task> blocker <description> [resolution_path]
-python skills/agent-workflow/workflow_state.py <task> checkpoint <name> <description> [files...]
-python skills/agent-workflow/workflow_state.py <task> dashboard
-```
-
-### Audit Log System
-**File:** [skills/audit-logging/audit_log.py](./skills/audit-logging/audit_log.py)
-
-```bash
-python skills/audit-logging/audit_log.py <task> task_created <created_by> <intent>
-python skills/audit-logging/audit_log.py <task> approval <stage> <approved_by> <revision>
-python skills/audit-logging/audit_log.py <task> execution_complete <step> <status> <attempt>
-python skills/audit-logging/audit_log.py <task> blocker <description>
-python skills/audit-logging/audit_log.py <task> timeline
-python skills/audit-logging/audit_log.py <task> export [output_path]
-```
-
----
-
-## 📋 Schema & Validation
-
-### Handoff Schema
-- **Schema:** [skills/agent-workflow/handoff.schema.json](./skills/agent-workflow/handoff.schema.json) — the only handoff schema (`additionalProperties: false`; stages brief, prompt, plan, report)
-- Order and independence of steps: `depends_on` plus the `decision_record` note (see [orchestration-guide](./skills/orchestration-guide/SKILL.md))
-
-### Example Handoffs
-- [skills/agent-workflow/handoff.example.json](./skills/agent-workflow/handoff.example.json)
-
-### Validator
-Requires Python ≥3.11 and `jsonschema` ≥4.23; it validates against `handoff.schema.json` (v1.0).
-```bash
-# Schema + structure (drafts)
-python skills/agent-workflow/validate_handoff.py <file>
-
-# Plus referenced files and digests
-python skills/agent-workflow/validate_handoff.py <file> --check-files
-
-# Plan ready for execution (human approval recorded)
-python skills/agent-workflow/validate_handoff.py <file> --check-files --require-approved-plan
-```
-
-### Change Certifier
-Stdlib-only (Python ≥3.9); does not use the handoff schema.
-```bash
-python skills/change-assurance/certify_change.py <change-record.rN.json> [--root DIR] [--task-dir DIR] [--write]
-python skills/change-assurance/test_certify_change.py
-```
-Exit codes: 0 certified (with or without reservations), 1 NOT_CERTIFIED, 2 BLOCKED.
-
----
-
-## 🎯 Key Concepts — Quick Reference
-
-### Task Classes
-- **Question:** Facts, no implementation → Ask directly
-- **Small Change:** 1 file, 1 step, 15 min → Fast workflow
-- **Substantial:** 3+ files, 5+ steps, 2+ hours → Full workflow with THINK/PLAN
-
-### Check Kinds (schema `check.kind`)
-```
-command     → deterministic command with an expected result (tests, linters, HTTP calls, validators, ...)
-observation → manual checklist, only when no command can verify the criterion
-```
-
-### Step Status
-```
-PASS | FAIL | BLOCKED
-```
-Failed or blocked steps follow [feedback-loop](./skills/feedback-loop/SKILL.md).
-
-### Context Thresholds (canonical: [context-budget-tracking](./skills/context-budget-tracking/SKILL.md))
-```
-< 50%    → proceed
-50–59%   → finish current deliverable, write HANDOFF.md, stop
->= 60%   → stop, resume in a fresh session
-```
-
----
-
-## 🔀 Workflow Diagram (Quick)
-
-```
-Request → Promptizer → Prompter → Planner → Executor → Done ✅
-            (Intake)   (Prompt)   (Plan)   (Execute)
-              ↓          ↓         ↓         ↓
-            Brief     Prompt   Plan JSON  Report
-              ↓          ↓         ↓         ↓
-            [Review]  [Review]  [Approve] [Execute]
-```
-
-**Golden Rule:** Every transition is manual. No automatic agent-to-agent invocations.
-
----
-
-## 📂 Directory Structure
-
-```
-agent-workflow-v2/
-├── README.md                           ← Project overview
-├── QUICKSTART.md                       ← 30-min first task
-├── ARCHITECTURE.md                     ← Design reference
-├── OPERATIONS_GUIDE.md                 ← Decision trees
-├── INTEGRATED_FLOW_EXAMPLE.md          ← Neutral worked example
-├── CHANGELOG.md                        ← Release history
-├── INDEX.md                            ← This file
-│
-├── agents/                             ← Agent definitions
-│   ├── promptizer.agent.md
-│   ├── prompter.agent.md
-│   ├── planner.agent.md
-│   ├── executor.agent.md
-│   └── mcp-agent.agent.md
-│
-├── instructions/                       ← Scoped instructions
-│   ├── create-prompt.instructions.md
-│   └── mcp-integration.instructions.md
-│
-├── skills/                             ← Reusable skills
-│   ├── agent-workflow/
-│   │   ├── SKILL.md
-│   │   ├── handoff.schema.json
-│   │   ├── handoff.example.json
-│   │   ├── workflow_state.py
-│   │   └── validate_handoff.py
-│   │
-│   ├── acceptance-criteria-checks/
-│   │   └── SKILL.md
-│   │
-│   ├── ask-questions/
-│   │   └── SKILL.md
-│   │
-│   ├── audit-logging/
-│   │   ├── SKILL.md
-│   │   └── audit_log.py
-│   │
-│   ├── approval-gate/
-│   │   └── SKILL.md
-│   │
-│   ├── change-assurance/
-│   │   ├── SKILL.md
-│   │   ├── certify_change.py
-│   │   ├── test_certify_change.py
-│   │   └── change-record.example.json
-│   │
-│   ├── context-budget-tracking/
-│   │   └── SKILL.md
-│   │
-│   ├── context-efficiency/
-│   │   └── SKILL.md
-│   │
-│   ├── create-plan/
-│   │   └── SKILL.md
-│   │
-│   ├── feedback-loop/
-│   │   └── SKILL.md
-│   │
-│   ├── model-selection/
-│   │   └── SKILL.md
-│   │
-│   ├── multi-agent-scalability/
-│   │   └── SKILL.md
-│   │
-│   ├── orchestration-guide/
-│   │   └── SKILL.md
-│   │
-│   ├── promptizer/
-│   │   └── prompter-system-instructions.md
-│   │
-│   ├── task-patterns/
-│   │   └── SKILL.md
-│   │
-│   ├── usage-analysis/
-│   │   └── SKILL.md
-│   │
-│   └── validate-output/
-│       └── SKILL.md
-│
-└── WORKFLOW_HANDOFFS/                  ← Task artifacts (created per task)
-    └── <task-slug>/
-        ├── brief.r1.json
-        ├── prompt.r1.json
-        ├── plan.r1.approved.json
-        ├── report.step-1.r1.json
-        ├── plan.r2.approved.json           (change: new plan revision)
-        ├── change/                         (change: record, runs, certificate)
-        │   ├── change-record.r2.json
-        │   ├── runs/baseline.r1.json, post.r1.json
-        │   └── change-certificate.r2.json  (generated)
-        ├── THINK.md (optional)
-        ├── PLAN.md (optional)
-        ├── .workflow-state.json
-        ├── .workflow-audit.jsonl
-        └── WORKFLOW_STATUS.md
-```
-
----
-
-## ✅ Implementation Status
-
-| # | Improvement | Priority | Status | File(s) |
-|---|-------------|----------|--------|---------|
-| 1 | State Visibility | P0 | ✅ Done | workflow_state.py |
-| 2 | Rollback Procedures | P0 | ✅ Done | create-plan (`decision_record`), feedback-loop |
-| 3 | Failure Evidence | P0 | ✅ Done | feedback-loop (Failure Report), report schema |
-| 4 | Context Budget Tracking | P1 | ✅ Done | context-budget-tracking/SKILL.md |
-| 5 | Step Independence | P1 | ✅ Done | orchestration-guide/SKILL.md |
-| 6 | Acceptance Criteria Checks | P1 | ✅ Done | SKILL.md |
-| 7 | Decision Tracing | P1 | ✅ Done | Guidance |
-| 8 | Task Patterns | P1 | ✅ Done | SKILL.md |
-| 9 | Handoff UI Dashboard | P2 | ✅ Done | workflow_state.py |
-| 10 | Orchestration Guide | P2 | ✅ Done | SKILL.md |
-| 11 | Agent Versioning | P3 | ✅ Done | Guidance |
-| 12 | Audit Logging | P3 | ✅ Done | audit_log.py + SKILL.md |
-| 13 | Validator flags (`--check-files`, `--require-approved-plan`) | P3 | ✅ Done | validate_handoff.py |
-| 14 | Context Efficiency | P3 | ✅ Done | SKILL.md |
-| 15 | Documentation Restructure | P4 | ✅ Done | QUICKSTART, ARCHITECTURE, OPERATIONS |
-
-### Enhanced Features (Post-15)
-| Feature | Status | File(s) |
-|---------|--------|---------|
-| **Deterministic failure policy** | ✅ Done (v1.4.0) | feedback-loop/SKILL.md |
-| **Computed risk level + human approval evidence** | ✅ Done (v1.4.0) | approval-gate/SKILL.md |
-| **Single context threshold table** | ✅ Done (v1.4.0) | context-budget-tracking/SKILL.md |
-| **Neutral worked example** | ✅ Done (v1.4.0) | INTEGRATED_FLOW_EXAMPLE.md |
-| **Change Assurance (fix/CR/evolution + certificate)** | ✅ Done (v1.3.0) | change-assurance/SKILL.md, certify_change.py |
-
----
-
-## 🚀 Quick Commands
-
-```bash
-# View workflow status
-python skills/agent-workflow/workflow_state.py my-task dashboard
-
-# View audit timeline
-python skills/audit-logging/audit_log.py my-task timeline
-
-# Validate a plan before execution
-python skills/agent-workflow/validate_handoff.py WORKFLOW_HANDOFFS/my-task/plan.r1.approved.json --check-files --require-approved-plan
-
-# Certify a fix/CR/evolution on delivered work
-python skills/change-assurance/certify_change.py WORKFLOW_HANDOFFS/my-task/change/change-record.r2.json --write
-# Start a phase
-python skills/agent-workflow/workflow_state.py my-task phase_start planning Planner "Decomposing requirements"
-
-# Record approval
-python skills/agent-workflow/workflow_state.py my-task approval prompt alice "Looks good, proceed" 1
-
-# Add blocker
-python skills/agent-workflow/workflow_state.py my-task blocker "Missing dependency" "Install it, then re-run the step check"
-```
-
----
-
-## 🎓 Learning Path
-
-### 5 Minutes — Get Oriented
-1. Read: [README.md](./README.md)
-2. Skim: [QUICKSTART.md](./QUICKSTART.md)
-
-### 30 Minutes — Run First Task
-1. Follow: [QUICKSTART.md](./QUICKSTART.md) step-by-step
-2. Load: Promptizer agent
-3. Complete: One simple task
-
-### 1 Hour — Learn The System
-1. Read: [ARCHITECTURE.md](./ARCHITECTURE.md)
-2. Bookmark: [OPERATIONS_GUIDE.md](./OPERATIONS_GUIDE.md)
-3. Explore: Skill files in `skills/`
-
-### 2 Hours — Advanced Usage
-1. Study: Parallelization in [orchestration-guide](./skills/orchestration-guide/SKILL.md)
-2. Study: Task patterns in [task-patterns](./skills/task-patterns/SKILL.md)
-3. Practice: Run a multi-step task with independent steps
-4. **Study:** [INTEGRATED_FLOW_EXAMPLE.md](./INTEGRATED_FLOW_EXAMPLE.md) — Normal flow, failed step, late change
-5. **Study:** [change-assurance](./skills/change-assurance/SKILL.md) — Late fixes/CR/evolutions with regression safety net and certificate
-
----
-
-## 🆘 Troubleshooting
-
-**Problem:** "I don't know what to do next"  
-**Solution:** Read [OPERATIONS_GUIDE.md](./OPERATIONS_GUIDE.md) — find your decision tree
-
-**Problem:** "What's the right check command?"  
-**Solution:** See [acceptance-criteria-checks/SKILL.md](./skills/acceptance-criteria-checks/SKILL.md) for examples by type
-
-**Problem:** "Task is using too much context"  
-**Solution:** See [context-efficiency/SKILL.md](./skills/context-efficiency/SKILL.md) for compression techniques
-
-**Problem:** "I need to roll back my changes"  
-**Solution:** Check the rollback description in the plan's `decision_record`; see [feedback-loop](./skills/feedback-loop/SKILL.md) outcomes R5/R6
-
-**Problem:** "I want to run steps in parallel"  
-**Solution:** See [orchestration-guide/SKILL.md](./skills/orchestration-guide/SKILL.md) decision rule (independence is declared via `depends_on` and `decision_record`; each step is still launched by a human). Simultaneous sub-agents exist only as the opt-in [multi-agent-scalability](./skills/multi-agent-scalability/SKILL.md) extension, with explicit user authorization.
-
-**Problem:** "Testing delivered work revealed a fix/CR/evolution"  
-**Solution:** Follow [change-assurance/SKILL.md](./skills/change-assurance/SKILL.md) (new plan revision, baseline/post runs, `certify_change.py`); not the feedback loop, which handles failed steps only
-
-**Problem:** "What do I do when a step fails repeatedly?"  
-**Solution:** Follow the outcome table in the [feedback-loop skill](./skills/feedback-loop/SKILL.md); replans are new pending revisions approved by a human.
-
----
-
-## 📞 Still Need Help?
-
-1. **Understand roles?** → [ARCHITECTURE.md](./ARCHITECTURE.md) — Responsibilities section
-2. **Stuck on a decision?** → [OPERATIONS_GUIDE.md](./OPERATIONS_GUIDE.md) — Decision trees
-3. **Need a worked example?** → [INTEGRATED_FLOW_EXAMPLE.md](./INTEGRATED_FLOW_EXAMPLE.md) — Normal flow, failed step, late change
-4. **Need more examples?** → Each skill file has inline examples
-5. **Configure validation?** → [skills/agent-workflow/SKILL.md](./skills/agent-workflow/SKILL.md)
-
----
-
-**Navigation complete! Choose your starting point above. 🎯**
-
+## Key concepts
+
+- **Task classes:** question (answer directly), small change (1 file, 1 step), substantial (3+ files, 5+ steps, Think/Plan artifacts).
+- **Check kinds:** `command` (deterministic command with an expected result, optionally a machine-checkable `match`) or `observation` (manual checklist, last resort).
+- **Step status:** `PASS`, `FAIL`, `BLOCKED`; failed or blocked steps follow the feedback loop.
+- **Context thresholds:** below 50% proceed; 50-59% finish the deliverable, write `HANDOFF.md`, stop; 60% or more stop and resume in a fresh session.
+- **Golden rule:** every transition is manual; approval is human, bound to the exact plan revision (and, in 2.0, to its content).
+
+## Troubleshooting
+
+| Problem | Solution |
+| --- | --- |
+| "I don't know what to do next" | `wf next <slug>`, then [OPERATIONS_GUIDE.md](./OPERATIONS_GUIDE.md) |
+| "What is the right check command?" | [acceptance-criteria-checks](./skills/acceptance-criteria-checks/SKILL.md) |
+| "The task uses too much context" | [context-efficiency](./skills/context-efficiency/SKILL.md) |
+| "I need to roll back my changes" | The rollback in the plan's `decision_record`; outcomes R5/R6 of [feedback-loop](./skills/feedback-loop/SKILL.md) |
+| "I want to run steps in parallel" | [orchestration-guide](./skills/orchestration-guide/SKILL.md) (independence, LOW-risk batch); simultaneous sub-agents only via the opt-in [multi-agent-scalability](./skills/multi-agent-scalability/SKILL.md) |
+| "The validator says BLOCKED" | Python or jsonschema is missing: `wf doctor`, then `pip install -r requirements.txt` (with authorization) |
+| "The upgrade left `.new` files" | [UPGRADE_GUIDE.md](./UPGRADE_GUIDE.md), section 4 |
+| "Adoption or upgrade went wrong" | `wf rollback --target <project> --apply` |

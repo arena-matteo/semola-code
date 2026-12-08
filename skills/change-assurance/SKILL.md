@@ -35,7 +35,7 @@ The usual rules still hold: manual handoffs, human approval of the exact plan re
 
 Conventions that remove ambiguity:
 
-- **Change brief encoding.** The brief schema has only `payload.summary`. Start it with `CHANGE kind=<fix|change_request|evolution> task=<slug> baseline_plan=<path> rev=<N>`, then trigger and observed vs expected. Index the baseline plan and its reports in `artifacts`. The prompt repeats the first line in `implementation_prompt`.
+- **Change brief encoding.** Schema 2.0 carries the change in the structured `payload.change {kind, baseline_plan {path, revision}, trigger}` of the brief and the prompt; both also start `payload.summary` / `implementation_prompt` with `CHANGE kind=<fix|change_request|evolution> task=<slug> baseline_plan=<path> rev=<N>` for human readers, then trigger and observed vs expected. A schema-1.0 brief has only `payload.summary`, so that first line carries the change. Index the baseline plan and its reports in `artifacts`.
 - **Sequential only.** The change path runs one step at a time, chained by `depends_on`. Do not declare independent steps among pin/baseline/change/verify/post/certify steps, and do not use sub-agents or auto-replans (see the precedence rule in `skills/agent-workflow/SKILL.md`).
 - **Proportionality.** The path is mandatory for every change to delivered work, but its size scales: a small isolated change needs only `baseline`, `change`, `post`, `certify`, with the suite being the single narrow check. Omit `pin` and `verify` only when no affected path lacks a check and no completed step is reopened.
 - **Revisioned records.** For a change, write THINK/PLAN files with the revision suffix (`THINK.r<N>.md`, `PLAN.r<N>.md`) so earlier ones are never overwritten.
@@ -51,7 +51,7 @@ Baseline = the last approved plan plus its PASS reports. Produce a new revision 
 
 1. Never delete or reorder completed steps. A completed step affected by the change is *reopened* and re-verified by a new `verify` step (see C5), not rewritten.
 2. Preserve criterion IDs. New criteria use `CRn` (the change) and `REGn` (non-regression). A criterion may only disappear via `dropped_criteria` with a reason.
-3. Declare every plan difference in `replan` (`added`, `removed`, `modified`, `reordered`, `reopened`) with a reason. The certifier recomputes the real diff and rejects any mismatch.
+3. Declare every plan difference in `replan` (`added`, `removed`, `modified`, `reordered`, `reopened`) with a reason. The certifier recomputes the real diff and rejects any mismatch. `wf replan <baseline plan> <new plan>` prints the skeleton of the real diff; add the reasons and the roles of the added steps.
 4. Choose the insertion `policy` with this table:
 
 | Policy | Use when | Checked rule |
@@ -80,7 +80,7 @@ If the baseline run is not green and its failures are not in `known_failures`, t
 
 If no suite exists and none can be added, declare `coverage_waivers` with a reason: the verdict can then be at best `CERTIFIED_WITH_RESERVATIONS`.
 
-A run file (`change/runs/baseline.rN.json`, `post.rN.json`) is written by the Executor from real command output, never reconstructed:
+A run file (`change/runs/baseline.rN.json`, `post.rN.json`) is written by the Executor from real command output, never reconstructed (`wf run-suite --junit|--trx FILE ...` converts the suite's own JUnit/TRX report into this format, refuses duplicate check IDs and records `workspace_ref` from git):
 
 ```json
 {"phase": "baseline", "suite_id": "unit", "command": "<test command>",
@@ -120,7 +120,7 @@ Only Python >= 3.9 is needed (standard library). The certifier never executes co
 | Gate | Verifies |
 | --- | --- |
 | G1 | Record is complete: kind, trigger, impact, insertion, regression, change criteria, rollback |
-| G2 | Same task, higher revision, human approval of the new revision, record indexed in the plan, `Contingencies:` statement in the decision record (the indexed artifact named by `decision_record`, or the field text), baseline digest if given |
+| G2 | Same task, higher revision, human approval of the new revision, record indexed in the plan, `contingencies` of a 1.1 record or `Contingencies:` statement in the decision record (the indexed artifact named by `decision_record`, or the field text), baseline digest if given |
 | G3 | Declared replan equals the recomputed diff; no completed step reordered; no silent criterion loss; insertion policy respected |
 | G4 | Roles and order (pin < baseline < change < post); every non-carried step has a PASS report on the new plan; baseline taken before and post after the change. A carried step is one completed (PASS) and unchanged: its latest report against the baseline plan decides; without one, its latest report against the newest earlier approved revision that defines it identically (listed as `earlier_plan` in the certificate inputs) |
 | G5 | Completed steps touching the impacted scope are declared reopened and re-verified after the change |
@@ -128,11 +128,11 @@ Only Python >= 3.9 is needed (standard library). The certifier never executes co
 | G7 | Every affected path is covered by a pre-change check that passes before and after, or has an explicit waiver |
 | G8 | No changed path outside `affected_paths`, `expected_collateral`, and the change folder |
 
-Verdicts: `NOT_CERTIFIED` (any gate FAIL, exit 1), `CERTIFIED_WITH_RESERVATIONS` (all pass but waivers, known failures, removals, an empty suite, or declared criterion drops exist, exit 0), `CERTIFIED` (exit 0). Missing input is BLOCKED (exit 2). The certificate attests structure, traceability and the evidence supplied; it does not authenticate the human approval or prove that the supplied runs are truthful. Spot-check the run files against real command output.
+Verdicts: `NOT_CERTIFIED` (any gate FAIL, exit 1), `CERTIFIED_WITH_RESERVATIONS` (all pass but waivers, known failures, removals, an empty suite, or declared criterion drops exist, exit 0), `CERTIFIED` (exit 0). Missing, malformed or unreadable input is BLOCKED (exit 2). The certificate attests structure, traceability and the evidence supplied; it does not authenticate the human approval or prove that the supplied runs are truthful. Spot-check the run files against real command output.
 
 ## Case catalogue (fixed responses)
 
-Every situation below has one predetermined response and owner. The Planner states in the decision-record artifact (THINK file) that the plan's `payload.decision_record` names by artifact ID, exactly: `Contingencies: K1..K12 apply as written in change-assurance`, or `Contingencies: K1..K12 with deviations: <list>` (deviations approved by the human before execution). Nobody improvises a response during execution. The certifier reads that indexed file (a literal statement in the field itself is also accepted) and enforces the statement in gate G2 (absent or unreadable → FAIL; with deviations → reservation); the content of the deviations is judged by the human approver.
+Every situation below has one predetermined response and owner. The Planner states in the decision-record artifact (THINK file) that the plan's `payload.decision_record` names by artifact ID, exactly: `Contingencies: K1..K12 apply as written in change-assurance`, or `Contingencies: K1..K12 with deviations: <list>` (deviations approved by the human before execution). A record with `record_version` "1.1" may state the same in the structured field `contingencies` (`{"mode": "as_written"}` or `{"mode": "deviations", "deviations": [...]}`), which the certifier prefers over the text statement. Nobody improvises a response during execution. The certifier reads that indexed file (a literal statement in the field itself is also accepted) and enforces the statement in gate G2 (absent or unreadable → FAIL; with deviations → reservation); the content of the deviations is judged by the human approver.
 
 | ID | Situation | Fixed response | Owner |
 | --- | --- | --- | --- |
@@ -153,7 +153,7 @@ Any situation not in this table is a planning defect: stop, record it as a block
 
 ## Change record
 
-Authored by the Planner (`create_file`) as `WORKFLOW_HANDOFFS/<slug>/change/change-record.r<N>.json`, with the revision equal to the new plan revision. See [change-record.example.json](./change-record.example.json) for every field. Required: `record_version` ("1.0"), `change_id`, `task_id`, `kind`, `trigger{source,description}`, `baseline_plan{path,revision[,sha256]}`, `new_plan{path,revision}`, `impact`, `insertion{policy,anchor_step,rationale}`, `replan[]`, `regression{suite_id,command,baseline_run,post_run}`, `change_criteria[]`, `rollback`. Optional: `reverification[]`, `dropped_criteria[]`, and under `regression`: `coverage_map[]`, `coverage_waivers[]`, `known_failures[]`, `allowed_removals[]`.
+Authored by the Planner (`create_file`) as `WORKFLOW_HANDOFFS/<slug>/change/change-record.r<N>.json`, with the revision equal to the new plan revision. See [change-record.example.json](./change-record.example.json) for every field. Required: `record_version` ("1.0" or "1.1"), `change_id`, `task_id`, `kind`, `trigger{source,description}`, `baseline_plan{path,revision[,sha256]}`, `new_plan{path,revision}`, `impact`, `insertion{policy,anchor_step,rationale}`, `replan[]`, `regression{suite_id,command,baseline_run,post_run}`, `change_criteria[]`, `rollback`. Optional: `reverification[]`, `dropped_criteria[]`, `contingencies` (structured statement, see the case catalogue), and under `regression`: `coverage_map[]`, `coverage_waivers[]`, `known_failures[]`, `allowed_removals[]`.
 
 Each revision of the change is a new file; never overwrite one that a plan already indexes. The plan JSON schema is unchanged: the record travels as an indexed artifact and the Executor reads it through the plan.
 

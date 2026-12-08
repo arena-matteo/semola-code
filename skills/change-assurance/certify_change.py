@@ -7,7 +7,7 @@ regression runs); it never executes commands and never trusts self-declared
 verdicts. Standard library only; Python >= 3.9.
 
 Exit codes: 0 certified (possibly with reservations), 1 not certified,
-2 blocked (missing/unreadable/unsupported input).
+2 blocked (missing/unreadable/malformed/unsupported input).
 """
 from __future__ import annotations
 
@@ -16,10 +16,11 @@ import hashlib
 import json
 import re
 import sys
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from pathlib import Path, PurePosixPath
 
-TOOL = "certify_change.py/1.2"
+TOOL = "certify_change.py/1.3"
+RECORD_VERSIONS = ("1.0", "1.1")
 KINDS = {"fix", "change_request", "evolution"}
 POLICIES = {"immediate", "before_dependents", "next_milestone", "new_milestone"}
 DISPOSITIONS = {"added", "removed", "modified", "reordered", "reopened"}
@@ -65,9 +66,47 @@ def intersects(path: str, prefixes: list) -> bool:
     return covered_by(path, prefixes) or any(covered_by(p, [path]) for p in prefixes)
 
 
+_TS_RE = re.compile(
+    r"^(\d{4})-(\d{2})-(\d{2})"
+    r"(?:[Tt ](\d{2}):(\d{2})(?::(\d{2})(?:[.,](\d+))?)?)?"
+    r"\s*([Zz]|[+-]\d{2}(?::?\d{2})?)?$"
+)
+
+
 def parse_ts(value: str) -> datetime:
-    parsed = datetime.fromisoformat(value.replace("Z", "+00:00"))
+    """Aware UTC datetime from an ISO-8601 string (naive values count as UTC); ``ValueError`` otherwise.
+
+    Superset of ``datetime.fromisoformat`` on every supported Python (fractions of any length).
+    Kept in sync with ``wflib.common.parse_ts`` (lenient mode).
+    """
+    if not isinstance(value, str):
+        raise ValueError(f"timestamp must be a string: {value!r}")
+    text = value.strip()
+    try:
+        parsed = datetime.fromisoformat(text[:-1] + "+00:00" if text[-1:] in ("Z", "z") else text)
+    except ValueError:
+        match = _TS_RE.match(text)
+        if not match:
+            raise ValueError(f"invalid timestamp: {value!r}") from None
+        year, month, day, hour, minute, second, fraction, offset = match.groups()
+        tzinfo = timezone.utc
+        if offset and offset not in ("Z", "z"):
+            sign = 1 if offset[0] == "+" else -1
+            digits = offset[1:].replace(":", "")
+            tzinfo = timezone(sign * timedelta(hours=int(digits[:2]), minutes=int(digits[2:4] or 0)))
+        parsed = datetime(
+            int(year), int(month), int(day), int(hour or 0), int(minute or 0), int(second or 0),
+            int((fraction or "0")[:6].ljust(6, "0")), tzinfo=tzinfo,
+        )
     return parsed if parsed.tzinfo else parsed.replace(tzinfo=timezone.utc)
+
+
+def _sort_ts(value) -> datetime:
+    """Sort key for report ordering: the parsed instant (unparseable values sort oldest)."""
+    try:
+        return parse_ts(value).astimezone(timezone.utc)
+    except (ValueError, TypeError):
+        return datetime.min.replace(tzinfo=timezone.utc)
 
 
 def gate(gate_id: str, title: str) -> dict:
@@ -95,8 +134,8 @@ def check_record(record: dict) -> dict:
     if missing:
         fail(g, f"Missing fields: {', '.join(missing)}")
         return g
-    if record["record_version"] != "1.0":
-        fail(g, "Unsupported record_version (expected 1.0)")
+    if record["record_version"] not in RECORD_VERSIONS:
+        fail(g, "Unsupported record_version (expected 1.0 or 1.1)")
     if record["kind"] not in KINDS:
         fail(g, f"kind must be one of {sorted(KINDS)}")
     if not nonempty(record["rollback"]):
@@ -137,7 +176,7 @@ def latest_reports(reports: list, plan_path: str) -> dict:
         artifact = next((a for a in report.get("artifacts", []) if a["id"] == ref), None)
         if artifact is None or str(PurePosixPath(artifact["path"])) != plan_path:
             continue
-        key = (report["created_at"], report.get("revision", 1))
+        key = (_sort_ts(report.get("created_at")), report.get("revision", 1))
         step_id = report["payload"]["step_id"]
         if step_id not in latest or key >= latest[step_id][0]:
             latest[step_id] = (key, report)
@@ -267,6 +306,18 @@ def check_lineage(record, old_plan, new_plan, old_path, root: Path) -> dict:
     indexed = [str(PurePosixPath(a["path"])) for a in new_plan.get("artifacts", [])]
     if record["_relative_path"] not in indexed:
         fail(g, "New plan does not index the change record as an artifact")
+    structured = record.get("contingencies")
+    if structured is not None:
+        # record_version 1.1: structured statement; takes precedence over the legacy text statement
+        mode = structured.get("mode") if isinstance(structured, dict) else None
+        deviations = structured.get("deviations") if isinstance(structured, dict) else None
+        if mode == "as_written" and not deviations:
+            pass
+        elif mode == "deviations" and isinstance(deviations, list) and any(nonempty(item) for item in deviations):
+            warn(g, "Contingency catalogue applied with declared deviations (human approval of the plan covers them)")
+        else:
+            fail(g, "record contingencies must be {mode: as_written} or {mode: deviations, deviations: [non-empty list]}")
+        return g
     decision = decision_text(new_plan, root, g)
     if re.search(r"Contingencies:\s*K1\.\.K12 apply as written in change-assurance", decision):
         pass
@@ -600,6 +651,10 @@ def main() -> int:
             target.write_text(json.dumps(certificate, indent=2) + "\n", encoding="utf-8")
     except Blocked as error:
         print(f"BLOCKED: {error}", file=sys.stderr)
+        return 2
+    except (KeyError, TypeError, ValueError, AttributeError, IndexError, OSError) as error:
+        # Malformed or unreadable input is a blocked run (exit 2), never a NOT_CERTIFIED verdict (exit 1).
+        print(f"BLOCKED: malformed or unreadable input ({type(error).__name__}: {error})", file=sys.stderr)
         return 2
     print(render(certificate))
     return 1 if certificate["verdict"] == "NOT_CERTIFIED" else 0

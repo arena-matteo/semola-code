@@ -5,13 +5,13 @@ description: Turn vague acceptance criteria into the schema's `verification {kin
 
 # Acceptance Criteria with Explicit Checks
 
-The handoff schema (`skills/agent-workflow/handoff.schema.json`, `additionalProperties: false`) allows exactly one check shape per criterion:
+The handoff schemas (`skills/agent-workflow/handoff.schema.json` for 1.0, `skills/agent-workflow/handoff.schema.v2.json` for 2.0; both `additionalProperties: false`) allow one check shape per criterion:
 
 ```json
-"verification": {"kind": "command | observation", "instruction": "...", "expected_result": "..."}
+"verification": {"kind": "command | observation", "instruction": "...", "expected_result": "...", "match": {"exit_code": 0, "regex": "5 passed"}}
 ```
 
-No other check fields exist (no timeouts, runner types, or failure-analysis blocks); they would fail validation. Put any extra detail inside `instruction` or `expected_result`.
+`match` is optional and exists only in schema 2.0: it is the machine-checkable form of `expected_result` (`exit_code` equality and/or a `regex` searched in the combined output), evaluated by `wf check`. Add it to every `command` criterion that an exit code or a regex can decide; keep `expected_result` for the human reader. No other check fields exist (no timeouts, runner types, or failure-analysis blocks); they would fail validation. Put any extra detail inside `instruction` or `expected_result`.
 
 ## Choosing the kind
 

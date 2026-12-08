@@ -1,5 +1,7 @@
 ---
-applyTo: "**"
+description: >-
+  How to build a self-contained English implementation prompt (objective, context, requirements, acceptance criteria, out of scope, DONE WHEN) inside a prompt-stage handoff. Use when the Prompter converts a reviewed Task Brief or direct request into a prompt.
+applyTo: "WORKFLOW_HANDOFFS/**"
 ---
 
 # How to Build an Implementation Prompt
@@ -9,7 +11,7 @@ Load this instruction in Prompter whenever converting a reviewed Promptizer Task
 
 ## Step 1 — Understand the request
 
-Read the exact brief JSON named by the user/handoff and the canonical contract in `skills/agent-workflow/SKILL.md` and `skills/agent-workflow/handoff.schema.json`. Confirm task/revision/recipient and indexed sources. For a direct request, normalize its envelope without fabricating previous stages. Identify one intent, task class, verified target/context, expected evidence, authorized scope, constraints, exclusions, and available checks. Preserve the user's requested outcome; do not turn a question into an implementation task.
+Read the exact brief JSON named by the user/handoff and the envelope rules in `skills/agent-workflow/references/envelope.md` (skeleton: `skills/agent-workflow/templates/prompt.template.json`). Confirm task/revision/recipient and indexed sources. For a direct request, normalize its envelope without fabricating previous stages. Identify one intent, task class, verified target/context, expected evidence, authorized scope, constraints, exclusions, and available checks. Preserve the user's requested outcome; do not turn a question into an implementation task.
 
 ## Step 2 — Resolve ambiguities first
 

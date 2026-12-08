@@ -1,0 +1,27 @@
+agent-workflow-2-upgrade S2: checks (2026-12-08)
+
+1. agent-workflow-docs/ against the 2.0.0 template (template files use CRLF; compared with line endings folded to LF,
+   as the repository stores them):
+   identical  ADOPTION_GUIDE.md
+   identical  ARCHITECTURE.md
+   identical  CHANGELOG.md
+   identical  INDEX.md
+   identical  INTEGRATED_FLOW_EXAMPLE.md
+   identical  OPERATIONS_GUIDE.md
+   identical  project-context.example.md
+   identical  QUICKSTART.md
+   identical  README.md
+   identical  UPGRADE_GUIDE.md
+   identical  VERSION
+   files in agent-workflow-docs/: 11
+
+2. The CI handoffs job's new steps, run locally with the project venv:
+   python -m unittest discover -s skills/agent-workflow/tests: exit 0 (Ran 686 tests in 13.845s, OK (skipped=20))
+   python skills/change-assurance/test_certify_change.py: exit 0
+
+3. wf check S2 (evidence/S2.AC2.r1.json): the plan's S2 verification text was prose, and wf check ran it as a shell
+   line. 'cmp each ...' and 'actionlint' did not run as checks (no such command); the exit code 0 and the saved
+   output are those of the last command, npm run verify (exit 0). Checks 1 and 2 above replace the first two parts.
+   actionlint is not installed locally: the workflow file is checked by the CI actionlint job on the PR (S3).
+
+4. npx prettier --check CHANGELOG.md project-context.md .github/workflows/ci.yml: All matched files use Prettier code style!

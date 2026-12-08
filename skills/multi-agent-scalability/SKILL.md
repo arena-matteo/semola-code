@@ -5,7 +5,7 @@ description: Optional, opt-in extension. Run independent steps of an approved pl
 
 # Multi-Agent Scalability (opt-in extension)
 
-Default model: one step per human-launched Executor invocation. This skill is an exception that exists only when the user authorizes it in writing. Without that authorization, ignore this skill.
+Default model: one step per human-launched Executor invocation (an approved LOW-risk `payload.execution` batch is sequential, single-agent, and not this extension). This skill is an exception that exists only when the user authorizes it in writing. Without that authorization, ignore this skill.
 
 ## Activation (all must hold, else use sequential execution)
 
