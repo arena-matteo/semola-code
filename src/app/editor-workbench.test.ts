@@ -143,8 +143,9 @@ describe("editor in the workbench", () => {
     q("button.open")!.click();
     await settle();
     expect(q("#editor-tab-welcome")).toBeNull();
-    expect(q("#editor-tab-doc")!.textContent!.trim()).toBe("notes.txt");
-    expect(q("#editor-tab-doc")!.title).toBe("/home/u/notes.txt");
+    const tab = q('[role="tab"][aria-selected="true"]')!;
+    expect(tab.textContent!.trim()).toBe("notes.txt");
+    expect(tab.title).toBe("/home/u/notes.txt");
   });
 
   it("Ctrl+O opens the file in CodeMirror with line numbers, folding and the status bar", async () => {

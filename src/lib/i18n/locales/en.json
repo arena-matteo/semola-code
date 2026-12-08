@@ -151,5 +151,6 @@
   "file.unsaved.messageMany": "{count} files have unsaved changes. Discard them?",
   "file.close.message": "Do you want to save the changes you made to {name}?",
   "file.close.save": "Save",
-  "file.close.discard": "Don't Save"
+  "file.close.discard": "Don't Save",
+  "editor.closeTab": "Close {name}"
 }

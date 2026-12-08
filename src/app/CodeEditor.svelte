@@ -1,8 +1,11 @@
 <script lang="ts">
-  // CodeMirror view for the open document. A new document (new id) gets a fresh state, so
-  // undo history never mixes two files.
+  // CodeMirror view for the open documents (m1-tabs-documents, THINK decision 3): one view,
+  // one EditorState per document. A switch keeps the outgoing state and its scroll position
+  // and restores the incoming ones, so selection, scroll and undo history survive; a closed
+  // document's state is dropped.
   import { onMount } from "svelte";
   import { EditorView, type ViewUpdate } from "@codemirror/view";
+  import type { EditorState, StateEffect } from "@codemirror/state";
   import type { OpenDocument } from "../lib/editor/documents";
   import { createEditorState, cursorOf, relocalize, type Cursor } from "../lib/editor/editor";
   import { getLocale } from "../lib/i18n";
@@ -14,36 +17,57 @@
   }
 
   interface Props {
+    /** The document shown. */
     doc: OpenDocument;
+    /** Ids of every open document; states of the others are dropped. */
+    openIds: number[];
     label: string;
     onchange: (update: ViewUpdate) => void;
     oncursor: (cursor: Cursor) => void;
     onready: (api: EditorApi | null) => void;
   }
-  let { doc, label, onchange, oncursor, onready }: Props = $props();
+  let { doc, openIds, label, onchange, oncursor, onready }: Props = $props();
+
+  interface Kept {
+    state: EditorState;
+    scroll: StateEffect<unknown>;
+  }
 
   let host: HTMLDivElement;
   let view: EditorView | null = null;
   let loadedId = -1;
+  /** States of the documents not shown; plain data, nothing renders from it. */
+  // eslint-disable-next-line svelte/prefer-svelte-reactivity
+  const kept = new Map<number, Kept>();
   // Language and label the editor's translated parts were built for.
   let localizedFor = "";
   const localeKey = () => `${getLocale()}\u0000${label}`;
 
-  function load(document: OpenDocument) {
-    const state = createEditorState(
-      document.text,
-      { onDocChanged: (u) => onchange(u), onCursor: (c) => oncursor(c) },
-      label,
-    );
+  function show(document: OpenDocument) {
+    if (view && loadedId !== -1 && openIds.includes(loadedId)) {
+      kept.set(loadedId, { state: view.state, scroll: view.scrollSnapshot() });
+    }
+    const saved = kept.get(document.id);
+    kept.delete(document.id);
+    const state =
+      saved?.state ??
+      createEditorState(
+        document.text,
+        { onDocChanged: (u) => onchange(u), onCursor: (c) => oncursor(c) },
+        label,
+      );
     if (view) view.setState(state);
     else view = new EditorView({ parent: host, state });
+    if (saved) view.dispatch({ effects: saved.scroll });
     loadedId = document.id;
+    // A kept state may carry another document name or language in its label.
+    if (saved) relocalize(view, label);
     localizedFor = localeKey();
-    oncursor(cursorOf(state));
+    oncursor(cursorOf(view.state));
   }
 
   onMount(() => {
-    load(doc);
+    show(doc);
     onready({ getText: () => view!.state.doc.toString(), focus: () => view!.focus() });
     view!.focus();
     reportReady("editor.ready");
@@ -51,6 +75,7 @@
       onready(null);
       view?.destroy();
       view = null;
+      kept.clear();
     };
   });
 
@@ -65,9 +90,15 @@
 
   $effect(() => {
     if (view && doc.id !== loadedId) {
-      load(doc);
+      show(doc);
       view.focus();
     }
+  });
+
+  // Closed documents: drop their states.
+  $effect(() => {
+    const open = new Set(openIds);
+    for (const id of [...kept.keys()]) if (!open.has(id)) kept.delete(id);
   });
 </script>
 

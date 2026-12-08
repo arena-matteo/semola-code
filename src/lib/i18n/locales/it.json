@@ -151,5 +151,6 @@
   "file.unsaved.messageMany": "{count} file contengono modifiche non salvate. Vuoi scartarle?",
   "file.close.message": "Salvare le modifiche apportate a {name}?",
   "file.close.save": "Salva",
-  "file.close.discard": "Non salvare"
+  "file.close.discard": "Non salvare",
+  "editor.closeTab": "Chiudi {name}"
 }

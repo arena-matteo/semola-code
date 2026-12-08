@@ -5,7 +5,7 @@
   import { t } from "../lib/i18n";
   import type { AppInfo } from "../lib/ipc/types";
   import ActivityBar from "./ActivityBar.svelte";
-  import EditorArea, { type EditorTab } from "./EditorArea.svelte";
+  import EditorArea from "./EditorArea.svelte";
   import SettingsView from "./SettingsView.svelte";
   import CommandPalette from "./CommandPalette.svelte";
   import InputBox from "./InputBox.svelte";
@@ -33,7 +33,11 @@
   import { writeSettings } from "../lib/ipc/app";
   import { layout as appLayout, type LayoutStore } from "./layout/store";
   import { logContent, logEvent, type ContentKind } from "../lib/log";
-  import { documents as appDocuments, type DocumentsStore } from "../lib/editor/documents";
+  import {
+    documents as appDocuments,
+    type DocumentsStore,
+    type TabKey,
+  } from "../lib/editor/documents";
   import { createEditBatcher, type Cursor } from "../lib/editor/editor";
   import type { EditorApi } from "./CodeEditor.svelte";
   import type { ViewUpdate } from "@codemirror/view";
@@ -103,19 +107,23 @@
   const docs = $derived($documents);
   let editor: EditorApi | null = null;
   let cursor = $state<Cursor | null>(null);
+  // The batch belongs to one file: a change in another document hands the batch over first.
+  let editsPath = "";
   const edits = createEditBatcher((changes) => {
-    const path = documents.current()?.path ?? "";
-    void content("edit", path, JSON.stringify(changes));
+    void content("edit", editsPath, JSON.stringify(changes));
   });
 
   function onchange(update: ViewUpdate) {
+    const path = documents.current()?.path ?? "";
+    if (path !== editsPath) {
+      edits.flush();
+      editsPath = path;
+    }
     edits.add(update);
     documents.edited(update.state.doc.toString());
   }
 
-  // The Settings tab (m1-settings-ui): opened by the gear and Ctrl/Cmd+, , next to the document.
-  let settingsOpen = $state(false);
-  let activeTab = $state<EditorTab>("document");
+  // The Settings tab (m1-settings-ui): opened by the gear and Ctrl/Cmd+, ; a tab of the strip.
   let settingsStore = $state<SettingsStore | null>(null);
   const settingsTitle = $derived(
     t("activity.settings", { keys: keys("workbench.action.openSettings") }),
@@ -131,18 +139,18 @@
       settingsQuery = query;
       settingsView++;
     }
-    settingsOpen = true;
-    activeTab = "settings";
+    documents.showSpecial("settings");
   }
 
-  function activate(tab: EditorTab) {
-    activeTab = tab;
-    if (tab === "document") editor?.focus();
+  function activate(key: TabKey) {
+    documents.activate(key);
+    if (typeof key === "number") editor?.focus();
   }
 
-  function closeSettings() {
-    settingsOpen = false;
-    activate("document");
+  async function closeTab(key: TabKey) {
+    edits.flush();
+    await documents.close(key);
+    if (documents.current()) editor?.focus();
   }
 
   const isSettingsPath = (path: string) =>
@@ -151,24 +159,21 @@
   /** Opens settings.json in the editor, creating it as {} when it does not exist yet. */
   async function openSettingsFile() {
     if (!info) return;
-    edits.flush();
     const path = settingsFilePath(info.dataDir);
-    if (!isSettingsPath(documents.current()?.path ?? "")) {
-      await documents.openPath(path, { create: () => writeSettings({}) });
+    if ((await documents.openPath(path, { create: () => writeSettings({}) })) === "opened") {
+      editor?.focus();
     }
-    if (isSettingsPath(documents.current()?.path ?? "")) activate("document");
   }
 
   async function openFile() {
-    edits.flush();
-    if ((await documents.open()) === "opened") activeTab = "document";
+    if ((await documents.open()) === "opened") editor?.focus();
   }
 
-  const canSave = () => editor !== null && showingDocument && documents.current() !== null;
+  const canSave = () => editor !== null && documents.current() !== null;
 
   async function saveFile(action: "save" | "saveAs") {
     edits.flush();
-    if (!editor || !showingDocument) return;
+    if (!editor || !documents.current()) return;
     const text = editor.getText();
     const outcome = await (action === "save" ? documents.save(text) : documents.saveAs(text));
     // A hand edit of settings.json applies at once (and updates the warning).
@@ -178,8 +183,6 @@
     }
     editor?.focus();
   }
-
-  const showingDocument = $derived(!settingsOpen || activeTab === "document");
 
   // Language switch shared by the status-bar item and the command.
   let localeError = $state<string | null>(null);
@@ -354,7 +357,7 @@
       activeView={current.activeView}
       sidebarVisible={current.sidebarVisible}
       onselect={(view) => actions.selectView(view)}
-      settingsActive={settingsOpen && activeTab === "settings"}
+      settingsActive={docs.active === "settings"}
       {settingsTitle}
       onsettings={() => openSettings()}
     />
@@ -382,10 +385,9 @@
         {onchange}
         oncursor={(c) => (cursor = c)}
         onready={(api) => (editor = api)}
-        {settingsOpen}
-        active={activeTab}
         onactivate={activate}
-        onclosesettings={closeSettings}
+        onclose={(key) => void closeTab(key)}
+        onpin={(id) => documents.pin(id)}
       >
         {#snippet settingsPanel()}
           {#if settingsStore}

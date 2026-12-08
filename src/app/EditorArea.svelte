@@ -1,15 +1,21 @@
-<script lang="ts" module>
-  export type EditorTab = "document" | "settings";
-</script>
-
 <script lang="ts">
+  // The editor area (m1-tabs-documents): the tab strip, the error/notice banner, the code editor
+  // for the documents (kept mounted while any is open, so their states survive) and the
+  // special tabs' panels; Welcome when no tab is open.
   import type { ViewUpdate } from "@codemirror/view";
   import type { Snippet } from "svelte";
-  import { errorMessage, noticeMessage, type DocumentsState } from "../lib/editor/documents";
+  import {
+    errorMessage,
+    noticeMessage,
+    type DocumentsState,
+    type OpenDocument,
+    type TabKey,
+  } from "../lib/editor/documents";
   import type { Cursor } from "../lib/editor/editor";
   import { t } from "../lib/i18n";
   import type { AppInfo } from "../lib/ipc/types";
   import CodeEditor, { type EditorApi } from "./CodeEditor.svelte";
+  import TabStrip from "./TabStrip.svelte";
 
   interface Props {
     info: AppInfo | null;
@@ -21,11 +27,10 @@
     onchange: (update: ViewUpdate) => void;
     oncursor: (cursor: Cursor) => void;
     onready: (api: EditorApi | null) => void;
-    /** The Settings tab (m1-settings-ui): shown while open, next to the document tab. */
-    settingsOpen?: boolean;
-    active?: EditorTab;
-    onactivate?: (tab: EditorTab) => void;
-    onclosesettings?: () => void;
+    onactivate?: (key: TabKey) => void;
+    onclose?: (key: TabKey) => void;
+    onpin?: (id: number) => void;
+    /** Content of the Settings tab (m1-settings-ui). */
     settingsPanel?: Snippet;
   }
   let {
@@ -38,82 +43,44 @@
     onchange,
     oncursor,
     onready,
-    settingsOpen = false,
-    active = "document",
     onactivate = () => undefined,
-    onclosesettings = () => undefined,
+    onclose = () => undefined,
+    onpin = () => undefined,
     settingsPanel,
   }: Props = $props();
 
-  const doc = $derived(docs.current);
-  const showDocument = $derived(!settingsOpen || active === "document");
-
-  /** Left/Right arrows move between the tabs (ARIA tabs pattern). */
-  function ontabkey(event: KeyboardEvent) {
-    if (!settingsOpen || (event.key !== "ArrowLeft" && event.key !== "ArrowRight")) return;
-    event.preventDefault();
-    const next: EditorTab = active === "document" ? "settings" : "document";
-    onactivate(next);
-    const id =
-      next === "settings" ? "editor-tab-settings" : doc ? "editor-tab-doc" : "editor-tab-welcome";
-    document.getElementById(id)?.focus();
-  }
+  const documents = $derived(
+    docs.tabs.flatMap((tab) => (tab.kind === "document" ? [tab.doc] : [])),
+  );
+  const openIds = $derived(documents.map((doc) => doc.id));
+  // The document in the editor: the active one, else the one shown last (while a special
+  // tab is active the editor stays mounted, hidden, with its states).
+  let lastShown = $state<number | null>(null);
+  const shown: OpenDocument | null = $derived(
+    docs.current ?? documents.find((doc) => doc.id === lastShown) ?? documents[0] ?? null,
+  );
+  $effect(() => {
+    if (docs.current) lastShown = docs.current.id;
+  });
+  const settingsOpen = $derived(docs.tabs.some((tab) => tab.key === "settings"));
 </script>
 
 <main class="editor-area" aria-label={t("editor.label")}>
-  <div class="tabs" role="tablist" aria-label={t("editor.tabs")} tabindex="-1" onkeydown={ontabkey}>
-    {#if doc}
+  {#if docs.tabs.length > 0}
+    <TabStrip tabs={docs.tabs} active={docs.active} {onactivate} {onclose} {onpin} />
+  {:else}
+    <div class="tabs" role="tablist" aria-label={t("editor.tabs")}>
       <button
         type="button"
         role="tab"
-        aria-selected={showDocument}
-        tabindex={showDocument ? 0 : -1}
-        onclick={() => onactivate("document")}
-        id="editor-tab-doc"
-        aria-controls="editor-doc"
-        title={doc.path}
-        data-dirty={doc.dirty}
-      >
-        {doc.name}{#if doc.dirty}<span class="dirty" aria-label={t("editor.dirty")}>●</span>{/if}
-      </button>
-    {:else}
-      <button
-        type="button"
-        role="tab"
-        aria-selected={showDocument}
-        tabindex={showDocument ? 0 : -1}
-        onclick={() => onactivate("document")}
+        aria-selected="true"
         id="editor-tab-welcome"
-        aria-controls="editor-welcome"
+        aria-controls="editor-panel-welcome"
       >
         {t("editor.welcome")}
       </button>
-    {/if}
-    {#if settingsOpen}
-      <span class="tab-group">
-        <button
-          type="button"
-          role="tab"
-          aria-selected={!showDocument}
-          tabindex={showDocument ? -1 : 0}
-          onclick={() => onactivate("settings")}
-          id="editor-tab-settings"
-          aria-controls="editor-settings"
-        >
-          {t("settingsView.tab")}
-        </button>
-        <button
-          type="button"
-          class="close"
-          aria-label={t("settingsView.close")}
-          title={t("settingsView.close")}
-          onclick={onclosesettings}
-        >
-          ×
-        </button>
-      </span>
-    {/if}
-  </div>
+    </div>
+  {/if}
   {#if docs.error || docs.notice}
     <div class="banner" role={docs.error ? "alert" : "status"}>
       <span>
@@ -126,36 +93,37 @@
     <div
       class="document"
       role="tabpanel"
-      id="editor-settings"
+      id="editor-panel-settings"
       aria-labelledby="editor-tab-settings"
-      hidden={showDocument}
+      hidden={docs.active !== "settings"}
     >
       {@render settingsPanel?.()}
     </div>
   {/if}
-  {#if doc}
+  {#if shown}
     <div
       class="document"
       role="tabpanel"
-      id="editor-doc"
-      aria-labelledby="editor-tab-doc"
-      hidden={!showDocument}
+      id="editor-panel-doc"
+      aria-labelledby={`editor-tab-${shown.id}`}
+      hidden={docs.current === null}
     >
       <CodeEditor
-        {doc}
-        label={t("editor.content", { name: doc.name })}
+        doc={shown}
+        {openIds}
+        label={t("editor.content", { name: shown.name })}
         {onchange}
         {oncursor}
         {onready}
       />
     </div>
-  {:else}
+  {/if}
+  {#if docs.tabs.length === 0}
     <div
       class="content"
       role="tabpanel"
-      id="editor-welcome"
+      id="editor-panel-welcome"
       aria-labelledby="editor-tab-welcome"
-      hidden={!showDocument}
     >
       <h1>{t("app.title")}</h1>
       <p>{t("editor.welcome.body", { keys: openKeys })}</p>
@@ -201,41 +169,14 @@
   .tabs button {
     padding: 4px 14px;
     border: 1px solid var(--wb-border);
+    border-top: 2px solid var(--wb-accent);
     border-radius: 6px;
     background: var(--wb-tab-active-bg);
     color: var(--wb-tab-text);
     font: inherit;
-    box-shadow: 0 1px 1px rgb(0 0 0 / 0.06);
-  }
-  .tabs button[aria-selected="true"] {
-    border-top: 2px solid var(--wb-accent);
-  }
-  .tabs button[aria-selected="false"] {
-    background: none;
-    box-shadow: none;
-  }
-  .tab-group {
-    display: flex;
-    gap: 2px;
-  }
-  .tabs button.close {
-    padding: 0 8px;
-    background: none;
-    box-shadow: none;
-    border-color: transparent;
-    cursor: pointer;
-  }
-  .tabs button:focus-visible {
-    outline: 2px solid var(--wb-accent);
-    outline-offset: 1px;
   }
   [hidden] {
     display: none !important;
-  }
-  .dirty {
-    margin-left: 6px;
-    color: var(--wb-accent);
-    font-size: 10px;
   }
   .document {
     flex: 1;
