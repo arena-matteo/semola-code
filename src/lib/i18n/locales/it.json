@@ -132,5 +132,20 @@
   "palette.empty": "Nessun comando corrispondente",
   "palette.recent": "usato di recente",
   "palette.count.one": "1 comando",
-  "palette.count.other": "{count} comandi"
+  "palette.count.other": "{count} comandi",
+  "command.category.developer": "Sviluppo",
+  "command.workbench.action.openLogsFolder": "Apri cartella dei log",
+  "command.workbench.action.copyLogPath": "Copia percorso del log corrente",
+  "command.workbench.action.addLogMarker": "Aggiungi marcatore al log…",
+  "marker.label": "Marcatore del log",
+  "marker.prompt": "Testo da scrivere nel log (Invio per aggiungere, Esc per annullare)",
+  "message.markerAdded": "Marcatore aggiunto al log",
+  "message.markerDropped": "Marcatore non scritto: il livello del log di questa esecuzione è {level}. Scegli info o un livello più dettagliato in Impostazioni (vale dal prossimo avvio).",
+  "message.pathCopied": "Percorso del log copiato",
+  "message.pathShown": "File di log: {path}",
+  "message.noLogFile": "Il log delle attività non è attivo in questa sessione",
+  "message.openFolderFailed": "Impossibile aprire la cartella dei log: {reason}",
+  "message.dismiss": "Chiudi messaggio",
+  "status.fullLog": "Log completo",
+  "status.fullLog.title": "Log completo: contenuto dei file, testo digitato, appunti e terminale sono registrati nel log delle attività, con i dati segreti oscurati. Clic per cambiarlo in Impostazioni; le modifiche valgono dal prossimo avvio."
 }

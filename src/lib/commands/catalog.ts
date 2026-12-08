@@ -4,6 +4,7 @@ export const CATEGORIES = {
   view: "command.category.view",
   file: "command.category.file",
   preferences: "command.category.preferences",
+  developer: "command.category.developer",
 } as const;
 
 export interface CommandInfo {
@@ -28,6 +29,9 @@ export const COMMAND_IDS = [
   "workbench.action.openSettings",
   "workbench.action.openSettingsJson",
   "workbench.action.switchLanguage",
+  "workbench.action.openLogsFolder",
+  "workbench.action.copyLogPath",
+  "workbench.action.addLogMarker",
 ] as const;
 
 export type CommandId = (typeof COMMAND_IDS)[number];
@@ -47,4 +51,7 @@ export const COMMANDS: Record<CommandId, CommandInfo> = {
   "workbench.action.openSettings": info("workbench.action.openSettings", "preferences"),
   "workbench.action.openSettingsJson": info("workbench.action.openSettingsJson", "preferences"),
   "workbench.action.switchLanguage": info("workbench.action.switchLanguage", "preferences"),
+  "workbench.action.openLogsFolder": info("workbench.action.openLogsFolder", "developer"),
+  "workbench.action.copyLogPath": info("workbench.action.copyLogPath", "developer"),
+  "workbench.action.addLogMarker": info("workbench.action.addLogMarker", "developer"),
 };

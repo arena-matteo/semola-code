@@ -4,6 +4,7 @@ pub mod dialog;
 pub mod files;
 pub mod fsutil;
 pub mod ipc_error;
+pub mod log_access;
 pub mod logging;
 pub mod redact;
 pub mod retention;
@@ -29,6 +30,8 @@ pub struct AppState {
     pub scope: files::Scope,
     /// Unsaved changes reported by the UI, checked when the window closes.
     pub guard: dialog::Guard,
+    /// The file this launch's activity log writes (None when the log could not start).
+    pub log_file: Option<std::path::PathBuf>,
 }
 
 /// Payload of `get_app_info` (docs/ROADMAP.md §IPC contract), plus the data-dir warnings the
@@ -221,6 +224,31 @@ async fn write_file(
     result
 }
 
+/// Where the logs are, this launch's file and the log settings in effect (m1-log-access).
+#[tauri::command]
+fn get_log_info(state: State<'_, AppState>) -> log_access::LogInfo {
+    log_access::log_info(&state.data_dir.path, state.log_file.as_deref(), &state.log)
+}
+
+/// Opens `<data>/logs` in the OS file manager (no arguments: the path is fixed here).
+#[tauri::command]
+fn open_logs_folder(app: tauri::AppHandle, state: State<'_, AppState>) -> Result<(), IpcError> {
+    use tauri_plugin_opener::OpenerExt;
+    let result = log_access::open_folder(&state.data_dir.path, |folder| {
+        app.opener()
+            .open_path(folder.display().to_string(), None::<&str>)
+            .map_err(|e| e.to_string())
+    });
+    match &result {
+        Ok(_) => logging::log_event("log.openFolder", serde_json::json!({ "outcome": "opened" })),
+        Err(e) => logging::log_event(
+            "log.openFolder",
+            serde_json::json!({ "outcome": "failed", "code": e.code, "message": e.message }),
+        ),
+    }
+    result.map(|_| ())
+}
+
 /// Content captured by the front end (file text, edits, clipboard); redacted and capped here.
 #[tauri::command]
 fn log_content(
@@ -253,6 +281,9 @@ fn startup_log_config(data_dir: &std::path::Path) -> content::LogConfig {
 pub fn run() {
     tauri::Builder::default()
         .plugin(tauri_plugin_dialog::init())
+        // Used from Rust only (open_logs_folder); the capabilities give the web page no opener
+        // permission (log_access tests).
+        .plugin(tauri_plugin_opener::init())
         .on_window_event(dialog::on_window_event)
         .setup(|app| {
             // Resolved before the window is used, so commands always find the state.
@@ -266,8 +297,10 @@ pub fn run() {
                 std::time::SystemTime::now(),
                 std::process::id(),
             );
+            let mut log_file = None;
             match app.handle().plugin(logging::plugin(&session, log_config.level)) {
                 Ok(()) => {
+                    log_file = Some(session.file_path());
                     println!("semola: log file {}", session.file_path().display());
                     logging::install_panic_hook();
                     logging::log_event(
@@ -319,6 +352,7 @@ pub fn run() {
                 log: log_config,
                 scope,
                 guard: dialog::Guard::default(),
+                log_file,
             });
             match app.get_webview_window(MAIN_WINDOW) {
                 // Used by the launch smoke check (m0-tauri-scaffold S6) and later perf tooling.
@@ -337,7 +371,9 @@ pub fn run() {
             dialog::pick_save_file,
             dialog::confirm_discard,
             dialog::set_dirty,
-            log_content
+            log_content,
+            get_log_info,
+            open_logs_folder
         ])
         .build(tauri::generate_context!())
         .expect("error while building Semola Code")

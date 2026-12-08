@@ -1,0 +1,215 @@
+{
+  "schema_version": "2.0",
+  "task_id": "m1-log-access",
+  "revision": 1,
+  "intent": {
+    "objective": "Commands Open Logs Folder, Copy Current Log Path and Add Log Marker…, a Full log status-bar indicator while content capture is on, and the way from it to the log settings, with the folder opened by the official opener plugin from Rust only.",
+    "task_class": "substantial"
+  },
+  "scope": {
+    "allowed_paths": [
+      "src-tauri/Cargo.toml",
+      "src-tauri/Cargo.lock",
+      "src-tauri/src",
+      "docs/DEPENDENCIES.md",
+      "src/lib/ipc",
+      "src/lib/commands",
+      "src/lib/i18n",
+      "src/app",
+      "README.md",
+      "CHANGELOG.md",
+      "WORKFLOW_HANDOFFS/m1-log-access"
+    ],
+    "exclusions": [
+      "In-app log viewer",
+      "Opener permission for the web page",
+      "Changes to log format, redaction or retention",
+      "Fixes to delivered work (change-assurance)",
+      "E2E test suite"
+    ],
+    "constraints": [
+      "Markers go through the logging module (redaction applies)",
+      "The folder is opened by the OS opener on <data>/logs only, from a Rust command without arguments",
+      "Labels in EN and IT catalogs; every action registers a command (project rule)",
+      "Owner decisions: tauri-plugin-opener 2.7.3; palette-style input box; web clipboard API with fallback; Full log opens Settings searching 'log'",
+      "Verification commands are single exact commands",
+      "Every edited file must be inside the current step's paths",
+      "Plan <= 6 atomic steps, one Conventional Commit per step on branch feat/m1-log-access, no-reply identity only, manual handoffs",
+      "Owner approves the exact plan revision with wf approve before any edit (HIGH: new runtime dependency, process spawning, file-system writes, more than 10 files)"
+    ]
+  },
+  "context": {
+    "facts": [
+      {
+        "id": "F1",
+        "statement": "Owner started T14 and chose the opener plugin, a palette-style input box, the web clipboard API and Settings from the indicator.",
+        "source_ref": "A1",
+        "locator": "Owner decisions"
+      },
+      {
+        "id": "F2",
+        "statement": "Every log record, also from the front end, is redacted in Rust; the current log path does not change on rotation.",
+        "source_ref": "A2",
+        "locator": "Evidence"
+      },
+      {
+        "id": "F3",
+        "statement": "The log settings already have rows in the Settings tab (T12).",
+        "source_ref": "A2",
+        "locator": "Evidence"
+      }
+    ],
+    "assumptions": [
+      "U1: navigator.clipboard.writeText works in the Tauri webviews on a user action; the fallback covers the case where it does not."
+    ],
+    "blocking_unknowns": []
+  },
+  "artifacts": [
+    {
+      "id": "A1",
+      "path": "WORKFLOW_HANDOFFS/m1-log-access/REQUEST.md",
+      "purpose": "Owner start message, owner decisions and the T14 task request"
+    },
+    {
+      "id": "A2",
+      "path": "WORKFLOW_HANDOFFS/m1-log-access/THINK.md",
+      "purpose": "Decision record: evidence, decisions, deviations, risk, rollback, Contingencies"
+    }
+  ],
+  "acceptance_criteria": [
+    {
+      "id": "AC1",
+      "condition": "tauri-plugin-opener =2.7.3 is registered with no web permission (capabilities pinned by a test); get_log_info returns folder, file, level and captureContent in camelCase; open_logs_folder opens <data>/logs only and logs log.openFolder; DEPENDENCIES.md lists the plugin and its new transitive crates; Rust tests, clippy and the MSRV check pass.",
+      "verification": {
+        "kind": "command",
+        "instruction": "cargo test --manifest-path src-tauri/Cargo.toml && cargo clippy --manifest-path src-tauri/Cargo.toml --all-targets -- -D warnings && cargo +1.94.0 check --manifest-path src-tauri/Cargo.toml --locked --all-targets",
+        "expected_result": "exit 0",
+        "match": {
+          "exit_code": 0
+        }
+      }
+    },
+    {
+      "id": "AC2",
+      "condition": "The three commands (EN/IT) work from the palette: the marker input box writes log.marker (trimmed, at most 1000 characters, nothing for empty text, a warning when the running level drops it), Copy Current Log Path copies or shows the path, Open Logs Folder calls the Rust command and reports errors; the Full log indicator shows only while content capture is on and opens Settings searching 'log'; Vitest covers them with a fake backend; npm run verify passes; real-app check: the marker line is in the current log file and the folder opens.",
+      "verification": {
+        "kind": "command",
+        "instruction": "npm run verify",
+        "expected_result": "exit 0",
+        "match": {
+          "exit_code": 0
+        }
+      }
+    },
+    {
+      "id": "AC3",
+      "condition": "README and CHANGELOG document the log commands and the indicator; the PR's CI run is green before the squash merge, or the owner records an exception with local CI evidence while the Actions quota is used up.",
+      "verification": {
+        "kind": "command",
+        "instruction": "gh run list --branch feat/m1-log-access --workflow CI --limit 1",
+        "expected_result": "the latest run is listed",
+        "match": {
+          "exit_code": 0
+        }
+      }
+    }
+  ],
+  "approval": {
+    "status": "pending",
+    "evidence": null
+  },
+  "created_at": "2026-12-08T15:29:59Z",
+  "predecessor": {
+    "path": "WORKFLOW_HANDOFFS/m1-log-access/prompt.r1.json",
+    "handoff_id": "m1-log-access.prompt.r1",
+    "revision": 1
+  },
+  "handoff_id": "m1-log-access.plan.r1",
+  "stage": "plan",
+  "producer": "Planner",
+  "consumer": "Executor",
+  "payload": {
+    "summary": "3 steps: Rust commands with the opener plugin (S1); front-end commands, marker input, status messages and Full log indicator with the real-app check (S2); docs, PR, merge (S3). Risk HIGH: new runtime dependency, process spawning, file-system writes, more than 10 files. Rollback: git revert.",
+    "decision_record": "A2",
+    "risk": {
+      "level": "HIGH",
+      "triggers": [
+        "new runtime dependency: tauri-plugin-opener 2.7.3 (transitive open 5, zbus 5 on Linux)",
+        "process spawning: the OS file manager is started on <data>/logs (path fixed in Rust, no web permission)",
+        "file-system writes: log markers written to the current log through the logging module",
+        "more than 10 files"
+      ]
+    },
+    "steps": [
+      {
+        "id": "S1",
+        "action": "THINK 1: add tauri-plugin-opener =2.7.3 (Cargo.toml, Cargo.lock) and register it; keep the session log path in AppState; commands get_log_info and open_logs_folder (path fixed to <data>/logs, log.openFolder event, IpcError on failure); Rust tests for the log info contract, the folder path and the pinned capability list; docs/DEPENDENCIES.md (plugin and new transitive crates).",
+        "paths": [
+          "src-tauri/Cargo.toml",
+          "src-tauri/Cargo.lock",
+          "src-tauri/src",
+          "docs/DEPENDENCIES.md"
+        ],
+        "depends_on": [],
+        "acceptance_refs": [
+          "AC1"
+        ],
+        "verification": {
+          "kind": "command",
+          "instruction": "cargo test --manifest-path src-tauri/Cargo.toml && cargo clippy --manifest-path src-tauri/Cargo.toml --all-targets -- -D warnings && cargo +1.94.0 check --manifest-path src-tauri/Cargo.toml --locked --all-targets",
+          "expected_result": "exit 0",
+          "match": {
+            "exit_code": 0
+          }
+        }
+      },
+      {
+        "id": "S2",
+        "action": "THINK 2-6: IPC wrappers (src/lib/ipc); the three commands in the catalog with EN/IT texts; a palette-style input box for the marker; status-bar messages and the Full log indicator; the Settings view's initial search; Vitest with a fake backend; then the owner's real-app check (add a marker, copy the path, open the folder) and the agent's read of the current log file for the log.marker line.",
+        "paths": [
+          "src/lib/ipc",
+          "src/lib/commands",
+          "src/lib/i18n",
+          "src/app"
+        ],
+        "depends_on": [
+          "S1"
+        ],
+        "acceptance_refs": [
+          "AC2"
+        ],
+        "verification": {
+          "kind": "command",
+          "instruction": "npm run verify",
+          "expected_result": "exit 0",
+          "match": {
+            "exit_code": 0
+          }
+        }
+      },
+      {
+        "id": "S3",
+        "action": "README (Activity log section: the three commands, the marker, the indicator, how to change capture) and CHANGELOG; push, PR; CI (or every CI job reproduced locally and an owner exception recorded while the Actions quota is used up); squash-merge.",
+        "paths": [
+          "README.md",
+          "CHANGELOG.md"
+        ],
+        "depends_on": [
+          "S2"
+        ],
+        "acceptance_refs": [
+          "AC3"
+        ],
+        "verification": {
+          "kind": "command",
+          "instruction": "gh run list --branch feat/m1-log-access --workflow CI --limit 1",
+          "expected_result": "the latest run is listed",
+          "match": {
+            "exit_code": 0
+          }
+        }
+      }
+    ]
+  },
+  "next_action": "Owner reviews plan r1 and approves it with `wf approve`, acknowledging each HIGH trigger."
+}

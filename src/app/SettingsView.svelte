@@ -2,7 +2,7 @@
   // The settings editor (m1-settings-ui, THINK decisions 3-7): rows generated from the schema,
   // search, changes saved at once through the settings store, reset to default, and the way to
   // settings.json for what has no control here.
-  import { onMount } from "svelte";
+  import { onMount, untrack } from "svelte";
   import { t } from "../lib/i18n";
   import { describeIssue, showValue } from "../lib/settings/describe";
   import { buildRows, filterRows, parseInput, type SettingRow } from "../lib/settings/form";
@@ -16,10 +16,12 @@
     /** False until the data directory is known. */
     canOpenFile: boolean;
     onopenfile: () => void;
+    /** Search shown when the view opens (the Full log item opens it on "log"). */
+    initialQuery?: string;
   }
-  let { store, schema = SCHEMA, canOpenFile, onopenfile }: Props = $props();
+  let { store, schema = SCHEMA, canOpenFile, onopenfile, initialQuery = "" }: Props = $props();
 
-  let query = $state("");
+  let query = $state(untrack(() => initialQuery));
   /** Bumped on every layer change, so the rows are rebuilt. */
   let version = $state(0);
   /** Per key: why the last change was not saved. */

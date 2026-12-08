@@ -48,6 +48,14 @@ function render(mac = false) {
   mockIPC((cmd, payload) => {
     const args = (payload ?? {}) as Record<string, unknown>;
     if (cmd === "plugin:log|log") return null;
+    // Asked once by the workbench at start (m1-log-access).
+    if (cmd === "get_log_info")
+      return {
+        folder: "/opt/semola/data/logs",
+        file: "/opt/semola/data/logs/semola-1.log",
+        level: "info",
+        captureContent: false,
+      };
     calls.push([cmd, args]);
     switch (cmd) {
       case "pick_open_file":

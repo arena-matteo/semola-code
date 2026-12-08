@@ -1,0 +1,20 @@
+{
+  "schema": 1,
+  "task_id": "m1-log-access",
+  "plan_path": "WORKFLOW_HANDOFFS/m1-log-access/plan.r1.approved.json",
+  "plan_sha256": "625f7166a56569c5ec698a2c772677f5a1f830ea8e218d486289975bbaeb5772",
+  "step_id": "S3",
+  "criterion_ref": "AC3",
+  "command": "gh run list --branch feat/m1-log-access --workflow CI --limit 1",
+  "cwd": ".",
+  "started_at": "2026-12-08T15:53:40Z",
+  "duration_seconds": 1.086,
+  "exit_code": 0,
+  "timed_out": false,
+  "output_tail": "completed\tfailure\tfeat(log): log access commands, marker and Full log item (T14)\tCI\tfeat/m1-log-access\tpull_request\t48098690875\t8s\t2026-12-08T15:51:27Z\n",
+  "output_sha256": "0092b74af0b62662da89e32e7b703dfaa6e2fdbcc446d21dda2497e70fc85b73",
+  "match": {
+    "exit_code": 0
+  },
+  "match_result": true
+}
