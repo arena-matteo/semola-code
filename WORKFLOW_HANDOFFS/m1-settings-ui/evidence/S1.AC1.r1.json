@@ -1,0 +1,20 @@
+{
+  "schema": 1,
+  "task_id": "m1-settings-ui",
+  "plan_path": "WORKFLOW_HANDOFFS/m1-settings-ui/plan.r1.approved.json",
+  "plan_sha256": "bf79064323444b3f548998c5d8a422651f55a1cd5901f09216448c4df19efab9",
+  "step_id": "S1",
+  "criterion_ref": "AC1",
+  "command": "npx vitest run src/lib/settings",
+  "cwd": ".",
+  "started_at": "2026-12-08T14:10:20Z",
+  "duration_seconds": 2.625,
+  "exit_code": 0,
+  "timed_out": false,
+  "output_tail": "\n RUN  v5.1.2 /home/semola/Documents/workspace/semola-code\n\n\n Test Files  5 passed (5)\n      Tests  109 passed (109)\n   Start at  15:10:21\n   Duration  1.49s (environment 82%, import 8%, transform 6%, tests 2%, worker 1%)\n\n",
+  "output_sha256": "cd1d6655f024e3e9f6a8bbb8923fc8fa1abcc953b7049e93dbd5b7e66e2af0d4",
+  "match": {
+    "exit_code": 0
+  },
+  "match_result": true
+}

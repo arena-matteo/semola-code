@@ -81,5 +81,20 @@
   "status.settings.invalid.one": "1 impostazione non valida",
   "status.settings.invalid.other": "{count} impostazioni non valide",
   "status.settings.issue": "{key} = {value} ({layer}): {reason}; uso {used}",
-  "status.settings.notObject": "Le impostazioni {layer} non sono un oggetto JSON: ignorate"
+  "status.settings.notObject": "Le impostazioni {layer} non sono un oggetto JSON: ignorate",
+  "settings.ui.colorScheme.title": "Schema dei colori",
+  "settings.ui.colorScheme.system": "Sistema",
+  "settings.ui.colorScheme.light": "Chiaro",
+  "settings.ui.colorScheme.dark": "Scuro",
+  "settings.ui.locale.title": "Lingua dell'interfaccia",
+  "settings.ui.locale.system": "Sistema",
+  "settings.ui.locale.en": "English",
+  "settings.ui.locale.it": "Italiano",
+  "settings.log.captureContent.title": "Registra i contenuti nel log",
+  "settings.log.level.title": "Livello del log",
+  "settings.log.level.error": "Solo errori",
+  "settings.log.level.warn": "Avvisi",
+  "settings.log.level.info": "Informazioni",
+  "settings.log.level.debug": "Debug",
+  "settings.log.level.trace": "Traccia"
 }

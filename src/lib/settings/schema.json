@@ -1,24 +1,37 @@
 {
-  "$comment": "Single source of the settings' defaults and allowed values (m1-settings-layering, ED-11). scope: application = user layer only; window = user and workspace; language = also inside \"[lang]\" blocks. description is an i18n key. Rust reads log.* itself at startup; src-tauri/src/content.rs tests that its defaults match this file.",
+  "$comment": "Single source of the settings' defaults and allowed values (m1-settings-layering, ED-11). scope: application = user layer only; window = user and workspace; language = also inside \"[lang]\" blocks. title, description and enumLabels are i18n keys. Rust reads log.* itself at startup; src-tauri/src/content.rs tests that its defaults match this file.",
   "settings": {
     "ui.colorScheme": {
       "type": "string",
       "enum": ["system", "light", "dark"],
       "default": "system",
       "scope": "window",
-      "description": "settings.ui.colorScheme"
+      "title": "settings.ui.colorScheme.title",
+      "description": "settings.ui.colorScheme",
+      "enumLabels": {
+        "system": "settings.ui.colorScheme.system",
+        "light": "settings.ui.colorScheme.light",
+        "dark": "settings.ui.colorScheme.dark"
+      }
     },
     "ui.locale": {
       "type": "string",
       "enum": ["system", "en", "it"],
       "default": "system",
       "scope": "application",
-      "description": "settings.ui.locale"
+      "title": "settings.ui.locale.title",
+      "description": "settings.ui.locale",
+      "enumLabels": {
+        "system": "settings.ui.locale.system",
+        "en": "settings.ui.locale.en",
+        "it": "settings.ui.locale.it"
+      }
     },
     "log.captureContent": {
       "type": "boolean",
       "default": true,
       "scope": "application",
+      "title": "settings.log.captureContent.title",
       "description": "settings.log.captureContent"
     },
     "log.level": {
@@ -26,7 +39,15 @@
       "enum": ["error", "warn", "info", "debug", "trace"],
       "default": "info",
       "scope": "application",
-      "description": "settings.log.level"
+      "title": "settings.log.level.title",
+      "description": "settings.log.level",
+      "enumLabels": {
+        "error": "settings.log.level.error",
+        "warn": "settings.log.level.warn",
+        "info": "settings.log.level.info",
+        "debug": "settings.log.level.debug",
+        "trace": "settings.log.level.trace"
+      }
     }
   }
 }

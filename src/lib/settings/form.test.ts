@@ -1,0 +1,137 @@
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { CATALOGS, LOCALES } from "../i18n/locales";
+import { setCurrentLocale } from "../i18n/state.svelte";
+import { buildRows, controlFor, filterRows, parseInput } from "./form";
+import { SCHEMA, type SettingSpec } from "./schema";
+import { createSettingsStore } from "./store";
+
+afterEach(() => setCurrentLocale("en"));
+
+const spec = (over: Partial<SettingSpec>): SettingSpec => ({
+  type: "string",
+  default: "",
+  scope: "window",
+  title: "t",
+  description: "d",
+  ...over,
+});
+
+const storeWith = (user: unknown) => {
+  const store = createSettingsStore({
+    read: vi.fn(async () => ({})),
+    write: vi.fn(async () => undefined),
+  });
+  store.setLayer("user", user);
+  return store;
+};
+
+describe("schema labels", () => {
+  it("has a title, a description and enum labels for every setting in every language", () => {
+    for (const locale of LOCALES) {
+      const catalog = CATALOGS[locale] as Record<string, string>;
+      for (const [key, s] of Object.entries(SCHEMA.settings)) {
+        for (const id of [s.title, s.description, ...Object.values(s.enumLabels ?? {})]) {
+          expect(catalog[id], `${locale} ${key} ${id}`).toBeTruthy();
+        }
+      }
+    }
+  });
+});
+
+describe("controlFor", () => {
+  it.each<[Partial<SettingSpec>, string]>([
+    [{ type: "string", enum: ["a", "b"] }, "select"],
+    [{ type: "integer", enum: [1, 2] }, "select"],
+    [{ type: "boolean" }, "checkbox"],
+    [{ type: "integer" }, "number"],
+    [{ type: "number" }, "number"],
+    [{ type: "string" }, "text"],
+    [{ type: "array" }, "json"],
+    [{ type: "object" }, "json"],
+  ])("%j → %s", (over, control) => expect(controlFor(spec(over))).toBe(control));
+});
+
+describe("buildRows", () => {
+  it("lists the four settings in schema order with controls, labels and defaults", () => {
+    const rows = buildRows(storeWith({}));
+    expect(rows.map((r) => [r.key, r.control, r.title, r.value, r.modified])).toEqual([
+      ["ui.colorScheme", "select", "Color scheme", "system", false],
+      ["ui.locale", "select", "Interface language", "system", false],
+      ["log.captureContent", "checkbox", "Record content in the log", true, false],
+      ["log.level", "select", "Log level", "info", false],
+    ]);
+    expect(rows[0]!.options).toEqual([
+      { value: "system", label: "System" },
+      { value: "light", label: "Light" },
+      { value: "dark", label: "Dark" },
+    ]);
+    expect(rows[0]!.description).toBe("Color scheme: system, light or dark.");
+  });
+
+  it("marks user values as modified and attaches their issue", () => {
+    const rows = buildRows(storeWith({ "ui.colorScheme": "dark", "log.level": "loud", other: 1 }));
+    const scheme = rows.find((r) => r.key === "ui.colorScheme")!;
+    const level = rows.find((r) => r.key === "log.level")!;
+    expect([scheme.modified, scheme.userValue, scheme.value, scheme.issue]).toEqual([
+      true,
+      "dark",
+      "dark",
+      null,
+    ]);
+    expect([level.modified, level.userValue, level.value]).toEqual([true, "loud", "info"]);
+    expect(level.issue).toMatchObject({ key: "log.level", reason: "enum", used: "info" });
+    expect(rows.find((r) => r.key === "ui.locale")!.modified).toBe(false);
+  });
+
+  it("treats a user layer that is not an object as empty", () => {
+    expect(buildRows(storeWith([1])).every((r) => !r.modified)).toBe(true);
+  });
+
+  it("uses the current language for labels", () => {
+    setCurrentLocale("it");
+    const rows = buildRows(storeWith({}));
+    expect(rows[0]!.title).toBe("Schema dei colori");
+    expect(rows[0]!.options.map((o) => o.label)).toEqual(["Sistema", "Chiaro", "Scuro"]);
+  });
+});
+
+describe("filterRows", () => {
+  const keys = (query: string) => filterRows(buildRows(storeWith({})), query).map((r) => r.key);
+
+  it.each<[string, string[]]>([
+    ["", ["ui.colorScheme", "ui.locale", "log.captureContent", "log.level"]],
+    ["   ", ["ui.colorScheme", "ui.locale", "log.captureContent", "log.level"]],
+    ["log", ["log.captureContent", "log.level"]],
+    ["LOG LEVEL", ["log.level"]],
+    ["ui.locale", ["ui.locale"]],
+    ["dark", ["ui.colorScheme"]],
+    ["errors only", ["log.level"]],
+    ["next start", ["log.captureContent", "log.level"]],
+    ["nothing-matches", []],
+  ])("%j → %j", (query, expected) => expect(keys(query)).toEqual(expected));
+
+  it("matches Italian words in an Italian UI, and English words too", () => {
+    setCurrentLocale("it");
+    expect(keys("scuro")).toEqual(["ui.colorScheme"]);
+    expect(keys("lingua")).toEqual(["ui.locale"]);
+    expect(keys("dark")).toEqual(["ui.colorScheme"]);
+    expect(keys("interface language")).toEqual(["ui.locale"]);
+  });
+});
+
+describe("parseInput", () => {
+  it.each<[Partial<SettingSpec>, string, unknown]>([
+    [{ type: "integer", minimum: 1, maximum: 16 }, "4", { ok: true, value: 4 }],
+    [{ type: "integer", minimum: 1, maximum: 16 }, " 8 ", { ok: true, value: 8 }],
+    [{ type: "integer", minimum: 1, maximum: 16 }, "0", { ok: false, reason: "minimum" }],
+    [{ type: "integer", minimum: 1, maximum: 16 }, "17", { ok: false, reason: "maximum" }],
+    [{ type: "integer" }, "2.5", { ok: false, reason: "type" }],
+    [{ type: "integer" }, "", { ok: false, reason: "type" }],
+    [{ type: "number" }, "abc", { ok: false, reason: "type" }],
+    [{ type: "number" }, "13.5", { ok: true, value: 13.5 }],
+    [{ type: "string", pattern: "^[a-z]+$" }, "abc", { ok: true, value: "abc" }],
+    [{ type: "string", pattern: "^[a-z]+$" }, "ABC", { ok: false, reason: "pattern" }],
+  ])("%j with %j → %j", (over, raw, expected) =>
+    expect(parseInput(spec(over), raw)).toEqual(expected),
+  );
+});

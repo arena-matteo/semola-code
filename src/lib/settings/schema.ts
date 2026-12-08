@@ -14,8 +14,12 @@ export interface SettingSpec {
   maximum?: number;
   pattern?: string;
   scope: SettingScope;
+  /** i18n key of the title shown in the settings editor. */
+  title: string;
   /** i18n key of the description. */
   description: string;
+  /** i18n key of the label of each enum value (keyed by the value as a string). */
+  enumLabels?: Readonly<Record<string, string>>;
 }
 
 export interface SettingsSchema {
