@@ -7,13 +7,21 @@
   import ActivityBar from "./ActivityBar.svelte";
   import EditorArea, { type EditorTab } from "./EditorArea.svelte";
   import SettingsView from "./SettingsView.svelte";
+  import CommandPalette from "./CommandPalette.svelte";
   import Panel from "./Panel.svelte";
   import Sidebar from "./Sidebar.svelte";
   import Splitter from "./Splitter.svelte";
   import StatusBar from "./StatusBar.svelte";
   import { UNBOUNDED, panelBounds, sidebarBounds, type Container } from "./layout/model";
   import { createLayoutActions, type LogFn } from "./layout/actions";
-  import { matchSettingsShortcut, matchShortcut } from "./layout/shortcuts";
+  import { COMMANDS, type CommandId } from "../lib/commands/catalog";
+  import { bindingsFor, commandForEvent, commandLabel } from "../lib/commands/keymap";
+  import {
+    createCommandRegistry,
+    type CommandRegistry,
+    type CommandSource,
+  } from "../lib/commands/registry";
+  import { switchLocale } from "../lib/i18n/switch";
   import { activeSettingsStore } from "../lib/settings/app";
   import { isSettingsFile, settingsFilePath } from "../lib/settings/file";
   import type { SettingsStore } from "../lib/settings/store";
@@ -21,15 +29,10 @@
   import { layout as appLayout, type LayoutStore } from "./layout/store";
   import { logContent, logEvent, type ContentKind } from "../lib/log";
   import { documents as appDocuments, type DocumentsStore } from "../lib/editor/documents";
-  import {
-    createEditBatcher,
-    matchFileShortcut,
-    type Cursor,
-    type FileShortcut,
-  } from "../lib/editor/editor";
+  import { createEditBatcher, type Cursor } from "../lib/editor/editor";
   import type { EditorApi } from "./CodeEditor.svelte";
   import type { ViewUpdate } from "@codemirror/view";
-  import { isMacPlatform, shortcutLabel } from "./platform";
+  import { isMacPlatform } from "./platform";
   import { afterNextPaint, reportReady } from "./ready-events";
 
   interface Props {
@@ -43,6 +46,10 @@
     content?: (kind: ContentKind, source: string, text: string) => unknown;
     /** The settings store; the app's active one when not given. */
     settings?: SettingsStore | null;
+    /** Commands (m1-command-palette); a new registry when not given. */
+    commands?: CommandRegistry;
+    /** Switches the UI language and saves it; resolves to an error message, or null. */
+    switchLanguage?: () => Promise<string | null>;
   }
   let {
     info,
@@ -53,6 +60,8 @@
     documents = appDocuments,
     content = logContent,
     settings = null,
+    commands = createCommandRegistry(),
+    switchLanguage = () => switchLocale(),
   }: Props = $props();
 
   const actions = $derived(createLayoutActions(store, log));
@@ -64,8 +73,13 @@
   let center: HTMLDivElement;
   let container = $state<Container>({ ...UNBOUNDED });
 
-  const sidebarTitle = $derived(t("toggle.sidebar", { keys: shortcutLabel("b", mac) }));
-  const panelTitle = $derived(t("toggle.panel", { keys: shortcutLabel("j", mac) }));
+  // Default keymap (m1-command-palette): shortcuts and their labels come from keymap.json.
+  const bindings = $derived(bindingsFor(mac));
+  const keys = (id: CommandId) => commandLabel(id, bindings, mac) ?? "";
+  const sidebarTitle = $derived(
+    t("toggle.sidebar", { keys: keys("workbench.action.toggleSidebarVisibility") }),
+  );
+  const panelTitle = $derived(t("toggle.panel", { keys: keys("workbench.action.togglePanel") }));
 
   // The open document: editor API, cursor, and edits batched for the activity log.
   const docs = $derived($documents);
@@ -85,7 +99,9 @@
   let settingsOpen = $state(false);
   let activeTab = $state<EditorTab>("document");
   let settingsStore = $state<SettingsStore | null>(null);
-  const settingsTitle = $derived(t("activity.settings", { keys: shortcutLabel(",", mac) }));
+  const settingsTitle = $derived(
+    t("activity.settings", { keys: keys("workbench.action.openSettings") }),
+  );
 
   function openSettings() {
     settingsStore = settings ?? activeSettingsStore();
@@ -117,12 +133,15 @@
     if (isSettingsPath(documents.current()?.path ?? "")) activate("document");
   }
 
-  async function runFile(action: FileShortcut) {
+  async function openFile() {
     edits.flush();
-    if (action === "open") {
-      if ((await documents.open()) === "opened") activeTab = "document";
-      return;
-    }
+    if ((await documents.open()) === "opened") activeTab = "document";
+  }
+
+  const canSave = () => editor !== null && showingDocument && documents.current() !== null;
+
+  async function saveFile(action: "save" | "saveAs") {
+    edits.flush();
     if (!editor || !showingDocument) return;
     const text = editor.getText();
     const outcome = await (action === "save" ? documents.save(text) : documents.saveAs(text));
@@ -136,22 +155,71 @@
 
   const showingDocument = $derived(!settingsOpen || activeTab === "document");
 
+  // Language switch shared by the status-bar item and the command.
+  let localeError = $state<string | null>(null);
+  async function runSwitchLanguage() {
+    localeError = await switchLanguage();
+  }
+
+  // Command palette (m1-command-palette, THINK decision 6): gives the focus back when it closes.
+  const SHOW_COMMANDS = "workbench.action.showCommands";
+  let paletteOpen = $state(false);
+  let returnFocus: HTMLElement | null = null;
+
+  function openPalette() {
+    if (paletteOpen) return;
+    returnFocus = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    paletteOpen = true;
+  }
+
+  function closePalette() {
+    paletteOpen = false;
+    returnFocus?.focus();
+    returnFocus = null;
+  }
+
+  function runFromPalette(id: string) {
+    closePalette();
+    void commands.run(id, "palette");
+  }
+
+  const via = (source: CommandSource) => (source === "palette" ? "palette" : "keyboard");
+
+  /** The workbench's commands (m1-command-palette, THINK decision 4): every user action. */
+  function registerCommands(): () => void {
+    const handlers: Partial<
+      Record<CommandId, { run: (source: CommandSource) => unknown; when?: () => boolean }>
+    > = {
+      [SHOW_COMMANDS]: { run: () => openPalette() },
+      "workbench.action.toggleSidebarVisibility": {
+        run: (source) => actions.toggle("sidebar", via(source)),
+      },
+      "workbench.action.togglePanel": { run: (source) => actions.toggle("panel", via(source)) },
+      "workbench.view.explorer": { run: (source) => actions.showView("explorer", via(source)) },
+      "workbench.view.search": { run: (source) => actions.showView("search", via(source)) },
+      "workbench.action.files.openFile": { run: () => openFile() },
+      "workbench.action.files.save": { run: () => saveFile("save"), when: canSave },
+      "workbench.action.files.saveAs": { run: () => saveFile("saveAs"), when: canSave },
+      "workbench.action.openSettings": { run: () => openSettings() },
+      "workbench.action.openSettingsJson": {
+        run: () => openSettingsFile(),
+        when: () => info !== null,
+      },
+      "workbench.action.switchLanguage": { run: () => runSwitchLanguage() },
+    };
+    const stops = Object.entries(handlers).map(([id, handler]) =>
+      commands.register({ id, ...COMMANDS[id as CommandId], ...handler }),
+    );
+    return () => stops.forEach((stop) => stop());
+  }
+
   function onkeydown(event: KeyboardEvent) {
-    if (matchSettingsShortcut(event, mac)) {
-      event.preventDefault();
-      openSettings();
-      return;
-    }
-    const file = matchFileShortcut(event, mac);
-    if (file) {
-      event.preventDefault();
-      void runFile(file);
-      return;
-    }
-    const shortcut = matchShortcut(event, mac);
-    if (!shortcut) return;
+    const command = commandForEvent(event, bindings);
+    if (!command) return;
+    // Bound keys never reach the webview's own handling (e.g. Ctrl+S, Ctrl+O), even when the
+    // command cannot run right now.
     event.preventDefault();
-    actions.toggle(shortcut === "toggleSidebar" ? "sidebar" : "panel", "keyboard");
+    void commands.run(command, "keyboard");
   }
 
   const current = $derived($store);
@@ -173,12 +241,14 @@
     const observer = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(measure);
     observer?.observe(main);
     window.addEventListener("resize", measure);
+    const unregister = registerCommands();
     window.addEventListener("keydown", onkeydown);
     afterNextPaint(() => reportReady("workbench.ready"));
     return () => {
       observer?.disconnect();
       window.removeEventListener("resize", measure);
       window.removeEventListener("keydown", onkeydown);
+      unregister();
       edits.flush();
     };
   });
@@ -212,8 +282,8 @@
         {info}
         {error}
         {docs}
-        openKeys={shortcutLabel("o", mac)}
-        onopen={() => void runFile("open")}
+        openKeys={keys("workbench.action.files.openFile")}
+        onopen={() => void commands.run("workbench.action.files.openFile", "button")}
         ondismiss={() => documents.dismissError()}
         {onchange}
         oncursor={(c) => (cursor = c)}
@@ -265,7 +335,22 @@
     {panelTitle}
     ontogglesidebar={() => actions.toggle("sidebar", "button")}
     ontogglepanel={() => actions.toggle("panel", "button")}
+    bind:localeError
+    onswitchlocale={async () => {
+      await commands.run("workbench.action.switchLanguage", "button");
+      return localeError;
+    }}
   />
+  {#if paletteOpen}
+    <CommandPalette
+      {commands}
+      {bindings}
+      {mac}
+      hidden={[SHOW_COMMANDS]}
+      onrun={runFromPalette}
+      onclose={closePalette}
+    />
+  {/if}
 </div>
 
 <style>

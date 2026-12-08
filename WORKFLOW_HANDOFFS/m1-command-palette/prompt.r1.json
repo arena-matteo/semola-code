@@ -1,0 +1,130 @@
+{
+  "schema_version": "2.0",
+  "task_id": "m1-command-palette",
+  "revision": 1,
+  "intent": {
+    "objective": "Command registry (id, i18n title and category, handler, when), a VS Code-style fuzzy command palette (Ctrl/Cmd+Shift+P, F1) with shortcut hints and this session's recent commands first, and a default per-OS keymap kept as JSON data, with the existing shortcuts moved onto it.",
+    "task_class": "substantial"
+  },
+  "scope": {
+    "allowed_paths": [
+      "src/lib/commands",
+      "src/app",
+      "src/lib/editor",
+      "src/lib/i18n",
+      "project-context.md",
+      "README.md",
+      "CHANGELOG.md",
+      "WORKFLOW_HANDOFFS/m1-command-palette"
+    ],
+    "exclusions": [
+      "User keybinding overrides (m2-keybinding-overrides, ED-10)",
+      "Remembering recent commands across restarts",
+      "CodeMirror's own editing keys in the palette",
+      "E2E test suite",
+      "New dependencies",
+      "Rust changes",
+      "Fixes to delivered work (change-assurance)"
+    ],
+    "constraints": [
+      "Every user action registers a command; the default keymap is JSON data (VS Code format) so ED-10 can override it",
+      "Titles and categories via i18n keys, EN and IT",
+      "No new dependency (owner decision: own fuzzy matcher)",
+      "Existing shortcuts keep their behavior; the existing tests stay green",
+      "Owner decisions: VS Code-style palette (Ctrl/Cmd+Shift+P and F1), recent commands for the session only, component tests plus a real-app check",
+      "Verification commands are single exact commands",
+      "Every edited file must be inside the current step's paths",
+      "Plan <= 6 atomic steps, one Conventional Commit per step on branch feat/m1-command-palette, no-reply identity only, manual handoffs",
+      "Owner approves the exact plan revision with wf approve before any edit (HIGH: more than 10 files)"
+    ]
+  },
+  "context": {
+    "facts": [
+      {
+        "id": "F1",
+        "statement": "Owner started T13 and chose: own matcher, VS Code-style palette, session-only recent commands, component tests plus a real-app check.",
+        "source_ref": "A1",
+        "locator": "Owner decisions"
+      },
+      {
+        "id": "F2",
+        "statement": "Shortcuts are three hand-written matchers checked in Workbench.svelte; CodeMirror has its own keymaps.",
+        "source_ref": "A2",
+        "locator": "Evidence"
+      }
+    ],
+    "assumptions": [
+      "U1: VS Code's default keys for these commands do not clash with CodeMirror's default, history and fold keymaps; the conflict test confirms it."
+    ],
+    "blocking_unknowns": []
+  },
+  "artifacts": [
+    {
+      "id": "A1",
+      "path": "WORKFLOW_HANDOFFS/m1-command-palette/REQUEST.md",
+      "purpose": "Owner start message, owner decisions and the T13 task request"
+    },
+    {
+      "id": "A2",
+      "path": "WORKFLOW_HANDOFFS/m1-command-palette/THINK.md",
+      "purpose": "Decision record: evidence, decisions, deviations, risk, rollback, Contingencies"
+    }
+  ],
+  "acceptance_criteria": [
+    {
+      "id": "AC1",
+      "condition": "Registry (duplicates refused, when, run logged), keymap data and parsing per OS (labels, event matching by code), conflict detection (inside the keymap and against CodeMirror's keymaps, both empty for the defaults) and fuzzy ranking (order, word starts, consecutive letters, positions, English fallback) are covered by tests.",
+      "verification": {
+        "kind": "command",
+        "instruction": "npx vitest run src/lib/commands",
+        "expected_result": "exit 0",
+        "match": {
+          "exit_code": 0
+        }
+      }
+    },
+    {
+      "id": "AC2",
+      "condition": "Every existing shortcut runs through the registry and keymap with unchanged behavior; existing actions without a key are registered; the palette (Ctrl/Cmd+Shift+P, F1) lists enabled commands with shortcut hints, ranks by the fuzzy matcher, puts this session's recent commands first, and is keyboard- and screen-reader-usable; a component test runs a command from the palette in the mounted workbench; npm run verify passes; the owner checks it once in the real app.",
+      "verification": {
+        "kind": "command",
+        "instruction": "npm run verify",
+        "expected_result": "exit 0",
+        "match": {
+          "exit_code": 0
+        }
+      }
+    },
+    {
+      "id": "AC3",
+      "condition": "README, CHANGELOG and the project-context rule document the commands; the PR's CI run is green before the squash merge, or the owner records an exception with local CI evidence while the Actions quota is used up.",
+      "verification": {
+        "kind": "command",
+        "instruction": "gh run list --branch feat/m1-command-palette --workflow CI --limit 1",
+        "expected_result": "the latest run is listed",
+        "match": {
+          "exit_code": 0
+        }
+      }
+    }
+  ],
+  "approval": {
+    "status": "pending",
+    "evidence": null
+  },
+  "created_at": "2026-12-08T14:58:31Z",
+  "predecessor": {
+    "path": "WORKFLOW_HANDOFFS/m1-command-palette/brief.r1.json",
+    "handoff_id": "m1-command-palette.brief.r1",
+    "revision": 1
+  },
+  "handoff_id": "m1-command-palette.prompt.r1",
+  "stage": "prompt",
+  "producer": "Prompter",
+  "consumer": "Planner",
+  "payload": {
+    "implementation_prompt": "Implement THINK decisions 1-8: registry, keymap data and conflict detection, fuzzy matcher; existing shortcuts and actions moved onto commands; the palette; docs and the project rule; PR, merge.",
+    "done_when": "AC1-AC3 PASS."
+  },
+  "next_action": "Planner writes the plan."
+}

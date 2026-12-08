@@ -1,0 +1,138 @@
+{
+  "schema_version": "2.0",
+  "task_id": "m1-command-palette",
+  "handoff_id": "m1-command-palette.report.S1.r1",
+  "revision": 1,
+  "created_at": "2026-12-08T15:04:28Z",
+  "stage": "report",
+  "producer": "Executor",
+  "consumer": "User",
+  "predecessor": {
+    "path": "WORKFLOW_HANDOFFS/m1-command-palette/plan.r1.approved.json",
+    "handoff_id": "m1-command-palette.plan.r1.approved",
+    "revision": 1,
+    "sha256": "1791444aff330c3580e31a2ac4f728fcad2fceafbaf09b532bcb0fec3ad0a697"
+  },
+  "intent": {
+    "objective": "Command registry (id, i18n title and category, handler, when), a VS Code-style fuzzy command palette (Ctrl/Cmd+Shift+P, F1) with shortcut hints and this session's recent commands first, and a default per-OS keymap kept as JSON data, with the existing shortcuts moved onto it.",
+    "task_class": "substantial"
+  },
+  "scope": {
+    "allowed_paths": [
+      "src/lib/commands",
+      "src/app",
+      "src/lib/editor",
+      "src/lib/i18n",
+      "project-context.md",
+      "README.md",
+      "CHANGELOG.md",
+      "WORKFLOW_HANDOFFS/m1-command-palette"
+    ],
+    "exclusions": [
+      "User keybinding overrides (m2-keybinding-overrides, ED-10)",
+      "Remembering recent commands across restarts",
+      "CodeMirror's own editing keys in the palette",
+      "E2E test suite",
+      "New dependencies",
+      "Rust changes",
+      "Fixes to delivered work (change-assurance)"
+    ],
+    "constraints": [
+      "Every user action registers a command; the default keymap is JSON data (VS Code format) so ED-10 can override it",
+      "Titles and categories via i18n keys, EN and IT",
+      "No new dependency (owner decision: own fuzzy matcher)",
+      "Existing shortcuts keep their behavior; the existing tests stay green",
+      "Owner decisions: VS Code-style palette (Ctrl/Cmd+Shift+P and F1), recent commands for the session only, component tests plus a real-app check",
+      "Verification commands are single exact commands",
+      "Every edited file must be inside the current step's paths",
+      "Plan <= 6 atomic steps, one Conventional Commit per step on branch feat/m1-command-palette, no-reply identity only, manual handoffs",
+      "Owner approves the exact plan revision with wf approve before any edit (HIGH: more than 10 files)"
+    ]
+  },
+  "context": {
+    "facts": [],
+    "assumptions": [],
+    "blocking_unknowns": []
+  },
+  "artifacts": [
+    {
+      "id": "PLAN",
+      "path": "WORKFLOW_HANDOFFS/m1-command-palette/plan.r1.approved.json",
+      "purpose": "Approved plan executed by this report",
+      "sha256": "1791444aff330c3580e31a2ac4f728fcad2fceafbaf09b532bcb0fec3ad0a697"
+    }
+  ],
+  "acceptance_criteria": [
+    {
+      "id": "AC1",
+      "condition": "Registry (duplicates refused, when, run logged), keymap data and parsing per OS (labels, event matching by code), conflict detection (inside the keymap and against CodeMirror's keymaps, both empty for the defaults) and fuzzy ranking (order, word starts, consecutive letters, positions, English fallback) are covered by tests.",
+      "verification": {
+        "kind": "command",
+        "instruction": "npx vitest run src/lib/commands",
+        "expected_result": "exit 0",
+        "match": {
+          "exit_code": 0
+        }
+      }
+    },
+    {
+      "id": "AC2",
+      "condition": "Every existing shortcut runs through the registry and keymap with unchanged behavior; existing actions without a key are registered; the palette (Ctrl/Cmd+Shift+P, F1) lists enabled commands with shortcut hints, ranks by the fuzzy matcher, puts this session's recent commands first, and is keyboard- and screen-reader-usable; a component test runs a command from the palette in the mounted workbench; npm run verify passes; the owner checks it once in the real app.",
+      "verification": {
+        "kind": "command",
+        "instruction": "npm run verify",
+        "expected_result": "exit 0",
+        "match": {
+          "exit_code": 0
+        }
+      }
+    },
+    {
+      "id": "AC3",
+      "condition": "README, CHANGELOG and the project-context rule document the commands; the PR's CI run is green before the squash merge, or the owner records an exception with local CI evidence while the Actions quota is used up.",
+      "verification": {
+        "kind": "command",
+        "instruction": "gh run list --branch feat/m1-command-palette --workflow CI --limit 1",
+        "expected_result": "the latest run is listed",
+        "match": {
+          "exit_code": 0
+        }
+      }
+    }
+  ],
+  "approval": {
+    "status": "pending",
+    "evidence": null
+  },
+  "payload": {
+    "plan_ref": "PLAN",
+    "step_id": "S1",
+    "status": "PASS",
+    "correction_cycles": 2,
+    "changed_paths": [
+      "src/lib/commands/catalog.ts",
+      "src/lib/commands/fuzzy.test.ts",
+      "src/lib/commands/fuzzy.ts",
+      "src/lib/commands/keymap.json",
+      "src/lib/commands/keymap.test.ts",
+      "src/lib/commands/keymap.ts",
+      "src/lib/commands/registry.test.ts",
+      "src/lib/commands/registry.ts",
+      "src/lib/i18n/locales/en.json",
+      "src/lib/i18n/locales/it.json"
+    ],
+    "results": [
+      {
+        "criterion_ref": "AC1",
+        "status": "PASS",
+        "evidence": "exit_code=0; output_sha256=99a1787c8b48d3acb720e5fc157f6d27260973e80f1bdb24e7621d6c8e32cf09; npx vitest run src/lib/commands: 78 tests; i18n tests (catalog parity) pass. catalog.ts: 11 command ids (VS Code style) with title and category i18n keys (EN/IT). registry.ts: register (duplicate ids refused, returns unregister), list, enabled (when, a throwing when counts as disabled), run (logs command.run {id, source}; a failing handler is logged as command.error and returns false), recent (session only, most recent first, unique, at most 20). keymap.json: VS Code format, key for Windows/Linux and mac for macOS; Ctrl/Cmd+Shift+P and F1, +B, +J, +Shift+E, +Shift+F, +O, +S, +Shift+S, +,. keymap.ts: parseChord, bindingsFor(mac), commandForEvent (matches event.code or the character, ignores repeats and handled events, exact modifiers), chordLabel (Ctrl+Shift+P / ⇧⌘P), commandLabel, keymapConflicts, parseEditorKey and editorConflicts against CodeMirror's default, history and fold keymaps and indentWithTab: both empty for the default keymap on Windows, Linux and macOS (assumption U1 confirmed). fuzzy.ts: in-order letters, best-scoring alignment (start, word start, camelCase, consecutive bonuses; gap penalty), positions; rank over shown and English labels, ties and empty query by recent use then label. Correction cycle: one test expected no match for 'sv' in 'Save', which does match in order; the expectation was corrected and a real non-match ('vs') added.",
+        "evidence_ref": {
+          "path": "WORKFLOW_HANDOFFS/m1-command-palette/evidence/S1.AC1.r1.json",
+          "sha256": "1b1c544d5d713d8be73f6af514f19ce2f6a3afa06203fd6be8e26c98aba1c414"
+        }
+      }
+    ],
+    "next_step": "S2"
+  },
+  "next_action": "Human reviews the report; the next step starts only on an explicit go-ahead."
+}

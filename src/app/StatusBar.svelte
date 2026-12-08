@@ -19,6 +19,8 @@
     ontogglepanel: () => void;
     /** Switches the UI language and saves it; resolves to an error message, or null. */
     onswitchlocale?: () => Promise<string | null>;
+    /** The last switch's error, shared with the Switch Interface Language command. */
+    localeError?: string | null;
   }
   let {
     info,
@@ -31,9 +33,9 @@
     ontogglesidebar,
     ontogglepanel,
     onswitchlocale = () => switchLocale(),
+    localeError = $bindable(null),
   }: Props = $props();
 
-  let localeError = $state<string | null>(null);
   let switching = false;
 
   async function onlocaleclick() {

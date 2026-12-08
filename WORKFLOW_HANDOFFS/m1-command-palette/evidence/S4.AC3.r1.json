@@ -1,0 +1,20 @@
+{
+  "schema": 1,
+  "task_id": "m1-command-palette",
+  "plan_path": "WORKFLOW_HANDOFFS/m1-command-palette/plan.r1.approved.json",
+  "plan_sha256": "1791444aff330c3580e31a2ac4f728fcad2fceafbaf09b532bcb0fec3ad0a697",
+  "step_id": "S4",
+  "criterion_ref": "AC3",
+  "command": "gh run list --branch feat/m1-command-palette --workflow CI --limit 1",
+  "cwd": ".",
+  "started_at": "2026-12-08T15:23:42Z",
+  "duration_seconds": 0.949,
+  "exit_code": 0,
+  "timed_out": false,
+  "output_tail": "completed\tfailure\tfeat(commands): command registry, palette and default keymap (T13)\tCI\tfeat/m1-command-palette\tpull_request\t48092796362\t3s\t2026-12-08T15:22:42Z\n",
+  "output_sha256": "3d37bc24d5071fdf71563e25559ad84a98ddbb3c3bcfaea6203fe491d935c18b",
+  "match": {
+    "exit_code": 0
+  },
+  "match_result": true
+}
