@@ -30,6 +30,9 @@
     onactivate?: (key: TabKey) => void;
     onclose?: (key: TabKey) => void;
     onpin?: (id: number) => void;
+    oncloseothers?: (key: TabKey) => void;
+    oncloseall?: () => void;
+    onmove?: (key: TabKey, index: number) => void;
     /** Content of the Settings tab (m1-settings-ui). */
     settingsPanel?: Snippet;
   }
@@ -46,6 +49,9 @@
     onactivate = () => undefined,
     onclose = () => undefined,
     onpin = () => undefined,
+    oncloseothers = () => undefined,
+    oncloseall = () => undefined,
+    onmove = () => undefined,
     settingsPanel,
   }: Props = $props();
 
@@ -67,7 +73,16 @@
 
 <main class="editor-area" aria-label={t("editor.label")}>
   {#if docs.tabs.length > 0}
-    <TabStrip tabs={docs.tabs} active={docs.active} {onactivate} {onclose} {onpin} />
+    <TabStrip
+      tabs={docs.tabs}
+      active={docs.active}
+      {onactivate}
+      {onclose}
+      {onpin}
+      {oncloseothers}
+      {oncloseall}
+      {onmove}
+    />
   {:else}
     <div class="tabs" role="tablist" aria-label={t("editor.tabs")}>
       <button

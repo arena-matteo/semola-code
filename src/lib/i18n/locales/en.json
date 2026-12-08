@@ -152,5 +152,20 @@
   "file.close.message": "Do you want to save the changes you made to {name}?",
   "file.close.save": "Save",
   "file.close.discard": "Don't Save",
-  "editor.closeTab": "Close {name}"
+  "editor.closeTab": "Close {name}",
+  "command.workbench.action.closeActiveEditor": "Close Editor",
+  "command.workbench.action.closeOtherEditors": "Close Other Editors",
+  "command.workbench.action.closeAllEditors": "Close All Editors",
+  "command.workbench.action.nextEditor": "Open Next Editor",
+  "command.workbench.action.previousEditor": "Open Previous Editor",
+  "command.workbench.action.moveEditorLeft": "Move Editor Left",
+  "command.workbench.action.moveEditorRight": "Move Editor Right",
+  "command.workbench.action.keepEditor": "Keep Editor Open",
+  "tabMenu.label": "Tab actions for {name}",
+  "tabMenu.close": "Close",
+  "tabMenu.closeOthers": "Close Others",
+  "tabMenu.closeAll": "Close All",
+  "tabMenu.moveLeft": "Move Left",
+  "tabMenu.moveRight": "Move Right",
+  "tabMenu.keep": "Keep Open"
 }

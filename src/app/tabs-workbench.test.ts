@@ -10,6 +10,8 @@ import { undo } from "@codemirror/commands";
 import Workbench from "./Workbench.svelte";
 import { createLayoutStore } from "./layout/store";
 import { createDocumentsStore, type DocumentsStore } from "../lib/editor/documents";
+import { createCommandRegistry, type CommandRegistry } from "../lib/commands/registry";
+import { get } from "svelte/store";
 import type { AppInfo, SaveChoice } from "../lib/ipc/types";
 
 beforeAll(() => {
@@ -31,6 +33,7 @@ let target: HTMLElement;
 let calls: [string, Record<string, unknown>][];
 let answers: SaveChoice[];
 let docs: DocumentsStore;
+let commands: CommandRegistry;
 
 function render() {
   calls = [];
@@ -60,6 +63,7 @@ function render() {
     }
   });
   docs = createDocumentsStore();
+  commands = createCommandRegistry(() => undefined);
   target = document.createElement("div");
   document.body.appendChild(target);
   app = mount(Workbench, {
@@ -72,6 +76,7 @@ function render() {
       mac: false,
       documents: docs,
       content: () => undefined,
+      commands,
     },
   });
   flushSync();
@@ -237,5 +242,169 @@ describe("tabs in the workbench", () => {
     flushSync();
     expect(q("#editor-panel-doc")!.hidden).toBe(false);
     expect(view().state.doc.line(1).text).toBe("Cline 1 of /w/c.txt");
+  });
+});
+
+describe("tab commands, menu and drag", () => {
+  const press = (init: KeyboardEventInit) =>
+    window.dispatchEvent(new KeyboardEvent("keydown", { cancelable: true, ...init }));
+  const active = () => tabs().find((tab) => tab.getAttribute("aria-selected") === "true")!;
+  const name = (tab: HTMLElement) => tab.querySelector(".name")!.textContent;
+
+  it("Ctrl+PageDown/PageUp and Ctrl+Tab/Ctrl+Shift+Tab go through the tabs in order", async () => {
+    await openThree();
+    press({ key: "PageDown", code: "PageDown", ctrlKey: true });
+    flushSync();
+    expect(name(active())).toBe("a.txt");
+    press({ key: "Tab", code: "Tab", ctrlKey: true });
+    flushSync();
+    expect(name(active())).toBe("b.txt");
+    press({ key: "Tab", code: "Tab", ctrlKey: true, shiftKey: true });
+    press({ key: "PageUp", code: "PageUp", ctrlKey: true });
+    flushSync();
+    expect(name(active())).toBe("c.txt");
+    expect(view().state.doc.line(1).text).toBe("line 1 of /w/c.txt");
+  });
+
+  it("Ctrl+Shift+PageDown/PageUp move the active tab; Ctrl+W closes it", async () => {
+    await openThree();
+    press({ key: "PageUp", code: "PageUp", ctrlKey: true, shiftKey: true });
+    flushSync();
+    expect(tabNames()).toEqual(["a.txt", "c.txt", "b.txt"]);
+    press({ key: "PageDown", code: "PageDown", ctrlKey: true, shiftKey: true });
+    flushSync();
+    expect(tabNames()).toEqual(["a.txt", "b.txt", "c.txt"]);
+    const event = new KeyboardEvent("keydown", {
+      key: "w",
+      code: "KeyW",
+      ctrlKey: true,
+      cancelable: true,
+    });
+    window.dispatchEvent(event);
+    await settle();
+    expect(event.defaultPrevented).toBe(true);
+    expect(tabNames()).toEqual(["a.txt", "b.txt"]);
+    expect(name(active())).toBe("b.txt");
+  });
+
+  it("the commands are in the palette's registry, enabled only when they can run", async () => {
+    render();
+    const ids = [
+      "workbench.action.closeActiveEditor",
+      "workbench.action.closeOtherEditors",
+      "workbench.action.closeAllEditors",
+      "workbench.action.nextEditor",
+      "workbench.action.previousEditor",
+      "workbench.action.moveEditorLeft",
+      "workbench.action.moveEditorRight",
+      "workbench.action.keepEditor",
+    ];
+    for (const id of ids) {
+      expect(commands.get(id)).toMatchObject({ category: "command.category.view" });
+      expect(commands.enabled(id)).toBe(false);
+    }
+    await docs.openPath("/w/a.txt", { preview: true });
+    expect(commands.enabled("workbench.action.closeActiveEditor")).toBe(true);
+    expect(commands.enabled("workbench.action.keepEditor")).toBe(true);
+    expect(commands.enabled("workbench.action.nextEditor")).toBe(false);
+    await commands.run("workbench.action.keepEditor", "palette");
+    expect(get(docs).current!.preview).toBe(false);
+    await docs.openPath("/w/b.txt");
+    await commands.run("workbench.action.closeOtherEditors", "palette");
+    await settle();
+    expect(tabNames()).toEqual(["b.txt"]);
+    await commands.run("workbench.action.closeAllEditors", "palette");
+    await settle();
+    expect(tabNames()).toEqual([]);
+  });
+
+  it("the tab menu opens on right click or Shift+F10 and runs its actions", async () => {
+    render();
+    await docs.openPath("/w/a.txt");
+    await docs.openPath("/w/b.txt");
+    await docs.openPath("/w/p.txt", { preview: true });
+    await settle();
+    const menu = () => document.querySelector<HTMLElement>('[role="menu"]');
+    const item = (action: string) =>
+      document.querySelector<HTMLElement>(`[role="menuitem"][data-action="${action}"]`)!;
+    tabNamed("a.txt").dispatchEvent(
+      new MouseEvent("contextmenu", { bubbles: true, cancelable: true, clientX: 30, clientY: 20 }),
+    );
+    flushSync();
+    expect(menu()!.getAttribute("aria-label")).toBe("Tab actions for a.txt");
+    expect(document.activeElement).toBe(item("close"));
+    expect(item("moveLeft").getAttribute("aria-disabled")).toBe("true");
+    expect(document.querySelector('[data-action="keep"]')).toBeNull();
+    item("moveRight").click();
+    await settle();
+    expect(menu()).toBeNull();
+    expect(tabNames()).toEqual(["b.txt", "a.txt", "p.txt"]);
+    expect(document.activeElement).toBe(tabNamed("a.txt"));
+    // Keyboard: Shift+F10 on the preview tab, arrow down to Keep Open, Enter.
+    tabNamed("p.txt").focus();
+    tabNamed("p.txt").dispatchEvent(
+      new KeyboardEvent("keydown", { key: "F10", shiftKey: true, bubbles: true, cancelable: true }),
+    );
+    flushSync();
+    const keys = (key: string) =>
+      document.activeElement!.dispatchEvent(
+        new KeyboardEvent("keydown", { key, bubbles: true, cancelable: true }),
+      );
+    keys("End");
+    expect(document.activeElement).toBe(item("keep"));
+    keys("Enter");
+    flushSync();
+    expect(q(".tab.preview")).toBeNull();
+    // Esc closes without running anything; Close Others from the menu.
+    tabNamed("b.txt").dispatchEvent(
+      new MouseEvent("contextmenu", { bubbles: true, cancelable: true, clientX: 5, clientY: 5 }),
+    );
+    flushSync();
+    keys("Escape");
+    flushSync();
+    expect(menu()).toBeNull();
+    expect(tabNames()).toEqual(["b.txt", "a.txt", "p.txt"]);
+    tabNamed("b.txt").dispatchEvent(
+      new MouseEvent("contextmenu", { bubbles: true, cancelable: true, clientX: 5, clientY: 5 }),
+    );
+    flushSync();
+    item("closeOthers").click();
+    await settle();
+    expect(tabNames()).toEqual(["b.txt"]);
+  });
+
+  it("drags a tab with the pointer past 4 px to a new place; Esc cancels", async () => {
+    await openThree();
+    // Lay the tabs out 100 px wide: a 0-100, b 100-200, c 200-300.
+    for (const [i, el] of [...target.querySelectorAll<HTMLElement>("[data-tab]")].entries()) {
+      el.getBoundingClientRect = () =>
+        ({ left: i * 100, width: 100, right: i * 100 + 100, top: 0, bottom: 20 }) as DOMRect;
+    }
+    const pointer = (type: string, el: HTMLElement, clientX: number) =>
+      el.dispatchEvent(new PointerEvent(type, { bubbles: true, button: 0, clientX, pointerId: 1 }));
+    const a = tabNamed("a.txt");
+    pointer("pointerdown", a, 50);
+    pointer("pointermove", a, 52); // under the threshold
+    flushSync();
+    expect(q(".tab.dragging")).toBeNull();
+    pointer("pointermove", a, 260);
+    flushSync();
+    expect(q(".tab.dragging")!.textContent).toContain("a.txt");
+    expect(q(".tab.drop-end")!.textContent).toContain("c.txt");
+    pointer("pointerup", a, 260);
+    a.click(); // the click that ends a drag does not activate
+    flushSync();
+    expect(tabNames()).toEqual(["b.txt", "c.txt", "a.txt"]);
+    expect(name(active())).toBe("c.txt");
+    // Esc during a drag cancels it.
+    const c = tabNamed("c.txt");
+    pointer("pointerdown", c, 150);
+    pointer("pointermove", c, 20);
+    flushSync();
+    expect(q(".tab.drop-before")!.textContent).toContain("b.txt");
+    c.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
+    pointer("pointerup", c, 20);
+    flushSync();
+    expect(tabNames()).toEqual(["b.txt", "c.txt", "a.txt"]);
   });
 });

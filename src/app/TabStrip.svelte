@@ -3,7 +3,10 @@
   // special tab, in the manager's order. ARIA tabs pattern with manual activation: Left/Right,
   // Home/End move the focus, Enter or Space activates, Delete closes. A click activates, a
   // middle click closes, a double click keeps a preview tab. The strip scrolls sideways.
+  // A right click, Shift+F10 or the Menu key opens the tab's menu; dragging a tab with the
+  // pointer (past 4 px) moves it, Esc cancels the drag (THINK decision 5: no HTML drag-and-drop).
   import { tick } from "svelte";
+  import TabMenu, { type MenuItem } from "./TabMenu.svelte";
   import type { Tab, TabKey } from "../lib/editor/documents";
   import { t } from "../lib/i18n";
 
@@ -13,8 +16,13 @@
     onactivate: (key: TabKey) => void;
     onclose: (key: TabKey) => void;
     onpin: (id: number) => void;
+    oncloseothers: (key: TabKey) => void;
+    oncloseall: () => void;
+    /** Moves a tab to an index of the strip. */
+    onmove: (key: TabKey, index: number) => void;
   }
-  let { tabs, active, onactivate, onclose, onpin }: Props = $props();
+  let { tabs, active, onactivate, onclose, onpin, oncloseothers, oncloseall, onmove }: Props =
+    $props();
 
   let strip: HTMLDivElement;
 
@@ -34,10 +42,134 @@
     if (tab) document.getElementById(tabId(tab.key))?.focus();
   }
 
+  // The tab menu.
+  let menu = $state<{ key: TabKey; x: number; y: number } | null>(null);
+  const menuTab = $derived(menu ? tabs.find((tab) => tab.key === menu!.key) : undefined);
+
+  function openMenu(key: TabKey, x: number, y: number) {
+    menu = { key, x, y };
+  }
+
+  /** Closes the menu; once the strip has updated, focuses its tab (or the active one if gone). */
+  function closeMenu() {
+    const key = menu?.key;
+    menu = null;
+    void tick().then(() => {
+      const tab = key === undefined ? null : document.getElementById(tabId(key));
+      (tab ?? (active === null ? null : document.getElementById(tabId(active))))?.focus();
+    });
+  }
+
+  function menuItems(tab: Tab): MenuItem[] {
+    const index = tabs.indexOf(tab);
+    const items: MenuItem[] = [
+      { id: "close", label: t("tabMenu.close"), run: () => onclose(tab.key) },
+      {
+        id: "closeOthers",
+        label: t("tabMenu.closeOthers"),
+        disabled: tabs.length < 2,
+        run: () => oncloseothers(tab.key),
+      },
+      { id: "closeAll", label: t("tabMenu.closeAll"), run: () => oncloseall() },
+      {
+        id: "moveLeft",
+        label: t("tabMenu.moveLeft"),
+        disabled: index === 0,
+        run: () => onmove(tab.key, index - 1),
+      },
+      {
+        id: "moveRight",
+        label: t("tabMenu.moveRight"),
+        disabled: index === tabs.length - 1,
+        run: () => onmove(tab.key, index + 1),
+      },
+    ];
+    if (tab.kind === "document" && tab.doc.preview) {
+      items.push({ id: "keep", label: t("tabMenu.keep"), run: () => onpin(tab.doc.id) });
+    }
+    return items;
+  }
+
+  function oncontextmenu(event: MouseEvent, key: TabKey) {
+    event.preventDefault();
+    // Shift+F10 / the Menu key give no pointer position: open under the tab.
+    if (event.clientX === 0 && event.clientY === 0) menuAtTab(key);
+    else openMenu(key, event.clientX, event.clientY);
+  }
+
+  function menuAtTab(key: TabKey) {
+    const rect = document.getElementById(tabId(key))?.getBoundingClientRect();
+    openMenu(key, rect?.left ?? 0, rect?.bottom ?? 0);
+  }
+
+  // Reorder by pointer drag.
+  const DRAG_THRESHOLD = 4;
+  let drag = $state<{ key: TabKey; startX: number; moving: boolean; index: number } | null>(null);
+  /** A click right after a drag is not an activation. */
+  let suppressClick = false;
+
+  /** Where a tab dropped at `x` goes: the number of other tabs whose middle is left of x. */
+  function dropIndex(key: TabKey, x: number): number {
+    let index = 0;
+    for (const tab of tabs) {
+      if (tab.key === key) continue;
+      const rect = strip.querySelector(`[data-tab="${tab.key}"]`)?.getBoundingClientRect();
+      if (rect && rect.left + rect.width / 2 < x) index++;
+    }
+    return index;
+  }
+
+  function onpointerdown(event: PointerEvent, key: TabKey) {
+    if (event.button !== 0) return;
+    drag = {
+      key,
+      startX: event.clientX,
+      moving: false,
+      index: tabs.findIndex((t) => t.key === key),
+    };
+    (event.currentTarget as HTMLElement).setPointerCapture?.(event.pointerId);
+  }
+
+  function onpointermove(event: PointerEvent) {
+    if (!drag) return;
+    if (!drag.moving && Math.abs(event.clientX - drag.startX) < DRAG_THRESHOLD) return;
+    drag = { ...drag, moving: true, index: dropIndex(drag.key, event.clientX) };
+  }
+
+  function onpointerup() {
+    const done = drag;
+    drag = null;
+    if (!done?.moving) return;
+    suppressClick = true;
+    setTimeout(() => (suppressClick = false), 0);
+    if (done.index !== tabs.findIndex((t) => t.key === done.key)) onmove(done.key, done.index);
+  }
+
+  function onclick(key: TabKey) {
+    if (!suppressClick) onactivate(key);
+  }
+
+  /** The tab the drop indicator is drawn before, or "end". */
+  const dropBefore = $derived.by((): TabKey | "end" | null => {
+    if (!drag?.moving) return null;
+    const others = tabs.filter((tab) => tab.key !== drag!.key);
+    return others[drag.index]?.key ?? "end";
+  });
+
   function onkeydown(event: KeyboardEvent) {
+    if (drag && event.key === "Escape") {
+      drag = null;
+      event.preventDefault();
+      return;
+    }
     const target = event.target as HTMLElement;
     const index = tabs.findIndex((tab) => tabId(tab.key) === target.id);
     if (index === -1) return;
+    if (event.key === "ContextMenu" || (event.key === "F10" && event.shiftKey)) {
+      event.preventDefault();
+      menuAtTab(tabs[index]!.key);
+      return;
+    }
     const last = tabs.length - 1;
     const moves: Record<string, number> = {
       ArrowLeft: index === 0 ? last : index - 1,
@@ -80,6 +212,9 @@
       class:selected
       class:dirty
       class:preview={tab.kind === "document" && tab.doc.preview}
+      class:dragging={drag?.moving && drag.key === tab.key}
+      class:drop-before={dropBefore === tab.key}
+      class:drop-end={dropBefore === "end" && tab === tabs[tabs.length - 1]}
       data-tab={tab.key}
     >
       <button
@@ -91,7 +226,12 @@
         tabindex={selected ? 0 : -1}
         title={tab.kind === "document" ? tab.doc.path : undefined}
         data-dirty={dirty}
-        onclick={() => onactivate(tab.key)}
+        onclick={() => onclick(tab.key)}
+        oncontextmenu={(event) => oncontextmenu(event, tab.key)}
+        onpointerdown={(event) => onpointerdown(event, tab.key)}
+        {onpointermove}
+        {onpointerup}
+        onpointercancel={() => (drag = null)}
         ondblclick={() => tab.kind === "document" && onpin(tab.doc.id)}
         onauxclick={(event) => onauxclick(event, tab.key)}
         onmousedown={(event) => event.button === 1 && event.preventDefault()}
@@ -113,6 +253,15 @@
     </div>
   {/each}
 </div>
+{#if menu && menuTab}
+  <TabMenu
+    label={t("tabMenu.label", { name: nameOf(menuTab) })}
+    items={menuItems(menuTab)}
+    x={menu.x}
+    y={menu.y}
+    onclose={closeMenu}
+  />
+{/if}
 
 <style>
   .tabs {
@@ -149,6 +298,15 @@
   [role="tab"] {
     padding: 4px 4px 4px 14px;
     white-space: nowrap;
+  }
+  .tab.dragging {
+    opacity: 0.5;
+  }
+  .tab.drop-before {
+    box-shadow: inset 2px 0 0 var(--wb-accent);
+  }
+  .tab.drop-end {
+    box-shadow: inset -2px 0 0 var(--wb-accent);
   }
   .preview .name {
     font-style: italic;

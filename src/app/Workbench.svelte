@@ -2,6 +2,7 @@
   // The workbench shell: activity bar, side bar, editor area, panel and status bar,
   // with two splitters. Layout state lives in the layout store (single source of truth).
   import { onMount } from "svelte";
+  import { get } from "svelte/store";
   import { t } from "../lib/i18n";
   import type { AppInfo } from "../lib/ipc/types";
   import ActivityBar from "./ActivityBar.svelte";
@@ -147,9 +148,23 @@
     if (typeof key === "number") editor?.focus();
   }
 
-  async function closeTab(key: TabKey) {
+  const activeKey = () => get(documents).active;
+  const tabCount = () => get(documents).tabs.length;
+
+  /** Runs a close and gives the focus to the document that is now shown. */
+  async function closing(run: () => Promise<unknown>) {
     edits.flush();
-    await documents.close(key);
+    await run();
+    if (documents.current()) editor?.focus();
+  }
+
+  const closeTab = (key: TabKey) => closing(() => documents.close(key));
+  const closeOthers = (key: TabKey) => closing(() => documents.closeOthers(key));
+  const closeAll = () => closing(() => documents.closeAll());
+
+  function step(delta: -1 | 1) {
+    if (delta === 1) documents.next();
+    else documents.previous();
     if (documents.current()) editor?.focus();
   }
 
@@ -298,6 +313,30 @@
       "workbench.action.openLogsFolder": { run: () => openLogs(), when: () => logInfo !== null },
       "workbench.action.copyLogPath": { run: () => copyLogPath(), when: () => !!logInfo?.file },
       "workbench.action.addLogMarker": { run: () => openMarker(), when: () => !!logInfo?.file },
+      // Tabs (m1-tabs-documents, THINK decision 6).
+      "workbench.action.closeActiveEditor": {
+        run: () => activeKey() !== null && closeTab(activeKey()!),
+        when: () => activeKey() !== null,
+      },
+      "workbench.action.closeOtherEditors": {
+        run: () => closeOthers(activeKey()!),
+        when: () => activeKey() !== null && tabCount() > 1,
+      },
+      "workbench.action.closeAllEditors": { run: () => closeAll(), when: () => tabCount() > 0 },
+      "workbench.action.nextEditor": { run: () => step(1), when: () => tabCount() > 1 },
+      "workbench.action.previousEditor": { run: () => step(-1), when: () => tabCount() > 1 },
+      "workbench.action.moveEditorLeft": {
+        run: () => documents.moveBy(activeKey()!, -1),
+        when: () => activeKey() !== null && tabCount() > 1,
+      },
+      "workbench.action.moveEditorRight": {
+        run: () => documents.moveBy(activeKey()!, 1),
+        when: () => activeKey() !== null && tabCount() > 1,
+      },
+      "workbench.action.keepEditor": {
+        run: () => documents.pin(documents.current()!.id),
+        when: () => documents.current()?.preview === true,
+      },
     };
     const stops = Object.entries(handlers).map(([id, handler]) =>
       commands.register({ id, ...COMMANDS[id as CommandId], ...handler }),
@@ -388,6 +427,9 @@
         onactivate={activate}
         onclose={(key) => void closeTab(key)}
         onpin={(id) => documents.pin(id)}
+        oncloseothers={(key) => void closeOthers(key)}
+        oncloseall={() => void closeAll()}
+        onmove={(key, index) => documents.move(key, index)}
       >
         {#snippet settingsPanel()}
           {#if settingsStore}

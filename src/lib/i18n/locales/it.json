@@ -152,5 +152,20 @@
   "file.close.message": "Salvare le modifiche apportate a {name}?",
   "file.close.save": "Salva",
   "file.close.discard": "Non salvare",
-  "editor.closeTab": "Chiudi {name}"
+  "editor.closeTab": "Chiudi {name}",
+  "command.workbench.action.closeActiveEditor": "Chiudi editor",
+  "command.workbench.action.closeOtherEditors": "Chiudi gli altri editor",
+  "command.workbench.action.closeAllEditors": "Chiudi tutti gli editor",
+  "command.workbench.action.nextEditor": "Apri editor successivo",
+  "command.workbench.action.previousEditor": "Apri editor precedente",
+  "command.workbench.action.moveEditorLeft": "Sposta editor a sinistra",
+  "command.workbench.action.moveEditorRight": "Sposta editor a destra",
+  "command.workbench.action.keepEditor": "Mantieni aperto l'editor",
+  "tabMenu.label": "Azioni della scheda {name}",
+  "tabMenu.close": "Chiudi",
+  "tabMenu.closeOthers": "Chiudi le altre",
+  "tabMenu.closeAll": "Chiudi tutte",
+  "tabMenu.moveLeft": "Sposta a sinistra",
+  "tabMenu.moveRight": "Sposta a destra",
+  "tabMenu.keep": "Mantieni aperta"
 }
