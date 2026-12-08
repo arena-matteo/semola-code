@@ -66,5 +66,20 @@
   "error.Encoding": "non è testo UTF-8 (le altre codifiche arriveranno in seguito)",
   "error.Io": "errore di input/output",
   "error.Pty": "errore del terminale",
-  "error.Internal": "errore interno"
+  "error.Internal": "errore interno",
+  "settings.ui.colorScheme": "Schema dei colori: system, light o dark.",
+  "settings.ui.locale": "Lingua dell'interfaccia: system, en o it.",
+  "settings.log.captureContent": "Registra nel log il contenuto dei file, il testo digitato, gli appunti e il terminale (i dati segreti sono oscurati). Si applica al prossimo avvio.",
+  "settings.log.level": "Livello del log: error, warn, info, debug o trace. Si applica al prossimo avvio.",
+  "settings.reason.type": "tipo errato",
+  "settings.reason.enum": "valore non ammesso",
+  "settings.reason.minimum": "sotto il minimo",
+  "settings.reason.maximum": "sopra il massimo",
+  "settings.reason.pattern": "formato errato",
+  "settings.reason.scope": "non ammessa a questo livello",
+  "settings.reason.notObject": "non è un oggetto JSON",
+  "status.settings.invalid.one": "1 impostazione non valida",
+  "status.settings.invalid.other": "{count} impostazioni non valide",
+  "status.settings.issue": "{key} = {value} ({layer}): {reason}; uso {used}",
+  "status.settings.notObject": "Le impostazioni {layer} non sono un oggetto JSON: ignorate"
 }

@@ -1,5 +1,7 @@
 import { afterEach, describe, expect, it } from "vitest";
 import type { Settings } from "../ipc/types";
+import { connectSettings, setActiveSettingsStore } from "../settings/app";
+import { createSettingsStore } from "../settings/store";
 import { createLocaleController, getLocale, activeLocaleController } from "./index";
 import { setCurrentLocale } from "./state.svelte";
 import { otherLocale, switchLocale } from "./switch";
@@ -13,8 +15,8 @@ function fakeSettings(initial: unknown, failWrite = false) {
   const writes: Settings[] = [];
   return {
     writes,
-    deps: {
-      read: async () => initial as Settings,
+    deps: createSettingsStore({
+      read: async () => initial,
       write: async (json: Settings) => {
         if (failWrite)
           throw {
@@ -24,7 +26,7 @@ function fakeSettings(initial: unknown, failWrite = false) {
           };
         writes.push(json);
       },
-    },
+    }),
   };
 }
 
@@ -80,13 +82,36 @@ describe("switchLocale", () => {
 
   it("does not write when reading fails", async () => {
     const writes: Settings[] = [];
-    const error = await switchLocale({
-      read: async () => {
-        throw { code: "Io", message: "invalid JSON: x", path: "/d/settings.json" };
-      },
-      write: async (json) => void writes.push(json),
-    });
+    const error = await switchLocale(
+      createSettingsStore({
+        read: async () => {
+          throw { code: "Io", message: "invalid JSON: x", path: "/d/settings.json" };
+        },
+        write: async (json) => void writes.push(json),
+      }),
+    );
     expect(writes).toEqual([]);
     expect(error).toContain("Io: invalid JSON: x");
+  });
+
+  it("saves through the app's settings store, whose change event reaches the controller", async () => {
+    const controller = createLocaleController({
+      root: document.createElement("html"),
+      target: null,
+      languages: () => ["en-US"],
+      log: () => undefined,
+    });
+    const { writes, deps: store } = fakeSettings({ "ui.colorScheme": "dark" });
+    const disconnect = connectSettings(store, { "ui.locale": controller }, () => undefined);
+    setActiveSettingsStore(store);
+    try {
+      expect(await switchLocale()).toBeNull();
+      expect(store.get("ui.locale")).toBe("it");
+      expect(controller.current()).toEqual({ locale: "it", source: "setting" });
+      expect(writes).toEqual([{ "ui.colorScheme": "dark", "ui.locale": "it" }]);
+    } finally {
+      setActiveSettingsStore(null);
+      disconnect();
+    }
   });
 });

@@ -1,0 +1,32 @@
+{
+  "$comment": "Single source of the settings' defaults and allowed values (m1-settings-layering, ED-11). scope: application = user layer only; window = user and workspace; language = also inside \"[lang]\" blocks. description is an i18n key. Rust reads log.* itself at startup; src-tauri/src/content.rs tests that its defaults match this file.",
+  "settings": {
+    "ui.colorScheme": {
+      "type": "string",
+      "enum": ["system", "light", "dark"],
+      "default": "system",
+      "scope": "window",
+      "description": "settings.ui.colorScheme"
+    },
+    "ui.locale": {
+      "type": "string",
+      "enum": ["system", "en", "it"],
+      "default": "system",
+      "scope": "application",
+      "description": "settings.ui.locale"
+    },
+    "log.captureContent": {
+      "type": "boolean",
+      "default": true,
+      "scope": "application",
+      "description": "settings.log.captureContent"
+    },
+    "log.level": {
+      "type": "string",
+      "enum": ["error", "warn", "info", "debug", "trace"],
+      "default": "info",
+      "scope": "application",
+      "description": "settings.log.level"
+    }
+  }
+}

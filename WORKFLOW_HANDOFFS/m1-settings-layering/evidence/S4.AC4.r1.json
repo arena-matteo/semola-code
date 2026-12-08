@@ -1,0 +1,18 @@
+{
+  "schema": 1,
+  "task_id": "m1-settings-layering",
+  "plan_path": "WORKFLOW_HANDOFFS/m1-settings-layering/plan.r1.approved.json",
+  "plan_sha256": "2594c98d6d64a4d82fe1e11cd28a261bac314ca3fe30c7d2c22189093eaf02c5",
+  "step_id": "S4",
+  "criterion_ref": "AC4",
+  "command": "gh run list --branch feat/m1-settings-layering --limit 1",
+  "cwd": ".",
+  "started_at": "2026-12-08T13:56:13Z",
+  "duration_seconds": 1.028,
+  "exit_code": 0,
+  "timed_out": false,
+  "output_tail": "completed\tfailure\tfeat(settings): layered settings with schema validation (T11)\tCI\tfeat/m1-settings-layering\tpull_request\t48075340550\t4s\t2026-12-08T13:54:51Z\n",
+  "output_sha256": "d1dc68bfb893e7379136c720e6326aaa5815e00d67646613adc4ea2c5821e625",
+  "match": null,
+  "match_result": null
+}

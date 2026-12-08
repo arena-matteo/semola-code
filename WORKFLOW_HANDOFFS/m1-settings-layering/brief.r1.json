@@ -1,0 +1,129 @@
+{
+  "schema_version": "1.0",
+  "task_id": "m1-settings-layering",
+  "revision": 1,
+  "intent": {
+    "objective": "Implement layered settings (ED-11): src/lib/settings/schema.json as the single source of defaults, a built-in validator, resolution default < user < workspace < language-specific ([lang] blocks) with object merge and primitive/array replace, a settings store with change events and a safe user-layer update, wired into the app; invalid values fall back with a status-bar warning.",
+    "task_class": "substantial"
+  },
+  "scope": {
+    "allowed_paths": [
+      "src/lib/settings",
+      "src/App.svelte",
+      "src/app",
+      "src/lib/i18n",
+      "src-tauri/src/content.rs",
+      "README.md",
+      "CHANGELOG.md",
+      "WORKFLOW_HANDOFFS/m1-settings-layering"
+    ],
+    "exclusions": [
+      "Settings UI (T12)",
+      "Storage of the workspace layer (decided by the workspace/explorer task)",
+      "Language detection to feed [lang] blocks (SX-02)",
+      "New settings beyond the four in use",
+      "Applying log.* settings without a restart",
+      "Fixes to delivered work (change-assurance)"
+    ],
+    "constraints": [
+      "schema.json under src/lib/settings/ is the single source of defaults; Rust log.* defaults checked against it by a test",
+      "Objects merge key by key; primitives and arrays replace",
+      "Invalid values fall back to the layer below (the default when no other layer sets the key) with a visible status-bar warning and a log event",
+      "Owner decisions: workspace layer model only; VS Code style [lang] blocks; status-bar warning item; built-in validator, no new dependency",
+      "settings.json written only through the existing atomic write_settings, keeping every other key, never over an unreadable or non-object file",
+      "Every edited file must be inside the current step's paths",
+      "Plan <= 6 atomic steps, one Conventional Commit per step on branch feat/m1-settings-layering, no-reply identity only, manual handoffs",
+      "Human approval of the exact plan revision before any edit (HIGH: more than 10 files; writes to the data dir)"
+    ]
+  },
+  "context": {
+    "facts": [
+      {
+        "id": "F1",
+        "statement": "Owner started the task with 'avvia T11' and chose: workspace layer as a model only, VS Code style [lang] blocks, a status-bar warning item, a built-in validator.",
+        "source_ref": "A1",
+        "locator": "Owner decisions"
+      },
+      {
+        "id": "F2",
+        "statement": "Four settings are in use: ui.colorScheme and ui.locale in the front end, log.captureContent and log.level read by Rust at startup; all live in settings.json in the data dir.",
+        "source_ref": "A2",
+        "locator": "Evidence"
+      },
+      {
+        "id": "F3",
+        "statement": "VS Code layering: default < user < workspace < language-specific; objects merge, primitives and arrays replace.",
+        "source_ref": "A2",
+        "locator": "Evidence"
+      }
+    ],
+    "assumptions": [
+      "U1: the four current settings need no object, array or language scope; those rules are proven with a test schema until real settings use them."
+    ],
+    "blocking_unknowns": []
+  },
+  "artifacts": [
+    {
+      "id": "A1",
+      "path": "WORKFLOW_HANDOFFS/m1-settings-layering/REQUEST.md",
+      "purpose": "Owner start message, owner decisions and the T11 task request"
+    },
+    {
+      "id": "A2",
+      "path": "WORKFLOW_HANDOFFS/m1-settings-layering/THINK.md",
+      "purpose": "Decision record: evidence, decisions, deviations, risk, rollback, Contingencies"
+    }
+  ],
+  "acceptance_criteria": [
+    {
+      "id": "AC1",
+      "condition": "schema.json with the four settings (type, default, enum, scope, i18n description), the built-in validator and the resolver (precedence incl. [lang] blocks, object merge, primitive/array replace, fallback on invalid values with issues, scope rules, non-object layers) covered by table tests.",
+      "verification": {
+        "kind": "command",
+        "instruction": "npm run test -- --run src/lib/settings",
+        "expected_result": "exit 0"
+      }
+    },
+    {
+      "id": "AC2",
+      "condition": "Settings store with change events (only on real changes), user-layer load and a safe update (keeps other keys, never writes an unreadable or non-object file); Rust log.* defaults and allowed values equal the schema's (Rust test).",
+      "verification": {
+        "kind": "command",
+        "instruction": "npm run test -- --run src/lib/settings && cargo test --manifest-path src-tauri/Cargo.toml schema",
+        "expected_result": "exit 0"
+      }
+    },
+    {
+      "id": "AC3",
+      "condition": "The app takes ui.colorScheme and ui.locale from the store, the language switch saves through the store, and invalid values show a status-bar warning item (count, accessible label, tooltip with each issue, EN and IT) and are logged; checked once in the real app with an invalid settings.json.",
+      "verification": {
+        "kind": "command",
+        "instruction": "npm run verify",
+        "expected_result": "exit 0"
+      }
+    },
+    {
+      "id": "AC4",
+      "condition": "README documents the settings file, layers, [lang] blocks and the warning; CHANGELOG updated; the PR's CI run is green before the squash merge.",
+      "verification": {
+        "kind": "command",
+        "instruction": "gh run list --branch feat/m1-settings-layering --limit 1",
+        "expected_result": "conclusion success"
+      }
+    }
+  ],
+  "approval": {
+    "status": "pending",
+    "evidence": null
+  },
+  "created_at": "2026-12-07T18:28:22.301Z",
+  "predecessor": null,
+  "handoff_id": "m1-settings-layering.brief.r1",
+  "stage": "brief",
+  "producer": "Promptizer",
+  "consumer": "Prompter",
+  "payload": {
+    "summary": "Roadmap T11 (ED-11): schema-driven layered settings with validation, change events and a status-bar warning for invalid values; workspace layer and [lang] blocks in the model."
+  },
+  "next_action": "Prompter writes the implementation prompt."
+}

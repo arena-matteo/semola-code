@@ -3,8 +3,10 @@
   import Workbench from "./app/Workbench.svelte";
   import { SCHEME_SETTING, createSchemeController } from "./app/style/scheme";
   import { LOCALE_SETTING, createLocaleController } from "./lib/i18n";
-  import { describeIpcError, getAppInfo, readSettings } from "./lib/ipc/app";
+  import { describeIpcError, getAppInfo } from "./lib/ipc/app";
   import type { AppInfo } from "./lib/ipc/types";
+  import { connectSettings, realSettingsIo, setActiveSettingsStore } from "./lib/settings/app";
+  import { createSettingsStore } from "./lib/settings/store";
 
   let info = $state<AppInfo | null>(null);
   let error = $state<string | null>(null);
@@ -17,13 +19,19 @@
     getAppInfo()
       .then((result) => (info = result))
       .catch((e: unknown) => (error = describeIpcError(e)));
-    readSettings()
-      .then((settings) => {
-        scheme.setSetting(settings[SCHEME_SETTING]);
-        locale.setSetting(settings[LOCALE_SETTING]);
-      })
-      .catch(() => undefined);
+    // Layered settings (m1-settings-layering): defaults until settings.json is read, then the
+    // user layer; the scheme and the language follow the store's change events. An unreadable
+    // settings.json keeps the defaults, as before.
+    const settings = createSettingsStore(realSettingsIo);
+    setActiveSettingsStore(settings);
+    const disconnect = connectSettings(settings, {
+      [SCHEME_SETTING]: scheme,
+      [LOCALE_SETTING]: locale,
+    });
+    settings.load().catch(() => undefined);
     return () => {
+      disconnect();
+      setActiveSettingsStore(null);
       scheme.dispose();
       locale.dispose();
     };

@@ -1,0 +1,25 @@
+m1-settings-layering S4: CI jobs reproduced locally (2026-12-08)
+
+Why: PR #20's CI run 48075340550 (head cdf2f6a) started no job: "The job was not started because recent
+account payments have failed or your spending limit needs to be increased" (Free plan Actions quota used up
+until 1 January; spending limit 0, nothing charged). Owner decisions: "strada 1, puoi scaricare actionlint"
+(2026-12-08, for PR #19: reproduce every CI job locally, merge as a recorded owner exception, for the rest of the
+month), then "procedi" for S4 after being told this PR would be merged the same way.
+
+Commit checked: cdf2f6a1b6dac34522f096c03936e9f55d4abab7 (branch feat/m1-settings-layering), base 1565e6777b71714a5e5874afcf3b577ed43613dc (main).
+Machine: Fedora 45 x86_64, Python 3.15.2, Rust 1.100.0 and 1.94.0.
+
+actionlint (CI image docker.io/rhysd/actionlint@sha256:9d36088643581e728c969f35141f88139fec77280b2be23c1f66f8e40e1025e7,
+            podman with --security-opt label=disable and a read-only mount: no SELinux relabelling)   exit 0, no findings
+handoffs
+  python -m unittest discover -s scripts/ci -p "test_*.py" -v           exit 0 (Ran 7 tests in 0.251s)
+  python -m unittest discover -s skills/agent-workflow/tests             exit 0 (Ran 686 tests in 14.028s, OK (skipped=20))
+  python skills/change-assurance/test_certify_change.py                  exit 0
+  python scripts/ci/validate_changed_handoffs.py BASE HEAD               exit 0 (8 changed handoff(s) validated, 2 skipped: all PASS)
+verify (Linux only; Windows and macOS wait for the next CI run that starts)
+  npm ci                                                                 exit 0
+  npm run verify                                                         exit 0 (Tests 189 passed (189) front end; test result: ok. 74 passed Rust)
+  npm run tauri build -- --debug --no-bundle                             exit 0
+msrv
+  cargo +1.94.0 check --manifest-path src-tauri/Cargo.toml --locked --all-targets   exit 0 (semola-code checked; dependencies cached from the earlier run)
+perf (linux): runs only on pushes to main and manual runs.

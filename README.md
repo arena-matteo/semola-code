@@ -98,7 +98,7 @@ The style is inspired by Xcode: a light navigator-like side, rounded tabs, segme
 { "ui.colorScheme": "dark" }
 ```
 
-Values: `"system"` (default), `"light"`, `"dark"`; anything else means `"system"`. All text meets a 4.5:1 contrast ratio in both variants. Each change is logged as `ui.colorScheme`.
+Values: `"system"` (default), `"light"`, `"dark"`; any other value counts as `"system"` and shows the [invalid-settings warning](#settings). All text meets a 4.5:1 contrast ratio in both variants. Each change is logged as `ui.colorScheme`.
 
 ### Language
 
@@ -108,7 +108,7 @@ The interface is in English or Italian. By default it follows the operating syst
 { "ui.locale": "it" }
 ```
 
-Values: `"system"` (default), `"en"`, `"it"`; anything else means `"system"`. The editor's own texts (folding, screen-reader announcements) follow too. Each change is logged as `ui.locale`. Warnings about the data directory still come in English.
+Values: `"system"` (default), `"en"`, `"it"`; any other value counts as `"system"` and shows the [invalid-settings warning](#settings). The editor's own texts (folding, screen-reader announcements) follow too. Each change is logged as `ui.locale`. Warnings about the data directory still come in English.
 
 Translations live in `src/lib/i18n/locales/en.json` and `it.json`. Tests check that both files have the same keys and placeholders, and that no component shows text that does not come from them.
 
@@ -205,6 +205,50 @@ On macOS, a downloaded app is quarantined, and that can block the data directory
 
 During development (`npm run tauri dev`) the executable lives in `src-tauri/target/debug/`, so the data directory is `src-tauri/target/debug/data/`. It is ignored by git.
 
+## Settings
+
+Settings are stored in `settings.json` in the data directory, as one flat JSON object. A key that is not there uses its default. `src/lib/settings/schema.json` is the single source of every setting's type, allowed values, default, level and description.
+
+| Key | Values | Default | Takes effect |
+| --- | --- | --- | --- |
+| `ui.colorScheme` | `system`, `light`, `dark` | `system` | at once |
+| `ui.locale` | `system`, `en`, `it` | `system` | at once |
+| `log.captureContent` | `true`, `false` | `true` | at the next start |
+| `log.level` | `error`, `warn`, `info`, `debug`, `trace` | `info` | at the next start |
+
+The file is read once at startup, so a change made by hand applies at the next start. The **EN / IT** item in the status bar changes `ui.locale` at once and writes it into the file.
+
+**Layers.** A setting can be given at several levels, from the weakest to the strongest:
+1. the default;
+2. the user level: `settings.json`;
+3. the workspace level;
+4. the language level: blocks such as `"[python]": { … }` in either file, VS Code style.
+
+The strongest level that holds a valid value wins:
+- **Objects** merge key by key with the levels below.
+- **Lists and other values** replace them.
+
+Some settings belong to the user level only: `ui.locale` and the `log.*` settings. Only settings meant for a single language can go inside a `[language]` block, and none of today's four is.
+
+```json
+{
+  "ui.colorScheme": "dark",
+  "[python]": { "editor.tabSize": 4 }
+}
+```
+
+Not available yet:
+- **The workspace level** has no file yet: where it lives is decided when folders and workspaces arrive.
+- **`[language]` blocks** are checked, but they apply only once the editor detects languages.
+
+**Invalid values.** A value of the wrong type, outside the allowed values, or at a level where the setting is not allowed is ignored; the level below applies, which today is the default. The status bar then shows **⚠ N invalid settings**. Its tooltip lists each one with the key, the wrong value, the reason and the value used instead. Each one is also logged once as `settings.invalid {layer, setting, value, reason, used}`.
+
+Two cases give no warning:
+- **Unknown keys** are kept in the file and ignored, as they may belong to a newer version.
+- **A `settings.json` that is not valid JSON** leaves every setting at its default, and the app never writes over it.
+
+The `log.*` settings are read by the Rust side at startup, which also notes invalid values in the log (`log.config`). A test checks that its defaults and allowed values match `schema.json`.
+
 ## Activity log
 
 Semola Code records what happens while it runs, to help with debugging and with checking manual test sessions. **The log stays on this computer.** Semola Code has no code that sends it anywhere, and git ignores it (`*.log` and `logs/`, checked by `npm run check:no-logs` in `npm run verify`).
@@ -229,7 +273,7 @@ Semola Code records what happens while it runs, to help with debugging and with 
 
 Redaction is **best effort**. It recognizes these common shapes, not every possible secret: a password pasted into an ordinary text file without a telling key name is recorded as typed. Turn content capture off when that matters.
 
-**Settings** (in `settings.json`, read at startup):
+**Settings** (in `settings.json`, read at startup; see also [Settings](#settings)):
 
 | Key | Values | Default |
 | --- | --- | --- |

@@ -1,0 +1,38 @@
+agent-workflow-2-upgrade S3: wf status of the paused task after main was merged into feat/m1-settings-layering (merge commit 49b1c3e, 2026-12-08)
+Command: .venv/bin/python skills/agent-workflow/wf.py status m1-settings-layering
+
+Task m1-settings-layering - executing (WORKFLOW_HANDOFFS/m1-settings-layering)
+Validation: artifacts checked with jsonschema (--check-files)
+
+Artifacts
+  brief   r1           schema 1.0  pending   valid  brief.r1.json
+  prompt  r1           schema 1.0  pending   valid  prompt.r1.json
+  plan    r1 draft     schema 1.0  pending   valid  plan.r1.json
+  plan    r1 approved  schema 1.0  approved  valid  plan.r1.approved.json
+  report  S1 r1        schema 1.0  PASS      valid  report.S1.r1.json
+  report  S2 r1        schema 1.0  PASS      valid  report.S2.r1.json
+
+Plan plan.r1.approved.json - revision 1, approved, 2/4 step(s) done
+  S1  PASS       report.S1.r1.json
+  S2  PASS       report.S2.r1.json
+  S3  pending
+  S4  pending
+
+Active step: none
+Blockers: none
+Notes:
+  - plan.r1.approved.json: legacy approval (schema 1.0) is not bound to the plan content; re-approve a schema 2.0 plan with `wf approve` to bind it
+Change path: no change record
+Metrics:
+  revisions: brief 1, prompt 1, plan 1, report 2
+  brief.r1.json -> prompt.r1.json: 0s
+  prompt.r1.json -> plan.r1.json: 0s
+  plan.r1.json -> plan.r1.approved.json: 0s
+  plan.r1.approved.json -> report.S2.r1.json: 15m 04s
+  total from the first to the last stage: 15m 04s
+  correction cycles: 0
+  steps done: 2/4
+
+Next: Executor [step-ready] - The plan WORKFLOW_HANDOFFS/m1-settings-layering/plan.r1.approved.json is approved; 2 of 4 step(s) are done. The Executor runs step S3 (THINK 5-6: App.svelte loads the user layer into the store; scheme and locale controllers follow store change events; the language switch saves through store.update; status-bar ⚠ item with count, accessible label and tooltip, settings.invalid log events; EN/IT catalog keys (warning texts and the schema descriptions); tests; one real-app check on Linux with an invalid settings.json (log and owner look at the item).) in a fresh invocation. Start it only after you reviewed the previous report and gave the go-ahead.
+Run `wf next m1-settings-layering` for the commands and the text to hand over.
+exit=0
