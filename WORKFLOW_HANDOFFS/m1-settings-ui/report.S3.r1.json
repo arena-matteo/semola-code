@@ -106,7 +106,10 @@
     "step_id": "S3",
     "status": "BLOCKED",
     "correction_cycles": 1,
-    "changed_paths": [],
+    "changed_paths": [
+      "CHANGELOG.md",
+      "README.md"
+    ],
     "results": [
       {
         "criterion_ref": "AC3",
