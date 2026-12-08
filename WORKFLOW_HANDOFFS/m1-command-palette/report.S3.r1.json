@@ -1,0 +1,134 @@
+{
+  "schema_version": "2.0",
+  "task_id": "m1-command-palette",
+  "handoff_id": "m1-command-palette.report.S3.r1",
+  "revision": 1,
+  "created_at": "2026-12-08T15:20:41Z",
+  "stage": "report",
+  "producer": "Executor",
+  "consumer": "User",
+  "predecessor": {
+    "path": "WORKFLOW_HANDOFFS/m1-command-palette/plan.r1.approved.json",
+    "handoff_id": "m1-command-palette.plan.r1.approved",
+    "revision": 1,
+    "sha256": "1791444aff330c3580e31a2ac4f728fcad2fceafbaf09b532bcb0fec3ad0a697"
+  },
+  "intent": {
+    "objective": "Command registry (id, i18n title and category, handler, when), a VS Code-style fuzzy command palette (Ctrl/Cmd+Shift+P, F1) with shortcut hints and this session's recent commands first, and a default per-OS keymap kept as JSON data, with the existing shortcuts moved onto it.",
+    "task_class": "substantial"
+  },
+  "scope": {
+    "allowed_paths": [
+      "src/lib/commands",
+      "src/app",
+      "src/lib/editor",
+      "src/lib/i18n",
+      "project-context.md",
+      "README.md",
+      "CHANGELOG.md",
+      "WORKFLOW_HANDOFFS/m1-command-palette"
+    ],
+    "exclusions": [
+      "User keybinding overrides (m2-keybinding-overrides, ED-10)",
+      "Remembering recent commands across restarts",
+      "CodeMirror's own editing keys in the palette",
+      "E2E test suite",
+      "New dependencies",
+      "Rust changes",
+      "Fixes to delivered work (change-assurance)"
+    ],
+    "constraints": [
+      "Every user action registers a command; the default keymap is JSON data (VS Code format) so ED-10 can override it",
+      "Titles and categories via i18n keys, EN and IT",
+      "No new dependency (owner decision: own fuzzy matcher)",
+      "Existing shortcuts keep their behavior; the existing tests stay green",
+      "Owner decisions: VS Code-style palette (Ctrl/Cmd+Shift+P and F1), recent commands for the session only, component tests plus a real-app check",
+      "Verification commands are single exact commands",
+      "Every edited file must be inside the current step's paths",
+      "Plan <= 6 atomic steps, one Conventional Commit per step on branch feat/m1-command-palette, no-reply identity only, manual handoffs",
+      "Owner approves the exact plan revision with wf approve before any edit (HIGH: more than 10 files)"
+    ]
+  },
+  "context": {
+    "facts": [],
+    "assumptions": [],
+    "blocking_unknowns": []
+  },
+  "artifacts": [
+    {
+      "id": "PLAN",
+      "path": "WORKFLOW_HANDOFFS/m1-command-palette/plan.r1.approved.json",
+      "purpose": "Approved plan executed by this report",
+      "sha256": "1791444aff330c3580e31a2ac4f728fcad2fceafbaf09b532bcb0fec3ad0a697"
+    }
+  ],
+  "acceptance_criteria": [
+    {
+      "id": "AC1",
+      "condition": "Registry (duplicates refused, when, run logged), keymap data and parsing per OS (labels, event matching by code), conflict detection (inside the keymap and against CodeMirror's keymaps, both empty for the defaults) and fuzzy ranking (order, word starts, consecutive letters, positions, English fallback) are covered by tests.",
+      "verification": {
+        "kind": "command",
+        "instruction": "npx vitest run src/lib/commands",
+        "expected_result": "exit 0",
+        "match": {
+          "exit_code": 0
+        }
+      }
+    },
+    {
+      "id": "AC2",
+      "condition": "Every existing shortcut runs through the registry and keymap with unchanged behavior; existing actions without a key are registered; the palette (Ctrl/Cmd+Shift+P, F1) lists enabled commands with shortcut hints, ranks by the fuzzy matcher, puts this session's recent commands first, and is keyboard- and screen-reader-usable; a component test runs a command from the palette in the mounted workbench; npm run verify passes; the owner checks it once in the real app.",
+      "verification": {
+        "kind": "command",
+        "instruction": "npm run verify",
+        "expected_result": "exit 0",
+        "match": {
+          "exit_code": 0
+        }
+      }
+    },
+    {
+      "id": "AC3",
+      "condition": "README, CHANGELOG and the project-context rule document the commands; the PR's CI run is green before the squash merge, or the owner records an exception with local CI evidence while the Actions quota is used up.",
+      "verification": {
+        "kind": "command",
+        "instruction": "gh run list --branch feat/m1-command-palette --workflow CI --limit 1",
+        "expected_result": "the latest run is listed",
+        "match": {
+          "exit_code": 0
+        }
+      }
+    }
+  ],
+  "approval": {
+    "status": "pending",
+    "evidence": null
+  },
+  "payload": {
+    "plan_ref": "PLAN",
+    "step_id": "S3",
+    "status": "PASS",
+    "correction_cycles": 2,
+    "changed_paths": [
+      "src/app/CommandPalette.svelte",
+      "src/app/Workbench.svelte",
+      "src/app/command-palette.test.ts",
+      "src/app/commands-workbench.test.ts",
+      "src/lib/i18n/locales/en.json",
+      "src/lib/i18n/locales/it.json"
+    ],
+    "results": [
+      {
+        "criterion_ref": "AC2",
+        "status": "PASS",
+        "evidence": "exit_code=0; output_sha256=15001b5774b5d28ad9c06d7bd6c253e99cbdcc74a9973c01cb52bc5111663c07; npm run verify passed (354 front-end tests, 74 Rust tests, svelte-check with no warnings). src/app/CommandPalette.svelte: overlay at the top center (dialog), combobox text box with aria-controls/aria-activedescendant and a listbox; enabled commands only, read once when it opens; rows 'Category: Title' with matched letters in <mark> and the keymap label in <kbd>; ranked by the fuzzy matcher on the translated and the English text; empty query: this session's recent commands first, marked 'recently used'; result count in a status region; ArrowUp/Down wrap, PageUp/PageDown by 8, Home/End, Enter runs, Esc and a click outside close; a mouse click runs a row. Workbench registers workbench.action.showCommands (Ctrl/Cmd+Shift+P and F1 from keymap.json), hides it from the list, remembers the focused element and gives the focus back on close and before running. EN/IT texts. src/app/command-palette.test.ts (9 tests: listing, shortcuts, disabled commands hidden, ranking and highlights, no results, recent first, keyboard navigation, click, Esc and outside click, Italian and English search with macOS labels, and in the mounted workbench: Ctrl+Shift+P runs Toggle Panel from the palette, logged with source palette, focus back on the gear, F1 lists it first next time; Cmd+Shift+P runs Open Settings; Save is not listed without a document). Real app (owner, 2026-12-08): 'funziona tutto', screenshot evidence/command-palette.png (data-directory line covered before committing). Correction cycles: svelte-check warnings (the command list is now read once with untrack) and an unused svelte-ignore; the S2 test now expects the palette command registered.",
+        "evidence_ref": {
+          "path": "WORKFLOW_HANDOFFS/m1-command-palette/evidence/S3.AC2.r1.json",
+          "sha256": "ae3bd2a9aa4c6133b4312950037bb4dcf951e42aa536449fed75e58f91f3455a"
+        }
+      }
+    ],
+    "next_step": "S4"
+  },
+  "next_action": "Human reviews the report; the next step starts only on an explicit go-ahead."
+}

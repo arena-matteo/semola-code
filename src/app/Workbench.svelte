@@ -7,6 +7,7 @@
   import ActivityBar from "./ActivityBar.svelte";
   import EditorArea, { type EditorTab } from "./EditorArea.svelte";
   import SettingsView from "./SettingsView.svelte";
+  import CommandPalette from "./CommandPalette.svelte";
   import Panel from "./Panel.svelte";
   import Sidebar from "./Sidebar.svelte";
   import Splitter from "./Splitter.svelte";
@@ -160,6 +161,28 @@
     localeError = await switchLanguage();
   }
 
+  // Command palette (m1-command-palette, THINK decision 6): gives the focus back when it closes.
+  const SHOW_COMMANDS = "workbench.action.showCommands";
+  let paletteOpen = $state(false);
+  let returnFocus: HTMLElement | null = null;
+
+  function openPalette() {
+    if (paletteOpen) return;
+    returnFocus = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    paletteOpen = true;
+  }
+
+  function closePalette() {
+    paletteOpen = false;
+    returnFocus?.focus();
+    returnFocus = null;
+  }
+
+  function runFromPalette(id: string) {
+    closePalette();
+    void commands.run(id, "palette");
+  }
+
   const via = (source: CommandSource) => (source === "palette" ? "palette" : "keyboard");
 
   /** The workbench's commands (m1-command-palette, THINK decision 4): every user action. */
@@ -167,6 +190,7 @@
     const handlers: Partial<
       Record<CommandId, { run: (source: CommandSource) => unknown; when?: () => boolean }>
     > = {
+      [SHOW_COMMANDS]: { run: () => openPalette() },
       "workbench.action.toggleSidebarVisibility": {
         run: (source) => actions.toggle("sidebar", via(source)),
       },
@@ -317,6 +341,16 @@
       return localeError;
     }}
   />
+  {#if paletteOpen}
+    <CommandPalette
+      {commands}
+      {bindings}
+      {mac}
+      hidden={[SHOW_COMMANDS]}
+      onrun={runFromPalette}
+      onclose={closePalette}
+    />
+  {/if}
 </div>
 
 <style>

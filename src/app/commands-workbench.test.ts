@@ -83,11 +83,9 @@ const press = (init: KeyboardEventInit) => {
 const state = () => store.current();
 
 describe("workbench commands", () => {
-  it("registers every catalog command except the palette (S3), and removes them on unmount", () => {
+  it("registers every catalog command, and removes them on unmount", () => {
     render();
-    expect(commands.list().map((c) => c.id)).toEqual(
-      COMMAND_IDS.filter((id) => id !== "workbench.action.showCommands"),
-    );
+    expect(commands.list().map((c) => c.id)).toEqual([...COMMAND_IDS]);
     expect(commands.get("workbench.action.togglePanel")).toMatchObject({
       title: "command.workbench.action.togglePanel",
       category: "command.category.view",

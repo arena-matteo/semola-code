@@ -126,5 +126,11 @@
   "command.workbench.action.files.saveAs": "Salva con nome…",
   "command.workbench.action.openSettings": "Apri impostazioni",
   "command.workbench.action.openSettingsJson": "Apri impostazioni (JSON)",
-  "command.workbench.action.switchLanguage": "Cambia lingua dell'interfaccia (EN / IT)"
+  "command.workbench.action.switchLanguage": "Cambia lingua dell'interfaccia (EN / IT)",
+  "palette.label": "Palette dei comandi",
+  "palette.placeholder": "Digita il nome di un comando da eseguire",
+  "palette.empty": "Nessun comando corrispondente",
+  "palette.recent": "usato di recente",
+  "palette.count.one": "1 comando",
+  "palette.count.other": "{count} comandi"
 }

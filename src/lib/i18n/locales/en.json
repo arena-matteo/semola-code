@@ -126,5 +126,11 @@
   "command.workbench.action.files.saveAs": "Save As…",
   "command.workbench.action.openSettings": "Open Settings",
   "command.workbench.action.openSettingsJson": "Open Settings (JSON)",
-  "command.workbench.action.switchLanguage": "Switch Interface Language (EN / IT)"
+  "command.workbench.action.switchLanguage": "Switch Interface Language (EN / IT)",
+  "palette.label": "Command palette",
+  "palette.placeholder": "Type the name of a command to run",
+  "palette.empty": "No matching commands",
+  "palette.recent": "recently used",
+  "palette.count.one": "1 command",
+  "palette.count.other": "{count} commands"
 }
