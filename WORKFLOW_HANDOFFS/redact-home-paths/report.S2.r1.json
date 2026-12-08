@@ -1,0 +1,106 @@
+{
+  "schema_version": "2.0",
+  "task_id": "redact-home-paths",
+  "handoff_id": "redact-home-paths.report.S2.r1",
+  "revision": 1,
+  "created_at": "2026-12-08T14:28:36Z",
+  "stage": "report",
+  "producer": "Executor",
+  "consumer": "User",
+  "predecessor": {
+    "path": "WORKFLOW_HANDOFFS/redact-home-paths/plan.r1.approved.json",
+    "handoff_id": "redact-home-paths.plan.r1.approved",
+    "revision": 1,
+    "sha256": "219af7b5e43f79b3c4d2c94ac0cebebe9721f5a1b7052a220807a584d44c6d3d"
+  },
+  "intent": {
+    "objective": "Remove the local home path (with the account name) from the agent-workflow 2.0 upgrade records and an old pre-push test script, re-chaining every hash of the upgrade records as the owner decided.",
+    "task_class": "small_change"
+  },
+  "scope": {
+    "allowed_paths": [
+      "WORKFLOW_HANDOFFS/agent-workflow-2-upgrade",
+      "WORKFLOW_HANDOFFS/fix-pre-push-published-commits/checks/test_prepush.sh",
+      "WORKFLOW_HANDOFFS/redact-home-paths"
+    ],
+    "exclusions": [
+      "src-tauri/src/content.rs redaction test (intentional)",
+      "History rewrite",
+      "Any other task's records"
+    ],
+    "constraints": [
+      "Owner decisions: redact with a new commit; re-chain every hash of the upgrade records",
+      "Old -> new hash of every changed file recorded in REDACTION.md",
+      "Mechanical change by a kept script (rechain.py), standard library only",
+      "Verification commands are single exact commands",
+      "Owner approves the exact plan revision with wf approve (HIGH: approved records changed)",
+      "One Conventional Commit per step on branch chore/redact-home-paths, no-reply identity only"
+    ]
+  },
+  "context": {
+    "facts": [],
+    "assumptions": [],
+    "blocking_unknowns": []
+  },
+  "artifacts": [
+    {
+      "id": "PLAN",
+      "path": "WORKFLOW_HANDOFFS/redact-home-paths/plan.r1.approved.json",
+      "purpose": "Approved plan executed by this report",
+      "sha256": "219af7b5e43f79b3c4d2c94ac0cebebe9721f5a1b7052a220807a584d44c6d3d"
+    }
+  ],
+  "acceptance_criteria": [
+    {
+      "id": "AC1",
+      "condition": "No home path in WORKFLOW_HANDOFFS; every upgrade record validates (the approval with --require-approved-plan); REDACTION.md lists old and new hashes; test_prepush.sh takes the repository from git.",
+      "verification": {
+        "kind": "command",
+        "instruction": "for f in WORKFLOW_HANDOFFS/agent-workflow-2-upgrade/*.json WORKFLOW_HANDOFFS/agent-workflow-2-upgrade/evidence/*.json; do .venv/bin/python skills/agent-workflow/validate_handoff.py \"$f\" --check-files >/dev/null 2>&1 || case \"$f\" in */evidence/*) ;; *) echo \"FAIL $f\"; exit 1;; esac; done && .venv/bin/python skills/agent-workflow/validate_handoff.py WORKFLOW_HANDOFFS/agent-workflow-2-upgrade/plan.r2.approved.json --check-files --require-approved-plan && ! git grep -n \"/home/[s]emola\" -- WORKFLOW_HANDOFFS",
+        "expected_result": "exit 0",
+        "match": {
+          "exit_code": 0
+        }
+      }
+    },
+    {
+      "id": "AC2",
+      "condition": "The PR's CI run is green before the squash merge, or the owner records an exception with local CI evidence while the Actions quota is used up.",
+      "verification": {
+        "kind": "command",
+        "instruction": "gh run list --branch chore/redact-home-paths --workflow CI --limit 1",
+        "expected_result": "the latest run is listed",
+        "match": {
+          "exit_code": 0
+        }
+      }
+    }
+  ],
+  "approval": {
+    "status": "pending",
+    "evidence": null
+  },
+  "payload": {
+    "plan_ref": "PLAN",
+    "step_id": "S2",
+    "status": "BLOCKED",
+    "correction_cycles": 1,
+    "changed_paths": [
+      "WORKFLOW_HANDOFFS/redact-home-paths/evidence/S2.AC2.r1.json",
+      "WORKFLOW_HANDOFFS/redact-home-paths/evidence/local-ci.txt"
+    ],
+    "results": [
+      {
+        "criterion_ref": "AC2",
+        "status": "BLOCKED",
+        "evidence": "exit_code=0; output_sha256=e92d710790c3788f10b7f6cb9bed518c1dd2ebe617bb557d7dc166d8dc433854; PR #21. GitHub CI run 48081493320: every job failure with 0 steps, annotation 'The job was not started because recent account payments have failed or your spending limit needs to be increased' (Actions quota used up until 1 January 2027; spending limit $0). Owner exception in force for this month (owner: 'seguire la strada NON a pagamento', 'strada 1, puoi scaricare actionlint'): every CI job reproduced locally at the PR head, all exit 0 (actionlint, the four handoffs checks, npm ci, npm run verify, tauri debug build, msrv cargo 1.94.0 check) in evidence/local-ci.txt; squash-merge as an owner exception. First real CI run in January re-checks main.",
+        "evidence_ref": {
+          "path": "WORKFLOW_HANDOFFS/redact-home-paths/evidence/S2.AC2.r1.json",
+          "sha256": "1a0e2d6d809f45427dc67f5b4e2dbcb0d26f12414711e104defb96ffbc2792c0"
+        }
+      }
+    ],
+    "next_step": null
+  },
+  "next_action": "Human reviews the report; the next step starts only on an explicit go-ahead."
+}

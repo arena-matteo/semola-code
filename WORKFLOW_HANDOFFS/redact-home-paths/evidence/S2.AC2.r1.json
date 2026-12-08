@@ -1,0 +1,20 @@
+{
+  "schema": 1,
+  "task_id": "redact-home-paths",
+  "plan_path": "WORKFLOW_HANDOFFS/redact-home-paths/plan.r1.approved.json",
+  "plan_sha256": "219af7b5e43f79b3c4d2c94ac0cebebe9721f5a1b7052a220807a584d44c6d3d",
+  "step_id": "S2",
+  "criterion_ref": "AC2",
+  "command": "gh run list --branch chore/redact-home-paths --workflow CI --limit 1",
+  "cwd": ".",
+  "started_at": "2026-12-08T14:28:35Z",
+  "duration_seconds": 1.109,
+  "exit_code": 0,
+  "timed_out": false,
+  "output_tail": "completed\tfailure\tchore(workflow): redact home paths from workflow records\tCI\tchore/redact-home-paths\tpull_request\t48081493320\t3s\t2026-12-08T14:26:49Z\n",
+  "output_sha256": "e92d710790c3788f10b7f6cb9bed518c1dd2ebe617bb557d7dc166d8dc433854",
+  "match": {
+    "exit_code": 0
+  },
+  "match_result": true
+}
