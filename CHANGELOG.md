@@ -64,6 +64,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - a command registry: every workbench action is a command with an id, a translated title and category, and a condition; runs are logged as `command.run`;
   - the default keymap is data (`keymap.json`, VS Code format, per OS), with tests that no key is bound twice or clashes with the editor's keys; new keys Ctrl/Cmd+Shift+E (Show Explorer) and Ctrl/Cmd+Shift+F (Show Search);
   - the command palette (Ctrl/Cmd+Shift+P, F1): fuzzy search on the translated and English titles with highlighted matches, shortcut hints, commands used in this session first, keyboard and screen-reader support.
+- Log access (palette, category Developer):
+  - Open Logs Folder opens `<data>/logs` in the system's file manager, from Rust only through `tauri-plugin-opener` 2.7.3; the window gets no opener permission;
+  - Copy Current Log Path, with the path shown in the status bar when the clipboard is refused;
+  - Add Log Marker… writes a note to the log (`log.marker`) from a palette-style box, and warns when the running log level would drop it;
+  - a Full log status-bar item while content capture is on, which opens Settings at the log settings;
+  - status-bar messages for confirmations and warnings.
 
 ### Changed
 

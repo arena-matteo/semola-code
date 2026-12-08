@@ -120,6 +120,9 @@ Every action of the workbench is a command with an id, as in VS Code (for exampl
 | Preferences: Open Settings | Ctrl+, | Cmd+, |
 | Preferences: Open Settings (JSON) | — | — |
 | Preferences: Switch Interface Language (EN / IT) | — | — |
+| Developer: Open Logs Folder | — | — |
+| Developer: Copy Current Log Path | — | — |
+| Developer: Add Log Marker… | — | — |
 
 Keys follow the physical key, so they work on other keyboard layouts too. A test keeps every key bound once and clear of the editor's own keys (undo, folding, indentation). Changing the keys from a `keybindings.json` is planned (`m2-keybinding-overrides`).
 
@@ -327,6 +330,14 @@ Redaction is **best effort**. It recognizes these common shapes, not every possi
 3. the oldest logs until `logs/` holds at most 500 MB.
 
 The current launch's files are never deleted, nor anything that is not a `.log` file in `logs/` or `logs/terminal/`.
+
+**From the app** (command palette, category Developer; see [Commands](#commands)):
+- **Open Logs Folder** opens `logs/` in the system's file manager. Only that folder can be opened: the path is fixed in the app's Rust code, and the window has no permission to open anything else (`tauri-plugin-opener`, used from Rust only). If it cannot, the status bar says why.
+- **Copy Current Log Path** copies the path of this launch's file. If the clipboard is refused, the status bar shows the path instead, ready to select.
+- **Add Log Marker…** opens a one-line box like the palette's. Type a note (for example `start of test 3`) and press Enter: it is written to the log as `log.marker {"text": …}`, so the steps of a manual test are easy to find. The text is trimmed and cut to 1000 characters, and goes through the same redaction as everything else. Esc, a click outside or an empty text write nothing. If `log.level` is `warn` or `error` for this run, the marker would be dropped, and the status bar says so instead of confirming.
+- **Full log** in the status bar (bottom left) is shown while content capture is on for this run. Click it to open Settings at the log settings (`log.captureContent`, `log.level`); changes there apply at the next start.
+
+These commands work only while the activity log is running.
 
 **Deleting the log:** close Semola Code and delete the `logs/` folder in the data directory. It is recreated at the next start.
 
