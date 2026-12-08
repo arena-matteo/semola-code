@@ -1,7 +1,16 @@
 // Files and native dialogs (src-tauri/src/files.rs, dialog.rs). Dialogs are opened by Rust;
 // a path picked there is the only kind of user path read_file/write_file accept.
 import { invoke } from "@tauri-apps/api/core";
-import type { DiscardPrompt, Encoding, Eol, LargeFile, ReadResult, WriteResult } from "./types";
+import type {
+  DiscardPrompt,
+  Encoding,
+  Eol,
+  LargeFile,
+  ReadResult,
+  SaveChoice,
+  SavePrompt,
+  WriteResult,
+} from "./types";
 
 export function isLargeFile(result: ReadResult): result is LargeFile {
   return "largeFile" in result && result.largeFile === true;
@@ -29,9 +38,9 @@ export function pickSaveFile(title?: string, suggestedName?: string): Promise<st
   return invoke<string | null>("pick_save_file", { title, suggestedName });
 }
 
-/** Asks whether to discard unsaved changes; true means discard. */
-export function confirmDiscard(prompt: DiscardPrompt): Promise<boolean> {
-  return invoke<boolean>("confirm_discard", { prompt });
+/** Asks whether to save a document before its tab closes: Save, Don't Save or Cancel. */
+export function confirmSave(prompt: SavePrompt): Promise<SaveChoice> {
+  return invoke<SaveChoice>("confirm_save", { prompt });
 }
 
 /** Tells Rust whether closing the window must ask first, and with which texts. */

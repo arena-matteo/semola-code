@@ -82,7 +82,7 @@ describe("documents store", () => {
     expect(docs.current()!.dirty).toBe(false);
     expect(io.calls.filter(([c]) => c === "set_dirty")).toEqual([
       ["set_dirty", { dirty: true, prompt: discardPrompt("a.txt") }],
-      ["set_dirty", { dirty: false, prompt: discardPrompt("a.txt") }],
+      ["set_dirty", { dirty: false }],
     ]);
     expect(discardPrompt("a.txt")).toEqual({
       title: "Unsaved changes",
@@ -102,32 +102,24 @@ describe("documents store", () => {
     expect(io.events).toEqual(['file.dialog {"kind":"open","outcome":"cancelled"}']);
   });
 
-  it("asks before replacing a dirty document", async () => {
-    let discard = false;
+  it("opens another file in a new tab and keeps the dirty one", async () => {
+    let path = "/d/a.txt";
     const io = backend({
-      pick_open_file: () => "/d/b.txt",
+      pick_open_file: () => path,
       read_file: () => ({ ...crlfBom, text: "b" }),
       set_dirty: () => null,
-      confirm_discard: () => discard,
     });
     const docs = createDocumentsStore();
     await docs.open();
+    const first = docs.current()!.id;
     docs.edited("changed");
-    await expect(docs.open()).resolves.toBe("cancelled");
-    expect(docs.current()!.dirty).toBe(true);
-    expect(io.names().slice(-1)).toEqual(["confirm_discard"]);
-    discard = true;
-    const firstId = docs.current()!.id;
+    path = "/d/b.txt";
     await expect(docs.open()).resolves.toBe("opened");
-    expect(docs.current()).toMatchObject({ dirty: false, text: "b" });
-    expect(docs.current()!.id).toBeGreaterThan(firstId);
-    expect(io.names().slice(-4)).toEqual([
-      "confirm_discard",
-      "pick_open_file",
-      "read_file",
-      "set_dirty",
-    ]);
-    expect(io.calls.at(-1)).toEqual(["set_dirty", { dirty: false }]);
+    expect(io.names()).not.toContain("confirm_save");
+    expect(docs.current()).toMatchObject({ path: "/d/b.txt", dirty: false, text: "b" });
+    expect(docs.current()!.id).toBeGreaterThan(first);
+    expect(docs.document(first)).toMatchObject({ dirty: true });
+    expect(get(docs).tabs.map((tab) => tab.key)).toEqual([first, docs.current()!.id]);
   });
 
   it("saves with the document's encoding, BOM and EOL", async () => {
@@ -152,10 +144,7 @@ describe("documents store", () => {
       },
     ]);
     expect(docs.current()).toMatchObject({ dirty: false, size: 25 });
-    expect(io.calls.at(-1)).toEqual([
-      "set_dirty",
-      { dirty: false, prompt: discardPrompt("c.txt") },
-    ]);
+    expect(io.calls.at(-1)).toEqual(["set_dirty", { dirty: false }]);
   });
 
   it("stays dirty when typing continued during the save", async () => {
@@ -326,18 +315,16 @@ describe("documents store", () => {
       expect(created).toBe(0);
     });
 
-    it("asks before discarding unsaved changes", async () => {
-      const io = backend({
-        read_file: () => crlfBom,
-        set_dirty: () => null,
-        confirm_discard: () => false,
-      });
+    it("activates a path that is already open instead of reading it again", async () => {
+      const io = backend({ read_file: () => crlfBom, set_dirty: () => null });
       const docs = createDocumentsStore();
       await docs.openPath("/a.txt");
+      const a = docs.current()!.id;
       docs.edited("changed");
-      await expect(docs.openPath("/data/settings.json")).resolves.toBe("cancelled");
-      expect(io.names().slice(-1)).toEqual(["confirm_discard"]);
-      expect(docs.current()!.path).toBe("/a.txt");
+      await docs.openPath("/data/settings.json");
+      await expect(docs.openPath("/a.txt")).resolves.toBe("opened");
+      expect(io.names().filter((c) => c === "read_file")).toHaveLength(2);
+      expect(docs.current()).toMatchObject({ id: a, dirty: true });
     });
   });
 });

@@ -40,9 +40,11 @@ let calls: [string, Record<string, unknown>][];
 let content: [string, string, string][];
 let docs: DocumentsStore;
 let readResult: () => unknown;
+let pickedPath = "/home/u/notes.txt";
 
 function render(mac = false) {
   calls = [];
+  pickedPath = "/home/u/notes.txt";
   content = [];
   readResult = () => fixture;
   mockIPC((cmd, payload) => {
@@ -59,7 +61,7 @@ function render(mac = false) {
     calls.push([cmd, args]);
     switch (cmd) {
       case "pick_open_file":
-        return "/home/u/notes.txt";
+        return pickedPath;
       case "read_file":
         return readResult();
       case "write_file":
@@ -206,6 +208,7 @@ describe("editor in the workbench", () => {
     await openFixture();
     const first = view();
     readResult = () => ({ ...fixture, text: "second\n", eol: "lf", hadBom: false });
+    pickedPath = "/home/u/second.txt";
     await openFixture();
     expect(view()).toBe(first); // same view, new state
     expect(view().state.doc.toString()).toBe("second\n");

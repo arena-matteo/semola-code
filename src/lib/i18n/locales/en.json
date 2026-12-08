@@ -147,5 +147,9 @@
   "message.openFolderFailed": "Could not open the logs folder: {reason}",
   "message.dismiss": "Dismiss message",
   "status.fullLog": "Full log",
-  "status.fullLog.title": "Full log: file contents, typed text, the clipboard and the terminal are recorded in the activity log, with secrets redacted. Click to change it in Settings; changes apply at the next start."
+  "status.fullLog.title": "Full log: file contents, typed text, the clipboard and the terminal are recorded in the activity log, with secrets redacted. Click to change it in Settings; changes apply at the next start.",
+  "file.unsaved.messageMany": "{count} files have unsaved changes. Discard them?",
+  "file.close.message": "Do you want to save the changes you made to {name}?",
+  "file.close.save": "Save",
+  "file.close.discard": "Don't Save"
 }
