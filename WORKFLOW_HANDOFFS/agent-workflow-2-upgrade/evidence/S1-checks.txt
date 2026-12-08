@@ -1,0 +1,24 @@
+agent-workflow-2-upgrade S1: checks after the upgrade to method 2.0.0 (2026-12-08)
+
+Upgrade (run by the owner in the Claude Code session):
+  .venv/bin/python -I <template>/skills/agent-workflow/wf.py upgrade --target . --apply
+  installed: 1.5.2 recognised exactly (32 pristine of 32 known files), template layout, harness local
+  replace 28, add 67 (incl. .agent-workflow/upgrade-report.md), remove-obsolete 1 (skills/promptizer/),
+  block-update .gitignore (.agent-workflow/backup/, verified ignored), state install.json + base.zip
+  conflicts 0; same counts as the trial on a scratch clone the day before
+
+Fixes in this step:
+  .prettierignore  + .agent-workflow/                 (trial: prettier failed on install.json)
+  .gitattributes   + WORKFLOW_HANDOFFS/** text eol=lf (git add --renormalize WORKFLOW_HANDOFFS: no file changed)
+  .gitignore       + !.agent-workflow/base.zip        (found here: the project's *.zip rule hid the upgrade base)
+
+wf doctor --target .                         0 problem(s), 0 warning(s)
+Validator parity (evidence/parity.txt)       201 handoff JSON files, 0 different exit codes
+                                             (171 valid under both; 30 invalid under both: change records,
+                                             certifier run files, early-task reports)
+  note: a first attempt ran the old validator without its schema (exit 2 for every file); it was redone
+  with the 1.5.2 schema next to the 1.5.2 validator, and parity.txt holds the corrected run.
+python -m unittest discover -s skills/agent-workflow/tests   Ran 686 tests, OK (skipped=20: need the template's history/ archive)
+python skills/change-assurance/test_certify_change.py        OK
+npm run verify                                exit 0 (114 front-end tests, 73 Rust tests; branch from main)
+Scan for '/home/' in agents/, instructions/, skills/, .agent-workflow/install.json, upgrade-report.md, base.zip: none

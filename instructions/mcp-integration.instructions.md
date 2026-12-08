@@ -1,5 +1,6 @@
 ---
-applyTo: "**"
+description: >-
+  How to use external (MCP) tools: routing through the user-invoked MCP Agent, bounded requests, tool selection, failure handling, and the least-tool rule. Use whenever data outside the local workspace is needed.
 ---
 
 # How to Use MCP Tools

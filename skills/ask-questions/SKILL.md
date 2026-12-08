@@ -1,3 +1,8 @@
+---
+name: ask-questions
+description: Resolve a blocking ambiguity with one focused question at a time. Use when a missing answer would make a brief, prompt, or plan materially wrong.
+---
+
 # Skill: Ask Questions
 
 ## Description

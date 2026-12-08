@@ -1,0 +1,80 @@
+{
+  "schema_version": "2.0",
+  "task_id": "example-task",
+  "handoff_id": "example-task.plan.r1",
+  "revision": 1,
+  "created_at": "2026-01-01T00:00:00Z",
+  "stage": "plan",
+  "producer": "Planner",
+  "consumer": "Executor",
+  "predecessor": {
+    "path": "WORKFLOW_HANDOFFS/example-task/prompt.r1.json",
+    "handoff_id": "example-task.prompt.r1",
+    "revision": 1
+  },
+  "intent": {
+    "objective": "<FILL: one-sentence objective copied from the prompt>",
+    "task_class": "small_change"
+  },
+  "scope": {
+    "allowed_paths": ["<FILL-allowed-path>"],
+    "exclusions": ["<FILL: what is explicitly out of scope>"],
+    "constraints": ["<FILL: constraint that must hold>"]
+  },
+  "context": {
+    "facts": [
+      {
+        "id": "F1",
+        "statement": "<FILL: verified fact that grounds the plan>",
+        "source_ref": "A1",
+        "locator": "<FILL: section, symbol or line in the source>"
+      }
+    ],
+    "assumptions": [],
+    "blocking_unknowns": []
+  },
+  "artifacts": [
+    {
+      "id": "A1",
+      "path": "<FILL-artifact-path>",
+      "purpose": "<FILL: why this source matters>"
+    }
+  ],
+  "acceptance_criteria": [
+    {
+      "id": "AC1",
+      "condition": "<FILL: observable condition that proves the task is done>",
+      "verification": {
+        "kind": "command",
+        "instruction": "<FILL: exact command that checks the condition>",
+        "expected_result": "<FILL: expected result, e.g. exit code 0 and 3 tests passed>",
+        "match": {"exit_code": 0}
+      }
+    }
+  ],
+  "approval": {"status": "pending", "evidence": null},
+  "payload": {
+    "summary": "<FILL: what the plan does and why this decomposition>",
+    "decision_record": null,
+    "risk": {
+      "level": "MEDIUM",
+      "triggers": ["<FILL: matched risk trigger from skills/approval-gate, or why no higher trigger applies>"]
+    },
+    "steps": [
+      {
+        "id": "step-1",
+        "action": "<FILL: one atomic action naming the file, class, method or setting it changes>",
+        "paths": ["<FILL-step-path>"],
+        "depends_on": [],
+        "acceptance_refs": ["AC1"],
+        "verification": {
+          "kind": "command",
+          "instruction": "<FILL: exact narrow command that checks this step>",
+          "expected_result": "<FILL: expected result of the narrow check>",
+          "match": {"exit_code": 0}
+        }
+      }
+    ]
+  },
+  "next_action": "Human reviews the exact revision and approves it with `wf approve`; the Executor starts only from the approved snapshot."
+}

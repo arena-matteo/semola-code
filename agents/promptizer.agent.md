@@ -18,7 +18,7 @@ handoffs:
   - label: Send brief to Prompter
     agent: Prompter
     prompt: >-
-      Read skills/agent-workflow/SKILL.md and the exact brief JSON path, task ID,
+      Read skills/agent-workflow/SKILL.md, skills/prompter/SKILL.md and the exact brief JSON path, task ID,
       and revision named in the handoff summary. If absent or ambiguous, stop
       and request the JSON. Check the schema and indexed context, then draft
       one self-contained implementation prompt and a prompt-stage JSON envelope.
@@ -40,9 +40,9 @@ Handoff Orchestrator — produce the Task Brief and offer a manual handoff to th
 ## Responsibilities
 
 - Classify the task as question/analysis, small bounded change, or substantial/ambiguous/multi-operation.
-- Detect a change to already prompted/planned/implemented work (fix, change request, evolution found while testing). Keep the existing task slug, state kind, trigger, and observed vs expected behavior in `payload.summary` (starting with the `CHANGE kind=... task=... baseline_plan=... rev=...` line), and index the approved plan and reports in `artifacts`. Follow `skills/change-assurance/SKILL.md`; do not start an unrelated new task.
+- Detect a change to already prompted/planned/implemented work (fix, change request, evolution found while testing). Keep the existing task slug, state kind, trigger, and observed vs expected behavior in `payload.summary` (starting with the `CHANGE kind=... task=... baseline_plan=... rev=...` line), set the structured `payload.change` of the 2.0 envelope, and index the approved plan and reports in `artifacts`. Follow `skills/change-assurance/SKILL.md`; do not start an unrelated new task.
 - Identify the requested outcome, authorized scope, known target, expected evidence, and missing information.
-- Inspect only relevant local files to establish target paths, conventions, existing prompts/agents, and available checks. Read `skills/agent-workflow/SKILL.md` and `skills/model-selection/SKILL.md` when relevant.
+- Inspect only relevant local files to establish target paths, conventions, existing prompts/agents, and available checks. Read the project context file (`project-context.md`, when one exists), `skills/agent-workflow/SKILL.md` and `skills/model-selection/SKILL.md` when relevant. For work that was already in progress before the method was adopted, read the evidence pack `WORKFLOW_HANDOFFS/<slug>/context/as-is.json` (created by `wf adopt-task`) and index it as an artifact instead of rediscovering the current state.
 - Recommend a model category or Auto only when useful; never imply that you can change the user's model selection.
 - Ask at most one focused question, and only when the missing answer blocks a correct handoff.
 - Track a reliable context meter when available; otherwise make a conservative labeled estimate. At about 50%, create a concise `WORKFLOW_HANDOFFS/<task-slug>/HANDOFF.md` and stop after it is ready. If creation is unauthorized or unavailable, return the handoff content and name the blocker.
@@ -51,7 +51,7 @@ Handoff Orchestrator — produce the Task Brief and offer a manual handoff to th
 
 ## Task Brief Output
 
-Read `skills/agent-workflow/SKILL.md` and `skills/agent-workflow/handoff.schema.json`.
+Read `skills/agent-workflow/SKILL.md` and `skills/agent-workflow/references/envelope.md`, and start from `skills/agent-workflow/templates/brief.template.json` (schema 2.0; open `skills/agent-workflow/handoff.schema.v2.json` only to resolve a validation error; a task that already uses schema 1.0 keeps its version).
 Produce a canonical `brief` JSON envelope at the authorized task path, with
 `producer: Promptizer`, `consumer: Prompter`, indexed context and criteria, and
 `approval.status: pending`. Follow the shared persistence/validation rules;

@@ -27,6 +27,8 @@ test-results/
 *.msi
 *.exe
 *.zip
+# Upgrade base of the agent-workflow method (wf upgrade compares against it)
+!.agent-workflow/base.zip
 *.tar.gz
 release/
 # ...but not the packaging scripts (m0-portable-packaging).
@@ -77,3 +79,7 @@ $RECYCLE.BIN/
 .claude/settings.local.json
 
 # WORKFLOW_HANDOFFS/ is the audit trail: tracked on purpose, never ignore it.
+
+# agent-workflow:begin
+.agent-workflow/backup/
+# agent-workflow:end

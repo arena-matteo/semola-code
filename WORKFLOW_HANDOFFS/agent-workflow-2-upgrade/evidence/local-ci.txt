@@ -1,0 +1,30 @@
+agent-workflow-2-upgrade S3: CI jobs reproduced locally (2026-12-08)
+
+Why: PR #19's CI run 48069397134 started no job. GitHub annotation on every job: "The job was not
+started because recent account payments have failed or your spending limit needs to be increased".
+This month's Actions use is about 12.03 USD at list price (Linux 338 min, Windows 212 min, macOS 127 min
+at 10x), the Free plan's included quota for private repositories; the spending limit is 0, so nothing is
+charged and no job starts until the quota resets on 1 January. Owner decision (2026-12-08): "strada 1,
+puoi scaricare actionlint", i.e. run every CI job's commands locally and merge as a recorded owner
+exception to "merge only after a green CI run"; the owner declined the paid route.
+
+Machine: Fedora 45 x86_64, Python 3.15.2, Node per package.json, Rust 1.100.0 (stable) and 1.94.0 (MSRV).
+Commit checked: 8f99fc42df3ceed5d8e8d6ee32377934b3db9e6a (branch chore/agent-workflow-2), base 09a8c99b61b8e8721e9a5526a6e8453bb84435bd.
+
+actionlint (CI image docker.io/rhysd/actionlint@sha256:9d36088643581e728c969f35141f88139fec77280b2be23c1f66f8e40e1025e7, via podman, -color)
+  exit 0, no findings
+  note: the repository was mounted with the SELinux :Z option, which relabelled it; restorecon -RF restored
+  the default label (user_home_t, as its parent folder), and no file kept the container label.
+handoffs
+  python -m unittest discover -s scripts/ci -p "test_*.py" -v           exit 0 (Ran 7 tests in 0.243s)
+  python -m unittest discover -s skills/agent-workflow/tests             exit 0 (Ran 686 tests in 13.790s, OK (skipped=20))
+  python skills/change-assurance/test_certify_change.py                  exit 0
+  python scripts/ci/validate_changed_handoffs.py BASE HEAD               exit 0 (7 changed handoff(s) validated, 2 skipped: all PASS)
+verify (Linux only; Windows and macOS are not checked until the next CI run that starts)
+  npm ci                                                                 exit 0
+  npm run verify                                                         exit 0 (Tests 114 passed (114) front end; test result: ok. 73 passed Rust)
+  npm run tauri build -- --debug --no-bundle                             exit 0
+msrv
+  rustup toolchain install 1.94.0 --profile minimal                      exit 0
+  cargo +1.94.0 check --manifest-path src-tauri/Cargo.toml --locked --all-targets   exit 0
+perf (linux): runs only on pushes to main and manual runs; not part of a PR run.

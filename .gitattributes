@@ -1,5 +1,8 @@
 * text=auto eol=lf
 
+# Workflow artifacts: approved-plan digests need stable line endings (agent-workflow 2.0)
+WORKFLOW_HANDOFFS/** text eol=lf
+
 # Windows scripts keep CRLF
 *.bat   text eol=crlf
 *.cmd   text eol=crlf

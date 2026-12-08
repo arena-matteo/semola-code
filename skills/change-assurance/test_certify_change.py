@@ -4,11 +4,15 @@ python -m unittest skills/change-assurance/test_certify_change.py
 """
 from __future__ import annotations
 
+import contextlib
+import io
 import json
 import sys
 import tempfile
 import unittest
+from datetime import datetime, timezone
 from pathlib import Path
+from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import certify_change as cc  # noqa: E402
@@ -329,6 +333,97 @@ class CertifyChange(unittest.TestCase):
         def mutate(docs):
             del docs[f"{BASE}/change/runs/post.r1.json"]
         self.assertEqual(self.certify(mutate)["verdict"], "NOT_CERTIFIED")
+
+    # ---- v1.3 hardening: the behaviours below were bugs in v1.5.2 (see CHANGELOG 2.0.0) ----
+
+    def run_main(self, mutate, *extra):
+        docs = make_documents()
+        mutate(docs)
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            for relative, document in docs.items():
+                target = root / relative
+                target.parent.mkdir(parents=True, exist_ok=True)
+                target.write_text(document if isinstance(document, str) else json.dumps(document), encoding="utf-8")
+            argv = ["certify_change.py", str(root / RECORD), "--root", str(root), *extra]
+            out, err = io.StringIO(), io.StringIO()
+            with mock.patch.object(sys, "argv", argv), contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
+                code = cc.main()
+            return code, out.getvalue(), err.getvalue()
+
+    def test_exit_codes_for_clean_and_failing_change(self):
+        self.assertEqual(self.run_main(lambda docs: None)[0], 0)
+
+        def regress(docs):
+            docs[f"{BASE}/change/runs/post.r1.json"]["tests"][1]["status"] = "FAIL"
+        self.assertEqual(self.run_main(regress)[0], 1)
+
+    def test_malformed_input_exits_2_with_a_message_not_a_traceback(self):
+        def garbage_ts(docs):
+            docs[f"{BASE}/report.C2-CHANGE.r1.json"]["created_at"] = "garbage"
+        code, out, err = self.run_main(garbage_ts)
+        self.assertEqual(code, 2, (out, err))
+        self.assertIn("BLOCKED", err)
+
+        def no_payload(docs):
+            docs[NEW_PLAN].pop("payload")
+        code, _, err = self.run_main(no_payload)
+        self.assertEqual(code, 2)
+        self.assertIn("BLOCKED", err)
+
+        def steps_not_a_list(docs):
+            docs[NEW_PLAN]["payload"]["steps"] = "oops"
+        self.assertEqual(self.run_main(steps_not_a_list)[0], 2)
+
+    def test_latest_report_is_chosen_by_instant_not_by_text(self):
+        plan = "p.json"
+
+        def mk(ts, status):
+            return {"created_at": ts, "revision": 1, "artifacts": [{"id": "P", "path": plan}],
+                    "payload": {"plan_ref": "P", "step_id": "S", "status": status, "changed_paths": []}}
+
+        # a later fraction of a second wins even though its text sorts first
+        newest = cc.latest_reports([mk("2026-01-02T10:00:00Z", "PASS"), mk("2026-01-02T10:00:00.500Z", "FAIL")], plan)
+        self.assertEqual(newest["S"]["payload"]["status"], "FAIL")
+        # 10:30+01:00 is 09:30Z: OLDER than 10:00Z although it sorts after it as text
+        newest = cc.latest_reports([mk("2026-01-02T10:00:00Z", "PASS"), mk("2026-01-02T10:30:00+01:00", "FAIL")], plan)
+        self.assertEqual(newest["S"]["payload"]["status"], "PASS")
+        # unparseable timestamps never win against a real one and never crash
+        newest = cc.latest_reports([mk("2026-01-02T10:00:00Z", "PASS"), mk("garbage", "FAIL")], plan)
+        self.assertEqual(newest["S"]["payload"]["status"], "PASS")
+
+    def test_parse_ts_is_a_superset_of_the_legacy_parser(self):
+        for value in ("2026-01-02T10:00:00Z", "2026-01-02T10:00:00+00:00", "2026-01-02T10:00:00", "2026-01-02T10:00:00+01:00"):
+            legacy = datetime.fromisoformat(value.replace("Z", "+00:00"))
+            legacy = legacy if legacy.tzinfo else legacy.replace(tzinfo=timezone.utc)
+            self.assertEqual(cc.parse_ts(value), legacy, value)
+        self.assertEqual(cc.parse_ts("2026-01-02T10:00:00.5Z").microsecond, 500000)
+        self.assertEqual(cc.parse_ts("2026-01-02T10:00:00.1234567+01:00").astimezone(timezone.utc).hour, 9)
+        with self.assertRaises(ValueError):
+            cc.parse_ts("garbage")
+
+    def test_structured_contingencies_take_precedence(self):
+        def structured(value):
+            def mutate(docs):
+                docs[NEW_PLAN]["payload"]["decision_record"] = "No statement here."
+                docs[RECORD]["record_version"] = "1.1"
+                docs[RECORD]["contingencies"] = value
+            return mutate
+
+        self.assertEqual(self.certify(structured({"mode": "as_written"}))["verdict"], "CERTIFIED")
+        deviations = {"mode": "deviations", "deviations": ["K6 waived by the owner."]}
+        self.assertEqual(self.certify(structured(deviations))["verdict"], "CERTIFIED_WITH_RESERVATIONS")
+        for bad in ({"mode": "as_written", "deviations": ["x"]}, {"mode": "deviations", "deviations": []}, "as written"):
+            self.assertEqual(self.gate_status(self.certify(structured(bad)), "G2"), "FAIL", bad)
+
+    def test_record_version_1_1_is_supported_and_unknown_versions_are_not(self):
+        def version(value):
+            def mutate(docs):
+                docs[RECORD]["record_version"] = value
+            return mutate
+
+        self.assertEqual(self.certify(version("1.1"))["verdict"], "CERTIFIED")
+        self.assertEqual(self.gate_status(self.certify(version("2.0")), "G1"), "FAIL")
 
 
 if __name__ == "__main__":

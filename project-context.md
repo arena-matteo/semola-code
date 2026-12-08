@@ -12,9 +12,13 @@ belong in `agents/`, `instructions/` and `skills/`.
 - Agent workflow: Promptizer → Prompter → Planner → Executor. Handoffs are **manual only**: no agent
   invokes another agent or session automatically. The MCP Agent is optional; the user invokes it,
   and it supplies external evidence only.
-- Canonical handoffs are versioned JSON envelopes (`skills/agent-workflow/handoff.schema.json`),
-  stored under `WORKFLOW_HANDOFFS/<task-slug>/`. Markdown files are the human review view.
-  Human approval binds to the exact plan revision, never to an AI assertion.
+- Method version: agent-workflow **2.0.0** (`.agent-workflow/install.json`; upgraded from 1.5.2 by
+  `agent-workflow-2-upgrade`). Canonical handoffs are versioned JSON envelopes stored under
+  `WORKFLOW_HANDOFFS/<task-slug>/`: schema 2.0 (`skills/agent-workflow/handoff.schema.v2.json`) for new
+  artifacts, started from `skills/agent-workflow/templates/`; schema 1.0 artifacts (frozen
+  `handoff.schema.json`) stay valid and mixed chains validate. Markdown files are the human review view.
+  Human approval binds to the exact plan revision, never to an AI assertion; in schema 2.0 it is also
+  bound to the plan content (digest).
 - One Executor invocation runs one approved atomic step and its check.
 - Application stack (proposed in ADR-0001, confirmed by M0): Tauri 2 (Rust backend) + TypeScript
   (Svelte) UI + CodeMirror 6 + xterm.js + portable-pty.
@@ -33,6 +37,25 @@ belong in `agents/`, `instructions/` and `skills/`.
   - Details: `CONTRIBUTING.md`.
 - Workflow validator: Python ≥ 3.11 + `jsonschema` ≥ 4.23 in a git-ignored `.venv`:
   `.venv/bin/python skills/agent-workflow/validate_handoff.py <handoff.json> --check-files`.
+- Workflow tooling: `.venv/bin/python skills/agent-workflow/wf.py <command>` (written `wf` below;
+  reference: `skills/agent-workflow/references/tooling.md`). Step flow of the Executor:
+  `wf step start <approved plan> <step>` (preflight and baseline; writes `.active-step.json`, never
+  committed), the work, `wf check <approved plan> <step>` (runs the approved verification command and
+  stores `evidence/<step>.<criterion>.r<N>.json`; check it for home paths before committing),
+  `wf report <slug> --plan <approved plan> --step <step> --cycles <n> --status <status> --result
+  <AC>=<STATUS>:<evidence file>`, then `wf step finish <slug>`. Evidence the command does not cover
+  goes in the report text and in an evidence file. `wf status <slug>` and `wf next <slug>` show where a
+  task is.
+- **Owner-run commands** (human only; the owner runs them, in the Claude Code session with the `!`
+  prefix): `wf approve`, and `wf upgrade|adopt|rollback|uninstall --apply`. Agents never run them.
+  Plan approval, schema 2.0: the Planner presents the plan with the first 8 characters of its digest;
+  the owner runs
+  `! .venv/bin/python skills/agent-workflow/wf.py approve WORKFLOW_HANDOFFS/<slug>/plan.r<N>.json --approver semola --statement "<owner's own words, acknowledging each HIGH trigger>" --confirm <digest8>`.
+  The approver is always given as `--approver semola` (owner decision, 2026-12-08), never left to the
+  default. Schema 1.0 plans already approved stay valid (legacy approval, not content-bound).
+- Not adopted: the optional guard hooks and harness profiles other than `local` (owner decision in
+  `agent-workflow-2-upgrade`); a LOW-risk batch of steps only when a plan proposes it and the owner
+  approves it.
 
 ## Safety and Preservation
 
@@ -44,6 +67,8 @@ belong in `agents/`, `instructions/` and `skills/`.
   modify them unless the approved plan's scope names them explicitly. Required check after any
   change to them:
   - `.venv/bin/python skills/agent-workflow/validate_handoff.py skills/agent-workflow/handoff.example.json --check-files`
+  - `.venv/bin/python skills/agent-workflow/wf.py doctor --target .` (0 problems)
+  - `.venv/bin/python -m unittest discover -s skills/agent-workflow/tests`
   - `python3 skills/change-assurance/test_certify_change.py`
   - `bash -n .githooks/commit-msg .githooks/pre-push`
 - **HIGH-risk approvers** (see `skills/approval-gate/SKILL.md`): none listed; one human
@@ -62,6 +87,7 @@ belong in `agents/`, `instructions/` and `skills/`.
   .venv/bin/python -m unittest discover -s scripts/release -p 'test_*.py'
   .venv/bin/python -m unittest discover -s scripts/perf -p 'test_*.py'
   .venv/bin/python skills/agent-workflow/validate_handoff.py skills/agent-workflow/handoff.example.json --check-files
+  .venv/bin/python -m unittest discover -s skills/agent-workflow/tests
   npm run tauri build -- --no-bundle && npm run perf:check -- -- src-tauri/target/release/semola-code
   ```
 
@@ -77,6 +103,9 @@ belong in `agents/`, `instructions/` and `skills/`.
 - Use the narrowest existing deterministic check for each step. Mark each criterion PASS, FAIL
   or BLOCKED with evidence. Never report an unverified result as complete.
 - Validate every handoff JSON with `validate_handoff.py --check-files`. Before an Executor edits
-  anything, run `--require-approved-plan` on the approved snapshot.
+  anything, run `--require-approved-plan` on the approved snapshot (`wf step start` includes it).
+- A `command` verification is run verbatim by `wf check`: write one exact shell command, never prose, and
+  chain parts with `&&` so that every part decides the exit code (`;` keeps only the last one). Learned in
+  `agent-workflow-2-upgrade` S2, whose prose check ran only its last part.
 - Docs that cite external facts cite only retrieved sources and mark the rest **UNVERIFIED**.
 - Performance claims (cold start, idle RAM, binary size) come from measurement only.

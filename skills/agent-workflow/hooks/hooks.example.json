@@ -1,0 +1,14 @@
+{
+  "version": 1,
+  "hooks": {
+    "preToolUse": [
+      {
+        "type": "command",
+        "bash": "python3 skills/agent-workflow/hooks/workflow_guard.py --event preToolUse --role any || python skills/agent-workflow/hooks/workflow_guard.py --event preToolUse --role any || echo '{}'",
+        "powershell": "python skills/agent-workflow/hooks/workflow_guard.py --event preToolUse --role any; if ($LASTEXITCODE -ne 0) { '{}' }; exit 0",
+        "cwd": ".",
+        "timeoutSec": 10
+      }
+    ]
+  }
+}

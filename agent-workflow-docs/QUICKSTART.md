@@ -6,7 +6,10 @@ Get your first task from intake to completion in 30 minutes.
 
 - Access to your AI chat/agent tool
 - A simple, well-defined task (not ambiguous)
+- Python 3.9+ and `pip install -r requirements.txt` (jsonschema) for validation and approvals; `python skills/agent-workflow/wf.py doctor` checks the environment
 - 30 minutes
+
+Starting from a project that already exists, or one that uses an older version of the method? See [ADOPTION_GUIDE.md](./ADOPTION_GUIDE.md) and [UPGRADE_GUIDE.md](./UPGRADE_GUIDE.md) first.
 
 ## Step 1: Describe Your Request (5 minutes)
 
@@ -109,13 +112,21 @@ Step 3: Verify backward compatibility
 - [ ] No unrelated work is included
 
 **If the plan looks good:**
-✅ **Next:** Explicitly approve the exact plan revision. Approval is required before execution.
+✅ **Next:** Approve the exact plan revision yourself, in your own terminal (agents never run this command):
+
+```text
+python skills/agent-workflow/wf.py approve WORKFLOW_HANDOFFS/<slug>/plan.r1.json
+```
+
+It shows the plan, asks you to confirm, and writes `plan.r1.approved.json` bound to exactly what you reviewed. Approval is required before execution.
 
 ---
 
 ## Step 5: Execute — Run the Plan (variable time, usually 5–15 minutes)
 
-Start the Executor stage yourself and provide the exact approved plan snapshot.
+Start the Executor stage yourself and provide the exact approved plan snapshot. `python skills/agent-workflow/wf.py next <slug>` prints who acts next and the exact text to paste.
+
+**For each step** the Executor runs (see [tooling reference](./skills/agent-workflow/references/tooling.md)): `wf step start` (preflight and baseline), the change, `wf check` (the approved check, with evidence), `wf report` (report skeleton; real results only) and `wf step finish`.
 
 **For each step:**
 
@@ -157,12 +168,12 @@ Start the Executor stage yourself and provide the exact approved plan snapshot.
 
 ## Step 6: Done! 🎉
 
-Your task is complete. Files are changed, tests pass, and you have an audit trail:
+Your task is complete. Files are changed, tests pass, and the artifacts are your audit trail:
 
 **Check these files:**
-- `WORKFLOW_HANDOFFS/task-123/WORKFLOW_STATUS.md` — Timeline of your task
-- `WORKFLOW_HANDOFFS/task-123/.workflow-audit.jsonl` — Detailed audit log
-- `WORKFLOW_HANDOFFS/task-123/plan.r1.approved.json` — Your approved plan
+- `python skills/agent-workflow/wf.py status task-123` — what exists, which steps passed, retries, next action
+- `WORKFLOW_HANDOFFS/task-123/plan.r1.approved.json` — your approved plan (content-bound)
+- `WORKFLOW_HANDOFFS/task-123/report.step-1.r1.json` — evidence per step
 
 ---
 

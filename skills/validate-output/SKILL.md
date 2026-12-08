@@ -1,3 +1,8 @@
+---
+name: validate-output
+description: Self-check that a completed plan step satisfies its acceptance criteria before reporting success. Use when the Executor finishes a step and before it produces the report.
+---
+
 # Skill: Validate Output
 
 ## Description
@@ -35,7 +40,7 @@ Every criterion must have evidence-backed PASS before reporting completion. If a
 ### Step 5 — Report
 If all criteria are PASS, produce the Success Report using the Executor's Success Report Format.
 
-Also produce the canonical report JSON defined in `skills/agent-workflow/handoff.schema.json`.
+Also produce the canonical report JSON (rules in `skills/agent-workflow/references/validation.md`; `wf report` builds the skeleton with the plan digest, `changed_paths` and `correction_cycles`).
 Keep the approved plan immutable; reference it as an indexed artifact with its
 actual SHA-256 digest. Preserve task and criterion IDs, identify the actual step,
 record criterion-specific evidence, and name the next step only after PASS.

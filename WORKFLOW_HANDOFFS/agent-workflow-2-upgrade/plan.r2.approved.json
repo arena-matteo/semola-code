@@ -1,0 +1,191 @@
+{
+  "schema_version": "1.0",
+  "task_id": "agent-workflow-2-upgrade",
+  "revision": 2,
+  "intent": {
+    "objective": "Upgrade the project's agent-workflow method from 1.5.2 to 2.0.0 without regressions: run the template's upgrade, fix what the trial found, refresh agent-workflow-docs, record the 2.0 conventions (approver semola) in project-context.md, test the method tooling in CI, then resume T11 under 2.0.",
+    "task_class": "substantial"
+  },
+  "scope": {
+    "allowed_paths": [
+      "agents",
+      "instructions",
+      "skills",
+      ".agent-workflow",
+      ".gitignore",
+      ".prettierignore",
+      ".gitattributes",
+      "agent-workflow-docs",
+      "project-context.md",
+      ".github/workflows/ci.yml",
+      "CHANGELOG.md",
+      "WORKFLOW_HANDOFFS/agent-workflow-2-upgrade"
+    ],
+    "exclusions": [
+      "Product code (src/, src-tauri/, scripts/ other than as run)",
+      "Existing WORKFLOW_HANDOFFS/ artifacts of other tasks",
+      "Optional guard hooks and non-local harness profiles",
+      "Re-approval of T11 plan r1",
+      "History rewrite of any branch"
+    ],
+    "constraints": [
+      "wf upgrade --apply and wf approve are run by the owner (human-only in 2.0)",
+      "Approver identity semola (owner decision at approval), always passed explicitly with --approver",
+      "Home paths never appear in committed files; the account name only as the approver",
+      "Every handoff validates with the same exit code under the old and the new validator",
+      "npm run verify stays green",
+      "Every edited file must be inside the current step's paths",
+      "Plan <= 6 atomic steps, one Conventional Commit per step on branch chore/agent-workflow-2, no-reply identity only, manual handoffs",
+      "Human approval of the exact plan revision before any edit (HIGH: protected paths, more than 10 files, CI workflow)"
+    ]
+  },
+  "context": {
+    "facts": [
+      {
+        "id": "F1",
+        "statement": "Owner asked to migrate to method 2.0 without regressions and resume T11 afterwards; asked the agent to copy agent-workflow-docs; at approval changed the approver name to semola.",
+        "source_ref": "A1",
+        "locator": "Request"
+      },
+      {
+        "id": "F2",
+        "statement": "Trial on a scratch clone: 1.5.2 recognised exactly, 0 conflicts, identical validator results on 202 handoffs, 686 method tests pass, prettier fails on .agent-workflow/install.json.",
+        "source_ref": "A2",
+        "locator": "Evidence"
+      }
+    ],
+    "assumptions": [
+      "U1: the template folder stays at /home/semola/Documents/workspace/agent-workflow2.0.0 until S1 is done (only the owner's command reads it)."
+    ],
+    "blocking_unknowns": []
+  },
+  "artifacts": [
+    {
+      "id": "A1",
+      "path": "WORKFLOW_HANDOFFS/agent-workflow-2-upgrade/REQUEST.md",
+      "purpose": "Owner request and decisions, verbatim"
+    },
+    {
+      "id": "A2",
+      "path": "WORKFLOW_HANDOFFS/agent-workflow-2-upgrade/THINK.md",
+      "purpose": "Decision record: trial evidence, decisions, risk, rollback, Contingencies"
+    }
+  ],
+  "acceptance_criteria": [
+    {
+      "id": "AC1",
+      "condition": "Method 2.0.0 installed by the owner's wf upgrade --apply; wf doctor reports 0 problems and 0 warnings; every tracked handoff gives the same validator exit code as under 1.5.2 (evidence file); method tests pass; npm run verify exit 0; no home path in the added files.",
+      "verification": {
+        "kind": "command",
+        "instruction": ".venv/bin/python skills/agent-workflow/wf.py doctor --target . && .venv/bin/python -m unittest discover -s skills/agent-workflow/tests && npm run verify",
+        "expected_result": "exit 0, doctor 0 problem(s) 0 warning(s)"
+      }
+    },
+    {
+      "id": "AC2",
+      "condition": "agent-workflow-docs holds the 2.0 documents (byte-identical to the template); project-context.md records the 2.0 tooling, the owner-run commands and the approver semola; the CI handoffs job runs the method tests; CHANGELOG notes the upgrade.",
+      "verification": {
+        "kind": "command",
+        "instruction": "cmp each agent-workflow-docs file with the template; actionlint; npm run verify",
+        "expected_result": "identical; exit 0"
+      }
+    },
+    {
+      "id": "AC3",
+      "condition": "The PR's CI run is green before the squash merge; main is merged into feat/m1-settings-layering without history rewrite and wf status m1-settings-layering shows S1-S2 PASS, S3-S4 pending.",
+      "verification": {
+        "kind": "command",
+        "instruction": "gh run list --branch chore/agent-workflow-2 --limit 1; wf status m1-settings-layering",
+        "expected_result": "conclusion success; status as described"
+      }
+    }
+  ],
+  "approval": {
+    "status": "approved",
+    "evidence": {
+      "source_ref": "Claude Code session, owner message of 2026-12-08 replying to the presentation of plan r1 (HIGH triggers presented: protected paths, more than 10 files, CI workflow; rollback wf rollback --apply before the commit, git revert after). The message approves r1 with one change, the approver name; plan r2 (sha256 2a21010ea1e5f59498b7bd25875d4ea93bb2b71993e14e25d1cbc950e5f5f945) is r1 with exactly that change.",
+      "statement": "approvo, confermo cartelle protette, più di 10 file e CI. Cambio solo il nome dell'approvatore. Inserisci semola anziche arena-matteo. Grazie",
+      "approved_revision": 2
+    }
+  },
+  "created_at": "2026-12-08T13:06:46.061Z",
+  "predecessor": {
+    "path": "WORKFLOW_HANDOFFS/agent-workflow-2-upgrade/prompt.r1.json",
+    "handoff_id": "agent-workflow-2-upgrade.prompt.r1",
+    "revision": 1,
+    "sha256": "44a34d150905d41b866370e5ae1ab5cd3ca42695bccc49bb299c58cb19ca4860"
+  },
+  "handoff_id": "agent-workflow-2-upgrade.plan.r2.approved",
+  "stage": "plan",
+  "producer": "Planner",
+  "consumer": "Executor",
+  "payload": {
+    "summary": "Revision 2 (approver semola, owner decision at approval of r1). 3 steps: owner-run upgrade plus the trial's fixes and the no-regression checks (S1); docs, project context, CI method tests, changelog (S2); PR green, merge, main into the T11 branch (S3). Risk HIGH: protected paths, more than 10 files, CI workflow. Rollback: wf rollback --apply before the commit, git revert after.",
+    "decision_record": "A2",
+    "steps": [
+      {
+        "id": "S1",
+        "action": "Owner runs `! .venv/bin/python -I /home/semola/Documents/workspace/agent-workflow2.0.0/skills/agent-workflow/wf.py upgrade --target . --apply` on branch chore/agent-workflow-2. Agent compares the result with the trial (same counts, 0 conflicts), adds `.agent-workflow/` to .prettierignore and `WORKFLOW_HANDOFFS/** text eol=lf` to .gitattributes, runs wf doctor, the old-vs-new validator parity over every tracked handoff (old validator from git show of main) saved to evidence/parity.txt, the method tests, npm run verify, and a scan of added files for home paths.",
+        "paths": [
+          "agents",
+          "instructions",
+          "skills",
+          ".agent-workflow",
+          ".gitignore",
+          ".prettierignore",
+          ".gitattributes",
+          "WORKFLOW_HANDOFFS/agent-workflow-2-upgrade"
+        ],
+        "depends_on": [],
+        "acceptance_refs": [
+          "AC1"
+        ],
+        "verification": {
+          "kind": "command",
+          "instruction": ".venv/bin/python skills/agent-workflow/wf.py doctor --target . && .venv/bin/python -m unittest discover -s skills/agent-workflow/tests && npm run verify",
+          "expected_result": "exit 0, doctor 0 problem(s) 0 warning(s)"
+        }
+      },
+      {
+        "id": "S2",
+        "action": "Copy the 2.0 top-level documents into agent-workflow-docs (ADOPTION_GUIDE, ARCHITECTURE, CHANGELOG, INDEX, INTEGRATED_FLOW_EXAMPLE, OPERATIONS_GUIDE, project-context.example, QUICKSTART, README, UPGRADE_GUIDE, VERSION); project-context.md: method 2.0, wf commands, owner-run commands (wf approve with --approver semola, statement and source-ref conventions; --apply commands), no hooks; ci.yml handoffs job runs skills/agent-workflow/tests and test_certify_change.py; CHANGELOG entry.",
+        "paths": [
+          "agent-workflow-docs",
+          "project-context.md",
+          ".github/workflows/ci.yml",
+          "CHANGELOG.md"
+        ],
+        "depends_on": [
+          "S1"
+        ],
+        "acceptance_refs": [
+          "AC2"
+        ],
+        "verification": {
+          "kind": "command",
+          "instruction": "cmp each agent-workflow-docs file with the template; actionlint; npm run verify",
+          "expected_result": "identical; exit 0"
+        }
+      },
+      {
+        "id": "S3",
+        "action": "Push, PR (criteria with evidence), CI green (three OS: the change touches more than docs), squash-merge; then merge main into feat/m1-settings-layering with a merge commit, push, run wf status m1-settings-layering.",
+        "paths": [
+          "WORKFLOW_HANDOFFS/agent-workflow-2-upgrade"
+        ],
+        "depends_on": [
+          "S2"
+        ],
+        "acceptance_refs": [
+          "AC3"
+        ],
+        "verification": {
+          "kind": "command",
+          "instruction": "gh run list --branch chore/agent-workflow-2 --limit 1; .venv/bin/python skills/agent-workflow/wf.py status m1-settings-layering",
+          "expected_result": "conclusion success; S1-S2 PASS, S3-S4 pending"
+        }
+      }
+    ]
+  },
+  "next_action": "Executor runs S1 only (starting with the owner's upgrade command)."
+}
