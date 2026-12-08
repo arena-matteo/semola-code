@@ -11,7 +11,7 @@
     "path": "WORKFLOW_HANDOFFS/agent-workflow-2-upgrade/plan.r2.approved.json",
     "handoff_id": "agent-workflow-2-upgrade.plan.r2.approved",
     "revision": 2,
-    "sha256": "b80500ef973bb012edf853dc59cf0be023f075bb4323500f62d66d0380d1f153"
+    "sha256": "4ad1388f16953e8166b6ceae5c33170cfde4769f552516ce1833494b6915f993"
   },
   "intent": {
     "objective": "Upgrade the project's agent-workflow method from 1.5.2 to 2.0.0 without regressions: run the template's upgrade, fix what the trial found, refresh agent-workflow-docs, record the 2.0 conventions (approver semola) in project-context.md, test the method tooling in CI, then resume T11 under 2.0.",
@@ -60,7 +60,7 @@
       "id": "PLAN",
       "path": "WORKFLOW_HANDOFFS/agent-workflow-2-upgrade/plan.r2.approved.json",
       "purpose": "Approved plan executed by this report",
-      "sha256": "b80500ef973bb012edf853dc59cf0be023f075bb4323500f62d66d0380d1f153"
+      "sha256": "4ad1388f16953e8166b6ceae5c33170cfde4769f552516ce1833494b6915f993"
     }
   ],
   "acceptance_criteria": [
@@ -214,7 +214,7 @@
         "evidence": "exit_code=0; output_sha256=bb353c4f215c6112caa98abe0c8946c6b8899d6cd738008e119ee5b1d9fbf3cc; wf check ran the approved command (wf doctor: 0 problems, 0 warnings; 686 method tests OK, 20 skipped; npm run verify exit 0). Not covered by the command, recorded in evidence/S1-checks.txt: the owner-run upgrade (replace 28, add 67, remove-obsolete 1, 0 conflicts, same as the trial); fixes in .prettierignore, .gitattributes (renormalize changed no file) and .gitignore (!.agent-workflow/base.zip, hidden by the project's *.zip rule); validator parity 1.5.2 vs 2.0.0 on 201 handoff JSON files with 0 different exit codes (evidence/parity.txt; a first attempt without the old schema was redone); test_certify_change.py OK; no /home/ path in the added files or in this evidence. Correction cycle: the first wf report call passed text instead of a wf check evidence file.",
         "evidence_ref": {
           "path": "WORKFLOW_HANDOFFS/agent-workflow-2-upgrade/evidence/S1.AC1.r1.json",
-          "sha256": "cb27abea096bcbc11c21c25f816c839a59d85c2b1a3055ea1b6789e87e68d551"
+          "sha256": "b811f45000cfa23ee916b37648d2a459e01938d6a0b7aeee7cab8a435ca52f02"
         }
       }
     ],

@@ -1,0 +1,105 @@
+{
+  "schema_version": "2.0",
+  "task_id": "redact-home-paths",
+  "revision": 1,
+  "intent": {
+    "objective": "Remove the local home path (with the account name) from the agent-workflow 2.0 upgrade records and an old pre-push test script, re-chaining every hash of the upgrade records as the owner decided.",
+    "task_class": "small_change"
+  },
+  "scope": {
+    "allowed_paths": [
+      "WORKFLOW_HANDOFFS/agent-workflow-2-upgrade",
+      "WORKFLOW_HANDOFFS/fix-pre-push-published-commits/checks/test_prepush.sh",
+      "WORKFLOW_HANDOFFS/redact-home-paths"
+    ],
+    "exclusions": [
+      "src-tauri/src/content.rs redaction test (intentional)",
+      "History rewrite",
+      "Any other task's records"
+    ],
+    "constraints": [
+      "Owner decisions: redact with a new commit; re-chain every hash of the upgrade records",
+      "Old -> new hash of every changed file recorded in REDACTION.md",
+      "Mechanical change by a kept script (rechain.py), standard library only",
+      "Verification commands are single exact commands",
+      "Owner approves the exact plan revision with wf approve (HIGH: approved records changed)",
+      "One Conventional Commit per step on branch chore/redact-home-paths, no-reply identity only"
+    ]
+  },
+  "context": {
+    "facts": [
+      {
+        "id": "F1",
+        "statement": "git grep finds the home path in 5 upgrade records, test_prepush.sh and (intentionally) content.rs.",
+        "source_ref": "A2",
+        "locator": "Evidence"
+      },
+      {
+        "id": "F2",
+        "statement": "Replacing the path alone breaks the upgrade records' hash chain (trial on a temporary worktree).",
+        "source_ref": "A2",
+        "locator": "Evidence"
+      },
+      {
+        "id": "F3",
+        "statement": "Owner chose to redact and re-chain everything.",
+        "source_ref": "A1",
+        "locator": "Owner decisions"
+      }
+    ],
+    "assumptions": [],
+    "blocking_unknowns": []
+  },
+  "artifacts": [
+    {
+      "id": "A1",
+      "path": "WORKFLOW_HANDOFFS/redact-home-paths/REQUEST.md",
+      "purpose": "How the issue was found and the owner's decisions"
+    },
+    {
+      "id": "A2",
+      "path": "WORKFLOW_HANDOFFS/redact-home-paths/THINK.md",
+      "purpose": "Decision record: evidence, decisions, risk, rollback, Contingencies"
+    }
+  ],
+  "acceptance_criteria": [
+    {
+      "id": "AC1",
+      "condition": "No home path in WORKFLOW_HANDOFFS; every upgrade record validates (the approval with --require-approved-plan); REDACTION.md lists old and new hashes; test_prepush.sh takes the repository from git.",
+      "verification": {
+        "kind": "command",
+        "instruction": "for f in WORKFLOW_HANDOFFS/agent-workflow-2-upgrade/*.json WORKFLOW_HANDOFFS/agent-workflow-2-upgrade/evidence/*.json; do .venv/bin/python skills/agent-workflow/validate_handoff.py \"$f\" --check-files >/dev/null 2>&1 || case \"$f\" in */evidence/*) ;; *) echo \"FAIL $f\"; exit 1;; esac; done && .venv/bin/python skills/agent-workflow/validate_handoff.py WORKFLOW_HANDOFFS/agent-workflow-2-upgrade/plan.r2.approved.json --check-files --require-approved-plan && ! git grep -n \"/home/[s]emola\" -- WORKFLOW_HANDOFFS",
+        "expected_result": "exit 0",
+        "match": {
+          "exit_code": 0
+        }
+      }
+    },
+    {
+      "id": "AC2",
+      "condition": "The PR's CI run is green before the squash merge, or the owner records an exception with local CI evidence while the Actions quota is used up.",
+      "verification": {
+        "kind": "command",
+        "instruction": "gh run list --branch chore/redact-home-paths --workflow CI --limit 1",
+        "expected_result": "the latest run is listed",
+        "match": {
+          "exit_code": 0
+        }
+      }
+    }
+  ],
+  "approval": {
+    "status": "pending",
+    "evidence": null
+  },
+  "created_at": "2026-12-08T14:17:17Z",
+  "predecessor": null,
+  "handoff_id": "redact-home-paths.brief.r1",
+  "stage": "brief",
+  "producer": "Promptizer",
+  "consumer": "Prompter",
+  "payload": {
+    "summary": "Redact the local home path from records on main, re-chaining the upgrade records' hashes (owner decision)."
+  },
+  "next_action": "Prompter writes the implementation prompt."
+}
