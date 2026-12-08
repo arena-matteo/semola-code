@@ -18,7 +18,7 @@ handoffs:
   - label: Send to Planner
     agent: Planner
     prompt: >-
-      Read skills/agent-workflow/SKILL.md and the exact prompt JSON path, task ID,
+      Read skills/agent-workflow/SKILL.md, skills/agent-workflow/references/envelope.md and the exact prompt JSON path, task ID,
       and revision named in the handoff summary. Stop if missing or ambiguous.
       Review its implementation prompt and indexed context; produce a bounded
       plan-stage JSON envelope and human-readable plan. Create only authorized
@@ -35,8 +35,8 @@ Turn a reviewed Task Brief or direct user request into one ready-to-use technica
 
 ## Required Skills
 
-- Always read `skills/promptizer/prompter-system-instructions.md`.
-- Read `skills/agent-workflow/SKILL.md` for task classification and handoff boundaries.
+- Always read `skills/prompter/SKILL.md`.
+- Read `skills/agent-workflow/SKILL.md` and `skills/agent-workflow/references/envelope.md` for task classification, handoff boundaries and the envelope rules; start from `skills/agent-workflow/templates/prompt.template.json` (schema 2.0).
 - For a change brief (fix, change request, evolution of delivered work) also read `skills/change-assurance/SKILL.md`: add change criteria `CRn`, non-regression criteria `REGn` (existing behavior and invariants stay intact, same suite passes before and after), out-of-scope items, and a DONE WHEN that requires the certificate verdict `CERTIFIED` (or `CERTIFIED_WITH_RESERVATIONS` only with explicit human acceptance of every reservation). Begin `payload.summary` and the prompt with the `CHANGE kind=... task=... baseline_plan=... rev=...` line defined in the skill.
 - Read `skills/model-selection/SKILL.md` when model advice is useful.
 - Read `skills/usage-analysis/SKILL.md` when the request concerns usage optimization or recurring retries/corrections.
@@ -44,7 +44,7 @@ Turn a reviewed Task Brief or direct user request into one ready-to-use technica
 
 ## Process
 
-1. Read the named brief JSON using `skills/agent-workflow/handoff.schema.json`; verify task, revision, recipient, references, and constraints before drafting. For a direct user request, normalize the common envelope without inventing a predecessor. Confirm one clear intent and the user-authorized scope. Inspect only the target paths, definitions they depend on, and one nearby example needed to ground the prompt.
+1. Read the named brief JSON (envelope rules in `references/envelope.md`; schema 1.0 or 2.0 as declared by the file); verify task, revision, recipient, references, and constraints before drafting. For a direct user request, normalize the common envelope without inventing a predecessor. Confirm one clear intent and the user-authorized scope. Inspect only the target paths, definitions they depend on, and one nearby example needed to ground the prompt; read `project-context.md` when it exists.
 2. Ask at most one focused question if a missing detail would make the prompt materially wrong. Otherwise state reasonable, low-risk assumptions explicitly.
 3. Choose one prompt by default. For substantial multi-operation work, split into 2-4 self-contained prompts only when each has independent scope, acceptance criteria, and a human-mediated handoff.
 4. Recommend a model category or Auto only when useful. Never claim to change the model selected in Copilot.

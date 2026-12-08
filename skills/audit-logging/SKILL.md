@@ -1,20 +1,20 @@
 ---
 name: audit-logging
-description: Maintain an immutable event log of all workflow transitions for compliance and debugging
+description: Maintain an append-only event log of workflow transitions for compliance and debugging
 ---
 
 # Workflow Audit Logging
 
 ## Purpose
 
-Track every workflow event (task creation, approvals, failures) in an immutable append-only log
+Track workflow events (task creation, approvals, failures) in an append-only log
 for debugging, compliance, and progress visibility.
 
 ## Audit Log Format
 
 **File:** `.workflow-audit.jsonl` (one JSON record per line, never overwritten)
 
-**Example events:**
+**Example events** (abbreviated: real lines use the standard `json.dumps` separators `": "` and `", "` and microsecond timestamps):
 ```jsonl
 {"timestamp":"2024-01-01T10:00:00Z","task_id":"task-123","event":"task_created","created_by":"alice@example.com","intent":"Add user authentication"}
 {"timestamp":"2024-01-01T10:15:00Z","task_id":"task-123","event":"stage_complete","stage":"brief","producer":"Promptizer","status":"pending"}
@@ -67,12 +67,12 @@ Creates `output.json` with all events for further analysis (Excel, dashboards, e
 
 **All approvals for a task:**
 ```bash
-grep '"event":"approval"' WORKFLOW_HANDOFFS/task-123/.workflow-audit.jsonl
+grep -E '"event": ?"approval"' WORKFLOW_HANDOFFS/task-123/.workflow-audit.jsonl
 ```
 
 **All failures:**
 ```bash
-grep '"status":"FAIL"' WORKFLOW_HANDOFFS/task-123/.workflow-audit.jsonl
+grep -E '"status": ?"FAIL"' WORKFLOW_HANDOFFS/task-123/.workflow-audit.jsonl
 ```
 
 **Timeline from day X:**
@@ -82,7 +82,9 @@ grep '"2024-01-01T' WORKFLOW_HANDOFFS/task-123/.workflow-audit.jsonl
 
 ## Integration Points
 
-### For Promptizer
+Only a role with a terminal (the Executor) or the human can run these scripts; Promptizer, Prompter and Planner have no terminal. `wf status <slug>` derives progress from the handoff artifacts themselves and needs no manual log; use this audit log when you want an explicit event trail.
+
+### At intake (human)
 ```python
 from audit_log import AuditLog
 
@@ -106,11 +108,11 @@ logger.log_blocker_resolved(0)
 
 ## Audit Log Properties
 
-✅ **Immutable** — Never modified; only appended  
+✅ **Append-only by design** — the tool only appends; it does not prevent someone from editing the file  
 ✅ **Timestamped** — Every event has UTC timestamp  
 ✅ **Queryable** — JSON format; grep/jq/Python-friendly  
-✅ **Complete** — All workflow transitions recorded  
-✅ **Non-blocking** — Logging never fails the task  
+✅ **Complete when used** — only events that are actually logged are recorded  
+✅ **Best effort** — a write failure prints a warning and returns `False` (CLI exit 1); it never raises into the task
 
 ## Compliance Use Cases
 

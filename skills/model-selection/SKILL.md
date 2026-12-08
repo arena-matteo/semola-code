@@ -7,7 +7,7 @@ description: Select a suitable GitHub Copilot model category for the task, balan
 
 ## Purpose
 
-Recommend a model category from the task evidence. Optimize for total task cost and quality, including retries and tool use, rather than choosing the cheapest model by name. This skill advises; it cannot change the model selected in Copilot Chat.
+Recommend a model category from the task evidence. Optimize for total task cost and quality, including retries and tool use, rather than choosing the cheapest model by name. This skill advises. A preference can also be recorded per role in the agent file frontmatter (`model`, `model-policy`, `reasoning-effort`; `wf adopt --model Planner=<id>` or `wf render-agents` write it): selecting that agent then applies the preferred model, and the user can still override it unless `model-policy` is `required`. Without such a preference the user's picker decides.
 
 ## Decision Procedure
 
@@ -30,11 +30,11 @@ Recommend a model category from the task evidence. Optimize for total task cost 
 
 - Model names, capabilities, availability, plan eligibility, and rates change. Check the current picker and official documentation when an exact model or cost matters; do not treat examples below as guaranteed availability.
 - GitHub documents token pricing for input, output, cached input, and in some cases cache writes. Allowances and overage billing differ by plan; organization/enterprise allowances may be pooled. Avoid quoting a cost unless the model, token usage, rates, and plan are known.
-- One AI credit is USD 0.01 in the current pricing documentation. Prices are per million tokens; verify current rates before a cost estimate.
+- Rates and the conversion of credits to currency are published on the official pages below; verify them before a cost estimate.
 - Code completions/next-edit suggestions and Copilot code review have different billing behavior from ordinary chat. Code review chooses its model automatically, so do not claim to know its exact model or per-review token cost.
 - Compare the total work: a capable first response can be cheaper than repeated retries. Do not equate a lower per-token rate with a lower total task cost.
 
-Examples observed from GitHub documentation on 2026-10-15 (verify before use): Lightweight: GPT-6 Luna, Claude Haiku 5.5, Gemini 3.8 Flash; Versatile: GPT-5.6 Terra, Claude Sonnet 5.5; Powerful: GPT-5.6 Sol, Claude Opus 5.5, Gemini 4 Argon. Visual support listed examples including GPT-5 mini and Claude Sonnet 4.6. This is a dated snapshot, not a compatibility guarantee.
+Model names and availability change too quickly to list here: take identifiers from your tool's picker or completions (the exact IDs differ per harness), and check the official pages below. Visual support also varies per model and surface; confirm it before relying on it.
 
 ## Official References
 
@@ -43,4 +43,4 @@ Examples observed from GitHub documentation on 2026-10-15 (verify before use): L
 
 ## Done When
 
-The task category, recommended model category or Auto, and short rationale are stated; current availability is not assumed; no exact usage or price is invented; and the user retains control of the model picker.
+The task category, recommended model category or Auto, and short rationale are stated; current availability is not assumed; no exact usage or price is invented; and the user retains control of the model (an agent `model` preference is a default, not a mandate, unless `model-policy: required` was chosen explicitly).

@@ -32,38 +32,33 @@ Workflow stages should include only what's needed to make the next decision. Avo
 - Verbose logs (errors only)
 - Off-topic commentary
 
-**Example — GOOD:**
+**Example — GOOD** (`source_ref` is an artifact ID; the artifact carries the path):
 ```json
 {
+  "artifacts": [
+    {"id": "A1", "path": "<manifest file>", "purpose": "Runtime version"},
+    {"id": "A2", "path": "src/db", "purpose": "Connection pool"}
+  ],
   "facts": [
     {
       "id": "fact-1",
       "statement": "Project runtime is version 20 of <runtime>",
-      "source_ref": "<manifest file>:1-5",
-      "locator": "^20.0"
+      "source_ref": "A1",
+      "locator": "lines 1-5, ^20.0"
     },
     {
       "id": "fact-2",
       "statement": "Database connection pool size is 10",
-      "source_ref": "src/db:12-18",
-      "locator": "Pool({ max: 10 })"
+      "source_ref": "A2",
+      "locator": "lines 12-18, Pool({ max: 10 })"
     }
   ]
 }
 ```
 
-**Example — BAD:**
-```json
-{
-  "facts": [
-    {
-      "statement": "[ENTIRE manifest file]"
-    },
-    {
-      "statement": "[Full README.md]"
-    }
-  ]
-}
+**Example — BAD** (illustrative, not valid):
+```text
+facts: [ {statement: "[ENTIRE manifest file]"}, {statement: "[Full README.md]"} ]
 ```
 
 ---
@@ -200,12 +195,16 @@ Instead of full test output:
 ```
 
 ### Technique 3: Indexed Facts
-Instead of repeating context:
-```
+Instead of repeating context, index each source once as an artifact and cite it by ID:
+```json
 {
+  "artifacts": [
+    {"id": "A1", "path": "<manifest file>", "purpose": "Runtime version"},
+    {"id": "A2", "path": ".env.example", "purpose": "Database settings"}
+  ],
   "facts": [
-    {"id": "fact-1", "statement": "Runtime is version 20", "source_ref": "<manifest file>:1"},
-    {"id": "fact-2", "statement": "Database version 15", "source_ref": ".env.example:3"}
+    {"id": "fact-1", "statement": "Runtime is version 20", "source_ref": "A1", "locator": "line 1"},
+    {"id": "fact-2", "statement": "Database version 15", "source_ref": "A2", "locator": "line 3"}
   ]
 }
 ```

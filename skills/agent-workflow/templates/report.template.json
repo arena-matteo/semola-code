@@ -1,0 +1,67 @@
+{
+  "schema_version": "2.0",
+  "task_id": "example-task",
+  "handoff_id": "example-task.report.step-1.r1",
+  "revision": 1,
+  "created_at": "2026-01-01T00:00:00Z",
+  "stage": "report",
+  "producer": "Executor",
+  "consumer": "User",
+  "predecessor": {
+    "path": "WORKFLOW_HANDOFFS/example-task/plan.r1.approved.json",
+    "handoff_id": "example-task.plan.r1.approved",
+    "revision": 1,
+    "sha256": "0000000000000000000000000000000000000000000000000000000000000000"
+  },
+  "intent": {
+    "objective": "<FILL: one-sentence objective copied from the plan>",
+    "task_class": "small_change"
+  },
+  "scope": {
+    "allowed_paths": ["<FILL-allowed-path>"],
+    "exclusions": [],
+    "constraints": []
+  },
+  "context": {
+    "facts": [],
+    "assumptions": [],
+    "blocking_unknowns": []
+  },
+  "artifacts": [
+    {
+      "id": "PLAN",
+      "path": "WORKFLOW_HANDOFFS/example-task/plan.r1.approved.json",
+      "purpose": "Approved plan executed by this report",
+      "sha256": "0000000000000000000000000000000000000000000000000000000000000000"
+    }
+  ],
+  "acceptance_criteria": [
+    {
+      "id": "AC1",
+      "condition": "<FILL: criterion condition copied from the plan>",
+      "verification": {
+        "kind": "command",
+        "instruction": "<FILL: criterion command copied from the plan>",
+        "expected_result": "<FILL: expected result copied from the plan>",
+        "match": {"exit_code": 0}
+      }
+    }
+  ],
+  "approval": {"status": "pending", "evidence": null},
+  "payload": {
+    "plan_ref": "PLAN",
+    "step_id": "step-1",
+    "status": "BLOCKED",
+    "correction_cycles": 0,
+    "changed_paths": ["<FILL-changed-path>"],
+    "results": [
+      {
+        "criterion_ref": "AC1",
+        "status": "BLOCKED",
+        "evidence": "<FILL: exact command, exit code and key output lines that justify the status>"
+      }
+    ],
+    "next_step": null
+  },
+  "next_action": "Human reviews the report; the next step starts only on an explicit go-ahead."
+}

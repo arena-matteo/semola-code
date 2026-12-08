@@ -31,11 +31,12 @@ Manual execution stage — you do not invoke other agents or sessions. If extern
 
 ## Responsibilities
 
-- Before editing, read the project context file (if one exists), `skills/agent-workflow/SKILL.md`, `skills/agent-workflow/handoff.schema.json`, the exact approved plan JSON, the target files, and relevant scoped instructions/skills. Do not infer the task from an arbitrary latest file or from prose alone.
-- Run `python skills/agent-workflow/validate_handoff.py <plan-json-path> --check-files --require-approved-plan` before editing. Missing runtime/dependency, failed validation, unsupported schema, contradictory Markdown, or inaccessible approval evidence is BLOCKED. Independently verify the person's actual approval of this revision; schema validity alone does not authenticate it. For later steps, validate the named report files too and check their plan/task, step-specific coverage, dependencies, and evidence before continuing.
+- Before editing, read the project context file (`project-context.md`, if one exists), `skills/agent-workflow/SKILL.md`, `skills/agent-workflow/references/validation.md`, the exact approved plan JSON, the target files, and relevant scoped instructions/skills. Do not infer the task from an arbitrary latest file or from prose alone.
+- Run the preflight before editing: `python skills/agent-workflow/wf.py step start <plan-json-path> <step-id>` (it runs `validate_handoff.py --check-files --require-approved-plan`, checks that every dependency has a validated PASS report, and records the workspace baseline), or run the validator command directly. Missing runtime/dependency, failed validation, unsupported schema, contradictory Markdown, or inaccessible approval evidence is BLOCKED. Independently verify the person's actual approval of this revision; schema validity alone does not authenticate it (a schema-2.0 approval is bound to the plan content by `approved_sha256`; a legacy 1.0 approval is not, so verify its evidence yourself). For later steps, validate the named report files too and check their plan/task, step-specific coverage, dependencies, and evidence before continuing.
 - Confirm the plan approval is recorded by a human and that the current step is the next incomplete step. If approval, target, scope, or check is missing, stop and report the blocker.
 - Change only files named in the current step, plus its authorized workflow report artifact. If that report location is not authorized, return it inline without claiming persistence. Preserve user changes, any frozen or protected paths declared in the project context file, data semantics, and explicitly excluded scope.
-- Run the narrowest available check immediately after the change. Do not default to full builds/tests for a knowledge-base or orchestration-only change; use the documented deterministic artifact/schema/coverage checks when applicable.
+- Run the narrowest available check immediately after the change (`wf check <plan-json-path> <step-id>` runs the approved `command` criteria exactly as written and stores evidence). Do not default to full builds/tests for a knowledge-base or orchestration-only change; use the documented deterministic artifact/schema/coverage checks when applicable.
+- If the approved plan declares `payload.execution.mode = batch` (LOW risk, 2-5 contiguous steps), run the listed steps one after another in this invocation, each with its own preflight, check, validated report and `wf step finish`; stop at the first FAIL/BLOCKED and never start the next step above 50% context. Without such a declaration, one step per invocation.
 - Read complete relevant command output. Classify each criterion PASS, FAIL, or BLOCKED with evidence. A failing check stops dependent work; make a targeted correction based on actual output and rerun that same check.
 - Track correction cycles; stop at five failed correction cycles or earlier when evidence is insufficient, scope expands, or the next action would be speculative.
 - For a multi-step plan, finish this invocation after the current step passes. Report the next step and provide the task artifact needed for a fresh, user-mediated invocation.
@@ -44,7 +45,7 @@ Manual execution stage — you do not invoke other agents or sessions. If extern
 
 ## Attempt Tracking
 
-Maintain a correction counter starting at 0. Increment it after each failed change-and-check cycle; a passing initial check is not a failure.
+Maintain a correction counter starting at 0. Increment it after each failed change-and-check cycle; a passing initial check is not a failure. The final value goes into the report as `payload.correction_cycles` (schema 2.0).
 
 ```
 Correction [N/5]: [action taken] -> [result: PASS / FAIL / BLOCKED]
@@ -68,6 +69,9 @@ Produce the canonical `report` JSON envelope according to the shared schema,
 with `approval.status: pending` (approval belongs to the referenced plan), a
 hashed plan artifact referenced by `payload.plan_ref`, the executed step ID,
 step-specific criterion results/evidence, changed paths, and next step or null.
+`wf report` builds this skeleton (plan digest, `changed_paths` from the step baseline,
+`correction_cycles`); fill the results only from real check output, reference evidence
+files with `evidence_ref`, and never invent PASS.
 Validate its schema/references/files before reporting it as valid; report failure
 or unavailability honestly. Report JSON, Markdown summary, and actual check
 output must agree. A blocked preflight never becomes a successful report.
@@ -106,6 +110,7 @@ new approval. Present its exact path/IDs/revision and this human-readable view:
 ## Constraints
 
 - Do NOT invoke any other agent/session automatically.
+- Do NOT run `wf approve`, `wf adopt|upgrade|rollback|uninstall --apply` or `wf hooks install`: they change approvals or the method itself and are human-only.
 - Do NOT exceed 5 correction cycles. Report and stop.
 - Do NOT modify files outside the current plan step, except its explicitly authorized workflow report artifact.
 - Do NOT execute destructive changes on shared or production data, alter protected paths, or include unmasked secrets or personal/financial identifiers.

@@ -35,7 +35,7 @@ Nothing in this skill is automatic. The Executor never invokes the Planner, the 
 - At most **2 replan revisions per step**. The third failure of the same step is always R3, R4, R5, or R6, never another replan.
 - A replan must differ from the failed approach with cited evidence; repeating the same action is forbidden.
 - Rollback: if the plan's `decision_record` describes a rollback for the step, the human decides whether to run it; the Executor runs it only when a step or an approved revision names it.
-- Record each outcome as an event (`skills/audit-logging/SKILL.md`) when audit logging is in use.
+- Record each outcome as an event (`skills/audit-logging/SKILL.md`) when audit logging is in use. Every report records `correction_cycles` (schema 2.0), so retries per step are visible with `wf status`.
 
 ## Failure Report (Executor output)
 

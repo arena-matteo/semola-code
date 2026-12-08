@@ -1,0 +1,46 @@
+{
+  "profiles_version": 1,
+  "about": "Harness profiles used by `wf render-agents` and wflib/render_agents.py (render_agent). A profile says how the shipped agent files (*.agent.md) are rewritten for one harness; everything not listed here (description, name, user-invocable, body text, ...) is kept byte-for-byte. Bump profiles_version when the shape of this file changes.",
+  "fields": {
+    "requires_agent_profile": "true: an agent whose front matter `name` has no entry under `agents` is an error (ValueError); false: unknown agents are rendered with the identity transformation.",
+    "hooks_supported": "false: agent-scoped hooks requested via options.with_hooks (--with-hooks) are not written for this harness (the repo-level hooks file of `wf hooks install` is independent of the harness).",
+    "tool_aliases": "Tool names a harness accepts in `tools` (Copilot built-in aliases; `*` selects all tools). Used to validate the profile.",
+    "agents.<name>.tools": "List written as the agent's `tools:` front matter, or null to keep the agent's own tools unchanged.",
+    "agents.<name>.drop": "Front matter keys removed from the agent (not supported by that harness).",
+    "agents.<name>.guard_role": "Value of `--role` for hooks/workflow_guard.py: authoring | executor | none (none = no guard hooks).",
+    "agents.<name>.hooks": "Agent-scoped hook events written when hooks are requested: PreToolUse (file/shell guard) and Stop (executor: unfinished step guard). Empty = none."
+  },
+  "hook_events": ["PreToolUse", "Stop"],
+  "sources": [
+    "https://docs.github.com/en/copilot/reference/hooks-reference",
+    "https://code.visualstudio.com/docs/agents/reference/custom-agent-file-reference",
+    "https://code.visualstudio.com/docs/agent-customization/hooks"
+  ],
+  "harnesses": {
+    "local": {
+      "description": "VS Code Local harness (tool names such as read_file/create_file/run_in_terminal, handoffs and argument-hint supported). Identity: the shipped files are used as they are; only the opt-in model options may add or replace model, model-policy and reasoning-effort.",
+      "requires_agent_profile": false,
+      "hooks_supported": false,
+      "agents": {
+        "Promptizer": {"tools": null, "drop": [], "guard_role": "authoring", "hooks": []},
+        "Prompter": {"tools": null, "drop": [], "guard_role": "authoring", "hooks": []},
+        "Planner": {"tools": null, "drop": [], "guard_role": "authoring", "hooks": []},
+        "Executor": {"tools": null, "drop": [], "guard_role": "executor", "hooks": []},
+        "MCP Agent": {"tools": null, "drop": [], "guard_role": "none", "hooks": []}
+      }
+    },
+    "copilot": {
+      "description": "Copilot harness (Copilot CLI / Copilot in VS Code). Tools use the built-in aliases; handoffs and argument-hint are not supported and are removed. Agent-scoped hooks (opt-in) call hooks/workflow_guard.py.",
+      "requires_agent_profile": true,
+      "hooks_supported": true,
+      "tool_aliases": ["read", "search", "edit", "execute", "agent", "web", "todo", "*"],
+      "agents": {
+        "Promptizer": {"tools": ["read", "search", "edit"], "drop": ["handoffs", "argument-hint"], "guard_role": "authoring", "hooks": ["PreToolUse"]},
+        "Prompter": {"tools": ["read", "search", "edit"], "drop": ["handoffs", "argument-hint"], "guard_role": "authoring", "hooks": ["PreToolUse"]},
+        "Planner": {"tools": ["read", "search", "edit"], "drop": ["handoffs", "argument-hint"], "guard_role": "authoring", "hooks": ["PreToolUse"]},
+        "Executor": {"tools": ["read", "search", "edit", "execute"], "drop": ["handoffs", "argument-hint"], "guard_role": "executor", "hooks": ["PreToolUse", "Stop"]},
+        "MCP Agent": {"tools": null, "drop": ["handoffs", "argument-hint"], "guard_role": "none", "hooks": []}
+      }
+    }
+  }
+}

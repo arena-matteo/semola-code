@@ -68,7 +68,7 @@ Pre-built plan templates for recurring tasks. Copy, customize, and use.
 - Coverage report shows >80% for affected functions
 - No test flakes (runs 3x cleanly)
 
-**Effort:** 1â€“2 hours  
+**Effort:** 1–2 hours  
 **Risk:** Low (non-production code)
 
 ---
@@ -90,7 +90,7 @@ Pre-built plan templates for recurring tasks. Copy, customize, and use.
 - Linter 0 errors
 - Code review approval (manual)
 
-**Effort:** 1â€“3 hours  
+**Effort:** 1–3 hours  
 **Risk:** Medium (behavior-preserving required)
 
 ---
@@ -113,7 +113,7 @@ Pre-built plan templates for recurring tasks. Copy, customize, and use.
 - Application starts without errors
 - Smoke tests pass
 
-**Effort:** 1â€“4 hours  
+**Effort:** 1–4 hours  
 **Risk:** High (can introduce breaking changes)
 
 ---
@@ -135,7 +135,7 @@ Pre-built plan templates for recurring tasks. Copy, customize, and use.
 - Tests pass for both states
 - No config syntax errors
 
-**Effort:** 1â€“2 hours  
+**Effort:** 1–2 hours  
 **Risk:** Low (can be toggled off)
 
 ---
@@ -157,7 +157,7 @@ Pre-built plan templates for recurring tasks. Copy, customize, and use.
 - Invalid token: 401
 - Existing tests still pass
 
-**Effort:** 1â€“2 hours  
+**Effort:** 1–2 hours  
 **Risk:** High (can break existing clients)
 
 ---
@@ -223,7 +223,7 @@ Pre-built plan templates for recurring tasks. Copy, customize, and use.
 - Tests cover happy path + error paths
 - No unhandled errors or rejected operations
 
-**Effort:** 1â€“2 hours  
+**Effort:** 1–2 hours  
 **Risk:** Medium (must not change success case)
 
 ---
@@ -232,22 +232,22 @@ Pre-built plan templates for recurring tasks. Copy, customize, and use.
 
 **When:** Testing or review of already-implemented work reveals a fix, CR, or new activity
 
-**Files:** none; see [change-assurance](../change-assurance/SKILL.md) (method C0â€“C6, change record, certifier)
+**Files:** none; see [change-assurance](../change-assurance/SKILL.md) (method C0–C6, change record, certifier)
 
 **Steps (roles):**
-1. `pin` â€” characterization tests where the impacted path has no check (optional)
-2. `baseline` â€” run the regression suite before the change
-3. `change` â€” implement the fix/CR/evolution at the chosen insertion point
-4. `verify` â€” re-verify reopened completed steps
-5. `post` â€” run the same suite again
-6. `certify` â€” `certify_change.py` on the change record
+1. `pin` — characterization tests where the impacted path has no check (optional)
+2. `baseline` — run the regression suite before the change
+3. `change` — implement the fix/CR/evolution at the chosen insertion point
+4. `verify` — re-verify reopened completed steps
+5. `post` — run the same suite again
+6. `certify` — `certify_change.py` on the change record
 
 **Checks:**
-- Baseline and post runs use the same suite; no PASSâ†’FAIL regression
+- Baseline and post runs use the same suite; no PASS→FAIL regression
 - Every CRn/REGn criterion is covered by a step
 - Certificate verdict is CERTIFIED (or reservations accepted by a human)
 
-**Effort:** depends on the change; add 2â€“3 steps of overhead  
+**Effort:** depends on the change; add 2–3 steps of overhead  
 **Risk:** Medium (touches delivered, tested behavior)
 
 ---
@@ -332,7 +332,7 @@ This outline is a planning aid only. It is never validated or handed off as-is; 
 
 1. Add a numbered section to this file following the outline above
 2. Include at least 3 realistic examples written with neutral placeholders
-3. Test the pattern on 2â€“3 actual tasks
+3. Test the pattern on 2–3 actual tasks
 4. Document caveats and variations
 
 ---
@@ -343,4 +343,4 @@ This outline is a planning aid only. It is never validated or handed off as-is; 
 - All steps are atomic and testable
 - Each check command is copy-pasteable
 - Effort and risk estimates are realistic
-- Pattern has been used successfully â‰¥2 times
+- Pattern has been used successfully ≥2 times

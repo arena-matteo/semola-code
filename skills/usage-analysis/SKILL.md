@@ -13,7 +13,8 @@ After a task or representative run, inspect only available evidence:
 - relevant versus missing, irrelevant, or repeated context;
 - tool calls and output that did not contribute to the result;
 - failed assumptions and avoidable mistakes;
-- time to a useful result, only when recorded.
+- time to a useful result, only when recorded;
+- artifact-derived figures: `wf status <slug>` reports the time between stages, revisions per stage, correction cycles per step (schema 2.0 reports) and steps done/total, so a hypothesis can be compared with measured data instead of impressions.
 
 Use a reliable usage meter, logs, user-provided records, or a conservative labeled estimate. Never invent token counts, credit usage, timing, or a cause not supported by evidence. Do not collect personal or financial data merely to measure assistant efficiency.
 

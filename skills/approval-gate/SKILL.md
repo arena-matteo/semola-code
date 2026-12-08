@@ -27,15 +27,15 @@ A plan that matches a BLOCK condition is not approvable: a secret or sensitive v
 | MEDIUM | 1 human | LOW items + risks, dependencies, rollback where relevant, blast radius |
 | HIGH | Every approver listed under "approvers" in the project context file; if none is listed, 1 human who explicitly acknowledges each HIGH trigger | MEDIUM items + each HIGH trigger acknowledged + rollback described in the plan |
 
-Record in `approval.evidence` (a single object) `source_ref`, `statement`, and `approved_revision`. When several approvers are required, the statement lists each approver and what they confirmed; the Executor preflight proceeds only when all are named.
+Record in `approval.evidence` (a single object) `source_ref`, `statement`, and `approved_revision` (schema 2.0 also `approved_sha256` and `approved_by`, written by `wf approve`). When several approvers are required, the statement lists each approver and what they confirmed; the Executor preflight proceeds only when all are named.
 
 ## Process
 
-1. Planner produces the pending plan revision and lists the computed risk level with the matched triggers in the human-readable plan.
+1. Planner produces the pending plan revision and lists the computed risk level with the matched triggers in the human-readable plan and in `payload.risk` (2.0).
 2. Human reviews against the checklist for that level.
 3. Human approves (or requests changes → new pending revision).
-4. A snapshot `plan.r<N>.approved.json` is created with the real evidence.
-5. Executor runs `validate_handoff.py --check-files --require-approved-plan` and independently verifies the evidence.
+4. Schema 2.0: the human runs `wf approve <draft>`, which shows the plan, asks for confirmation and writes `plan.r<N>.approved.json` with the real evidence and the digest of the approved content (any later edit of the plan invalidates it). Legacy schema 1.0: the Planner creates the snapshot with the real evidence after the human's explicit statement.
+5. Executor runs `wf step start` (or `validate_handoff.py --check-files --require-approved-plan`) and independently verifies the evidence.
 
 Any substantive plan change resets approval and the risk level is recomputed.
 
