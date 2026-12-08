@@ -68,13 +68,25 @@ export interface WriteResult {
   mtime: number;
 }
 
-/** Texts of the native "discard unsaved changes?" question (dialog.rs `Prompt`). */
+/** Texts of the window-close question, "discard unsaved changes?" (dialog.rs `Prompt`). */
 export interface DiscardPrompt {
   title: string;
   message: string;
   discard: string;
   cancel: string;
 }
+
+/** Texts of the "save before closing?" question for a tab (dialog.rs `SavePrompt`). */
+export interface SavePrompt {
+  title: string;
+  message: string;
+  save: string;
+  discard: string;
+  cancel: string;
+}
+
+/** Answer to a SavePrompt; closing the dialog is "cancel". */
+export type SaveChoice = "save" | "discard" | "cancel";
 
 /** Result of `get_log_info` (log_access.rs `LogInfo`, m1-log-access). */
 export interface LogInfo {

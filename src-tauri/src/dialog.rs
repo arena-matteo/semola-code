@@ -1,4 +1,5 @@
-//! Native Open/Save dialogs and the unsaved-changes guard, all opened from Rust.
+//! Native Open/Save dialogs, the save-before-closing question and the unsaved-changes guard,
+//! all opened from Rust.
 //!
 //! The web view has no dialog or file-system permission: it asks Rust to show a dialog, and
 //! the path the user picks is added to the session [`Scope`], which is what lets `read_file`
@@ -7,14 +8,16 @@
 use crate::files::Scope;
 use crate::ipc_error::{IpcError, IpcErrorCode};
 use crate::{logging, AppState};
-use serde::Deserialize;
+use serde::{Deserialize, Serialize};
 use std::path::PathBuf;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Mutex;
 use tauri::{Manager, Runtime, State, WebviewWindow};
-use tauri_plugin_dialog::{DialogExt, MessageDialogButtons, MessageDialogKind};
+use tauri_plugin_dialog::{
+    DialogExt, MessageDialogButtons, MessageDialogKind, MessageDialogResult,
+};
 
-/// Texts of the "discard unsaved changes?" question.
+/// Texts of the window-close question ("discard unsaved changes?"); two buttons.
 #[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Prompt {
@@ -36,7 +39,40 @@ impl Default for Prompt {
     }
 }
 
-/// Whether the open document has unsaved changes, as reported by the UI with `set_dirty`.
+/// Texts of the "save changes before closing?" question asked when a tab is closed
+/// (m1-tabs-documents).
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct SavePrompt {
+    pub title: String,
+    pub message: String,
+    pub save: String,
+    pub discard: String,
+    pub cancel: String,
+}
+
+/// Answer to a [`SavePrompt`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "lowercase")]
+pub enum SaveChoice {
+    Save,
+    Discard,
+    Cancel,
+}
+
+/// Maps the dialog's result to a choice. Depending on the OS back end, the plugin reports a
+/// custom button either as Yes/No or by its label; anything else (closing the dialog) cancels.
+pub fn save_choice(result: &MessageDialogResult, prompt: &SavePrompt) -> SaveChoice {
+    match result {
+        MessageDialogResult::Yes => SaveChoice::Save,
+        MessageDialogResult::No => SaveChoice::Discard,
+        MessageDialogResult::Custom(label) if *label == prompt.save => SaveChoice::Save,
+        MessageDialogResult::Custom(label) if *label == prompt.discard => SaveChoice::Discard,
+        _ => SaveChoice::Cancel,
+    }
+}
+
+/// Whether any open document has unsaved changes, as reported by the UI with `set_dirty`.
 #[derive(Debug, Default)]
 pub struct Guard {
     dirty: AtomicBool,
@@ -126,10 +162,22 @@ fn ask<R: Runtime>(
         .parent(window)
 }
 
-/// Asks whether to discard unsaved changes; true means discard.
+/// Asks whether to save a document's changes before its tab closes: Save, Don't Save or Cancel.
 #[tauri::command]
-pub async fn confirm_discard(window: WebviewWindow, prompt: Prompt) -> bool {
-    ask(&window, prompt).blocking_show()
+pub async fn confirm_save(window: WebviewWindow, prompt: SavePrompt) -> SaveChoice {
+    let result = window
+        .dialog()
+        .message(prompt.message.clone())
+        .title(prompt.title.clone())
+        .kind(MessageDialogKind::Warning)
+        .buttons(MessageDialogButtons::YesNoCancelCustom(
+            prompt.save.clone(),
+            prompt.discard.clone(),
+            prompt.cancel.clone(),
+        ))
+        .parent(&window)
+        .blocking_show_with_result();
+    save_choice(&result, &prompt)
 }
 
 /// The UI reports unsaved changes (and the texts of the close question).
@@ -227,6 +275,50 @@ mod tests {
         assert_eq!(p.discard, "d");
         assert_eq!(close_choice(true), serde_json::json!({"choice": "discard"}));
         assert_eq!(close_choice(false), serde_json::json!({"choice": "cancel"}));
+    }
+
+    fn save_prompt() -> SavePrompt {
+        serde_json::from_value(serde_json::json!({
+            "title": "Unsaved changes", "message": "Save the changes to a.txt?",
+            "save": "Save", "discard": "Don't Save", "cancel": "Cancel"
+        }))
+        .unwrap()
+    }
+
+    #[test]
+    fn dialog_save_prompt_answers_map_to_save_discard_or_cancel() {
+        let prompt = save_prompt();
+        assert_eq!(prompt.discard, "Don't Save");
+        let cases = [
+            (MessageDialogResult::Yes, SaveChoice::Save),
+            (MessageDialogResult::No, SaveChoice::Discard),
+            (MessageDialogResult::Cancel, SaveChoice::Cancel),
+            (MessageDialogResult::Ok, SaveChoice::Cancel),
+            (MessageDialogResult::Custom("Save".into()), SaveChoice::Save),
+            (
+                MessageDialogResult::Custom("Don't Save".into()),
+                SaveChoice::Discard,
+            ),
+            (
+                MessageDialogResult::Custom("Cancel".into()),
+                SaveChoice::Cancel,
+            ),
+            (
+                MessageDialogResult::Custom("other".into()),
+                SaveChoice::Cancel,
+            ),
+        ];
+        for (result, choice) in cases {
+            assert_eq!(save_choice(&result, &prompt), choice, "{result:?}");
+        }
+    }
+
+    #[test]
+    fn dialog_save_choice_is_sent_in_lowercase() {
+        let json =
+            serde_json::to_value([SaveChoice::Save, SaveChoice::Discard, SaveChoice::Cancel])
+                .unwrap();
+        assert_eq!(json, serde_json::json!(["save", "discard", "cancel"]));
     }
 
     /// The web view gets no dialog or file-system permission: dialogs are opened by Rust only.

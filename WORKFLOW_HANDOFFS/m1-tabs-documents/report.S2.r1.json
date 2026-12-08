@@ -1,0 +1,161 @@
+{
+  "schema_version": "2.0",
+  "task_id": "m1-tabs-documents",
+  "handoff_id": "m1-tabs-documents.report.S2.r1",
+  "revision": 1,
+  "created_at": "2026-12-08T16:39:11Z",
+  "stage": "report",
+  "producer": "Executor",
+  "consumer": "User",
+  "predecessor": {
+    "path": "WORKFLOW_HANDOFFS/m1-tabs-documents/plan.r1.approved.json",
+    "handoff_id": "m1-tabs-documents.plan.r1.approved",
+    "revision": 1,
+    "sha256": "58e7248126339ab367fbbb84da32d7726a4589e4991dda656615f417d161b35f"
+  },
+  "intent": {
+    "objective": "Several open documents with one EditorState each, a tab strip (dirty marker, close, close others and all, reorder by keys and pointer drag, preview tab, context menu) and a Save / Don't Save / Cancel question when a tab with unsaved changes is closed.",
+    "task_class": "substantial"
+  },
+  "scope": {
+    "allowed_paths": [
+      "src-tauri/src",
+      "src/lib/editor",
+      "src/lib/ipc",
+      "src/lib/commands",
+      "src/lib/i18n",
+      "src/app",
+      "README.md",
+      "CHANGELOG.md",
+      "WORKFLOW_HANDOFFS/m1-tabs-documents"
+    ],
+    "exclusions": [
+      "Split view (ED-07)",
+      "Session restore (ED-12)",
+      "New/untitled documents",
+      "Saving from the window-close question",
+      "Explorer and its preview-on-click (T20)",
+      "HTML drag-and-drop",
+      "Fixes to delivered work (change-assurance)",
+      "E2E test suite"
+    ],
+    "constraints": [
+      "Switching tabs preserves selection, scroll and undo history",
+      "No new dependency and no new permission",
+      "Labels in EN and IT catalogs; every action registers a command and default keys live only in keymap.json (project rule)",
+      "Owner decisions: Save / Don't Save / Cancel; preview tab in the model now; VS Code keys plus Ctrl+Tab / Ctrl+Shift+Tab in order; pointer-event drag",
+      "Verification commands are single exact commands",
+      "Every edited file must be inside the current step's paths",
+      "Plan <= 6 atomic steps, one Conventional Commit per step on branch feat/m1-tabs-documents, no-reply identity only, manual handoffs",
+      "Owner approves the exact plan revision with wf approve before any edit (HIGH: more than 10 files)"
+    ]
+  },
+  "context": {
+    "facts": [],
+    "assumptions": [],
+    "blocking_unknowns": []
+  },
+  "artifacts": [
+    {
+      "id": "PLAN",
+      "path": "WORKFLOW_HANDOFFS/m1-tabs-documents/plan.r1.approved.json",
+      "purpose": "Approved plan executed by this report",
+      "sha256": "58e7248126339ab367fbbb84da32d7726a4589e4991dda656615f417d161b35f"
+    }
+  ],
+  "acceptance_criteria": [
+    {
+      "id": "AC1",
+      "condition": "confirm_save replaces confirm_discard: a native question with three custom buttons (Save, Don't Save, Cancel) answered as save, discard or cancel (closing the dialog is cancel); Rust tests, clippy and the MSRV check pass.",
+      "verification": {
+        "kind": "command",
+        "instruction": "cargo test --manifest-path src-tauri/Cargo.toml && cargo clippy --manifest-path src-tauri/Cargo.toml --all-targets -- -D warnings && cargo +1.94.0 check --manifest-path src-tauri/Cargo.toml --locked --all-targets",
+        "expected_result": "exit 0",
+        "match": {
+          "exit_code": 0
+        }
+      }
+    },
+    {
+      "id": "AC2",
+      "condition": "The document manager holds the tabs in order and the active one; per-document dirty state, with Rust told whether any document is dirty; an open path is activated, not read again; preview tabs replace each other and are pinned by an edit, a save or pin; close asks Save / Don't Save / Cancel for a dirty document (a failed save keeps the tab), close others and close all ask per dirty document and stop at Cancel; move, moveBy, next and previous; Vitest covers them; npm run verify passes.",
+      "verification": {
+        "kind": "command",
+        "instruction": "npm run verify",
+        "expected_result": "exit 0",
+        "match": {
+          "exit_code": 0
+        }
+      }
+    },
+    {
+      "id": "AC3",
+      "condition": "One EditorState per document: switching tabs keeps selection, scroll (snapshot) and undo history, and closing drops the state; the tab strip shows name, dirty marker, close button, middle-click close, preview in italics, double click to keep, horizontal scroll, the Settings tab as a tab of the strip and Welcome when nothing is open, with the ARIA tabs keys; Vitest covers them; npm run verify passes.",
+      "verification": {
+        "kind": "command",
+        "instruction": "npm run verify",
+        "expected_result": "exit 0",
+        "match": {
+          "exit_code": 0
+        }
+      }
+    },
+    {
+      "id": "AC4",
+      "condition": "Commands closeActiveEditor, closeOtherEditors, closeAllEditors, nextEditor, previousEditor, moveEditorLeft, moveEditorRight and keepEditor (EN/IT) with the keys of THINK decision 6 in keymap.json, free of duplicates and CodeMirror clashes; the tab context menu; reorder by pointer drag with Esc to cancel; Vitest covers them; npm run verify passes; real-app check: the owner opens 3 files, edits one, switches tabs (undo and cursor kept), closes the edited one and sees Save / Don't Save / Cancel.",
+      "verification": {
+        "kind": "command",
+        "instruction": "npm run verify",
+        "expected_result": "exit 0",
+        "match": {
+          "exit_code": 0
+        }
+      }
+    },
+    {
+      "id": "AC5",
+      "condition": "README and CHANGELOG document tabs, keys and the close question; the PR's CI run is green before the squash merge, or the owner records an exception with local CI evidence while the Actions quota is used up.",
+      "verification": {
+        "kind": "command",
+        "instruction": "gh run list --branch feat/m1-tabs-documents --workflow CI --limit 1",
+        "expected_result": "the latest run is listed",
+        "match": {
+          "exit_code": 0
+        }
+      }
+    }
+  ],
+  "approval": {
+    "status": "pending",
+    "evidence": null
+  },
+  "payload": {
+    "plan_ref": "PLAN",
+    "step_id": "S2",
+    "status": "PASS",
+    "correction_cycles": 2,
+    "changed_paths": [
+      "src/app/editor-workbench.test.ts",
+      "src/lib/editor/documents.test.ts",
+      "src/lib/editor/documents.ts",
+      "src/lib/editor/tabs.test.ts",
+      "src/lib/i18n/locales/en.json",
+      "src/lib/i18n/locales/it.json",
+      "src/lib/ipc/files.ts",
+      "src/lib/ipc/types.ts"
+    ],
+    "results": [
+      {
+        "criterion_ref": "AC2",
+        "status": "PASS",
+        "evidence": "exit_code=0; output_sha256=40f9ffe7e19a129ac21060dcda26ffb9cf2ff48fd4ea867bbe8d15f1a094c637; npm run verify passed (385 front-end tests, 10 new in src/lib/editor/tabs.test.ts; 81 Rust tests). src/lib/editor/documents.ts: state {tabs (document or special 'settings' tab, in order), active, current (the active tab's document), notice, error}; per-document saved and latest text, so dirty is per document; Rust gets set_dirty(any dirty, prompt naming the file or the count: new text file.unsaved.messageMany) only when the flag or message changes; open/openPath activate an already open path instead of reading it again (no discard question any more), add new tabs right of the active one, preview: true replaces the existing preview in place; an edit, a save or pin keeps a preview; close asks confirm_save (savePrompt: Save / Don't Save / Cancel, EN/IT), Save writes the latest text and a failed save or a failed question keeps the tab; closeOthers/closeAll ask per dirty document in order and stop at Cancel; the right neighbour, else the left one, becomes active; next/previous wrap; move (clamped) and moveBy; showSpecial; tab.close {choice} logged. src/lib/ipc: confirmSave (confirm_discard wrapper removed), SavePrompt and SaveChoice types. Existing tests updated to the new behaviour: documents.test.ts (opening another file adds a tab instead of asking to discard; an open path is activated; set_dirty false carries no prompt) and editor-workbench.test.ts (the 'fresh editor state' test now opens a second path, since the same path only activates its tab). Intermediate on the branch until S3: the strip still shows only the active document and CodeEditor still loads a document's starting text when the active id changes (re-opening an edited open file shows its old text in the view); S3 brings one EditorState per document and the strip. Correction cycles: an unused parameter (tsc); the tests above.",
+        "evidence_ref": {
+          "path": "WORKFLOW_HANDOFFS/m1-tabs-documents/evidence/S2.AC2.r1.json",
+          "sha256": "8b5fb8c8bff382e6e3d174ad7bb2f98cd473e396d6e36655daf02d6a8f6ef76c"
+        }
+      }
+    ],
+    "next_step": "S3"
+  },
+  "next_action": "Human reviews the report; the next step starts only on an explicit go-ahead."
+}

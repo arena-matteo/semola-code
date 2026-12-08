@@ -369,7 +369,7 @@ pub fn run() {
             write_file,
             dialog::pick_open_file,
             dialog::pick_save_file,
-            dialog::confirm_discard,
+            dialog::confirm_save,
             dialog::set_dirty,
             log_content,
             get_log_info,

@@ -1,0 +1,164 @@
+{
+  "schema_version": "2.0",
+  "task_id": "m1-tabs-documents",
+  "handoff_id": "m1-tabs-documents.report.S4.r1",
+  "revision": 1,
+  "created_at": "2026-12-08T17:12:05Z",
+  "stage": "report",
+  "producer": "Executor",
+  "consumer": "User",
+  "predecessor": {
+    "path": "WORKFLOW_HANDOFFS/m1-tabs-documents/plan.r1.approved.json",
+    "handoff_id": "m1-tabs-documents.plan.r1.approved",
+    "revision": 1,
+    "sha256": "58e7248126339ab367fbbb84da32d7726a4589e4991dda656615f417d161b35f"
+  },
+  "intent": {
+    "objective": "Several open documents with one EditorState each, a tab strip (dirty marker, close, close others and all, reorder by keys and pointer drag, preview tab, context menu) and a Save / Don't Save / Cancel question when a tab with unsaved changes is closed.",
+    "task_class": "substantial"
+  },
+  "scope": {
+    "allowed_paths": [
+      "src-tauri/src",
+      "src/lib/editor",
+      "src/lib/ipc",
+      "src/lib/commands",
+      "src/lib/i18n",
+      "src/app",
+      "README.md",
+      "CHANGELOG.md",
+      "WORKFLOW_HANDOFFS/m1-tabs-documents"
+    ],
+    "exclusions": [
+      "Split view (ED-07)",
+      "Session restore (ED-12)",
+      "New/untitled documents",
+      "Saving from the window-close question",
+      "Explorer and its preview-on-click (T20)",
+      "HTML drag-and-drop",
+      "Fixes to delivered work (change-assurance)",
+      "E2E test suite"
+    ],
+    "constraints": [
+      "Switching tabs preserves selection, scroll and undo history",
+      "No new dependency and no new permission",
+      "Labels in EN and IT catalogs; every action registers a command and default keys live only in keymap.json (project rule)",
+      "Owner decisions: Save / Don't Save / Cancel; preview tab in the model now; VS Code keys plus Ctrl+Tab / Ctrl+Shift+Tab in order; pointer-event drag",
+      "Verification commands are single exact commands",
+      "Every edited file must be inside the current step's paths",
+      "Plan <= 6 atomic steps, one Conventional Commit per step on branch feat/m1-tabs-documents, no-reply identity only, manual handoffs",
+      "Owner approves the exact plan revision with wf approve before any edit (HIGH: more than 10 files)"
+    ]
+  },
+  "context": {
+    "facts": [],
+    "assumptions": [],
+    "blocking_unknowns": []
+  },
+  "artifacts": [
+    {
+      "id": "PLAN",
+      "path": "WORKFLOW_HANDOFFS/m1-tabs-documents/plan.r1.approved.json",
+      "purpose": "Approved plan executed by this report",
+      "sha256": "58e7248126339ab367fbbb84da32d7726a4589e4991dda656615f417d161b35f"
+    }
+  ],
+  "acceptance_criteria": [
+    {
+      "id": "AC1",
+      "condition": "confirm_save replaces confirm_discard: a native question with three custom buttons (Save, Don't Save, Cancel) answered as save, discard or cancel (closing the dialog is cancel); Rust tests, clippy and the MSRV check pass.",
+      "verification": {
+        "kind": "command",
+        "instruction": "cargo test --manifest-path src-tauri/Cargo.toml && cargo clippy --manifest-path src-tauri/Cargo.toml --all-targets -- -D warnings && cargo +1.94.0 check --manifest-path src-tauri/Cargo.toml --locked --all-targets",
+        "expected_result": "exit 0",
+        "match": {
+          "exit_code": 0
+        }
+      }
+    },
+    {
+      "id": "AC2",
+      "condition": "The document manager holds the tabs in order and the active one; per-document dirty state, with Rust told whether any document is dirty; an open path is activated, not read again; preview tabs replace each other and are pinned by an edit, a save or pin; close asks Save / Don't Save / Cancel for a dirty document (a failed save keeps the tab), close others and close all ask per dirty document and stop at Cancel; move, moveBy, next and previous; Vitest covers them; npm run verify passes.",
+      "verification": {
+        "kind": "command",
+        "instruction": "npm run verify",
+        "expected_result": "exit 0",
+        "match": {
+          "exit_code": 0
+        }
+      }
+    },
+    {
+      "id": "AC3",
+      "condition": "One EditorState per document: switching tabs keeps selection, scroll (snapshot) and undo history, and closing drops the state; the tab strip shows name, dirty marker, close button, middle-click close, preview in italics, double click to keep, horizontal scroll, the Settings tab as a tab of the strip and Welcome when nothing is open, with the ARIA tabs keys; Vitest covers them; npm run verify passes.",
+      "verification": {
+        "kind": "command",
+        "instruction": "npm run verify",
+        "expected_result": "exit 0",
+        "match": {
+          "exit_code": 0
+        }
+      }
+    },
+    {
+      "id": "AC4",
+      "condition": "Commands closeActiveEditor, closeOtherEditors, closeAllEditors, nextEditor, previousEditor, moveEditorLeft, moveEditorRight and keepEditor (EN/IT) with the keys of THINK decision 6 in keymap.json, free of duplicates and CodeMirror clashes; the tab context menu; reorder by pointer drag with Esc to cancel; Vitest covers them; npm run verify passes; real-app check: the owner opens 3 files, edits one, switches tabs (undo and cursor kept), closes the edited one and sees Save / Don't Save / Cancel.",
+      "verification": {
+        "kind": "command",
+        "instruction": "npm run verify",
+        "expected_result": "exit 0",
+        "match": {
+          "exit_code": 0
+        }
+      }
+    },
+    {
+      "id": "AC5",
+      "condition": "README and CHANGELOG document tabs, keys and the close question; the PR's CI run is green before the squash merge, or the owner records an exception with local CI evidence while the Actions quota is used up.",
+      "verification": {
+        "kind": "command",
+        "instruction": "gh run list --branch feat/m1-tabs-documents --workflow CI --limit 1",
+        "expected_result": "the latest run is listed",
+        "match": {
+          "exit_code": 0
+        }
+      }
+    }
+  ],
+  "approval": {
+    "status": "pending",
+    "evidence": null
+  },
+  "payload": {
+    "plan_ref": "PLAN",
+    "step_id": "S4",
+    "status": "PASS",
+    "correction_cycles": 4,
+    "changed_paths": [
+      "WORKFLOW_HANDOFFS/m1-tabs-documents/evidence/S4.AC4.r1.json",
+      "WORKFLOW_HANDOFFS/m1-tabs-documents/evidence/close-prompt.png",
+      "src/app/EditorArea.svelte",
+      "src/app/TabMenu.svelte",
+      "src/app/TabStrip.svelte",
+      "src/app/Workbench.svelte",
+      "src/app/tabs-workbench.test.ts",
+      "src/lib/commands/catalog.ts",
+      "src/lib/commands/keymap.json",
+      "src/lib/i18n/locales/en.json",
+      "src/lib/i18n/locales/it.json"
+    ],
+    "results": [
+      {
+        "criterion_ref": "AC4",
+        "status": "PASS",
+        "evidence": "exit_code=0; output_sha256=d0026608b668bc7c788a24522d7ec86c4a31c27cd9d3466d425324c921acf5ac; npm run verify passed (396 front-end tests, 5 new in tabs-workbench.test.ts; 81 Rust tests; keymap tests: no duplicate keys and no CodeMirror clashes on Windows/Linux and macOS). Catalog: closeActiveEditor, closeOtherEditors, closeAllEditors, nextEditor, previousEditor, moveEditorLeft, moveEditorRight, keepEditor (category View, EN/IT), each enabled only when it can run. keymap.json: ctrl+w / cmd+w; ctrl+pagedown, ctrl+tab / cmd+alt+right, ctrl+tab; ctrl+pageup, ctrl+shift+tab / cmd+alt+left, ctrl+shift+tab; ctrl+shift+pagedown/pageup / cmd+shift+pagedown/pageup. src/app/TabMenu.svelte: role menu (right click, Shift+F10 or the Menu key; Up/Down/Home/End, Enter/Space, Esc/Tab/outside click; focus back to the tab once the strip has updated): Close, Close Others, Close All, Move Left/Right (disabled at the ends), Keep Open (previews only). TabStrip: pointer-event drag past 4 px with pointer capture, a dimmed dragged tab and a drop line, drop index from the tabs' midpoints, Esc cancels, the click ending a drag does not activate. Real app (owner, 2026-12-08): screenshot evidence/close-prompt.png (window only, no path or account name) shows the native Save / Don't Save / Cancel question for the edited due.txt; owner: 'ha funzionato tutto' for: text, cursor, scroll and undo kept across switches, Ctrl+Tab and Ctrl+PageDown, drag, Cancel keeps the tab and Save / Don't Save close it. The session's activity log was empty because the dev data dir had log.level = error (set by the owner during the T14 check); not a T15 defect, reproduced on a second launch; with the owner's ok ('2: ok') the agent set log.level back to info in the dev data dir (git-ignored, not part of the change). Correction cycles: a type error on the drop marker; an unused svelte-ignore; a test file's describe left unclosed; focus restore after a menu move needed to wait for the strip update.",
+        "evidence_ref": {
+          "path": "WORKFLOW_HANDOFFS/m1-tabs-documents/evidence/S4.AC4.r1.json",
+          "sha256": "a0dc1912194c3d8ab4c39bd11cf0051fb90715b469de79306118c2fca591dd20"
+        }
+      }
+    ],
+    "next_step": "S5"
+  },
+  "next_action": "Human reviews the report; the next step starts only on an explicit go-ahead."
+}

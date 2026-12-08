@@ -1,0 +1,161 @@
+{
+  "schema_version": "2.0",
+  "task_id": "m1-tabs-documents",
+  "revision": 1,
+  "intent": {
+    "objective": "Several open documents with one EditorState each, a tab strip (dirty marker, close, close others and all, reorder by keys and pointer drag, preview tab, context menu) and a Save / Don't Save / Cancel question when a tab with unsaved changes is closed.",
+    "task_class": "substantial"
+  },
+  "scope": {
+    "allowed_paths": [
+      "src-tauri/src",
+      "src/lib/editor",
+      "src/lib/ipc",
+      "src/lib/commands",
+      "src/lib/i18n",
+      "src/app",
+      "README.md",
+      "CHANGELOG.md",
+      "WORKFLOW_HANDOFFS/m1-tabs-documents"
+    ],
+    "exclusions": [
+      "Split view (ED-07)",
+      "Session restore (ED-12)",
+      "New/untitled documents",
+      "Saving from the window-close question",
+      "Explorer and its preview-on-click (T20)",
+      "HTML drag-and-drop",
+      "Fixes to delivered work (change-assurance)",
+      "E2E test suite"
+    ],
+    "constraints": [
+      "Switching tabs preserves selection, scroll and undo history",
+      "No new dependency and no new permission",
+      "Labels in EN and IT catalogs; every action registers a command and default keys live only in keymap.json (project rule)",
+      "Owner decisions: Save / Don't Save / Cancel; preview tab in the model now; VS Code keys plus Ctrl+Tab / Ctrl+Shift+Tab in order; pointer-event drag",
+      "Verification commands are single exact commands",
+      "Every edited file must be inside the current step's paths",
+      "Plan <= 6 atomic steps, one Conventional Commit per step on branch feat/m1-tabs-documents, no-reply identity only, manual handoffs",
+      "Owner approves the exact plan revision with wf approve before any edit (HIGH: more than 10 files)"
+    ]
+  },
+  "context": {
+    "facts": [
+      {
+        "id": "F1",
+        "statement": "Owner started T15 and chose the three-button close question, the preview model now, VS Code keys plus Ctrl+Tab, and pointer-event drag.",
+        "source_ref": "A1",
+        "locator": "Owner decisions"
+      },
+      {
+        "id": "F2",
+        "statement": "Today one document is open at a time and a new document gets a new EditorState, losing undo, selection and scroll.",
+        "source_ref": "A2",
+        "locator": "Evidence"
+      },
+      {
+        "id": "F3",
+        "statement": "tauri-plugin-dialog 2.9.0 supports three custom buttons; @codemirror/view 6.44.2 has setState and scrollSnapshot.",
+        "source_ref": "A2",
+        "locator": "Evidence"
+      }
+    ],
+    "assumptions": [
+      "U1: the chosen keys reach the webview on Linux, Windows and macOS (WebKitGTK, WebView2, WKWebView) and are not taken by the OS; the real-app check covers Linux."
+    ],
+    "blocking_unknowns": []
+  },
+  "artifacts": [
+    {
+      "id": "A1",
+      "path": "WORKFLOW_HANDOFFS/m1-tabs-documents/REQUEST.md",
+      "purpose": "Owner start message, owner decisions and the T15 task request"
+    },
+    {
+      "id": "A2",
+      "path": "WORKFLOW_HANDOFFS/m1-tabs-documents/THINK.md",
+      "purpose": "Decision record: evidence, decisions, deviations, risk, rollback, Contingencies"
+    }
+  ],
+  "acceptance_criteria": [
+    {
+      "id": "AC1",
+      "condition": "confirm_save replaces confirm_discard: a native question with three custom buttons (Save, Don't Save, Cancel) answered as save, discard or cancel (closing the dialog is cancel); Rust tests, clippy and the MSRV check pass.",
+      "verification": {
+        "kind": "command",
+        "instruction": "cargo test --manifest-path src-tauri/Cargo.toml && cargo clippy --manifest-path src-tauri/Cargo.toml --all-targets -- -D warnings && cargo +1.94.0 check --manifest-path src-tauri/Cargo.toml --locked --all-targets",
+        "expected_result": "exit 0",
+        "match": {
+          "exit_code": 0
+        }
+      }
+    },
+    {
+      "id": "AC2",
+      "condition": "The document manager holds the tabs in order and the active one; per-document dirty state, with Rust told whether any document is dirty; an open path is activated, not read again; preview tabs replace each other and are pinned by an edit, a save or pin; close asks Save / Don't Save / Cancel for a dirty document (a failed save keeps the tab), close others and close all ask per dirty document and stop at Cancel; move, moveBy, next and previous; Vitest covers them; npm run verify passes.",
+      "verification": {
+        "kind": "command",
+        "instruction": "npm run verify",
+        "expected_result": "exit 0",
+        "match": {
+          "exit_code": 0
+        }
+      }
+    },
+    {
+      "id": "AC3",
+      "condition": "One EditorState per document: switching tabs keeps selection, scroll (snapshot) and undo history, and closing drops the state; the tab strip shows name, dirty marker, close button, middle-click close, preview in italics, double click to keep, horizontal scroll, the Settings tab as a tab of the strip and Welcome when nothing is open, with the ARIA tabs keys; Vitest covers them; npm run verify passes.",
+      "verification": {
+        "kind": "command",
+        "instruction": "npm run verify",
+        "expected_result": "exit 0",
+        "match": {
+          "exit_code": 0
+        }
+      }
+    },
+    {
+      "id": "AC4",
+      "condition": "Commands closeActiveEditor, closeOtherEditors, closeAllEditors, nextEditor, previousEditor, moveEditorLeft, moveEditorRight and keepEditor (EN/IT) with the keys of THINK decision 6 in keymap.json, free of duplicates and CodeMirror clashes; the tab context menu; reorder by pointer drag with Esc to cancel; Vitest covers them; npm run verify passes; real-app check: the owner opens 3 files, edits one, switches tabs (undo and cursor kept), closes the edited one and sees Save / Don't Save / Cancel.",
+      "verification": {
+        "kind": "command",
+        "instruction": "npm run verify",
+        "expected_result": "exit 0",
+        "match": {
+          "exit_code": 0
+        }
+      }
+    },
+    {
+      "id": "AC5",
+      "condition": "README and CHANGELOG document tabs, keys and the close question; the PR's CI run is green before the squash merge, or the owner records an exception with local CI evidence while the Actions quota is used up.",
+      "verification": {
+        "kind": "command",
+        "instruction": "gh run list --branch feat/m1-tabs-documents --workflow CI --limit 1",
+        "expected_result": "the latest run is listed",
+        "match": {
+          "exit_code": 0
+        }
+      }
+    }
+  ],
+  "approval": {
+    "status": "pending",
+    "evidence": null
+  },
+  "created_at": "2026-12-08T15:59:00Z",
+  "predecessor": {
+    "path": "WORKFLOW_HANDOFFS/m1-tabs-documents/brief.r1.json",
+    "handoff_id": "m1-tabs-documents.brief.r1",
+    "revision": 1
+  },
+  "handoff_id": "m1-tabs-documents.prompt.r1",
+  "stage": "prompt",
+  "producer": "Prompter",
+  "consumer": "Planner",
+  "payload": {
+    "implementation_prompt": "Implement THINK decisions 1-8: the Rust three-button question; the document manager; one EditorState per document and the tab strip; commands, keys, context menu and pointer drag; docs, PR, merge.",
+    "done_when": "AC1-AC5 PASS."
+  },
+  "next_action": "Planner writes the plan."
+}

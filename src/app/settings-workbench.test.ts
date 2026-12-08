@@ -122,45 +122,37 @@ const press = (init: KeyboardEventInit) =>
 const gear = () => q<HTMLButtonElement>('[data-view="settings"]')!;
 const settingsTab = () => q<HTMLButtonElement>("#editor-tab-settings");
 const names = () => calls.map(([c]) => c);
+const docTab = () => q<HTMLButtonElement>('.tab:not([data-tab="settings"]) [role="tab"]')!;
 
 describe("Settings tab in the workbench", () => {
-  it("opens from the gear next to the welcome tab, and closes", async () => {
+  it("opens from the gear as a tab of the strip, and closes back to Welcome", async () => {
     await render();
     expect(gear().getAttribute("aria-label")).toBe("Settings (Ctrl+,)");
     expect(gear().getAttribute("aria-pressed")).toBe("false");
     expect(settingsTab()).toBeNull();
+    expect(q("#editor-tab-welcome")).not.toBeNull();
     gear().click();
     flushSync();
     expect(settingsTab()!.textContent!.trim()).toBe("Settings");
     expect(settingsTab()!.getAttribute("aria-selected")).toBe("true");
-    expect(q("#editor-tab-welcome")!.getAttribute("aria-selected")).toBe("false");
-    expect(q("#editor-welcome")!.hidden).toBe(true);
-    expect(q("#editor-settings")!.hidden).toBe(false);
+    // Welcome shows only while no tab is open.
+    expect(q("#editor-tab-welcome")).toBeNull();
+    expect(q("#editor-panel-welcome")).toBeNull();
+    expect(q("#editor-panel-settings")!.hidden).toBe(false);
     expect(gear().getAttribute("aria-pressed")).toBe("true");
     expect(q("[data-key='ui.colorScheme']")).not.toBeNull();
-    // Switching tabs keeps it open; the close button removes it.
-    q<HTMLButtonElement>("#editor-tab-welcome")!.click();
-    flushSync();
-    expect(q("#editor-welcome")!.hidden).toBe(false);
-    expect(q("#editor-settings")!.hidden).toBe(true);
-    expect(gear().getAttribute("aria-pressed")).toBe("false");
-    settingsTab()!.click();
-    flushSync();
     q<HTMLButtonElement>('button[aria-label="Close Settings"]')!.click();
-    flushSync();
+    await settle();
     expect(settingsTab()).toBeNull();
-    expect(q("#editor-welcome")!.hidden).toBe(false);
+    expect(q("#editor-panel-welcome")!.hidden).toBe(false);
+    expect(gear().getAttribute("aria-pressed")).toBe("false");
   });
 
-  it("opens with Ctrl+, (Cmd+, on macOS); arrow keys move between the tabs", async () => {
+  it("opens with Ctrl+, (Cmd+, on macOS)", async () => {
     await render();
     press({ key: ",", code: "Comma", ctrlKey: true });
     flushSync();
     expect(settingsTab()!.getAttribute("aria-selected")).toBe("true");
-    settingsTab()!.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowLeft", bubbles: true }));
-    flushSync();
-    expect(q("#editor-tab-welcome")!.getAttribute("aria-selected")).toBe("true");
-    expect(document.activeElement).toBe(q("#editor-tab-welcome"));
     unmount(app!);
     target.remove();
     await render(null, true);
@@ -198,7 +190,7 @@ describe("Settings tab in the workbench", () => {
     expect(names()).toEqual(["read_file", "write_settings", "read_file"]);
     expect(calls[1]![1]).toEqual({ file: "settings.json", json: {} });
     expect(docs.current()).toMatchObject({ path: SETTINGS, name: "settings.json", text: "{}\n" });
-    expect(q("#editor-tab-doc")!.getAttribute("aria-selected")).toBe("true");
+    expect(docTab().getAttribute("aria-selected")).toBe("true");
     expect(settingsTab()!.getAttribute("aria-selected")).toBe("false");
     // Opening it again only switches to it.
     settingsTab()!.click();
@@ -207,7 +199,7 @@ describe("Settings tab in the workbench", () => {
     q<HTMLButtonElement>("button.file")!.click();
     await settle();
     expect(names()).toEqual([]);
-    expect(q("#editor-tab-doc")!.getAttribute("aria-selected")).toBe("true");
+    expect(docTab().getAttribute("aria-selected")).toBe("true");
   });
 
   it("saving settings.json in the editor reloads the settings and the view follows", async () => {

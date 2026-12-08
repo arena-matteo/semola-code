@@ -32,6 +32,14 @@ export const COMMAND_IDS = [
   "workbench.action.openLogsFolder",
   "workbench.action.copyLogPath",
   "workbench.action.addLogMarker",
+  "workbench.action.closeActiveEditor",
+  "workbench.action.closeOtherEditors",
+  "workbench.action.closeAllEditors",
+  "workbench.action.nextEditor",
+  "workbench.action.previousEditor",
+  "workbench.action.moveEditorLeft",
+  "workbench.action.moveEditorRight",
+  "workbench.action.keepEditor",
 ] as const;
 
 export type CommandId = (typeof COMMAND_IDS)[number];
@@ -54,4 +62,12 @@ export const COMMANDS: Record<CommandId, CommandInfo> = {
   "workbench.action.openLogsFolder": info("workbench.action.openLogsFolder", "developer"),
   "workbench.action.copyLogPath": info("workbench.action.copyLogPath", "developer"),
   "workbench.action.addLogMarker": info("workbench.action.addLogMarker", "developer"),
+  "workbench.action.closeActiveEditor": info("workbench.action.closeActiveEditor", "view"),
+  "workbench.action.closeOtherEditors": info("workbench.action.closeOtherEditors", "view"),
+  "workbench.action.closeAllEditors": info("workbench.action.closeAllEditors", "view"),
+  "workbench.action.nextEditor": info("workbench.action.nextEditor", "view"),
+  "workbench.action.previousEditor": info("workbench.action.previousEditor", "view"),
+  "workbench.action.moveEditorLeft": info("workbench.action.moveEditorLeft", "view"),
+  "workbench.action.moveEditorRight": info("workbench.action.moveEditorRight", "view"),
+  "workbench.action.keepEditor": info("workbench.action.keepEditor", "view"),
 };
