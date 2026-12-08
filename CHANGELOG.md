@@ -50,6 +50,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - `npm run perf:check` (`scripts/perf/`, needs psutil) measures the cold start, the idle RAM of the whole process tree and the package sizes over 5 runs, and checks them against per-OS budgets with a 10 % tolerance;
   - CI runs it on Linux for pushes to `main`, and the release workflow on all three OS; over-budget values are warnings until three CI runs in a row are within budget;
   - budgets set by the owner from the measured baselines: cold start 1.5 s on Linux and Windows, 2.0 s on macOS; idle RAM 475 / 350 / 240 MiB (Linux / Windows / macOS); packages 15 MiB, AppImage 90 MiB.
+- Layered settings (`src/lib/settings/`):
+  - `schema.json` is the single source of each setting's type, allowed values, default, level and description; a Rust test keeps the `log.*` defaults in line with it;
+  - values resolve default < user (`settings.json`) < workspace < `[language]` blocks; objects merge key by key, lists and other values replace; the workspace level and language blocks are modeled and tested, ready for when workspaces and language detection arrive;
+  - an invalid value is ignored for the level below, shown in a status-bar warning (count, and a tooltip with each key, value, reason and the value used) and logged once as `settings.invalid`;
+  - the color scheme and the language follow the settings store, and the EN / IT switch saves through it.
 
 ### Changed
 
