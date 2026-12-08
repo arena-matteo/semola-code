@@ -1,0 +1,42 @@
+Local reproduction of every CI job, 2026-12-08T15:22:39Z, branch feat/m1-command-palette at 25a5389
+== actionlint
+exit 0
+== handoffs: scripts/ci tests
+Ran 7 tests in 0.250s
+
+OK
+exit 0
+== handoffs: agent-workflow tests
+Ran 686 tests in 14.111s
+
+OK (skipped=20)
+exit 0
+== handoffs: change-assurance tests
+Ran 27 tests in 0.111s
+
+OK
+exit 0
+== handoffs: changed handoffs
+PASS WORKFLOW_HANDOFFS/m1-command-palette/report.S2.r1.json
+PASS WORKFLOW_HANDOFFS/m1-command-palette/report.S3.r1.json
+7 changed handoff(s) validated, 3 skipped: all PASS
+exit 0
+== verify: npm ci
+  run `npm fund` for details
+
+found 0 vulnerabilities
+exit 0
+== verify: npm run verify
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+exit 0
+== verify: tauri debug build
+   Compiling semola-code v0.1.0-alpha.1 (<repo>/src-tauri)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 1.93s
+       Built application at: <repo>/src-tauri/target/debug/semola-code
+exit 0
+== msrv: cargo 1.94.0 check
+    Checking semola-code v0.1.0-alpha.1 (<repo>/src-tauri)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.77s
+exit 0
