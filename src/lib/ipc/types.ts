@@ -75,3 +75,15 @@ export interface DiscardPrompt {
   discard: string;
   cancel: string;
 }
+
+/** Result of `get_log_info` (log_access.rs `LogInfo`, m1-log-access). */
+export interface LogInfo {
+  /** `<data>/logs`. */
+  folder: string;
+  /** The file this launch writes; null when the activity log did not start. */
+  file: string | null;
+  /** Level in effect for this run: error, warn, info, debug, trace or off. */
+  level: string;
+  /** Whether content capture is on for this run (the setting applies at the next start). */
+  captureContent: boolean;
+}

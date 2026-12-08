@@ -132,5 +132,20 @@
   "palette.empty": "No matching commands",
   "palette.recent": "recently used",
   "palette.count.one": "1 command",
-  "palette.count.other": "{count} commands"
+  "palette.count.other": "{count} commands",
+  "command.category.developer": "Developer",
+  "command.workbench.action.openLogsFolder": "Open Logs Folder",
+  "command.workbench.action.copyLogPath": "Copy Current Log Path",
+  "command.workbench.action.addLogMarker": "Add Log Marker…",
+  "marker.label": "Log marker",
+  "marker.prompt": "Text to write in the log (Enter to add, Esc to cancel)",
+  "message.markerAdded": "Marker added to the log",
+  "message.markerDropped": "Marker not written: the log level of this run is {level}. Choose info or a more detailed level in Settings (applies at the next start).",
+  "message.pathCopied": "Log path copied",
+  "message.pathShown": "Log file: {path}",
+  "message.noLogFile": "The activity log is not running in this session",
+  "message.openFolderFailed": "Could not open the logs folder: {reason}",
+  "message.dismiss": "Dismiss message",
+  "status.fullLog": "Full log",
+  "status.fullLog.title": "Full log: file contents, typed text, the clipboard and the terminal are recorded in the activity log, with secrets redacted. Click to change it in Settings; changes apply at the next start."
 }

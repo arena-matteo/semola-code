@@ -21,6 +21,12 @@
     onswitchlocale?: () => Promise<string | null>;
     /** The last switch's error, shared with the Switch Interface Language command. */
     localeError?: string | null;
+    /** A short confirmation or warning (m1-log-access). */
+    message?: { text: string; warning: boolean } | null;
+    ondismissmessage?: () => void;
+    /** True while content capture is on for this run: shows the Full log item. */
+    fullLog?: boolean;
+    onfulllog?: () => void;
   }
   let {
     info,
@@ -34,6 +40,10 @@
     ontogglepanel,
     onswitchlocale = () => switchLocale(),
     localeError = $bindable(null),
+    message = null,
+    ondismissmessage = () => undefined,
+    fullLog = false,
+    onfulllog = () => undefined,
   }: Props = $props();
 
   let switching = false;
@@ -82,6 +92,34 @@
           </span>{/if}{portability.label}
       </span>
     {/if}
+    {#if fullLog}
+      <button
+        type="button"
+        class="item full-log"
+        title={t("status.fullLog.title")}
+        aria-label={t("status.fullLog.title")}
+        data-item="full-log"
+        onclick={onfulllog}
+      >
+        <span class="dot" aria-hidden="true"></span>{t("status.fullLog")}
+      </button>
+    {/if}
+    <span class="message" role="status" data-item="message">
+      {#if message}
+        <span class:warn={message.warning}>
+          {#if message.warning}<span aria-hidden="true">⚠ </span>{/if}{message.text}
+        </span>
+        <button
+          type="button"
+          class="item dismiss"
+          aria-label={t("message.dismiss")}
+          title={t("message.dismiss")}
+          onclick={ondismissmessage}
+        >
+          ×
+        </button>
+      {/if}
+    </span>
   </div>
   <div class="right">
     {#if eol}
@@ -217,6 +255,21 @@
     height: 1px;
     overflow: hidden;
     clip-path: inset(50%);
+    white-space: nowrap;
+  }
+  .full-log .dot {
+    background: var(--wb-accent);
+  }
+  .message {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    min-width: 0;
+    user-select: text;
+  }
+  .message > span {
+    overflow: hidden;
+    text-overflow: ellipsis;
     white-space: nowrap;
   }
   [data-item="settings-warning"] {

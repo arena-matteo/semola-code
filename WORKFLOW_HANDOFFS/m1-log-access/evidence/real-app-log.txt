@@ -1,0 +1,10 @@
+Real-app check (m1-log-access S2), 2026-12-08: lines read by the agent from the current log file semola-20261208-154343-6b1825af-11249.log (in <data>/logs) after the owner ran the checks in the dev app.
+2026-12-08 16:46:49.718811039 +01:00:00 INFO  [webview::logEvent@http://localhost:1420/src/lib/log.ts:20:23] command.run {"id":"workbench.action.showCommands","source":"keyboard"}
+2026-12-08 16:47:04.729831595 +01:00:00 INFO  [webview::logEvent@http://localhost:1420/src/lib/log.ts:20:23] command.run {"id":"workbench.action.addLogMarker","source":"palette"}
+2026-12-08 16:47:23.338860484 +01:00:00 INFO  [webview::logEvent@http://localhost:1420/src/lib/log.ts:20:23] log.marker {"text":"inizio prova T14"}
+2026-12-08 16:47:36.994189023 +01:00:00 INFO  [webview::logEvent@http://localhost:1420/src/lib/log.ts:20:23] command.run {"id":"workbench.action.showCommands","source":"keyboard"}
+2026-12-08 16:47:46.180340752 +01:00:00 INFO  [webview::logEvent@http://localhost:1420/src/lib/log.ts:20:23] command.run {"id":"workbench.action.copyLogPath","source":"palette"}
+2026-12-08 16:48:00.748769913 +01:00:00 INFO  [webview::logEvent@http://localhost:1420/src/lib/log.ts:20:23] command.run {"id":"workbench.action.showCommands","source":"keyboard"}
+2026-12-08 16:48:05.838324425 +01:00:00 INFO  [webview::logEvent@http://localhost:1420/src/lib/log.ts:20:23] command.run {"id":"workbench.action.showCommands","source":"keyboard"}
+2026-12-08 16:48:12.011305306 +01:00:00 INFO  [webview::logEvent@http://localhost:1420/src/lib/log.ts:20:23] command.run {"id":"workbench.action.openLogsFolder","source":"palette"}
+2026-12-08 16:48:12.294692909 +01:00:00 INFO  [semola] log.openFolder {"outcome":"opened"}

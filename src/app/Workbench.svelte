@@ -8,6 +8,11 @@
   import EditorArea, { type EditorTab } from "./EditorArea.svelte";
   import SettingsView from "./SettingsView.svelte";
   import CommandPalette from "./CommandPalette.svelte";
+  import InputBox from "./InputBox.svelte";
+  import { MAX_MARKER_LENGTH, markerDropped, markerText } from "../lib/commands/log-access";
+  import { getLogInfo, openLogsFolder } from "../lib/ipc/log";
+  import { describeIpcError } from "../lib/ipc/app";
+  import type { LogInfo } from "../lib/ipc/types";
   import Panel from "./Panel.svelte";
   import Sidebar from "./Sidebar.svelte";
   import Splitter from "./Splitter.svelte";
@@ -50,6 +55,13 @@
     commands?: CommandRegistry;
     /** Switches the UI language and saves it; resolves to an error message, or null. */
     switchLanguage?: () => Promise<string | null>;
+    /** Log access (m1-log-access); the Rust commands, the activity log and the web clipboard. */
+    logAccess?: {
+      info: () => Promise<LogInfo>;
+      openFolder: () => Promise<void>;
+      marker: (text: string) => unknown;
+      copy: (text: string) => Promise<void>;
+    };
   }
   let {
     info,
@@ -62,6 +74,12 @@
     settings = null,
     commands = createCommandRegistry(),
     switchLanguage = () => switchLocale(),
+    logAccess = {
+      info: getLogInfo,
+      openFolder: openLogsFolder,
+      marker: (text: string) => logEvent("log.marker", { text }),
+      copy: (text: string) => navigator.clipboard.writeText(text),
+    },
   }: Props = $props();
 
   const actions = $derived(createLayoutActions(store, log));
@@ -103,8 +121,16 @@
     t("activity.settings", { keys: keys("workbench.action.openSettings") }),
   );
 
-  function openSettings() {
+  // The Full log item opens the Settings tab searching "log"; {#key} restarts the view with it.
+  let settingsQuery = $state("");
+  let settingsView = $state(0);
+
+  function openSettings(query?: string) {
     settingsStore = settings ?? activeSettingsStore();
+    if (query !== undefined) {
+      settingsQuery = query;
+      settingsView++;
+    }
     settingsOpen = true;
     activeTab = "settings";
   }
@@ -161,6 +187,66 @@
     localeError = await switchLanguage();
   }
 
+  // Log access (m1-log-access): log info for this run, status-bar messages, the marker box.
+  let logInfo = $state<LogInfo | null>(null);
+  let message = $state<{ text: string; warning: boolean } | null>(null);
+  let messageTimer: ReturnType<typeof setTimeout> | undefined;
+  const MESSAGE_MS = 6000;
+
+  function say(text: string, warning = false) {
+    clearTimeout(messageTimer);
+    message = { text, warning };
+    // Warnings and a shown path stay until dismissed or replaced.
+    if (!warning) messageTimer = setTimeout(() => (message = null), MESSAGE_MS);
+  }
+
+  let markerOpen = $state(false);
+  let markerFocus: HTMLElement | null = null;
+
+  function openMarker() {
+    markerFocus = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    markerOpen = true;
+  }
+
+  function closeMarker() {
+    markerOpen = false;
+    markerFocus?.focus();
+    markerFocus = null;
+  }
+
+  function addMarker(raw: string) {
+    closeMarker();
+    const text = markerText(raw);
+    if (!text || !logInfo) return;
+    if (markerDropped(logInfo.level)) {
+      say(t("message.markerDropped", { level: logInfo.level }), true);
+      return;
+    }
+    void logAccess.marker(text);
+    say(t("message.markerAdded"));
+  }
+
+  async function copyLogPath() {
+    const file = logInfo?.file;
+    if (!file) return;
+    try {
+      await logAccess.copy(file);
+      say(t("message.pathCopied"));
+    } catch {
+      // The webview refused the clipboard: show the path so it can be selected.
+      clearTimeout(messageTimer);
+      message = { text: t("message.pathShown", { path: file }), warning: false };
+    }
+  }
+
+  async function openLogs() {
+    try {
+      await logAccess.openFolder();
+    } catch (error) {
+      say(t("message.openFolderFailed", { reason: describeIpcError(error) }), true);
+    }
+  }
+
   // Command palette (m1-command-palette, THINK decision 6): gives the focus back when it closes.
   const SHOW_COMMANDS = "workbench.action.showCommands";
   let paletteOpen = $state(false);
@@ -206,6 +292,9 @@
         when: () => info !== null,
       },
       "workbench.action.switchLanguage": { run: () => runSwitchLanguage() },
+      "workbench.action.openLogsFolder": { run: () => openLogs(), when: () => logInfo !== null },
+      "workbench.action.copyLogPath": { run: () => copyLogPath(), when: () => !!logInfo?.file },
+      "workbench.action.addLogMarker": { run: () => openMarker(), when: () => !!logInfo?.file },
     };
     const stops = Object.entries(handlers).map(([id, handler]) =>
       commands.register({ id, ...COMMANDS[id as CommandId], ...handler }),
@@ -242,6 +331,10 @@
     observer?.observe(main);
     window.addEventListener("resize", measure);
     const unregister = registerCommands();
+    logAccess
+      .info()
+      .then((result) => (logInfo = result))
+      .catch(() => (logInfo = null));
     window.addEventListener("keydown", onkeydown);
     afterNextPaint(() => reportReady("workbench.ready"));
     return () => {
@@ -249,6 +342,7 @@
       window.removeEventListener("resize", measure);
       window.removeEventListener("keydown", onkeydown);
       unregister();
+      clearTimeout(messageTimer);
       edits.flush();
     };
   });
@@ -262,7 +356,7 @@
       onselect={(view) => actions.selectView(view)}
       settingsActive={settingsOpen && activeTab === "settings"}
       {settingsTitle}
-      onsettings={openSettings}
+      onsettings={() => openSettings()}
     />
     {#if current.sidebarVisible}
       <Sidebar view={current.activeView} width={current.sidebarWidth} />
@@ -295,11 +389,14 @@
       >
         {#snippet settingsPanel()}
           {#if settingsStore}
-            <SettingsView
-              store={settingsStore}
-              canOpenFile={info !== null}
-              onopenfile={() => void openSettingsFile()}
-            />
+            {#key settingsView}
+              <SettingsView
+                store={settingsStore}
+                canOpenFile={info !== null}
+                onopenfile={() => void openSettingsFile()}
+                initialQuery={settingsQuery}
+              />
+            {/key}
           {/if}
         {/snippet}
       </EditorArea>
@@ -336,11 +433,27 @@
     ontogglesidebar={() => actions.toggle("sidebar", "button")}
     ontogglepanel={() => actions.toggle("panel", "button")}
     bind:localeError
+    {message}
+    ondismissmessage={() => {
+      clearTimeout(messageTimer);
+      message = null;
+    }}
+    fullLog={logInfo?.captureContent === true && logInfo.file !== null}
+    onfulllog={() => openSettings("log")}
     onswitchlocale={async () => {
       await commands.run("workbench.action.switchLanguage", "button");
       return localeError;
     }}
   />
+  {#if markerOpen}
+    <InputBox
+      label={t("marker.label")}
+      prompt={t("marker.prompt")}
+      maxLength={MAX_MARKER_LENGTH}
+      onsubmit={addMarker}
+      oncancel={closeMarker}
+    />
+  {/if}
   {#if paletteOpen}
     <CommandPalette
       {commands}
