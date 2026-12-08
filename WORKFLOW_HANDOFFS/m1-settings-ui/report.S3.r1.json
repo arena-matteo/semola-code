@@ -1,0 +1,124 @@
+{
+  "schema_version": "2.0",
+  "task_id": "m1-settings-ui",
+  "handoff_id": "m1-settings-ui.report.S3.r1",
+  "revision": 1,
+  "created_at": "2026-12-08T14:49:44Z",
+  "stage": "report",
+  "producer": "Executor",
+  "consumer": "User",
+  "predecessor": {
+    "path": "WORKFLOW_HANDOFFS/m1-settings-ui/plan.r1.approved.json",
+    "handoff_id": "m1-settings-ui.plan.r1.approved",
+    "revision": 1,
+    "sha256": "bf79064323444b3f548998c5d8a422651f55a1cd5901f09216448c4df19efab9"
+  },
+  "intent": {
+    "objective": "Settings editor in the editor area generated from the schema (labels via i18n keys), with search, saving at once, reset to default, an issue marker per row and an 'Open settings.json' action that opens the file in the editor and reloads the settings after saving it.",
+    "task_class": "substantial"
+  },
+  "scope": {
+    "allowed_paths": [
+      "src/lib/settings",
+      "src/lib/i18n",
+      "src/lib/editor",
+      "src/app",
+      "README.md",
+      "CHANGELOG.md",
+      "WORKFLOW_HANDOFFS/m1-settings-ui"
+    ],
+    "exclusions": [
+      "Keybinding editor",
+      "New settings beyond the four in use",
+      "Workspace-level settings storage",
+      "E2E test suite (later task)",
+      "Rust changes",
+      "Fixes to delivered work (change-assurance)"
+    ],
+    "constraints": [
+      "Labels, descriptions and enum labels via i18n keys, EN and IT",
+      "Rows generated from src/lib/settings/schema.json; no per-setting code in the view",
+      "Every write through the settings store (atomic write_settings), keeping other keys, never over an unreadable or non-object file",
+      "Owner decisions: editor-area view with gear and Ctrl/Cmd+, ; save at once with reset to default; keep the four settings; component tests plus a real-app check",
+      "Verification commands are single exact commands",
+      "Every edited file must be inside the current step's paths",
+      "Plan <= 6 atomic steps, one Conventional Commit per step on branch feat/m1-settings-ui, no-reply identity only, manual handoffs",
+      "Owner approves the exact plan revision with wf approve before any edit (HIGH: data-dir writes, more than 10 files)"
+    ]
+  },
+  "context": {
+    "facts": [],
+    "assumptions": [],
+    "blocking_unknowns": []
+  },
+  "artifacts": [
+    {
+      "id": "PLAN",
+      "path": "WORKFLOW_HANDOFFS/m1-settings-ui/plan.r1.approved.json",
+      "purpose": "Approved plan executed by this report",
+      "sha256": "bf79064323444b3f548998c5d8a422651f55a1cd5901f09216448c4df19efab9"
+    }
+  ],
+  "acceptance_criteria": [
+    {
+      "id": "AC1",
+      "condition": "Schema titles and enum labels (i18n keys, EN and IT), the form model (rows, controls, modified, issues), search (all words, current language and English) and store.reset are covered by tests.",
+      "verification": {
+        "kind": "command",
+        "instruction": "npx vitest run src/lib/settings",
+        "expected_result": "exit 0",
+        "match": {
+          "exit_code": 0
+        }
+      }
+    },
+    {
+      "id": "AC2",
+      "condition": "The Settings view (search, rows, save at once, invalid input not written, reset, write errors, Open settings.json creating the file when missing and opening it in the editor, store reload after saving settings.json) opens from the gear and Ctrl/Cmd+, in the editor area; component tests with a fake backend check what is written; npm run verify passes; the owner checks it once in the real app.",
+      "verification": {
+        "kind": "command",
+        "instruction": "npm run verify",
+        "expected_result": "exit 0",
+        "match": {
+          "exit_code": 0
+        }
+      }
+    },
+    {
+      "id": "AC3",
+      "condition": "README and CHANGELOG document the settings UI; the PR's CI run is green before the squash merge, or the owner records an exception with local CI evidence while the Actions quota is used up.",
+      "verification": {
+        "kind": "command",
+        "instruction": "gh run list --branch feat/m1-settings-ui --workflow CI --limit 1",
+        "expected_result": "the latest run is listed; conclusion success, or failure with no job started (quota) and the local CI evidence",
+        "match": {
+          "exit_code": 0
+        }
+      }
+    }
+  ],
+  "approval": {
+    "status": "pending",
+    "evidence": null
+  },
+  "payload": {
+    "plan_ref": "PLAN",
+    "step_id": "S3",
+    "status": "BLOCKED",
+    "correction_cycles": 1,
+    "changed_paths": [],
+    "results": [
+      {
+        "criterion_ref": "AC3",
+        "status": "BLOCKED",
+        "evidence": "exit_code=0; output_sha256=a1c07486ca70228f476d6b26eb35441f15b852676fadf4e5f3df63f767f2ae62; README: settings editor (gear, Ctrl/Cmd+, , search, saving at once, Modified, Reset to default, Open settings.json, Edit in settings.json, the known limit with settings.json open in the editor), activity bar, editor area and shortcut table; CHANGELOG Added entry. PR #22. GitHub CI run 48085845609: every job failure with 0 steps (Actions quota used up until 1 January 2027; spending limit $0). Owner exception in force for this month: every CI job reproduced locally at the PR head, all exit 0 (actionlint, the four handoffs checks, npm ci, npm run verify, tauri debug build, msrv cargo 1.94.0 check) in evidence/local-ci.txt; squash-merge as an owner exception. First real CI run in January re-checks main.",
+        "evidence_ref": {
+          "path": "WORKFLOW_HANDOFFS/m1-settings-ui/evidence/S3.AC3.r1.json",
+          "sha256": "5c3f2f40c180868bc8c86873782cb63fdb23d847989ca64d30b8bc1996b73eb7"
+        }
+      }
+    ],
+    "next_step": null
+  },
+  "next_action": "Human reviews the report; the next step starts only on an explicit go-ahead."
+}
