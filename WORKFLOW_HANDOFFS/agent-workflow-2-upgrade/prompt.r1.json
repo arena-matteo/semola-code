@@ -55,7 +55,7 @@
       }
     ],
     "assumptions": [
-      "U1: the template folder stays at /home/semola/Documents/workspace/agent-workflow2.0.0 until S1 is done (only the owner's command reads it)."
+      "U1: the template folder stays at <template> until S1 is done (only the owner's command reads it)."
     ],
     "blocking_unknowns": []
   },
@@ -109,7 +109,7 @@
     "path": "WORKFLOW_HANDOFFS/agent-workflow-2-upgrade/brief.r1.json",
     "handoff_id": "agent-workflow-2-upgrade.brief.r1",
     "revision": 1,
-    "sha256": "7c0e1ab668db487946d15db9660f7429818330e701711b0e431eff29c3eaa5b7"
+    "sha256": "1adf49fe014d85d812514d8b959e0cf6c74c2811f248d57886332576f00068bf"
   },
   "handoff_id": "agent-workflow-2-upgrade.prompt.r1",
   "stage": "prompt",

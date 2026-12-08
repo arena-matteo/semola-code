@@ -55,7 +55,7 @@
       }
     ],
     "assumptions": [
-      "U1: the template folder stays at /home/semola/Documents/workspace/agent-workflow2.0.0 until S1 is done (only the owner's command reads it)."
+      "U1: the template folder stays at <template> until S1 is done (only the owner's command reads it)."
     ],
     "blocking_unknowns": []
   },
@@ -109,7 +109,7 @@
     "path": "WORKFLOW_HANDOFFS/agent-workflow-2-upgrade/prompt.r1.json",
     "handoff_id": "agent-workflow-2-upgrade.prompt.r1",
     "revision": 1,
-    "sha256": "44a34d150905d41b866370e5ae1ab5cd3ca42695bccc49bb299c58cb19ca4860"
+    "sha256": "943031a16ee9685bc8ca7358215087a4ca4dacab33d2b52a24a198d3aa5b1287"
   },
   "handoff_id": "agent-workflow-2-upgrade.plan.r2",
   "stage": "plan",
@@ -121,7 +121,7 @@
     "steps": [
       {
         "id": "S1",
-        "action": "Owner runs `! .venv/bin/python -I /home/semola/Documents/workspace/agent-workflow2.0.0/skills/agent-workflow/wf.py upgrade --target . --apply` on branch chore/agent-workflow-2. Agent compares the result with the trial (same counts, 0 conflicts), adds `.agent-workflow/` to .prettierignore and `WORKFLOW_HANDOFFS/** text eol=lf` to .gitattributes, runs wf doctor, the old-vs-new validator parity over every tracked handoff (old validator from git show of main) saved to evidence/parity.txt, the method tests, npm run verify, and a scan of added files for home paths.",
+        "action": "Owner runs `! .venv/bin/python -I <template>/skills/agent-workflow/wf.py upgrade --target . --apply` on branch chore/agent-workflow-2. Agent compares the result with the trial (same counts, 0 conflicts), adds `.agent-workflow/` to .prettierignore and `WORKFLOW_HANDOFFS/** text eol=lf` to .gitattributes, runs wf doctor, the old-vs-new validator parity over every tracked handoff (old validator from git show of main) saved to evidence/parity.txt, the method tests, npm run verify, and a scan of added files for home paths.",
         "paths": [
           "agents",
           "instructions",

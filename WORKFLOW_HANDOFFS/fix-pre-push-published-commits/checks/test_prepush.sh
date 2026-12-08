@@ -2,7 +2,7 @@
 # Usage: test_prepush.sh <hook-file>   Runs 3 dry-run push scenarios in a throwaway clone.
 set -u
 HOOK="$(realpath "$1")"; S="$(dirname "$(realpath "$0")")"; C="$S/clone"
-rm -rf "$C"; git clone -q /home/semola/Documents/workspace/semola-code "$C"; cd "$C"
+rm -rf "$C"; R="$(git -C "$S" rev-parse --show-toplevel)"; git clone -q "$R" "$C"; cd "$C"
 git remote set-url origin https://github.com/arena-matteo/semola-code.git; git fetch -q origin
 mkdir -p .t; cp "$HOOK" .t/pre-push; chmod +x .t/pre-push
 git config core.hooksPath .t; git config user.name semola; git config user.email 48468119+arena-matteo@users.noreply.github.com

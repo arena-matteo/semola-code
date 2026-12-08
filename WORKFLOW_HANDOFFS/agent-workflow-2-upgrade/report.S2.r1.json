@@ -11,7 +11,7 @@
     "path": "WORKFLOW_HANDOFFS/agent-workflow-2-upgrade/plan.r2.approved.json",
     "handoff_id": "agent-workflow-2-upgrade.plan.r2.approved",
     "revision": 2,
-    "sha256": "b80500ef973bb012edf853dc59cf0be023f075bb4323500f62d66d0380d1f153"
+    "sha256": "4ad1388f16953e8166b6ceae5c33170cfde4769f552516ce1833494b6915f993"
   },
   "intent": {
     "objective": "Upgrade the project's agent-workflow method from 1.5.2 to 2.0.0 without regressions: run the template's upgrade, fix what the trial found, refresh agent-workflow-docs, record the 2.0 conventions (approver semola) in project-context.md, test the method tooling in CI, then resume T11 under 2.0.",
@@ -60,7 +60,7 @@
       "id": "PLAN",
       "path": "WORKFLOW_HANDOFFS/agent-workflow-2-upgrade/plan.r2.approved.json",
       "purpose": "Approved plan executed by this report",
-      "sha256": "b80500ef973bb012edf853dc59cf0be023f075bb4323500f62d66d0380d1f153"
+      "sha256": "4ad1388f16953e8166b6ceae5c33170cfde4769f552516ce1833494b6915f993"
     }
   ],
   "acceptance_criteria": [
@@ -124,7 +124,7 @@
         "evidence": "exit_code=0; output_sha256=b8f769b3afad1c8c5fee388f607e7e9b6f8cacbf983056625ae0e79f52fa6473; this evidence file proves only `npm run verify` exit 0: the plan's S2 verification was prose and wf check ran it as one shell line, so 'cmp each ...' and 'actionlint' did not run as checks (correction cycle). Real checks in evidence/S2-checks.txt: the 11 files of agent-workflow-docs/ identical to the 2.0.0 template with line endings folded to LF (ADOPTION_GUIDE, ARCHITECTURE, CHANGELOG, INDEX, INTEGRATED_FLOW_EXAMPLE, OPERATIONS_GUIDE, project-context.example, QUICKSTART, README, UPGRADE_GUIDE, VERSION); the new CI handoffs steps run locally exit 0 (686 method tests OK, 20 skipped; test_certify_change.py OK); prettier clean. actionlint is not installed locally: the CI actionlint job on the PR checks ci.yml (S3). project-context.md: method 2.0 and schemas, the wf step flow, owner-run commands with the exact wf approve command (--approver semola, --statement in the owner's words, --confirm digest8), hooks and other harness profiles not adopted, method tests added to the protected-path checks and the regression suite, and the rule that a command verification is one exact command chained with &&. CHANGELOG: 'Changed' entry for the method upgrade. wf doctor: 0 problems, 0 warnings.",
         "evidence_ref": {
           "path": "WORKFLOW_HANDOFFS/agent-workflow-2-upgrade/evidence/S2.AC2.r1.json",
-          "sha256": "cfc03f34d8bc597a28c9154c180c86ecedea8e6a6d10278ca7555203ba0d1d24"
+          "sha256": "4c423dbad9604a918b1062c2c4615e22ac4a846ba8febc567f9d4e9710fa141b"
         }
       }
     ],

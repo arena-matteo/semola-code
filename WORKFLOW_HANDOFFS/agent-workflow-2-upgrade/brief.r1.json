@@ -55,7 +55,7 @@
       }
     ],
     "assumptions": [
-      "U1: the template folder stays at /home/semola/Documents/workspace/agent-workflow2.0.0 until S1 is done (only the owner's command reads it)."
+      "U1: the template folder stays at <template> until S1 is done (only the owner's command reads it)."
     ],
     "blocking_unknowns": []
   },

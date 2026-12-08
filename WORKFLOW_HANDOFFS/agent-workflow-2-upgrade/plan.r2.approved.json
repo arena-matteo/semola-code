@@ -55,7 +55,7 @@
       }
     ],
     "assumptions": [
-      "U1: the template folder stays at /home/semola/Documents/workspace/agent-workflow2.0.0 until S1 is done (only the owner's command reads it)."
+      "U1: the template folder stays at <template> until S1 is done (only the owner's command reads it)."
     ],
     "blocking_unknowns": []
   },
@@ -103,7 +103,7 @@
   "approval": {
     "status": "approved",
     "evidence": {
-      "source_ref": "Claude Code session, owner message of 2026-12-08 replying to the presentation of plan r1 (HIGH triggers presented: protected paths, more than 10 files, CI workflow; rollback wf rollback --apply before the commit, git revert after). The message approves r1 with one change, the approver name; plan r2 (sha256 2a21010ea1e5f59498b7bd25875d4ea93bb2b71993e14e25d1cbc950e5f5f945) is r1 with exactly that change.",
+      "source_ref": "Claude Code session, owner message of 2026-12-08 replying to the presentation of plan r1 (HIGH triggers presented: protected paths, more than 10 files, CI workflow; rollback wf rollback --apply before the commit, git revert after). The message approves r1 with one change, the approver name; plan r2 (sha256 e657a73425235288e3adac41a8c8b43dc3f3ba5a35576c12a13dfa48b33cca6f) is r1 with exactly that change.",
       "statement": "approvo, confermo cartelle protette, più di 10 file e CI. Cambio solo il nome dell'approvatore. Inserisci semola anziche arena-matteo. Grazie",
       "approved_revision": 2
     }
@@ -113,7 +113,7 @@
     "path": "WORKFLOW_HANDOFFS/agent-workflow-2-upgrade/prompt.r1.json",
     "handoff_id": "agent-workflow-2-upgrade.prompt.r1",
     "revision": 1,
-    "sha256": "44a34d150905d41b866370e5ae1ab5cd3ca42695bccc49bb299c58cb19ca4860"
+    "sha256": "943031a16ee9685bc8ca7358215087a4ca4dacab33d2b52a24a198d3aa5b1287"
   },
   "handoff_id": "agent-workflow-2-upgrade.plan.r2.approved",
   "stage": "plan",
@@ -125,7 +125,7 @@
     "steps": [
       {
         "id": "S1",
-        "action": "Owner runs `! .venv/bin/python -I /home/semola/Documents/workspace/agent-workflow2.0.0/skills/agent-workflow/wf.py upgrade --target . --apply` on branch chore/agent-workflow-2. Agent compares the result with the trial (same counts, 0 conflicts), adds `.agent-workflow/` to .prettierignore and `WORKFLOW_HANDOFFS/** text eol=lf` to .gitattributes, runs wf doctor, the old-vs-new validator parity over every tracked handoff (old validator from git show of main) saved to evidence/parity.txt, the method tests, npm run verify, and a scan of added files for home paths.",
+        "action": "Owner runs `! .venv/bin/python -I <template>/skills/agent-workflow/wf.py upgrade --target . --apply` on branch chore/agent-workflow-2. Agent compares the result with the trial (same counts, 0 conflicts), adds `.agent-workflow/` to .prettierignore and `WORKFLOW_HANDOFFS/** text eol=lf` to .gitattributes, runs wf doctor, the old-vs-new validator parity over every tracked handoff (old validator from git show of main) saved to evidence/parity.txt, the method tests, npm run verify, and a scan of added files for home paths.",
         "paths": [
           "agents",
           "instructions",
