@@ -1,0 +1,124 @@
+{
+  "schema_version": "2.0",
+  "task_id": "agent-workflow-2-upgrade",
+  "handoff_id": "agent-workflow-2-upgrade.report.S3.r1",
+  "revision": 1,
+  "created_at": "2026-12-08T13:31:05Z",
+  "stage": "report",
+  "producer": "Executor",
+  "consumer": "User",
+  "predecessor": {
+    "path": "WORKFLOW_HANDOFFS/agent-workflow-2-upgrade/plan.r2.approved.json",
+    "handoff_id": "agent-workflow-2-upgrade.plan.r2.approved",
+    "revision": 2,
+    "sha256": "b80500ef973bb012edf853dc59cf0be023f075bb4323500f62d66d0380d1f153"
+  },
+  "intent": {
+    "objective": "Upgrade the project's agent-workflow method from 1.5.2 to 2.0.0 without regressions: run the template's upgrade, fix what the trial found, refresh agent-workflow-docs, record the 2.0 conventions (approver semola) in project-context.md, test the method tooling in CI, then resume T11 under 2.0.",
+    "task_class": "substantial"
+  },
+  "scope": {
+    "allowed_paths": [
+      "agents",
+      "instructions",
+      "skills",
+      ".agent-workflow",
+      ".gitignore",
+      ".prettierignore",
+      ".gitattributes",
+      "agent-workflow-docs",
+      "project-context.md",
+      ".github/workflows/ci.yml",
+      "CHANGELOG.md",
+      "WORKFLOW_HANDOFFS/agent-workflow-2-upgrade"
+    ],
+    "exclusions": [
+      "Product code (src/, src-tauri/, scripts/ other than as run)",
+      "Existing WORKFLOW_HANDOFFS/ artifacts of other tasks",
+      "Optional guard hooks and non-local harness profiles",
+      "Re-approval of T11 plan r1",
+      "History rewrite of any branch"
+    ],
+    "constraints": [
+      "wf upgrade --apply and wf approve are run by the owner (human-only in 2.0)",
+      "Approver identity semola (owner decision at approval), always passed explicitly with --approver",
+      "Home paths never appear in committed files; the account name only as the approver",
+      "Every handoff validates with the same exit code under the old and the new validator",
+      "npm run verify stays green",
+      "Every edited file must be inside the current step's paths",
+      "Plan <= 6 atomic steps, one Conventional Commit per step on branch chore/agent-workflow-2, no-reply identity only, manual handoffs",
+      "Human approval of the exact plan revision before any edit (HIGH: protected paths, more than 10 files, CI workflow)"
+    ]
+  },
+  "context": {
+    "facts": [],
+    "assumptions": [],
+    "blocking_unknowns": []
+  },
+  "artifacts": [
+    {
+      "id": "PLAN",
+      "path": "WORKFLOW_HANDOFFS/agent-workflow-2-upgrade/plan.r2.approved.json",
+      "purpose": "Approved plan executed by this report",
+      "sha256": "b80500ef973bb012edf853dc59cf0be023f075bb4323500f62d66d0380d1f153"
+    }
+  ],
+  "acceptance_criteria": [
+    {
+      "id": "AC1",
+      "condition": "Method 2.0.0 installed by the owner's wf upgrade --apply; wf doctor reports 0 problems and 0 warnings; every tracked handoff gives the same validator exit code as under 1.5.2 (evidence file); method tests pass; npm run verify exit 0; no home path in the added files.",
+      "verification": {
+        "kind": "command",
+        "instruction": ".venv/bin/python skills/agent-workflow/wf.py doctor --target . && .venv/bin/python -m unittest discover -s skills/agent-workflow/tests && npm run verify",
+        "expected_result": "exit 0, doctor 0 problem(s) 0 warning(s)"
+      }
+    },
+    {
+      "id": "AC2",
+      "condition": "agent-workflow-docs holds the 2.0 documents (byte-identical to the template); project-context.md records the 2.0 tooling, the owner-run commands and the approver semola; the CI handoffs job runs the method tests; CHANGELOG notes the upgrade.",
+      "verification": {
+        "kind": "command",
+        "instruction": "cmp each agent-workflow-docs file with the template; actionlint; npm run verify",
+        "expected_result": "identical; exit 0"
+      }
+    },
+    {
+      "id": "AC3",
+      "condition": "The PR's CI run is green before the squash merge; main is merged into feat/m1-settings-layering without history rewrite and wf status m1-settings-layering shows S1-S2 PASS, S3-S4 pending.",
+      "verification": {
+        "kind": "command",
+        "instruction": "gh run list --branch chore/agent-workflow-2 --limit 1; wf status m1-settings-layering",
+        "expected_result": "conclusion success; status as described"
+      }
+    }
+  ],
+  "approval": {
+    "status": "pending",
+    "evidence": null
+  },
+  "payload": {
+    "plan_ref": "PLAN",
+    "step_id": "S3",
+    "status": "BLOCKED",
+    "correction_cycles": 1,
+    "changed_paths": [
+      "WORKFLOW_HANDOFFS/agent-workflow-2-upgrade/evidence/local-ci.txt",
+      "WORKFLOW_HANDOFFS/agent-workflow-2-upgrade/evidence/S3.AC3.r1.json",
+      "WORKFLOW_HANDOFFS/agent-workflow-2-upgrade/evidence/t11-status.txt",
+      "WORKFLOW_HANDOFFS/agent-workflow-2-upgrade/report.S3.r1.json"
+    ],
+    "results": [
+      {
+        "criterion_ref": "AC3",
+        "status": "BLOCKED",
+        "evidence": "exit_code=127; output_sha256=be0327dbe183f47a7976d7c0018b03293f97ebe1559b865c69bce9a1d0078c65; BLOCKED, merged by owner exception. The wf check line was the plan's text 'gh run list --branch chore/agent-workflow-2 --limit 1; wf status m1-settings-layering': its first part shows PR #19's CI run 48069397134 as failure, the second exits 127 because 'wf' is shorthand, not a command (same plan-wording defect as S2; correction cycle). CI run 48069397134 started no job: 'The job was not started because recent account payments have failed or your spending limit needs to be increased' (Free plan Actions quota used up until 1 January, spending limit 0, nothing charged). Owner declined the paid route and decided (2026-12-08) 'strada 1, puoi scaricare actionlint': every CI job reproduced locally on Linux, all exit 0 (evidence/local-ci.txt: actionlint with the CI image via podman, handoffs 4 steps incl. 686 method tests, verify = npm ci + npm run verify + debug build, msrv = cargo +1.94.0 check); Windows and macOS not checked until the next CI run that starts. PR #19 squash-merged as 1565e67 with the exception stated in its body; main merged into feat/m1-settings-layering with merge commit 49b1c3e (no history rewrite), pushed; commit emails all no-reply. evidence/t11-status.txt (.venv/bin/python skills/agent-workflow/wf.py status m1-settings-layering, exit 0): plan r1 approved (legacy 1.0 approval, valid), S1 and S2 PASS, S3 and S4 pending, no active step. This report is recorded on feat/m1-settings-layering, after the merge, so that it reaches main with T11's PR instead of a separate record PR (which could not run CI either).",
+        "evidence_ref": {
+          "path": "WORKFLOW_HANDOFFS/agent-workflow-2-upgrade/evidence/S3.AC3.r1.json",
+          "sha256": "b571b60fa2b1a72f50e1bef2bef289a68af5036fc80579c87365ff694ed82523"
+        }
+      }
+    ],
+    "next_step": null
+  },
+  "next_action": "Task chain complete; AC3 blocked by the GitHub Actions quota and waived by the owner for the merge. Next: T11 m1-settings-layering S3 on the owner's go-ahead."
+}

@@ -1,0 +1,18 @@
+{
+  "schema": 1,
+  "task_id": "agent-workflow-2-upgrade",
+  "plan_path": "WORKFLOW_HANDOFFS/agent-workflow-2-upgrade/plan.r2.approved.json",
+  "plan_sha256": "b80500ef973bb012edf853dc59cf0be023f075bb4323500f62d66d0380d1f153",
+  "step_id": "S3",
+  "criterion_ref": "AC3",
+  "command": "gh run list --branch chore/agent-workflow-2 --limit 1; wf status m1-settings-layering",
+  "cwd": ".",
+  "started_at": "2026-12-08T13:30:42Z",
+  "duration_seconds": 1.128,
+  "exit_code": 127,
+  "timed_out": false,
+  "output_tail": "completed\tfailure\tchore(workflow): upgrade the agent-workflow method to 2.0.0\tCI\tchore/agent-workflow-2\tpull_request\t48069397134\t4s\t2026-12-08T13:22:14Z\n/bin/sh: line 1: wf: command not found\n",
+  "output_sha256": "be0327dbe183f47a7976d7c0018b03293f97ebe1559b865c69bce9a1d0078c65",
+  "match": null,
+  "match_result": null
+}
