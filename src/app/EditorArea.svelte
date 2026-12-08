@@ -1,5 +1,10 @@
+<script lang="ts" module>
+  export type EditorTab = "document" | "settings";
+</script>
+
 <script lang="ts">
   import type { ViewUpdate } from "@codemirror/view";
+  import type { Snippet } from "svelte";
   import { errorMessage, noticeMessage, type DocumentsState } from "../lib/editor/documents";
   import type { Cursor } from "../lib/editor/editor";
   import { t } from "../lib/i18n";
@@ -16,20 +21,54 @@
     onchange: (update: ViewUpdate) => void;
     oncursor: (cursor: Cursor) => void;
     onready: (api: EditorApi | null) => void;
+    /** The Settings tab (m1-settings-ui): shown while open, next to the document tab. */
+    settingsOpen?: boolean;
+    active?: EditorTab;
+    onactivate?: (tab: EditorTab) => void;
+    onclosesettings?: () => void;
+    settingsPanel?: Snippet;
   }
-  let { info, error, docs, openKeys, onopen, ondismiss, onchange, oncursor, onready }: Props =
-    $props();
+  let {
+    info,
+    error,
+    docs,
+    openKeys,
+    onopen,
+    ondismiss,
+    onchange,
+    oncursor,
+    onready,
+    settingsOpen = false,
+    active = "document",
+    onactivate = () => undefined,
+    onclosesettings = () => undefined,
+    settingsPanel,
+  }: Props = $props();
 
   const doc = $derived(docs.current);
+  const showDocument = $derived(!settingsOpen || active === "document");
+
+  /** Left/Right arrows move between the tabs (ARIA tabs pattern). */
+  function ontabkey(event: KeyboardEvent) {
+    if (!settingsOpen || (event.key !== "ArrowLeft" && event.key !== "ArrowRight")) return;
+    event.preventDefault();
+    const next: EditorTab = active === "document" ? "settings" : "document";
+    onactivate(next);
+    const id =
+      next === "settings" ? "editor-tab-settings" : doc ? "editor-tab-doc" : "editor-tab-welcome";
+    document.getElementById(id)?.focus();
+  }
 </script>
 
 <main class="editor-area" aria-label={t("editor.label")}>
-  <div class="tabs" role="tablist" aria-label={t("editor.tabs")}>
+  <div class="tabs" role="tablist" aria-label={t("editor.tabs")} tabindex="-1" onkeydown={ontabkey}>
     {#if doc}
       <button
         type="button"
         role="tab"
-        aria-selected="true"
+        aria-selected={showDocument}
+        tabindex={showDocument ? 0 : -1}
+        onclick={() => onactivate("document")}
         id="editor-tab-doc"
         aria-controls="editor-doc"
         title={doc.path}
@@ -41,12 +80,38 @@
       <button
         type="button"
         role="tab"
-        aria-selected="true"
+        aria-selected={showDocument}
+        tabindex={showDocument ? 0 : -1}
+        onclick={() => onactivate("document")}
         id="editor-tab-welcome"
         aria-controls="editor-welcome"
       >
         {t("editor.welcome")}
       </button>
+    {/if}
+    {#if settingsOpen}
+      <span class="tab-group">
+        <button
+          type="button"
+          role="tab"
+          aria-selected={!showDocument}
+          tabindex={showDocument ? -1 : 0}
+          onclick={() => onactivate("settings")}
+          id="editor-tab-settings"
+          aria-controls="editor-settings"
+        >
+          {t("settingsView.tab")}
+        </button>
+        <button
+          type="button"
+          class="close"
+          aria-label={t("settingsView.close")}
+          title={t("settingsView.close")}
+          onclick={onclosesettings}
+        >
+          ×
+        </button>
+      </span>
     {/if}
   </div>
   {#if docs.error || docs.notice}
@@ -57,8 +122,25 @@
       <button type="button" class="dismiss" onclick={ondismiss}>{t("editor.dismiss")}</button>
     </div>
   {/if}
+  {#if settingsOpen}
+    <div
+      class="document"
+      role="tabpanel"
+      id="editor-settings"
+      aria-labelledby="editor-tab-settings"
+      hidden={showDocument}
+    >
+      {@render settingsPanel?.()}
+    </div>
+  {/if}
   {#if doc}
-    <div class="document" role="tabpanel" id="editor-doc" aria-labelledby="editor-tab-doc">
+    <div
+      class="document"
+      role="tabpanel"
+      id="editor-doc"
+      aria-labelledby="editor-tab-doc"
+      hidden={!showDocument}
+    >
       <CodeEditor
         {doc}
         label={t("editor.content", { name: doc.name })}
@@ -68,7 +150,13 @@
       />
     </div>
   {:else}
-    <div class="content" role="tabpanel" id="editor-welcome" aria-labelledby="editor-tab-welcome">
+    <div
+      class="content"
+      role="tabpanel"
+      id="editor-welcome"
+      aria-labelledby="editor-tab-welcome"
+      hidden={!showDocument}
+    >
       <h1>{t("app.title")}</h1>
       <p>{t("editor.welcome.body", { keys: openKeys })}</p>
       <p>
@@ -121,6 +209,28 @@
   }
   .tabs button[aria-selected="true"] {
     border-top: 2px solid var(--wb-accent);
+  }
+  .tabs button[aria-selected="false"] {
+    background: none;
+    box-shadow: none;
+  }
+  .tab-group {
+    display: flex;
+    gap: 2px;
+  }
+  .tabs button.close {
+    padding: 0 8px;
+    background: none;
+    box-shadow: none;
+    border-color: transparent;
+    cursor: pointer;
+  }
+  .tabs button:focus-visible {
+    outline: 2px solid var(--wb-accent);
+    outline-offset: 1px;
+  }
+  [hidden] {
+    display: none !important;
   }
   .dirty {
     margin-left: 6px;

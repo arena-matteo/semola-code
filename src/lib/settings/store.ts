@@ -32,12 +32,18 @@ export interface SettingsStore {
   /** Calls `listener` whenever the resolved value of `key` (or of any key, for "*") changes. */
   onChange(key: string, listener: ChangeListener): () => void;
   onIssues(listener: IssuesListener): () => void;
+  /** Calls `listener` after every change of a layer or of the language, even when no value changes. */
+  onLayers(listener: () => void): () => void;
   setLayer(name: LayerName, json: unknown): void;
   setLanguage(language: string | null): void;
   /** Reads the user layer; on failure the layer stays as it was and the error is rethrown. */
   load(): Promise<void>;
+  /** A copy of a layer as last set or loaded (undefined when it was never set). */
+  layer(name: LayerName): unknown;
   /** Sets `key` in the user layer at once and saves it; rejects with a SettingsWriteError. */
   update(key: string, value: unknown): Promise<void>;
+  /** Removes `key` from the user layer at once and saves it; rejects with a SettingsWriteError. */
+  reset(key: string): Promise<void>;
 }
 
 export function deepEqual(a: unknown, b: unknown): boolean {
@@ -64,6 +70,7 @@ export function createSettingsStore(
   let state = resolveSettings(layers, language, schema);
   const listeners = new Map<string, Set<ChangeListener>>();
   const issueListeners = new Set<IssuesListener>();
+  const layerListeners = new Set<() => void>();
 
   const recompute = () => {
     const before = state;
@@ -77,6 +84,34 @@ export function createSettingsStore(
     if (!deepEqual(before.issues, state.issues)) {
       for (const listener of [...issueListeners]) listener(state.issues);
     }
+    for (const listener of [...layerListeners]) listener();
+  };
+
+  /**
+   * Applies `change` to the user layer at once, then re-reads settings.json and writes it back with
+   * the same change, only when the file holds a JSON object (other keys kept).
+   */
+  const writeUser = async (change: (object: Record<string, unknown>) => void) => {
+    const current: Record<string, unknown> = isPlainObject(layers.user)
+      ? structuredClone(layers.user)
+      : {};
+    change(current);
+    store.setLayer("user", current);
+    let file: unknown;
+    try {
+      file = await io.read();
+    } catch (error) {
+      throw new SettingsWriteError("io", error);
+    }
+    if (!isPlainObject(file)) throw new SettingsWriteError("notObject");
+    const next = structuredClone(file);
+    change(next);
+    try {
+      await io.write(next);
+    } catch (error) {
+      throw new SettingsWriteError("io", error);
+    }
+    store.setLayer("user", next);
   };
 
   const store: SettingsStore = {
@@ -93,6 +128,10 @@ export function createSettingsStore(
       issueListeners.add(listener);
       return () => issueListeners.delete(listener);
     },
+    onLayers(listener) {
+      layerListeners.add(listener);
+      return () => layerListeners.delete(listener);
+    },
     setLayer(name, json) {
       layers[name] = structuredClone(json);
       recompute();
@@ -105,25 +144,18 @@ export function createSettingsStore(
     async load() {
       store.setLayer("user", await io.read());
     },
+    layer: (name) => structuredClone(layers[name]),
     async update(key, value) {
       const spec = schema.settings[key];
       if (spec && validate(value, spec)) throw new SettingsWriteError("invalid");
-      const current = isPlainObject(layers.user) ? layers.user : {};
-      store.setLayer("user", { ...current, [key]: value });
-      let file: unknown;
-      try {
-        file = await io.read();
-      } catch (error) {
-        throw new SettingsWriteError("io", error);
-      }
-      if (!isPlainObject(file)) throw new SettingsWriteError("notObject");
-      const next = { ...file, [key]: structuredClone(value) };
-      try {
-        await io.write(next);
-      } catch (error) {
-        throw new SettingsWriteError("io", error);
-      }
-      store.setLayer("user", next);
+      await writeUser((object) => {
+        object[key] = structuredClone(value);
+      });
+    },
+    async reset(key) {
+      await writeUser((object) => {
+        delete object[key];
+      });
     },
   };
   return store;

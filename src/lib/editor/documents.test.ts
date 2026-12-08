@@ -287,4 +287,57 @@ describe("documents store", () => {
     ];
     for (const code of codes) expect(t(`error.${code}`)).not.toBe(`error.${code}`);
   });
+
+  describe("openPath", () => {
+    const notFound = () => Promise.reject({ code: "NotFound", message: "missing" });
+
+    it("reads the path without the dialog", async () => {
+      const io = backend({ read_file: () => crlfBom });
+      const docs = createDocumentsStore();
+      await expect(docs.openPath("/data/settings.json")).resolves.toBe("opened");
+      expect(io.names()).toEqual(["read_file"]);
+      expect(io.calls[0]![1]).toMatchObject({ path: "/data/settings.json" });
+      expect(docs.current()).toMatchObject({ path: "/data/settings.json", name: "settings.json" });
+    });
+
+    it("creates a missing file once, then reads it", async () => {
+      let exists = false;
+      const io = backend({ read_file: () => (exists ? { ...crlfBom, text: "{}\n" } : notFound()) });
+      const docs = createDocumentsStore();
+      const create = async () => {
+        exists = true;
+      };
+      await expect(docs.openPath("/data/settings.json", { create })).resolves.toBe("opened");
+      expect(io.names()).toEqual(["read_file", "read_file"]);
+      expect(docs.current()!.text).toBe("{}\n");
+    });
+
+    it("reports a missing file when there is no create, or other errors without creating", async () => {
+      backend({ read_file: notFound });
+      const docs = createDocumentsStore();
+      await expect(docs.openPath("/data/x.json")).resolves.toBe("failed");
+      expect(get(docs).error).toMatchObject({ action: "open", code: "NotFound", name: "x.json" });
+      backend({ read_file: () => Promise.reject({ code: "PermissionDenied", message: "no" }) });
+      let created = 0;
+      const create = async () => {
+        created++;
+      };
+      await expect(docs.openPath("/data/x.json", { create })).resolves.toBe("failed");
+      expect(created).toBe(0);
+    });
+
+    it("asks before discarding unsaved changes", async () => {
+      const io = backend({
+        read_file: () => crlfBom,
+        set_dirty: () => null,
+        confirm_discard: () => false,
+      });
+      const docs = createDocumentsStore();
+      await docs.openPath("/a.txt");
+      docs.edited("changed");
+      await expect(docs.openPath("/data/settings.json")).resolves.toBe("cancelled");
+      expect(io.names().slice(-1)).toEqual(["confirm_discard"]);
+      expect(docs.current()!.path).toBe("/a.txt");
+    });
+  });
 });

@@ -11,15 +11,23 @@ const TEST: SettingsSchema = {
       enum: ["a", "b", "c"],
       default: "a",
       scope: "window",
+      title: "t",
       description: "d",
     },
-    "ui.app": { type: "boolean", default: false, scope: "application", description: "d" },
+    "ui.app": {
+      type: "boolean",
+      default: false,
+      scope: "application",
+      title: "t",
+      description: "d",
+    },
     "editor.tabSize": {
       type: "integer",
       minimum: 1,
       maximum: 16,
       default: 4,
       scope: "language",
+      title: "t",
       description: "d",
     },
     "editor.fontSize": {
@@ -28,20 +36,29 @@ const TEST: SettingsSchema = {
       maximum: 100,
       default: 13,
       scope: "window",
+      title: "t",
       description: "d",
     },
-    "editor.rulers": { type: "array", default: [80], scope: "language", description: "d" },
+    "editor.rulers": {
+      type: "array",
+      default: [80],
+      scope: "language",
+      title: "t",
+      description: "d",
+    },
     "editor.font": {
       type: "string",
       pattern: "^[A-Za-z ]+$",
       default: "Mono",
       scope: "window",
+      title: "t",
       description: "d",
     },
     "files.exclude": {
       type: "object",
       default: { "**/.git": true, "**/node_modules": true },
       scope: "window",
+      title: "t",
       description: "d",
     },
   },
@@ -62,6 +79,10 @@ describe("schema.json", () => {
       expect(validate(spec.default, spec), key).toBeNull();
       expect(["application", "window", "language"]).toContain(spec.scope);
       expect(spec.description).toBe(`settings.${key}`);
+      expect(spec.title).toBe(`settings.${key}.title`);
+      expect(Object.keys(spec.enumLabels ?? {})).toEqual((spec.enum ?? []).map(String));
+      for (const [value, label] of Object.entries(spec.enumLabels ?? {}))
+        expect(label).toBe(`settings.${key}.${value}`);
     }
     expect(defaults()).toEqual({
       "ui.colorScheme": "system",

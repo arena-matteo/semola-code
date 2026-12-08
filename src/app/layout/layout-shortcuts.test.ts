@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { matchShortcut } from "./shortcuts";
+import { matchSettingsShortcut, matchShortcut } from "./shortcuts";
 
 const key = (init: KeyboardEventInit) => new KeyboardEvent("keydown", init);
 
@@ -37,4 +37,34 @@ describe("layout shortcuts", () => {
       "togglePanel",
     );
   });
+});
+
+describe("matchSettingsShortcut", () => {
+  const ev = (init: Partial<KeyboardEvent>) =>
+    ({
+      key: ",",
+      code: "Comma",
+      ctrlKey: false,
+      metaKey: false,
+      altKey: false,
+      shiftKey: false,
+      repeat: false,
+      defaultPrevented: false,
+      ...init,
+    }) as KeyboardEvent;
+  it.each<[Partial<KeyboardEvent>, boolean, boolean]>([
+    [{ ctrlKey: true }, false, true],
+    [{ metaKey: true }, true, true],
+    [{ metaKey: true }, false, false],
+    [{ ctrlKey: true }, true, false],
+    [{ ctrlKey: true, key: ";" }, false, true],
+    [{ ctrlKey: true, key: "x", code: "KeyX" }, false, false],
+    [{ ctrlKey: true, shiftKey: true }, false, false],
+    [{ ctrlKey: true, altKey: true }, false, false],
+    [{ ctrlKey: true, repeat: true }, false, false],
+    [{ ctrlKey: true, defaultPrevented: true }, false, false],
+    [{}, false, false],
+  ])("%j (mac %s) → %s", (init, mac, expected) =>
+    expect(matchSettingsShortcut(ev(init), mac)).toBe(expected),
+  );
 });

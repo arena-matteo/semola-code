@@ -69,9 +69,9 @@ To run CI by hand on a branch, use the Actions tab ("Run workflow"), or `gh work
 
 The window follows the VS Code layout:
 
-- **Activity bar** (far left): Explorer and Search. Clicking the active view hides or shows the side bar; clicking another view switches to it.
+- **Activity bar** (far left): Explorer and Search. Clicking the active view hides or shows the side bar; clicking another view switches to it. The gear at the bottom opens the [settings editor](#settings).
 - **Side bar**: the content of the selected view.
-- **Editor area**: tabs; for now a Welcome tab, which shows the data directory.
+- **Editor area**: tabs; for now a Welcome tab, which shows the data directory, or the open file, plus the Settings tab while it is open.
 - **Panel** (bottom): Terminal and Output tabs.
 - **Status bar**: whether the data directory is portable, plus buttons to show or hide the side bar and the panel.
 
@@ -85,6 +85,7 @@ Double-click a bar to restore the default size. Sizes always leave the editor at
 | --- | --- | --- |
 | Show or hide the side bar | Ctrl+B | Cmd+B |
 | Show or hide the panel | Ctrl+J | Cmd+J |
+| Open the settings editor | Ctrl+, | Cmd+, |
 
 Every layout change is recorded in the activity log (`layout.toggle`, `layout.resize`, `layout.view`, `layout.panelTab`).
 
@@ -216,7 +217,13 @@ Settings are stored in `settings.json` in the data directory, as one flat JSON o
 | `log.captureContent` | `true`, `false` | `true` | at the next start |
 | `log.level` | `error`, `warn`, `info`, `debug`, `trace` | `info` | at the next start |
 
-The file is read once at startup, so a change made by hand applies at the next start. The **EN / IT** item in the status bar changes `ui.locale` at once and writes it into the file.
+**Settings editor.** The gear at the bottom of the activity bar, or Ctrl+, (Cmd+, on macOS), opens a **Settings** tab next to the document. It lists every setting of the schema with its title, key and description, in the interface language:
+- **Search** keeps the settings whose key, title, description or value names contain every word typed, in the interface language or in English.
+- **Changes are saved at once** into `settings.json`, keeping every other key in the file, and apply at once. A number or text that is not allowed is not saved; the row says why.
+- A setting set in the file is marked **Modified**; **Reset to default** removes it from the file. A row also shows the problem of an invalid value.
+- **Open settings.json** opens the file in the editor, creating it as `{}` if it does not exist yet. Saving it there with Ctrl/Cmd+S applies the changes at once. Settings that have no control in the tab (lists and objects) offer **Edit in settings.json**.
+
+If the file stays open in the editor while the Settings tab changes a value, the editor still shows the old text: close and reopen the file before editing it, or saving it would bring the old value back. A change made to the file outside the app applies at the next start. The **EN / IT** item in the status bar also changes `ui.locale` at once and writes it into the file.
 
 **Layers.** A setting can be given at several levels, from the weakest to the strongest:
 1. the default;

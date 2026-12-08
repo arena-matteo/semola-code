@@ -9,6 +9,7 @@ const TEST: SettingsSchema = {
       enum: ["a", "b"],
       default: "a",
       scope: "window",
+      title: "t",
       description: "d",
     },
     "editor.tabSize": {
@@ -16,9 +17,16 @@ const TEST: SettingsSchema = {
       minimum: 1,
       default: 4,
       scope: "language",
+      title: "t",
       description: "d",
     },
-    "files.exclude": { type: "object", default: { x: true }, scope: "window", description: "d" },
+    "files.exclude": {
+      type: "object",
+      default: { x: true },
+      scope: "window",
+      title: "t",
+      description: "d",
+    },
   },
 };
 
@@ -195,5 +203,64 @@ describe("settings store", () => {
       await store.update("ui.theme", "b");
       expect(listener.mock.calls).toEqual([["b", "ui.theme"]]);
     });
+  });
+
+  describe("reset", () => {
+    it("removes the key from settings.json, keeping every other key, and fires one change event", async () => {
+      const io = fakeIo({ "ui.theme": "b", other: [1] });
+      const store = createSettingsStore(io, TEST);
+      await store.load();
+      const listener = vi.fn();
+      store.onChange("ui.theme", listener);
+      await store.reset("ui.theme");
+      expect(io.writes).toEqual([{ other: [1] }]);
+      expect(store.get("ui.theme")).toBe("a");
+      expect(store.layer("user")).toEqual({ other: [1] });
+      expect(listener.mock.calls).toEqual([["a", "ui.theme"]]);
+    });
+
+    it("also removes an invalid value, and works when the key is absent", async () => {
+      const io = fakeIo({ "ui.theme": "z" });
+      const store = createSettingsStore(io, TEST);
+      await store.load();
+      expect(store.issues()).toHaveLength(1);
+      await store.reset("ui.theme");
+      expect(store.issues()).toEqual([]);
+      await store.reset("ui.theme");
+      expect(io.writes).toEqual([{}, {}]);
+    });
+
+    it("never writes over a file that is not a JSON object or cannot be read", async () => {
+      const io = fakeIo([1]);
+      const store = createSettingsStore(io, TEST);
+      store.setLayer("user", { "ui.theme": "b" });
+      await expect(store.reset("ui.theme")).rejects.toMatchObject({ reason: "notObject" });
+      io.read.mockRejectedValueOnce(new Error("bad json"));
+      await expect(store.reset("ui.theme")).rejects.toMatchObject({ reason: "io" });
+      expect(io.write).not.toHaveBeenCalled();
+      expect(store.get("ui.theme")).toBe("a");
+    });
+  });
+
+  it("returns copies of its layers", async () => {
+    const store = createSettingsStore(fakeIo({ "files.exclude": { a: true } }), TEST);
+    expect(store.layer("user")).toBeUndefined();
+    await store.load();
+    const copy = store.layer("user") as Record<string, Record<string, boolean>>;
+    copy["files.exclude"]!.a = false;
+    expect(store.layer("user")).toEqual({ "files.exclude": { a: true } });
+  });
+
+  it("tells layer listeners about every layer change, even when no value changes", async () => {
+    const store = createSettingsStore(fakeIo({}), TEST);
+    const listener = vi.fn();
+    const stop = store.onLayers(listener);
+    store.setLayer("user", { "ui.theme": "a" });
+    store.setLayer("user", {});
+    store.setLanguage("md");
+    expect(listener).toHaveBeenCalledTimes(3);
+    stop();
+    store.setLayer("user", { "ui.theme": "b" });
+    expect(listener).toHaveBeenCalledTimes(3);
   });
 });

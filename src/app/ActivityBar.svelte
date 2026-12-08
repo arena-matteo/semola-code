@@ -6,8 +6,23 @@
     activeView: ActivityView;
     sidebarVisible: boolean;
     onselect: (view: ActivityView) => void;
+    /** The gear at the bottom (m1-settings-ui): opens the Settings tab. */
+    settingsActive?: boolean;
+    settingsTitle?: string;
+    onsettings?: () => void;
   }
-  let { activeView, sidebarVisible, onselect }: Props = $props();
+  let {
+    activeView,
+    sidebarVisible,
+    onselect,
+    settingsActive = false,
+    settingsTitle = "",
+    onsettings = () => undefined,
+  }: Props = $props();
+
+  // Eight teeth and a hole; generated, no icon library.
+  const GEAR =
+    "M18.95 10.14 L21.48 10.5 L21.48 13.5 L18.95 13.86 L18.24 15.6 L19.77 17.64 L17.64 19.77 L15.6 18.24 L13.86 18.95 L13.5 21.48 L10.5 21.48 L10.14 18.95 L8.4 18.24 L6.36 19.77 L4.23 17.64 L5.76 15.6 L5.05 13.86 L2.52 13.5 L2.52 10.5 L5.05 10.14 L5.76 8.4 L4.23 6.36 L6.36 4.23 L8.4 5.76 L10.14 5.05 L10.5 2.52 L13.5 2.52 L13.86 5.05 L15.6 5.76 L17.64 4.23 L19.77 6.36 L18.24 8.4Z M15 12a3 3 0 1 1-6 0a3 3 0 1 1 6 0Z";
 
   const views: {
     id: ActivityView;
@@ -48,6 +63,28 @@
       </svg>
     </button>
   {/each}
+  <button
+    type="button"
+    class="settings"
+    class:active={settingsActive}
+    aria-pressed={settingsActive}
+    title={settingsTitle}
+    aria-label={settingsTitle}
+    data-view="settings"
+    style:--tint="var(--wb-accent)"
+    onclick={onsettings}
+  >
+    <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true">
+      <path
+        d={GEAR}
+        fill="none"
+        stroke="currentColor"
+        stroke-width="1.8"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+      />
+    </svg>
+  </button>
 </nav>
 
 <style>
@@ -58,7 +95,7 @@
     flex-direction: column;
     align-items: center;
     gap: 4px;
-    padding-top: 8px;
+    padding: 8px 0;
     background: var(--wb-activity-bg);
     border-right: 1px solid var(--wb-border);
   }
@@ -83,6 +120,9 @@
   }
   button:focus-visible {
     box-shadow: 0 0 0 2px var(--wb-accent);
+  }
+  button.settings {
+    margin-top: auto;
   }
   button.active {
     color: var(--tint);

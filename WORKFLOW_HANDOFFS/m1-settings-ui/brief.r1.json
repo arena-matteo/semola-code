@@ -1,0 +1,128 @@
+{
+  "schema_version": "2.0",
+  "task_id": "m1-settings-ui",
+  "revision": 1,
+  "intent": {
+    "objective": "Settings editor in the editor area generated from the schema (labels via i18n keys), with search, saving at once, reset to default, an issue marker per row and an 'Open settings.json' action that opens the file in the editor and reloads the settings after saving it.",
+    "task_class": "substantial"
+  },
+  "scope": {
+    "allowed_paths": [
+      "src/lib/settings",
+      "src/lib/i18n",
+      "src/lib/editor",
+      "src/app",
+      "README.md",
+      "CHANGELOG.md",
+      "WORKFLOW_HANDOFFS/m1-settings-ui"
+    ],
+    "exclusions": [
+      "Keybinding editor",
+      "New settings beyond the four in use",
+      "Workspace-level settings storage",
+      "E2E test suite (later task)",
+      "Rust changes",
+      "Fixes to delivered work (change-assurance)"
+    ],
+    "constraints": [
+      "Labels, descriptions and enum labels via i18n keys, EN and IT",
+      "Rows generated from src/lib/settings/schema.json; no per-setting code in the view",
+      "Every write through the settings store (atomic write_settings), keeping other keys, never over an unreadable or non-object file",
+      "Owner decisions: editor-area view with gear and Ctrl/Cmd+, ; save at once with reset to default; keep the four settings; component tests plus a real-app check",
+      "Verification commands are single exact commands",
+      "Every edited file must be inside the current step's paths",
+      "Plan <= 6 atomic steps, one Conventional Commit per step on branch feat/m1-settings-ui, no-reply identity only, manual handoffs",
+      "Owner approves the exact plan revision with wf approve before any edit (HIGH: data-dir writes, more than 10 files)"
+    ]
+  },
+  "context": {
+    "facts": [
+      {
+        "id": "F1",
+        "statement": "Owner started T12 and chose: editor-area view with gear and Ctrl/Cmd+, ; save at once with reset; keep the four settings; component tests plus a real-app check.",
+        "source_ref": "A1",
+        "locator": "Owner decisions"
+      },
+      {
+        "id": "F2",
+        "statement": "The file scope already allows the data dir, so settings.json can be opened and saved by the editor without a Rust change; documents.open() always shows the dialog today.",
+        "source_ref": "A2",
+        "locator": "Evidence"
+      },
+      {
+        "id": "F3",
+        "statement": "The store can update a key but not remove one; reset needs store.reset(key).",
+        "source_ref": "A2",
+        "locator": "Evidence"
+      }
+    ],
+    "assumptions": [
+      "U1: until tabs arrive (T15) the editor area shows the document tab and, when open, a Settings tab; switching between them keeps the document's editor state."
+    ],
+    "blocking_unknowns": []
+  },
+  "artifacts": [
+    {
+      "id": "A1",
+      "path": "WORKFLOW_HANDOFFS/m1-settings-ui/REQUEST.md",
+      "purpose": "Owner start message, owner decisions and the T12 task request"
+    },
+    {
+      "id": "A2",
+      "path": "WORKFLOW_HANDOFFS/m1-settings-ui/THINK.md",
+      "purpose": "Decision record: evidence, decisions, deviations, risk, rollback, Contingencies"
+    }
+  ],
+  "acceptance_criteria": [
+    {
+      "id": "AC1",
+      "condition": "Schema titles and enum labels (i18n keys, EN and IT), the form model (rows, controls, modified, issues), search (all words, current language and English) and store.reset are covered by tests.",
+      "verification": {
+        "kind": "command",
+        "instruction": "npx vitest run src/lib/settings",
+        "expected_result": "exit 0",
+        "match": {
+          "exit_code": 0
+        }
+      }
+    },
+    {
+      "id": "AC2",
+      "condition": "The Settings view (search, rows, save at once, invalid input not written, reset, write errors, Open settings.json creating the file when missing and opening it in the editor, store reload after saving settings.json) opens from the gear and Ctrl/Cmd+, in the editor area; component tests with a fake backend check what is written; npm run verify passes; the owner checks it once in the real app.",
+      "verification": {
+        "kind": "command",
+        "instruction": "npm run verify",
+        "expected_result": "exit 0",
+        "match": {
+          "exit_code": 0
+        }
+      }
+    },
+    {
+      "id": "AC3",
+      "condition": "README and CHANGELOG document the settings UI; the PR's CI run is green before the squash merge, or the owner records an exception with local CI evidence while the Actions quota is used up.",
+      "verification": {
+        "kind": "command",
+        "instruction": "gh run list --branch feat/m1-settings-ui --workflow CI --limit 1",
+        "expected_result": "the latest run is listed; conclusion success, or failure with no job started (quota) and the local CI evidence",
+        "match": {
+          "exit_code": 0
+        }
+      }
+    }
+  ],
+  "approval": {
+    "status": "pending",
+    "evidence": null
+  },
+  "created_at": "2026-12-08T14:05:42Z",
+  "predecessor": null,
+  "handoff_id": "m1-settings-ui.brief.r1",
+  "stage": "brief",
+  "producer": "Promptizer",
+  "consumer": "Prompter",
+  "payload": {
+    "summary": "Roadmap T12 (ED-11): settings editor generated from the schema with search and 'Open settings.json'; owner decisions on placement, saving, scope and verification recorded."
+  },
+  "next_action": "Prompter writes the implementation prompt."
+}
