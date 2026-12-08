@@ -1,6 +1,8 @@
 <script lang="ts">
   import { t } from "../lib/i18n";
   import { switchLocale } from "../lib/i18n/switch";
+  import { describeIssue, issuesLabel } from "../lib/settings/describe";
+  import { currentIssues } from "../lib/settings/issues.svelte";
   import type { Cursor } from "../lib/editor/editor";
   import type { AppInfo, Eol } from "../lib/ipc/types";
 
@@ -44,6 +46,13 @@
     }
   }
 
+  // Invalid settings (m1-settings-layering): count, accessible label, one tooltip line per issue.
+  const settingsWarning = $derived.by(() => {
+    const issues = currentIssues();
+    if (issues.length === 0) return null;
+    return { label: issuesLabel(issues.length), details: issues.map(describeIssue).join("\n") };
+  });
+
   const portability = $derived(
     info === null
       ? null
@@ -82,6 +91,21 @@
       <span class="item" data-item="encoding">{t("status.encoding")}</span>
       <span class="item" data-item="eol">
         {t(eol === "crlf" ? "status.eol.crlf" : "status.eol.lf")}
+      </span>
+    {/if}
+    {#if settingsWarning}
+      <!-- svelte-ignore a11y_no_noninteractive_tabindex -->
+      <span
+        class="item"
+        role="status"
+        tabindex="0"
+        title={settingsWarning.details}
+        aria-label={settingsWarning.label}
+        aria-describedby="settings-warning-details"
+        data-item="settings-warning"
+      >
+        <span aria-hidden="true">⚠</span>{settingsWarning.label}
+        <span id="settings-warning-details" class="visually-hidden">{settingsWarning.details}</span>
       </span>
     {/if}
     {#if localeError}
@@ -184,6 +208,21 @@
   }
   button.item {
     cursor: pointer;
+  }
+  .visually-hidden {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+  [data-item="settings-warning"] {
+    cursor: default;
+  }
+  [data-item="settings-warning"]:focus-visible {
+    background: var(--wb-segment-bg);
+    outline: none;
   }
   button.item[aria-pressed="true"] {
     color: var(--wb-accent);

@@ -1,0 +1,28 @@
+m1-settings-layering S3: real-app check (2026-12-08)
+Debug build (npm run tauri build -- --debug --no-bundle) started with --data-dir <temporary folder>, settings.json:
+  {"ui.colorScheme": "dark", "ui.locale": "fr", "log.level": 3}
+The owner used the app; the log shows six language switches, ending on EN. Owner's verdict, with the screenshot
+evidence/settings-warning.png (status bar: '1 invalid setting', EN; data-directory line covered): 'va bene cosi'.
+
+Log events (timestamp prefix removed; the settings content event omitted):
+  log.config {"warning":"log.level must be error, warn, info, debug or trace, not '3'; ignored"}
+  ui.colorScheme {"scheme":"light","source":"system"}
+  ui.locale {"locale":"en","source":"system"}
+  ui.colorScheme {"scheme":"dark","source":"setting"}
+  settings.invalid {"layer":"user","setting":"ui.locale","value":"fr","reason":"enum","used":"system"}
+  settings.invalid {"layer":"user","setting":"log.level","value":3,"reason":"type","used":"info"}
+  ui.locale {"locale":"it","source":"setting"}
+  ui.locale {"locale":"en","source":"setting"}
+  ui.locale {"locale":"it","source":"setting"}
+  ui.locale {"locale":"en","source":"setting"}
+  ui.locale {"locale":"it","source":"setting"}
+  ui.locale {"locale":"en","source":"setting"}
+
+settings.json afterwards (written by write_settings: keys sorted, other keys kept):
+  {
+    "log.level": 3,
+    "ui.colorScheme": "dark",
+    "ui.locale": "en"
+  }
+
+First run, before the fix: the events carried the setting in a field named 'key', and the Rust redactor logged it as "key":"[REDACTED]". The field is now named 'setting'.

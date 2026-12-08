@@ -66,5 +66,20 @@
   "error.Encoding": "it is not UTF-8 text (other encodings arrive later)",
   "error.Io": "input/output error",
   "error.Pty": "terminal error",
-  "error.Internal": "internal error"
+  "error.Internal": "internal error",
+  "settings.ui.colorScheme": "Color scheme: system, light or dark.",
+  "settings.ui.locale": "Interface language: system, en or it.",
+  "settings.log.captureContent": "Log file contents, typed text, the clipboard and the terminal (secrets are redacted). Applies at the next start.",
+  "settings.log.level": "Log level: error, warn, info, debug or trace. Applies at the next start.",
+  "settings.reason.type": "wrong type",
+  "settings.reason.enum": "not an allowed value",
+  "settings.reason.minimum": "below the minimum",
+  "settings.reason.maximum": "above the maximum",
+  "settings.reason.pattern": "wrong format",
+  "settings.reason.scope": "not allowed at this level",
+  "settings.reason.notObject": "not a JSON object",
+  "status.settings.invalid.one": "1 invalid setting",
+  "status.settings.invalid.other": "{count} invalid settings",
+  "status.settings.issue": "{key} = {value} ({layer}): {reason}; using {used}",
+  "status.settings.notObject": "{layer} settings are not a JSON object: ignored"
 }
