@@ -77,9 +77,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - reorder by pointer drag or keys; preview tabs (italic, replaced by the next preview) ready for the explorer;
   - commands and keys: Close Editor (Ctrl/Cmd+W), Close Other/All Editors, Next/Previous Editor (Ctrl+PageDown/PageUp, Ctrl+Tab/Ctrl+Shift+Tab; Cmd+Alt+Right/Left on macOS), Move Editor Left/Right (Ctrl/Cmd+Shift+PageUp/PageDown), Keep Editor Open;
   - the Settings tab is a tab of the strip.
+- Encodings and line breaks (`src-tauri/src/encoding.rs`, `src/lib/editor/encodings.ts`):
+  - every WHATWG encoding (38) through `encoding_rs` 0.8.44, with detection by BOM, UTF-16 without BOM, UTF-8 and a `chardetng` 1.0.0 guess;
+  - files are saved in their own encoding, BOM and line breaks; a character the encoding cannot represent stops the save and is named with its line and column;
+  - LF, CRLF and CR, with mixed line breaks reported and the most frequent one written on save;
+  - File: Change File Encoding (Reopen with Encoding, Save with Encoding) and File: Change End of Line Sequence, in a palette-style quick pick with encoding descriptions in English and Italian;
+  - binary files open read-only with a notice;
+  - the status bar shows the real encoding and line breaks.
 
 ### Changed
 
+- Files in encodings other than UTF-8 open instead of showing an error. Binary files open read-only instead of not opening.
 - Opening another file adds a tab instead of replacing the open file, so it no longer asks to discard unsaved changes; the window-close question names how many files have unsaved changes.
 - Development method: agent-workflow upgraded from 1.5.2 to 2.0.0 (`skills/`, `agents/`, `instructions/`, `agent-workflow-docs/`):
   - the `wf` command line (`skills/agent-workflow/wf.py`) runs the step flow (`wf step`, `wf check`, `wf report`) and shows task status;

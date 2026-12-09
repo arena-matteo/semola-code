@@ -131,6 +131,8 @@ Every action of the workbench is a command with an id, as in VS Code (for exampl
 | View: Move Editor Left | Ctrl+Shift+PageUp | Cmd+Shift+PageUp |
 | View: Move Editor Right | Ctrl+Shift+PageDown | Cmd+Shift+PageDown |
 | View: Keep Editor Open | — | — |
+| File: Change File Encoding | — | — |
+| File: Change End of Line Sequence | — | — |
 
 Keys follow the physical key, so they work on other keyboard layouts too. A test keeps every key bound once and clear of the editor's own keys (undo, folding, indentation). Changing the keys from a `keybindings.json` is planned (`m2-keybinding-overrides`).
 
@@ -172,7 +174,7 @@ The editor has:
 - bracket matching;
 - folding by indentation, until languages arrive.
 
-The status bar shows the cursor position, the encoding and the line-break style of the file in the active tab.
+The status bar shows the cursor position, the encoding (for example `UTF-8 with BOM`, `windows-1252`, `Shift_JIS`) and the line-break style (LF, CRLF or CR) of the file in the active tab.
 
 **Tabs.**
 - Each open file has its own tab; the full path is in its tooltip. Opening a file that is already open goes to its tab. New tabs open to the right of the active one.
@@ -186,8 +188,22 @@ The status bar shows the cursor position, the encoding and the line-break style 
 - Settings is a tab like the others. Welcome shows when no tab is open.
 
 **Files.**
-- Only UTF-8 text for now (other encodings come with `m1-encoding-eol`). Binary files, invalid UTF-8 and files above 10 MB are not opened, and a message says why.
-- A file keeps its UTF-8 BOM and its line breaks (LF or CRLF), so opening and saving without changes leaves its bytes as they were.
+- Every [WHATWG encoding](https://encoding.spec.whatwg.org/) except `replacement` and `x-user-defined` (38 in all), through [`encoding_rs`](https://crates.io/crates/encoding_rs).
+- **Detection on open**, in this order:
+  1. a byte-order mark: UTF-8, UTF-16 LE or UTF-16 BE;
+  2. UTF-16 without BOM, when most bytes of one parity are zero and the file decodes cleanly;
+  3. other zero bytes in the first 8 KB: a binary file;
+  4. valid UTF-8, plain ASCII included;
+  5. otherwise [`chardetng`](https://crates.io/crates/chardetng) guesses, for example windows-1252 or Shift_JIS.
+- **Saving** uses the file's own encoding, BOM and line breaks, so opening and saving without changes leaves its bytes as they were.
+  - When a character cannot be represented in that encoding, nothing is written, and the message names the character and its line and column. Use Save with Encoding to choose another encoding.
+- **Line breaks**: LF, CRLF and CR are recognised. In a file with mixed line breaks the most frequent wins, and saving writes it everywhere. The editor itself always works with LF.
+- **File: Change File Encoding** asks what to do, then which encoding. Encodings are listed with a description (common ones first), searchable, with the current one marked.
+  - **Reopen with Encoding** reads the file again in the chosen encoding. Unsaved changes ask Save / Don't Save / Cancel first, and the undo history starts again.
+  - **Save with Encoding** writes the file in the chosen encoding; UTF-8 can be saved with or without a BOM. Later saves keep that encoding.
+- **File: Change End of Line Sequence** (LF, CRLF or CR) marks the file as modified; the next save writes the new line breaks.
+- **Binary files** open read-only, with a notice: the text can be selected and copied, but not edited or saved. Reopen with Encoding can still show them as text.
+- Files above 10 MB are not opened yet, and a message says why.
 - Saving is atomic: the new text goes to a temporary file that then replaces the old one, and the file's permissions are kept.
 
 **Access and safety.**
@@ -195,7 +211,8 @@ The status bar shows the cursor position, the encoding and the line-break style 
 - Closing the window with unsaved changes asks first (Discard / Cancel); the message names the file, or says how many files have unsaved changes. Saving from that question is not available yet.
 
 **Log events.**
-- `file.dialog`, `file.open`, `file.save`, `tab.close {choice}` (when the save question was asked) and `app.closeGuard`.
+- `file.dialog`, `file.open`, `file.save`, `file.reopen`, `tab.close {choice}` (when the save question was asked) and `app.closeGuard`.
+- `file.open` and `file.save` record the encoding, BOM and line breaks. `file.open` also records whether the encoding was forced, whether the line breaks were mixed and whether some bytes could not be decoded.
 - The file text on open and save, and what is typed (batched after 1 s), go through the content API, with the same redaction and 1 MB cap as every log entry.
 
 ## Portable builds
