@@ -1,0 +1,20 @@
+{
+  "schema": 1,
+  "task_id": "m1-explorer-multiroot",
+  "plan_path": "WORKFLOW_HANDOFFS/m1-explorer-multiroot/plan.r2.approved.json",
+  "plan_sha256": "2f3142aadd9f1eb940f72bb7977ba9c40f5c2f6fc75790aedfb27ba9073e977a",
+  "step_id": "S5",
+  "criterion_ref": "AC5",
+  "command": "gh run list --branch feat/m1-explorer-multiroot --workflow CI --limit 1",
+  "cwd": ".",
+  "started_at": "2026-12-09T17:12:44Z",
+  "duration_seconds": 1.064,
+  "exit_code": 0,
+  "timed_out": false,
+  "output_tail": "completed\tfailure\tfeat: explorer and multi-root workspaces (T20)\tCI\tfeat/m1-explorer-multiroot\tpull_request\t48358284083\t5s\t2026-12-09T17:10:17Z\n",
+  "output_sha256": "aa93ac642dc136c50b9e3bfb0e6a2d3297ca0c6ccfb5dc8188b596bd09227dcd",
+  "match": {
+    "exit_code": 0
+  },
+  "match_result": true
+}
