@@ -1,0 +1,211 @@
+{
+  "schema_version": "2.0",
+  "task_id": "m1-status-bar",
+  "revision": 1,
+  "intent": {
+    "objective": "A status bar whose items register through a small API: Ln/Col with the selection count (click: Go to Line/Column, Ctrl/Cmd+G), indentation detected per file (click: spaces or tabs and size), encoding and EOL (click: their T16 pickers), and the language as Plain Text.",
+    "task_class": "small_change"
+  },
+  "scope": {
+    "allowed_paths": [
+      "src/lib/statusbar",
+      "src/lib/editor",
+      "src/lib/commands",
+      "src/lib/i18n",
+      "src/app",
+      "README.md",
+      "CHANGELOG.md",
+      "WORKFLOW_HANDOFFS/m1-status-bar"
+    ],
+    "exclusions": [
+      "Language detection and the language picker (m1-language-picker)",
+      "Converting existing indentation (spaces to tabs and back)",
+      "Quick Open, Ctrl/Cmd+P (ED-18, M2)",
+      "Moving the existing status-bar items (portability, Full log, messages, settings warning, language switch, toggles) onto the new API",
+      "Rust and IPC changes",
+      "Fixes to delivered work (change-assurance)",
+      "E2E test suite"
+    ],
+    "constraints": [
+      "Items register via a small API so later features can add items",
+      "Labels in EN and IT catalogs; every action registers a command (project rule)",
+      "Owner decisions: language item Plain Text and not clickable; indentation picker with detection; Ln/Col click opens Go to Line/Column (Ctrl/Cmd+G); evidence by Vitest, the owner's app check and xxd",
+      "Verification commands are single exact commands",
+      "Every edited file must be inside the current step's paths",
+      "Plan <= 6 atomic steps, one Conventional Commit per step on branch feat/m1-status-bar, no-reply identity only, manual handoffs",
+      "Owner approves the exact plan revision with wf approve before any edit (HIGH: more than 10 files)"
+    ]
+  },
+  "context": {
+    "facts": [
+      {
+        "id": "F1",
+        "statement": "Owner started T17 and chose: language item Plain Text not clickable; indentation picker with detection; Ln/Col opens Go to Line/Column with Ctrl/Cmd+G; Vitest plus the owner's app check and xxd.",
+        "source_ref": "A1",
+        "locator": "Owner decisions"
+      },
+      {
+        "id": "F2",
+        "statement": "Today the status bar is fixed markup; the cursor has no selection count; indentation is fixed at four spaces; Ctrl/Cmd+G is free.",
+        "source_ref": "A2",
+        "locator": "Evidence"
+      },
+      {
+        "id": "F3",
+        "statement": "Change File Encoding and Change End of Line Sequence exist since T16 and open quick picks.",
+        "source_ref": "A2",
+        "locator": "Evidence"
+      }
+    ],
+    "assumptions": [
+      "U1: indentation detection from leading whitespace (majority tabs vs spaces, size from consecutive-line differences) matches what users expect for common files; the picker corrects a wrong guess."
+    ],
+    "blocking_unknowns": []
+  },
+  "artifacts": [
+    {
+      "id": "A1",
+      "path": "WORKFLOW_HANDOFFS/m1-status-bar/REQUEST.md",
+      "purpose": "Owner start message, owner decisions and the T17 task request"
+    },
+    {
+      "id": "A2",
+      "path": "WORKFLOW_HANDOFFS/m1-status-bar/THINK.md",
+      "purpose": "Decision record: evidence, decisions, deviations, risk, rollback, Contingencies"
+    }
+  ],
+  "acceptance_criteria": [
+    {
+      "id": "AC1",
+      "condition": "src/lib/statusbar/items.ts: register/update/dispose, per-side order, an item with a command runs it with source statusBar; indentation detection (THINK decision 3) and a per-document indentation applied through a CodeMirror compartment without marking the document modified; the cursor reports the selected-character count; Go to Line input parsing (42, 42:7, 42,7) and clamping; Vitest covers them; npm run verify passes.",
+      "verification": {
+        "kind": "command",
+        "instruction": "npm run verify",
+        "expected_result": "exit 0",
+        "match": {
+          "exit_code": 0
+        }
+      }
+    },
+    {
+      "id": "AC2",
+      "condition": "The status bar renders the registered items: Ln/Col with (N selected), indentation, encoding, EOL and Plain Text, each clickable to its command except the language; commands workbench.action.gotoLine (Ctrl/Cmd+G, InputBox), workbench.action.editor.changeIndentation, editor.action.indentUsingSpaces, editor.action.indentUsingTabs, editor.action.detectIndentation in categories Go and Editor, EN/IT; Vitest covers the items and their clicks; npm run verify passes; real-app check: the owner clicks EOL on a CRLF file, picks LF and saves, uses the indentation item and Go to Line, and the agent checks with xxd that the file has LF only.",
+      "verification": {
+        "kind": "command",
+        "instruction": "npm run verify",
+        "expected_result": "exit 0",
+        "match": {
+          "exit_code": 0
+        }
+      }
+    },
+    {
+      "id": "AC3",
+      "condition": "README and CHANGELOG document the status-bar items, the indentation commands and Go to Line; the PR's CI run is green before the squash merge, or the owner records an exception with local CI evidence while the Actions quota is used up.",
+      "verification": {
+        "kind": "command",
+        "instruction": "gh run list --branch feat/m1-status-bar --workflow CI --limit 1",
+        "expected_result": "the latest run is listed",
+        "match": {
+          "exit_code": 0
+        }
+      }
+    }
+  ],
+  "approval": {
+    "status": "pending",
+    "evidence": null
+  },
+  "created_at": "2026-12-09T11:49:09Z",
+  "predecessor": {
+    "path": "WORKFLOW_HANDOFFS/m1-status-bar/prompt.r1.json",
+    "handoff_id": "m1-status-bar.prompt.r1",
+    "revision": 1
+  },
+  "handoff_id": "m1-status-bar.plan.r1",
+  "stage": "plan",
+  "producer": "Planner",
+  "consumer": "Executor",
+  "payload": {
+    "summary": "3 steps: item API, indentation, selection count and Go to Line model (S1); status-bar items, commands, clicks and the real-app check (S2); docs, PR, merge (S3). Risk HIGH: more than 10 files. Rollback: git revert.",
+    "decision_record": "A2",
+    "risk": {
+      "level": "HIGH",
+      "triggers": [
+        "more than 10 files"
+      ]
+    },
+    "steps": [
+      {
+        "id": "S1",
+        "action": "THINK 1, 3, 4 (model): src/lib/statusbar/items.ts (register, update, dispose, order, command); indentation detection and a per-document indentation compartment in the editor; selection count in the cursor; Go to Line input parsing and clamping; EN/IT texts; Vitest.",
+        "paths": [
+          "src/lib/statusbar",
+          "src/lib/editor",
+          "src/lib/i18n"
+        ],
+        "depends_on": [],
+        "acceptance_refs": [
+          "AC1"
+        ],
+        "verification": {
+          "kind": "command",
+          "instruction": "npm run verify",
+          "expected_result": "exit 0",
+          "match": {
+            "exit_code": 0
+          }
+        }
+      },
+      {
+        "id": "S2",
+        "action": "THINK 2, 4, 5 (UI): StatusBar renders the registered items; the workbench registers Ln/Col, indentation, encoding, EOL and Plain Text; commands gotoLine (Ctrl/Cmd+G, InputBox), changeIndentation, indentUsingSpaces, indentUsingTabs, detectIndentation (categories Go, Editor; EN/IT; keymap); Vitest; then the owner's real-app check and the agent's xxd check.",
+        "paths": [
+          "src/lib/statusbar",
+          "src/lib/editor",
+          "src/lib/commands",
+          "src/lib/i18n",
+          "src/app",
+          "WORKFLOW_HANDOFFS/m1-status-bar/evidence"
+        ],
+        "depends_on": [
+          "S1"
+        ],
+        "acceptance_refs": [
+          "AC2"
+        ],
+        "verification": {
+          "kind": "command",
+          "instruction": "npm run verify",
+          "expected_result": "exit 0",
+          "match": {
+            "exit_code": 0
+          }
+        }
+      },
+      {
+        "id": "S3",
+        "action": "README (status bar, indentation, Go to Line; Commands table) and CHANGELOG; push, PR; CI (or every CI job reproduced locally and an owner exception recorded while the Actions quota is used up); squash-merge.",
+        "paths": [
+          "README.md",
+          "CHANGELOG.md"
+        ],
+        "depends_on": [
+          "S2"
+        ],
+        "acceptance_refs": [
+          "AC3"
+        ],
+        "verification": {
+          "kind": "command",
+          "instruction": "gh run list --branch feat/m1-status-bar --workflow CI --limit 1",
+          "expected_result": "the latest run is listed",
+          "match": {
+            "exit_code": 0
+          }
+        }
+      }
+    ]
+  },
+  "next_action": "Owner reviews and approves the exact plan revision with wf approve."
+}
