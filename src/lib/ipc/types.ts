@@ -62,13 +62,45 @@ export interface FileText {
   size: number;
 }
 
-/** `read_file` result for files above 10 MB, which are not read. */
-export interface LargeFile {
-  largeFile: true;
+/**
+ * `read_file` result above the large-file threshold (m1-large-file-mode): read the text with
+ * `read_file_chunk(id)`.
+ */
+export interface LargeOpen {
+  large: true;
+  id: number;
   size: number;
+  encoding: Encoding;
+  hadBom: boolean;
+  isBinary: boolean;
 }
 
-export type ReadResult = FileText | LargeFile;
+/** `read_file` result above the maximum size: nothing was read. */
+export interface TooLarge {
+  tooLarge: true;
+  size: number;
+  /** The maximum, in bytes. */
+  limit: number;
+}
+
+export type ReadResult = FileText | LargeOpen | TooLarge;
+
+/** The two size settings, in MB (`files.largeFileThresholdMB`, `files.maxFileSizeMB`). */
+export interface Limits {
+  largeMb: number;
+  maxMb: number;
+}
+
+/** One chunk of a large file, LF line breaks; the last one (`done`) has the file's line breaks. */
+export interface Chunk {
+  text: string;
+  done: boolean;
+  bytesRead: number;
+  size: number;
+  eol: Eol | null;
+  mixedEol: boolean | null;
+  hadErrors: boolean;
+}
 
 /** Result of `write_file`: bytes written and modification time (ms since the Unix epoch). */
 export interface WriteResult {

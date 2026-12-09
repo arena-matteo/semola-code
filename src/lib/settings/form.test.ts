@@ -52,13 +52,15 @@ describe("controlFor", () => {
 });
 
 describe("buildRows", () => {
-  it("lists the four settings in schema order with controls, labels and defaults", () => {
+  it("lists the settings in schema order with controls, labels and defaults", () => {
     const rows = buildRows(storeWith({}));
     expect(rows.map((r) => [r.key, r.control, r.title, r.value, r.modified])).toEqual([
       ["ui.colorScheme", "select", "Color scheme", "system", false],
       ["ui.locale", "select", "Interface language", "system", false],
       ["log.captureContent", "checkbox", "Record content in the log", true, false],
       ["log.level", "select", "Log level", "info", false],
+      ["files.largeFileThresholdMB", "number", "Large file threshold (MB)", 20, false],
+      ["files.maxFileSizeMB", "number", "Maximum file size (MB)", 256, false],
     ]);
     expect(rows[0]!.options).toEqual([
       { value: "system", label: "System" },
@@ -99,8 +101,28 @@ describe("filterRows", () => {
   const keys = (query: string) => filterRows(buildRows(storeWith({})), query).map((r) => r.key);
 
   it.each<[string, string[]]>([
-    ["", ["ui.colorScheme", "ui.locale", "log.captureContent", "log.level"]],
-    ["   ", ["ui.colorScheme", "ui.locale", "log.captureContent", "log.level"]],
+    [
+      "",
+      [
+        "ui.colorScheme",
+        "ui.locale",
+        "log.captureContent",
+        "log.level",
+        "files.largeFileThresholdMB",
+        "files.maxFileSizeMB",
+      ],
+    ],
+    [
+      "   ",
+      [
+        "ui.colorScheme",
+        "ui.locale",
+        "log.captureContent",
+        "log.level",
+        "files.largeFileThresholdMB",
+        "files.maxFileSizeMB",
+      ],
+    ],
     ["log", ["log.captureContent", "log.level"]],
     ["LOG LEVEL", ["log.level"]],
     ["ui.locale", ["ui.locale"]],

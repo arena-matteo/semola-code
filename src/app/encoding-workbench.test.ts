@@ -240,7 +240,11 @@ describe("encoding and line breaks in the workbench", () => {
         : utf8;
     key("Enter");
     await settle();
-    expect(lastCall("read_file")).toEqual({ path: "/d/notes.txt", encoding: "windows-1252" });
+    expect(lastCall("read_file")).toEqual({
+      path: "/d/notes.txt",
+      encoding: "windows-1252",
+      limits: { largeMb: 20, maxMb: 256 },
+    });
     expect(view().state.doc.toString()).toBe("caffÃ¨\n");
     expect(q('[data-item="encoding"]')!.textContent).toBe("windows-1252");
   });

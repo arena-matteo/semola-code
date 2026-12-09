@@ -56,7 +56,6 @@
   "file.untitled": "Senza titolo",
   "file.binary": "{name} sembra un file binario: viene mostrato in sola lettura.",
   "file.readOnly": "{name} è in sola lettura.",
-  "file.largeFile": "{name} supera i 10 MB; i file di grandi dimensioni non sono ancora supportati.",
   "file.error.open": "Impossibile aprire {name}: {reason}",
   "file.error.save": "Impossibile salvare {name}: {reason}",
   "file.error.unrepresentable": "Impossibile salvare {name} in {encoding}: “{char}” ({code}) alla riga {line}, colonna {column} non è rappresentabile in quella codifica. Non è stato scritto nulla.",
@@ -290,5 +289,13 @@
   "command.editor.action.insertCursorAbove": "Aggiungi cursore sopra",
   "command.editor.action.insertCursorBelow": "Aggiungi cursore sotto",
   "command.editor.action.addSelectionToNextFindMatch": "Aggiungi selezione alla corrispondenza successiva",
-  "command.editor.action.selectHighlights": "Seleziona tutte le occorrenze"
+  "command.editor.action.selectHighlights": "Seleziona tutte le occorrenze",
+  "settings.files.largeFileThresholdMB.title": "Soglia file grandi (MB)",
+  "settings.files.largeFileThresholdMB": "I file sopra questa dimensione si aprono in modalità file grande: letti a blocchi, testo semplice, senza ripiegamento, parentesi corrispondenti e rilevamento dell'indentazione. Vale per il prossimo file aperto.",
+  "settings.files.maxFileSizeMB.title": "Dimensione massima dei file (MB)",
+  "settings.files.maxFileSizeMB": "I file sopra questa dimensione non si aprono. Un file da 100 MB occupa circa 200–300 MB di memoria nell'editor. Vale per il prossimo file aperto.",
+  "large.banner": "File grande ({size}): modalità testo semplice. Ripiegamento, parentesi corrispondenti e rilevamento dell'indentazione sono spenti.",
+  "large.loading": "Caricamento… {percent}%",
+  "large.progress": "Caricamento di {name}",
+  "file.tooLarge": "{name} pesa {size}, oltre il limite di {limit} (impostazione files.maxFileSizeMB): non è stato aperto."
 }

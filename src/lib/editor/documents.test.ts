@@ -67,7 +67,7 @@ describe("documents store", () => {
     });
     expect(io.calls).toEqual([
       ["pick_open_file", { title: "Open File" }],
-      ["read_file", { path: "/home/u/notes.txt" }],
+      ["read_file", { path: "/home/u/notes.txt", limits: { largeMb: 20, maxMb: 256 } }],
     ]);
     await tick();
     expect(io.events).toEqual(['file.dialog {"kind":"open","outcome":"picked"}']);
@@ -271,9 +271,14 @@ describe("documents store", () => {
     await expect(docs.saveWithEncoding(id, "UTF-16LE", true)).resolves.toBe("nothing");
     expect(io.names()).not.toContain("write_file");
     expect(io.names()).not.toContain("pick_save_file");
-    result = { largeFile: true, size: 20_000_000 };
+    result = { tooLarge: true, size: 300 * 1024 * 1024, limit: 256 * 1024 * 1024 };
     await expect(docs.openPath("/d/big.log")).resolves.toBe("notShown");
-    expect(get(docs).notice).toEqual({ kind: "largeFile", name: "big.log" });
+    expect(get(docs).notice).toEqual({
+      kind: "tooLarge",
+      name: "big.log",
+      size: 300 * 1024 * 1024,
+      limit: 256 * 1024 * 1024,
+    });
   });
 
   it("detects the indentation on open; changing it never marks the document modified", async () => {
@@ -409,7 +414,7 @@ describe("documents store", () => {
       await expect(docs.reopenWithEncoding(old.id, "windows-1252")).resolves.toBe("reopened");
       expect(io.calls.at(-1)).toEqual([
         "read_file",
-        { path: "/d/a.txt", encoding: "windows-1252" },
+        { path: "/d/a.txt", encoding: "windows-1252", limits: { largeMb: 20, maxMb: 256 } },
       ]);
       expect(docs.document(old.id)).toBeNull();
       const state = get(docs);

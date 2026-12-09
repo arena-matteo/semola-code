@@ -7,6 +7,9 @@
   import type { AppInfo } from "./lib/ipc/types";
   import { connectSettings, realSettingsIo, setActiveSettingsStore } from "./lib/settings/app";
   import { createSettingsStore } from "./lib/settings/store";
+  import { documents } from "./lib/editor/documents";
+  import { openStartupFiles } from "./lib/editor/startup";
+  import { afterNextPaint } from "./app/ready-events";
 
   let info = $state<AppInfo | null>(null);
   let error = $state<string | null>(null);
@@ -27,8 +30,20 @@
     const disconnect = connectSettings(settings, {
       [SCHEME_SETTING]: scheme,
       [LOCALE_SETTING]: locale,
+      // Size limits for opening files (m1-large-file-mode).
+      "files.largeFileThresholdMB": {
+        setSetting: (value) => documents.setLimits({ largeMb: value as number }),
+      },
+      "files.maxFileSizeMB": {
+        setSetting: (value) => documents.setLimits({ maxMb: value as number }),
+      },
     });
-    settings.load().catch(() => undefined);
+    // Files named on the command line open once the settings (their size limits) are read,
+    // after the first paint so the workbench is there to show them.
+    void settings
+      .load()
+      .catch(() => undefined)
+      .finally(() => afterNextPaint(() => void openStartupFiles(documents)));
     return () => {
       disconnect();
       setActiveSettingsStore(null);

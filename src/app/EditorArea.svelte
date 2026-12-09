@@ -13,6 +13,7 @@
   } from "../lib/editor/documents";
   import type { Cursor } from "../lib/editor/editor";
   import { t } from "../lib/i18n";
+  import { formatSize } from "../lib/editor/large";
   import type { AppInfo } from "../lib/ipc/types";
   import CodeEditor, { type EditorApi } from "./CodeEditor.svelte";
   import TabStrip from "./TabStrip.svelte";
@@ -71,6 +72,9 @@
   $effect(() => {
     if (docs.current) lastShown = docs.current.id;
   });
+  const percentOf = (loaded: number, size: number) =>
+    size > 0 ? Math.min(100, Math.floor((loaded / size) * 100)) : 100;
+
   const settingsOpen = $derived(docs.tabs.some((tab) => tab.key === "settings"));
 </script>
 
@@ -100,7 +104,7 @@
     </div>
   {/if}
   <!-- A binary file's notice stays with its tab (below), not here. -->
-  {#if docs.error || docs.notice?.kind === "largeFile"}
+  {#if docs.error || docs.notice?.kind === "tooLarge"}
     <div class="banner" role={docs.error ? "alert" : "status"}>
       <span>
         {docs.error ? errorMessage(docs.error) : docs.notice ? noticeMessage(docs.notice) : ""}
@@ -130,6 +134,22 @@
       {#if shown.readOnly}
         <div class="banner read-only" role="status" data-notice="read-only">
           <span>{noticeMessage({ kind: "binary", name: shown.name })}</span>
+        </div>
+      {/if}
+      {#if shown.large}
+        <!-- Large-file mode (m1-large-file-mode, THINK decision 4). -->
+        <div class="banner large" role="status" data-notice="large">
+          <span>{t("large.banner", { size: formatSize(shown.size) })}</span>
+          {#if shown.large.loading}
+            <span class="loading" data-large="loading">
+              {t("large.loading", { percent: percentOf(shown.large.loaded, shown.size) })}
+            </span>
+            <progress
+              max={shown.size}
+              value={shown.large.loaded}
+              aria-label={t("large.progress", { name: shown.name })}
+            ></progress>
+          {/if}
         </div>
       {/if}
       <div class="editor-wrap">
@@ -228,6 +248,16 @@
     border-bottom: 1px solid var(--wb-warning-border);
     background: var(--wb-warning-bg);
     color: var(--wb-warning-text);
+  }
+  .banner.large {
+    justify-content: flex-start;
+  }
+  .banner progress {
+    flex: 1;
+    max-width: 240px;
+  }
+  .banner .loading {
+    font-variant-numeric: tabular-nums;
   }
   .banner button,
   .open {
