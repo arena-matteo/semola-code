@@ -250,5 +250,6 @@
   "indent.pick.sizeTitle": "Select the indent size for the current file",
   "indent.pick.spacesDetail": "Indent with spaces",
   "indent.pick.tabsDetail": "Indent with tabs",
-  "indent.pick.detectDetail": "Guess from the file's text"
+  "indent.pick.detectDetail": "Guess from the file's text",
+  "find.regexError": "Invalid regular expression: {reason}"
 }

@@ -13,6 +13,7 @@ import {
   type ViewUpdate,
 } from "@codemirror/view";
 import { t } from "../i18n";
+import { findExtensions } from "./find";
 import {
   DEFAULT_INDENTATION,
   indentationCompartment,
@@ -184,6 +185,7 @@ export function editorExtensions(
     // Tab indents; Esc then Tab moves focus out (CodeMirror's accessible tab handling).
     keymap.of([...defaultKeymap, ...historyKeymap, ...foldKeymap, indentWithTab]),
     tokenTheme,
+    findExtensions(),
     EditorView.updateListener.of((update) => {
       if (update.docChanged) callbacks.onDocChanged?.(update);
       // A new indentation changes how tabs count in the column.

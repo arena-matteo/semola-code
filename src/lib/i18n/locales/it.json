@@ -250,5 +250,6 @@
   "indent.pick.sizeTitle": "Scegli la dimensione dell'indentazione per il file attuale",
   "indent.pick.spacesDetail": "Indenta con spazi",
   "indent.pick.tabsDetail": "Indenta con tabulazioni",
-  "indent.pick.detectDetail": "Stima dal testo del file"
+  "indent.pick.detectDetail": "Stima dal testo del file",
+  "find.regexError": "Espressione regolare non valida: {reason}"
 }
