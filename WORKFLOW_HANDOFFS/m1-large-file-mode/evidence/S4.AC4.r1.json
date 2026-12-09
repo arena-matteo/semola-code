@@ -1,0 +1,20 @@
+{
+  "schema": 1,
+  "task_id": "m1-large-file-mode",
+  "plan_path": "WORKFLOW_HANDOFFS/m1-large-file-mode/plan.r3.approved.json",
+  "plan_sha256": "21fcc7f9a2c652b8edd8eba2617280a9e613d5bb32aba93fbc06fc4e655cfa60",
+  "step_id": "S4",
+  "criterion_ref": "AC4",
+  "command": "gh run list --branch feat/m1-large-file-mode --workflow CI --limit 1",
+  "cwd": ".",
+  "started_at": "2026-12-09T15:55:32Z",
+  "duration_seconds": 1.059,
+  "exit_code": 0,
+  "timed_out": false,
+  "output_tail": "completed\tfailure\tfeat: large-file mode, size limits and command-line files (T19)\tCI\tfeat/m1-large-file-mode\tpull_request\t48341956799\t4s\t2026-12-09T15:53:09Z\n",
+  "output_sha256": "78f76966175a10415bb27a531a9fcd4785daa833e3632dd965e59002e5694e28",
+  "match": {
+    "exit_code": 0
+  },
+  "match_result": true
+}

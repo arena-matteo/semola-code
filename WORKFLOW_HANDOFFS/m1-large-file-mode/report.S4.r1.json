@@ -1,0 +1,139 @@
+{
+  "schema_version": "2.0",
+  "task_id": "m1-large-file-mode",
+  "handoff_id": "m1-large-file-mode.report.S4.r1",
+  "revision": 1,
+  "created_at": "2026-12-09T15:55:33Z",
+  "stage": "report",
+  "producer": "Executor",
+  "consumer": "User",
+  "predecessor": {
+    "path": "WORKFLOW_HANDOFFS/m1-large-file-mode/plan.r3.approved.json",
+    "handoff_id": "m1-large-file-mode.plan.r3.approved",
+    "revision": 3,
+    "sha256": "21fcc7f9a2c652b8edd8eba2617280a9e613d5bb32aba93fbc06fc4e655cfa60"
+  },
+  "intent": {
+    "objective": "Large-file mode: above a setting (20 MB) files open in plain mode, read in chunks with a banner and progress, editable and saved in chunks, never blocking the UI; above a second setting (256 MB) they are refused; files named on the command line open at start; an automated script measures a 100 MB open.",
+    "task_class": "substantial"
+  },
+  "scope": {
+    "allowed_paths": [
+      "src-tauri/src",
+      "src-tauri/capabilities",
+      "src/lib",
+      "src/app",
+      "src/App.svelte",
+      "scripts/perf",
+      ".github/workflows/ci.yml",
+      "README.md",
+      "CHANGELOG.md",
+      "docs/PERFORMANCE.md",
+      "WORKFLOW_HANDOFFS/m1-large-file-mode"
+    ],
+    "exclusions": [
+      "Editing files larger than available memory",
+      "Single instance and open-with (T56 m2-single-instance)",
+      "Syntax highlighting, outline, autocomplete, minimap (later tasks; they read the largeFile facet)",
+      "E2E test suite",
+      "Fixes to delivered work (change-assurance)"
+    ],
+    "constraints": [
+      "The 100 MB fixture is generated at test time and never committed",
+      "Never block the UI: chunks appended one per task, measured stalls logged",
+      "Owner decisions: threshold 20 MB and maximum 256 MB, both settings; large files editable and saved; evidence by Vitest, the owner's app check, log timings and an automated script; files opened from the command line",
+      "Logs never hold more than the first 1 MB of a large file's text",
+      "Verification commands are single exact commands",
+      "Every edited file must be inside the current step's paths",
+      "Plan <= 6 atomic steps, one Conventional Commit per step on branch feat/m1-large-file-mode, no-reply identity only, manual handoffs",
+      "Owner approves the exact plan revision with wf approve before any edit (HIGH: new IPC commands and scope change, file-system writes, more than 10 files)"
+    ]
+  },
+  "context": {
+    "facts": [],
+    "assumptions": [],
+    "blocking_unknowns": []
+  },
+  "artifacts": [
+    {
+      "id": "PLAN",
+      "path": "WORKFLOW_HANDOFFS/m1-large-file-mode/plan.r3.approved.json",
+      "purpose": "Approved plan executed by this report",
+      "sha256": "21fcc7f9a2c652b8edd8eba2617280a9e613d5bb32aba93fbc06fc4e655cfa60"
+    }
+  ],
+  "acceptance_criteria": [
+    {
+      "id": "AC1",
+      "condition": "Rust (THINK decisions 2, 3, 5, 7): read_file takes the limits and returns text, large (first chunk) or tooLarge; read_file_chunk / close_large_read with streaming decode, LF normalisation and line-break counts across chunk boundaries; write_begin / write_chunk / write_commit / write_abort atomic and byte-identical to write_file; command-line files in the scope via get_startup_files; only the first 1 MB of a large file logged; Rust tests; npm run verify passes.",
+      "verification": {
+        "kind": "command",
+        "instruction": "npm run verify",
+        "expected_result": "exit 0",
+        "match": {
+          "exit_code": 0
+        }
+      }
+    },
+    {
+      "id": "AC2",
+      "condition": "Front end (THINK decisions 1, 4-7): the two settings (EN/IT), large-mode documents loaded in chunks with banner and progress, read-only while loading, not undoable and not dirty, heavy features off and the largeFile facet, chunked save, too-large message, startup files, file.load and editor.inputLatency events; Vitest; npm run verify passes.",
+      "verification": {
+        "kind": "command",
+        "instruction": "npm run verify",
+        "expected_result": "exit 0",
+        "match": {
+          "exit_code": 0
+        }
+      }
+    },
+    {
+      "id": "AC3",
+      "condition": "scripts/perf/large_file.py (THINK decision 8) with unit tests and proposed budgets, in the CI perf job; its results on a generated 100 MB file; the owner's real-app check (banner, scroll, typing, find, save) with the saved file compared by the agent and timings from the log; npm run verify passes.",
+      "verification": {
+        "kind": "command",
+        "instruction": "npm run verify",
+        "expected_result": "exit 0",
+        "match": {
+          "exit_code": 0
+        }
+      }
+    },
+    {
+      "id": "AC4",
+      "condition": "README, CHANGELOG and docs/PERFORMANCE.md document large-file mode, the settings, the command line and the measurements; the PR's CI run is green before the squash merge, or the owner records an exception with local CI evidence while the Actions quota is used up.",
+      "verification": {
+        "kind": "command",
+        "instruction": "gh run list --branch feat/m1-large-file-mode --workflow CI --limit 1",
+        "expected_result": "the latest run is listed",
+        "match": {
+          "exit_code": 0
+        }
+      }
+    }
+  ],
+  "approval": {
+    "status": "pending",
+    "evidence": null
+  },
+  "payload": {
+    "plan_ref": "PLAN",
+    "step_id": "S4",
+    "status": "BLOCKED",
+    "correction_cycles": 0,
+    "changed_paths": [],
+    "results": [
+      {
+        "criterion_ref": "AC4",
+        "status": "BLOCKED",
+        "evidence": "exit_code=0; output_sha256=78f76966175a10415bb27a531a9fcd4785daa833e3632dd965e59002e5694e28; WORKFLOW_HANDOFFS/m1-large-file-mode/evidence/local-ci.txt. Owner decisions (plan r3): budgets.json large_file status decided (Linux 15000 ms / 250 ms, warn) with its test; files.maxFileSizeMB description now says about 450 MB per 100 MB file (EN/IT). README (Files: large files; log events; settings table with the two settings; command line in Development), CHANGELOG (Added: large-file mode, command-line files, large_file.py; Changed: the 10 MB refusal is gone) and docs/PERFORMANCE.md (Large files section: method, owner's PC measurements, decision; 10 MB item updated) in 8a57083; PR #29. CI run 48341956799 on 8a57083: every job failed with steps=0 (Actions quota used up until 2027-01-01), so AC4's green-CI condition cannot be met. Every CI job reproduced locally on 8a57083, all exit 0: actionlint, scripts/ci unittest, agent-workflow tests, certify_change tests, validate changed handoffs, perf scripts unittest, npm ci, npm run verify, tauri debug build, msrv cargo +1.94.0 check; the perf job's large-file step ran on the release build in S3. The squash merge proceeds as an owner exception, as for T11-T18 (owner delegates commit, push, PR and merge; merge only after green CI except for the quota exception).",
+        "evidence_ref": {
+          "path": "WORKFLOW_HANDOFFS/m1-large-file-mode/evidence/S4.AC4.r1.json",
+          "sha256": "7de11ff1fe0b12ce7aa054d8f28871da822900222fcb769febe1e401c0564330"
+        }
+      }
+    ],
+    "next_step": null
+  },
+  "next_action": "Human reviews the report; the next step starts only on an explicit go-ahead."
+}
