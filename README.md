@@ -105,7 +105,7 @@ Every action of the workbench is a command with an id, as in VS Code (for exampl
 - with nothing typed, the commands used since the app started come first, marked **recently used**;
 - Up and Down (wrapping), Page Up and Page Down, Home and End move; Enter runs; Esc or a click outside closes it and gives the focus back.
 
-**Default keys** (`src/lib/commands/keymap.json`, in VS Code's format: `key` for Windows and Linux, `mac` for macOS):
+**Default keys** (`src/lib/commands/keymap.json`, in VS Code's format: `key` for Windows and Linux, `linux` where Linux differs, `mac` for macOS):
 
 | Command | Windows / Linux | macOS |
 | --- | --- | --- |
@@ -133,13 +133,29 @@ Every action of the workbench is a command with an id, as in VS Code (for exampl
 | View: Keep Editor Open | — | — |
 | File: Change File Encoding | — | — |
 | File: Change End of Line Sequence | — | — |
-| Go: Go to Line/Column… | Ctrl+G | Cmd+G |
+| Go: Go to Line/Column… | Ctrl+G | Ctrl+G |
 | Editor: Change Indentation… | — | — |
 | Editor: Indent Using Spaces | — | — |
 | Editor: Indent Using Tabs | — | — |
 | Editor: Detect Indentation from Content | — | — |
+| Find: Find | Ctrl+F | Cmd+F |
+| Find: Replace | Ctrl+H | Cmd+Alt+F |
+| Find: Find Next | F3 | Cmd+G |
+| Find: Find Previous | Shift+F3 | Cmd+Shift+G |
+| Find: Replace Next Match | — | — |
+| Find: Replace All | — | — |
+| Find: Toggle Match Case | Alt+C | Cmd+Alt+C |
+| Find: Toggle Match Whole Word | Alt+W | Cmd+Alt+W |
+| Find: Toggle Use Regular Expression | Alt+R | Cmd+Alt+R |
+| Find: Toggle Preserve Case | Alt+P | Cmd+Alt+P |
+| Find: Toggle Find in Selection | Alt+L | Cmd+Alt+L |
+| Find: Close Find Box | — | — |
+| Selection: Add Cursor Above | Ctrl+Alt+Up (Linux: Shift+Alt+Up) | Cmd+Alt+Up |
+| Selection: Add Cursor Below | Ctrl+Alt+Down (Linux: Shift+Alt+Down) | Cmd+Alt+Down |
+| Selection: Add Selection to Next Find Match | Ctrl+D | Cmd+D |
+| Selection: Select All Occurrences of Find Match | Ctrl+Shift+L | Cmd+Shift+L |
 
-Keys follow the physical key, so they work on other keyboard layouts too. A test keeps every key bound once and clear of the editor's own keys (undo, folding, indentation). Changing the keys from a `keybindings.json` is planned (`m2-keybinding-overrides`).
+Keys follow the physical key, so they work on other keyboard layouts too. A test keeps every key bound once and clear of the editor's own keys (undo, folding, indentation, line editing), on Windows, Linux and macOS. Changing the keys from a `keybindings.json` is planned (`m2-keybinding-overrides`).
 
 ### Look
 
@@ -172,10 +188,14 @@ The editor area hosts a [CodeMirror 6](https://codemirror.net/) editor with one 
 | Open a file | Ctrl+O | Cmd+O |
 | Save | Ctrl+S | Cmd+S |
 | Save as | Ctrl+Shift+S | Cmd+Shift+S |
-| Go to line and column | Ctrl+G | Cmd+G |
+| Go to line and column | Ctrl+G | Ctrl+G |
+| Find / Replace | Ctrl+F / Ctrl+H | Cmd+F / Cmd+Alt+F |
+| Select line | Ctrl+L | Cmd+L |
+| Move line up / down | Alt+Up / Alt+Down | Alt+Up / Alt+Down |
+| Copy line up / down | Shift+Alt+Up / Down (Linux: Ctrl+Shift+Alt+Up / Down) | Shift+Alt+Up / Down |
 
 The editor has:
-- line numbers and active-line highlight;
+- line numbers and active-line highlight (not under a selection, so the selection stays visible);
 - undo and redo, with a history per file that survives tab switches;
 - bracket matching;
 - folding by indentation, until languages arrive.
@@ -194,10 +214,26 @@ The editor has:
 - Each click is logged as `command.run {id, source: "statusBar"}`.
 - Other features add their own items through a small API, `src/lib/statusbar/items.ts`: register an item with a side, an order, a text, a tooltip and an optional command, then update it or remove it.
 
-**Go to Line/Column** (Ctrl/Cmd+G, or a click on the cursor item):
+**Go to Line/Column** (Ctrl+G, or a click on the cursor item):
 - type `42`, or `42:7` (also `42,7`) for a column;
 - a line past the end goes to the last line, a column past the end to the line's end;
 - anything else shows a message and keeps the box open; Esc closes it.
+
+**Find and replace.** Ctrl/Cmd+F opens a box at the top right of the editor; Ctrl+H (Cmd+Alt+F on macOS) opens it with the Replace row. The chevron at its left shows or hides Replace.
+- The selected text fills Find. A selection over several lines (or several selections) turns on **Find in Selection** and searches only there; the searched area is tinted and follows edits.
+- While you type, the first match after the cursor is selected. Every visible match is highlighted, the current one more strongly, and the count reads `3 of 12` (`? of 12` when the selection is not on a match, `No results`, or `10000+` past 10 000).
+- Options, each with a button and a key (Cmd+Alt on macOS): **Aa** match case (Alt+C), **ab** whole word (Alt+W), **.\*** regular expression (Alt+R), **AB** preserve case (Alt+P), **≡** find in selection (Alt+L).
+- Enter and Shift+Enter in Find, or F3 and Shift+F3 anywhere (Cmd+G, Cmd+Shift+G on macOS), go to the next and previous match, wrapping around. Esc closes the box and returns to the editor.
+- In Replace, Enter replaces the current match and selects the next; Ctrl+Alt+Enter (Cmd+Alt+Enter) or the Replace All button replaces every match, past the 10 000 counted too, as a single undo step.
+- **Regular expressions** use JavaScript syntax. In the replacement, `$1`…`$9` insert groups, `$&` the whole match, `$$` a dollar, `\n` and `\t` a line break and a tab. An invalid expression shows the browser's reason under the field.
+- **Preserve case** adapts the replacement to each match: all upper case (`NAME` → `KEY`), all lower case, or capitalised (`Name` → `Key`); a mixed-case match keeps the replacement as typed. Words joined by `-` or `_` are adapted one by one when both sides have as many parts (`User_name` → `User_login`).
+- Read-only files can be searched but not replaced.
+
+**Multi-cursor.** Every cursor types, deletes and pastes at once; Esc goes back to one cursor.
+- Alt+Click adds a cursor (Option+Click on macOS); Shift+Alt+drag selects a column.
+- Add Cursor Above/Below: Ctrl+Alt+Up/Down on Windows, Shift+Alt+Up/Down on Linux, Cmd+Alt+Up/Down on macOS. Ctrl+Shift+Up/Down still extend the selection by lines.
+- Ctrl/Cmd+D selects the word at the cursor, then adds its next occurrence each time (whole word, wrapping).
+- Ctrl/Cmd+Shift+L selects every occurrence of the selection, or of the word at the cursor (case-sensitive).
 
 **Indentation.**
 - Detected when a file opens:
@@ -244,6 +280,7 @@ The editor has:
 
 **Log events.**
 - `file.dialog`, `file.open`, `file.save`, `file.reopen`, `editor.indentation`, `tab.close {choice}` (when the save question was asked) and `app.closeGuard`.
+- `find.search {length, caseSensitive, wholeWord, regexp, inSelection, count, capped}` after a pause in typing (the length, not the text) and `find.replace {all, count}`. The text typed in Find and Replace goes through the content API, like any typed text.
 - `file.open` and `file.save` record the encoding, BOM and line breaks. `file.open` also records whether the encoding was forced, whether the line breaks were mixed and whether some bytes could not be decoded.
 - The file text on open and save, and what is typed (batched after 1 s), go through the content API, with the same redaction and 1 MB cap as every log entry.
 

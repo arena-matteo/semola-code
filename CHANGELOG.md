@@ -89,10 +89,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - cursor with the selected-character count, indentation, encoding, line breaks and language (Plain Text), in VS Code's order; each opens its command except the language;
   - Go to Line/Column (Ctrl/Cmd+G): `42` or `42:7`, clamped to the file, with a message on bad input;
   - per-file indentation, detected on open (tabs or 1–8 spaces), with Change Indentation, Indent Using Spaces, Indent Using Tabs and Detect Indentation from Content (category Editor); changing it never marks the file modified.
+- Find and replace in the file (`@codemirror/search` 6.7.3, MIT):
+  - a VS Code-style box at the top right of the editor, opened with Ctrl/Cmd+F (Find) or Ctrl+H / Cmd+Alt+F (Replace); the selection fills Find, a multi-line selection searches inside it;
+  - match case, whole word, regular expressions with groups (`$1`, `$&`) and a translated message for an invalid one, preserve case, find in selection, all matches highlighted and an `N of M` count;
+  - F3 / Shift+F3 (Cmd+G / Cmd+Shift+G on macOS), Alt+C/W/R/P/L for the options, Replace and Replace All (one undo step); read-only files can be searched, not replaced;
+  - logged as `find.search` (length, options, count; not the text) and `find.replace`.
+- Multi-cursor: Alt+Click adds a cursor, Shift+Alt+drag selects a column; Add Cursor Above/Below, Add Selection to Next Find Match (Ctrl/Cmd+D) and Select All Occurrences (Ctrl/Cmd+Shift+L), category Selection; `keymap.json` gains VS Code's `linux` field for keys that differ on Linux.
 
 ### Changed
 
 - Files in encodings other than UTF-8 open instead of showing an error. Binary files open read-only instead of not opening.
+- Keys, to match VS Code: Go to Line is Ctrl+G on macOS too (Cmd+G is Find Next); Select Line moves from Alt+L to Ctrl/Cmd+L (Alt+L is Find in Selection); on Linux, Copy Line Up/Down moves to Ctrl+Shift+Alt+Up/Down (Shift+Alt+Up/Down add cursors).
+- The current line is no longer highlighted under a selection, so selections stay visible.
 - Opening another file adds a tab instead of replacing the open file, so it no longer asks to discard unsaved changes; the window-close question names how many files have unsaved changes.
 - Development method: agent-workflow upgraded from 1.5.2 to 2.0.0 (`skills/`, `agents/`, `instructions/`, `agent-workflow-docs/`):
   - the `wf` command line (`skills/agent-workflow/wf.py`) runs the step flow (`wf step`, `wf check`, `wf report`) and shows task status;
