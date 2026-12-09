@@ -1,0 +1,75 @@
+# S3 large_file.py on the release build (npm run tauri build -- --config src-tauri/tauri.release.conf.json --no-bundle), 2026-12-09, Linux (Fedora 45, x86_64)
+# command: .venv/bin/python scripts/perf/large_file.py run --check --out <scratch>/t19/perf-large-local.json -- src-tauri/target/release/semola-code
+perf: fixture 104857609 bytes
+perf: run 1/3
+semola: data dir <tmp>/data (portable)
+semola: log file <tmp>/data/logs/semola-20261209-150404-6b196de4-f138.log
+semola: ready
+perf: file.load: 1935 ms, longest stall 40 ms, RSS 870.5 MiB
+perf: run 2/3
+semola: data dir <tmp>/data (portable)
+semola: log file <tmp>/data/logs/semola-20261209-150408-6b196de8-f18f.log
+semola: ready
+perf: file.load: 1914 ms, longest stall 50 ms, RSS 870.1 MiB
+perf: run 3/3
+semola: data dir <tmp>/data (portable)
+semola: log file <tmp>/data/logs/semola-20261209-150411-6b196deb-f1e5.log
+semola: ready
+perf: file.load: 1889 ms, longest stall 37 ms, RSS 869.3 MiB
+large file on linux, semola-code, fixture 100.0 MiB
+run  load ms  longest stall ms  RSS after load MiB  chunks  lines
+  1     1935                40               870.5      26  2730357
+  2     1914                50               870.1      26  2730357
+  3     1889                37               869.3      26  2730357
+median  1914                40                 870
+### Large file on linux (100 MiB, median of 3 runs, budgets proposed, mode warn, tolerance 10%)
+
+| Metric | Value | Budget | Result |
+| --- | --- | --- | --- |
+| Open and load in chunks | 1914 ms | 15000 ms | PASS |
+| Longest main-thread stall while loading | 40 ms | 250 ms | PASS |
+
+Memory after loading (not budgeted): 870 MiB.
+
+large-file check: 0 value(s) over budget
+
+# result JSON
+{
+  "os": "linux",
+  "command": "semola-code",
+  "fixture_bytes": 104857609,
+  "runs": [
+    {
+      "load_ms": 1935,
+      "max_stall_ms": 40,
+      "bytes": 104857609,
+      "chunks": 26,
+      "lines": 2730357,
+      "rss_after_load_mib": 870.5
+    },
+    {
+      "load_ms": 1914,
+      "max_stall_ms": 50,
+      "bytes": 104857609,
+      "chunks": 26,
+      "lines": 2730357,
+      "rss_after_load_mib": 870.1
+    },
+    {
+      "load_ms": 1889,
+      "max_stall_ms": 37,
+      "bytes": 104857609,
+      "chunks": 26,
+      "lines": 2730357,
+      "rss_after_load_mib": 869.3
+    }
+  ],
+  "median": {
+    "load_ms": 1914,
+    "max_stall_ms": 40,
+    "rss_after_load_mib": 870
+  }
+}
+
+# for comparison: the empty app (scripts/perf/measure.py --runs 3 --idle 3), idle RSS median 427.9 MiB, cold start median 560 ms
+# so a 100 MiB file adds about 442 MiB of RSS (870 - 428)
