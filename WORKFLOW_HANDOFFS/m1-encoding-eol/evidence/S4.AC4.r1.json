@@ -1,0 +1,20 @@
+{
+  "schema": 1,
+  "task_id": "m1-encoding-eol",
+  "plan_path": "WORKFLOW_HANDOFFS/m1-encoding-eol/plan.r1.approved.json",
+  "plan_sha256": "2a00e201a627e95899f72e04ac347a0692d4e1c711419b71e9f9ef61b180136f",
+  "step_id": "S4",
+  "criterion_ref": "AC4",
+  "command": "gh run list --branch feat/m1-encoding-eol --workflow CI --limit 1",
+  "cwd": ".",
+  "started_at": "2026-12-09T11:44:26Z",
+  "duration_seconds": 0.977,
+  "exit_code": 0,
+  "timed_out": false,
+  "output_tail": "completed\tfailure\tfeat(encoding): any WHATWG encoding and LF/CRLF/CR line breaks (T16)\tCI\tfeat/m1-encoding-eol\tpull_request\t48294113394\t3s\t2026-12-09T11:42:29Z\n",
+  "output_sha256": "f3bcc6b3866dc9151b53ffb1562be85dad1e9237f4f0b2f11062a62c55945e7b",
+  "match": {
+    "exit_code": 0
+  },
+  "match_result": true
+}
