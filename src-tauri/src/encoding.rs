@@ -47,6 +47,11 @@ pub fn detect_eol(text: &str) -> EolInfo {
         }
         i += 1;
     }
+    eol_from_counts(lf, crlf, cr)
+}
+
+/// The most frequent line break from counts (ties: LF, then CRLF, then CR); LF without any.
+pub fn eol_from_counts(lf: usize, crlf: usize, cr: usize) -> EolInfo {
     let kinds = [lf, crlf, cr].iter().filter(|&&n| n > 0).count();
     let eol = if crlf > lf && crlf >= cr {
         Eol::Crlf
@@ -141,7 +146,70 @@ pub fn lookup(label: &str) -> Option<&'static Encoding> {
 /// positions, and at half of them at least (mostly Latin text, where every other byte is 0);
 /// the whole file must decode cleanly. Other UTF-16 files without BOM need Reopen with Encoding.
 fn utf16_without_bom(bytes: &[u8]) -> Option<&'static Encoding> {
-    if bytes.len() < 2 || !bytes.len().is_multiple_of(2) {
+    if !bytes.len().is_multiple_of(2) {
+        return None;
+    }
+    let encoding = utf16_pattern(bytes)?;
+    let (_, had_errors) = encoding.decode_without_bom_handling(bytes);
+    (!had_errors).then_some(encoding)
+}
+
+/// How a large file is decoded, from its first bytes only (m1-large-file-mode, THINK
+/// decision 2).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct SampleGuess {
+    pub encoding: &'static Encoding,
+    /// Bytes of the BOM to skip (0 without one).
+    pub bom_len: usize,
+    /// NUL in the first 8 KB: decoded as lossy UTF-8 and shown read-only.
+    pub is_binary: bool,
+}
+
+/// The encoding of a file from `sample`, its first bytes (1 MB for large files), and its total
+/// length: the same order as [`decode`], with the checks that need the whole file made on the
+/// sample. UTF-8 is accepted when the sample is valid apart from a character cut at its end.
+pub fn guess_from_sample(sample: &[u8], total_len: u64) -> SampleGuess {
+    let guess = |encoding, bom_len, is_binary| SampleGuess {
+        encoding,
+        bom_len,
+        is_binary,
+    };
+    if let Some((encoding, bom_len)) = Encoding::for_bom(sample) {
+        return guess(encoding, bom_len, false);
+    }
+    if total_len.is_multiple_of(2) {
+        let even = &sample[..sample.len() - sample.len() % 2];
+        if let Some(encoding) = utf16_pattern(even) {
+            // A surrogate pair cut at the end of the sample is not an error.
+            let body = &even[..even.len().saturating_sub(2)];
+            if !encoding.decode_without_bom_handling(body).1 {
+                return guess(encoding, 0, false);
+            }
+        }
+    }
+    if sample[..sample.len().min(SNIFF_BYTES)].contains(&0) {
+        return guess(UTF_8, 0, true);
+    }
+    match std::str::from_utf8(sample) {
+        Ok(_) => return guess(UTF_8, 0, false),
+        // Only an incomplete character at the very end.
+        Err(e) if e.error_len().is_none() => return guess(UTF_8, 0, false),
+        Err(_) => {}
+    }
+    let mut detector = EncodingDetector::new(Iso2022JpDetection::Deny);
+    detector.feed(sample, total_len as usize <= sample.len());
+    let encoding = detector.guess(None, Utf8Detection::Allow);
+    let encoding = if ENCODINGS.contains(&encoding) {
+        encoding
+    } else {
+        encoding_rs::WINDOWS_1252
+    };
+    guess(encoding, 0, false)
+}
+
+/// UTF-16 by the position of NUL bytes in the sniffed part (see [`utf16_without_bom`]).
+fn utf16_pattern(bytes: &[u8]) -> Option<&'static Encoding> {
+    if bytes.len() < 2 {
         return None;
     }
     let sniff = &bytes[..bytes.len().min(SNIFF_BYTES)];
@@ -155,16 +223,13 @@ fn utf16_without_bom(bytes: &[u8]) -> Option<&'static Encoding> {
             }
         }
     }
-    // Positions of one parity; at least half of them must be NUL.
     let positions = sniff.len() / 2;
     let enough = |n: usize| n > 0 && n * 2 > positions;
-    let encoding = match (even, odd) {
-        (0, n) if enough(n) => UTF_16LE,
-        (n, 0) if enough(n) => UTF_16BE,
-        _ => return None,
-    };
-    let (_, had_errors) = encoding.decode_without_bom_handling(bytes);
-    (!had_errors).then_some(encoding)
+    match (even, odd) {
+        (0, n) if enough(n) => Some(UTF_16LE),
+        (n, 0) if enough(n) => Some(UTF_16BE),
+        _ => None,
+    }
 }
 
 fn decoded(encoding: &'static Encoding, body: &[u8], had_bom: bool) -> Decoded {
@@ -241,7 +306,8 @@ impl std::fmt::Display for Unmappable {
     }
 }
 
-fn position(text: &str, byte: usize) -> (usize, usize) {
+/// 1-based line and column (in characters) of `byte` in `text`.
+pub fn position(text: &str, byte: usize) -> (usize, usize) {
     let before = &text[..byte];
     let line = before.matches('\n').count() + before.matches('\r').count()
         - before.matches("\r\n").count()

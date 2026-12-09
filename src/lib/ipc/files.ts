@@ -2,23 +2,71 @@
 // a path picked there is the only kind of user path read_file/write_file accept.
 import { invoke } from "@tauri-apps/api/core";
 import type {
+  Chunk,
   DiscardPrompt,
   Encoding,
   Eol,
-  LargeFile,
+  LargeOpen,
+  Limits,
   ReadResult,
   SaveChoice,
   SavePrompt,
+  TooLarge,
   WriteResult,
 } from "./types";
 
-export function isLargeFile(result: ReadResult): result is LargeFile {
-  return "largeFile" in result && result.largeFile === true;
+export function isLarge(result: ReadResult): result is LargeOpen {
+  return "large" in result && result.large === true;
 }
 
-/** Reads a file, detecting its encoding unless one is given (Reopen with Encoding). */
-export function readFile(path: string, encoding?: Encoding): Promise<ReadResult> {
-  return invoke<ReadResult>("read_file", { path, encoding });
+export function isTooLarge(result: ReadResult): result is TooLarge {
+  return "tooLarge" in result && result.tooLarge === true;
+}
+
+/**
+ * Reads a file, detecting its encoding unless one is given (Reopen with Encoding). Above
+ * `limits.largeMb` only a chunked read is opened; above `limits.maxMb` nothing is read.
+ */
+export function readFile(path: string, encoding?: Encoding, limits?: Limits): Promise<ReadResult> {
+  return invoke<ReadResult>("read_file", { path, encoding, limits });
+}
+
+/** The next chunk of a large file opened by `readFile`. */
+export function readChunk(id: number): Promise<Chunk> {
+  return invoke<Chunk>("read_file_chunk", { id });
+}
+
+/** Drops an unfinished chunked read. */
+export function closeLargeRead(id: number): Promise<void> {
+  return invoke<void>("close_large_read", { id });
+}
+
+/** Starts a chunked save; returns its id (m1-large-file-mode). */
+export function writeBegin(
+  path: string,
+  options: { encoding: Encoding; bom: boolean; eol: Eol },
+): Promise<number> {
+  return invoke<number>("write_begin", { path, ...options });
+}
+
+/** Writes one chunk of LF text of a chunked save. */
+export function writeChunk(id: number, text: string): Promise<void> {
+  return invoke<void>("write_chunk", { id, text });
+}
+
+/** Finishes a chunked save: the new file replaces the old one. */
+export function writeCommit(id: number): Promise<WriteResult> {
+  return invoke<WriteResult>("write_commit", { id });
+}
+
+/** Drops an unfinished chunked save; the file stays as it was. */
+export function writeAbort(id: number): Promise<void> {
+  return invoke<void>("write_abort", { id });
+}
+
+/** The files named on the command line (once). */
+export function getStartupFiles(): Promise<string[]> {
+  return invoke<string[]>("get_startup_files");
 }
 
 /** The encodings that can be picked, WHATWG names, common ones first. */

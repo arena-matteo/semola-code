@@ -1,0 +1,78 @@
+Local reproduction of every CI job (GitHub Actions quota used up until 2027-01-01; run 48341956799 on 8a57083: every job failed with steps=0), 2026-12-09T15:53Z, commit 8a57083, Linux 7.3.8-300.fc45.x86_64
+
+=== actionlint
+exit 0
+
+=== scripts/ci unittest
+.......
+----------------------------------------------------------------------
+Ran 7 tests in 0.244s
+
+OK
+exit 0
+
+=== agent-workflow tests
+....................................................................................................................................................................................................................sss.............................................................................................ssss.............................................................sss...........sssssssss.......................s..........................................................................................................................................................................................................................................................................
+----------------------------------------------------------------------
+Ran 686 tests in 13.929s
+
+OK (skipped=20)
+exit 0
+
+=== certify_change tests
+...........................
+----------------------------------------------------------------------
+Ran 27 tests in 0.112s
+
+OK
+exit 0
+
+=== validate changed handoffs
+PASS WORKFLOW_HANDOFFS/m1-large-file-mode/plan.r2.approved.json
+PASS WORKFLOW_HANDOFFS/m1-large-file-mode/plan.r2.json
+PASS WORKFLOW_HANDOFFS/m1-large-file-mode/plan.r3.json
+PASS WORKFLOW_HANDOFFS/m1-large-file-mode/prompt.r1.json
+PASS WORKFLOW_HANDOFFS/m1-large-file-mode/report.S1.r1.json
+PASS WORKFLOW_HANDOFFS/m1-large-file-mode/report.S2.r1.json
+PASS WORKFLOW_HANDOFFS/m1-large-file-mode/report.S3.r1.json
+10 changed handoff(s) validated, 3 skipped: all PASS
+exit 0
+
+=== perf scripts unittest (perf job)
+.....
+----------------------------------------------------------------------
+Ran 28 tests in 16.149s
+
+OK
+exit 0
+
+=== npm ci
+65 packages are looking for funding
+  run `npm fund` for details
+
+found 0 vulnerabilities
+exit 0
+
+=== npm run verify
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Doc-tests semola_code_lib
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+exit 0
+
+=== tauri debug build
+   Compiling semola-code v0.1.0-alpha.1 (<repo>/src-tauri)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 10.53s
+       Built application at: <repo>/src-tauri/target/debug/semola-code
+exit 0
+
+=== msrv cargo +1.94.0 check
+    Checking semola-code v0.1.0-alpha.1 (<repo>/src-tauri)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 7.00s
+exit 0
+
+=== perf (linux) job: runs on pushes to main only; its large-file step was run on the release build in S3 (evidence/S3.large-file-perf.txt)

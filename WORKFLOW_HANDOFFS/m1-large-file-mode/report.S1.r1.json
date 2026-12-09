@@ -1,0 +1,145 @@
+{
+  "schema_version": "2.0",
+  "task_id": "m1-large-file-mode",
+  "handoff_id": "m1-large-file-mode.report.S1.r1",
+  "revision": 1,
+  "created_at": "2026-12-09T14:36:35Z",
+  "stage": "report",
+  "producer": "Executor",
+  "consumer": "User",
+  "predecessor": {
+    "path": "WORKFLOW_HANDOFFS/m1-large-file-mode/plan.r1.approved.json",
+    "handoff_id": "m1-large-file-mode.plan.r1.approved",
+    "revision": 1,
+    "sha256": "832bc5c140169ca887e742b4f65c8daf4100791e89399171a0467bb187f2d8d8"
+  },
+  "intent": {
+    "objective": "Large-file mode: above a setting (20 MB) files open in plain mode, read in chunks with a banner and progress, editable and saved in chunks, never blocking the UI; above a second setting (256 MB) they are refused; files named on the command line open at start; an automated script measures a 100 MB open.",
+    "task_class": "substantial"
+  },
+  "scope": {
+    "allowed_paths": [
+      "src-tauri/src",
+      "src-tauri/capabilities",
+      "src/lib",
+      "src/app",
+      "scripts/perf",
+      ".github/workflows/ci.yml",
+      "README.md",
+      "CHANGELOG.md",
+      "docs/PERFORMANCE.md",
+      "WORKFLOW_HANDOFFS/m1-large-file-mode"
+    ],
+    "exclusions": [
+      "Editing files larger than available memory",
+      "Single instance and open-with (T56 m2-single-instance)",
+      "Syntax highlighting, outline, autocomplete, minimap (later tasks; they read the largeFile facet)",
+      "E2E test suite",
+      "Fixes to delivered work (change-assurance)"
+    ],
+    "constraints": [
+      "The 100 MB fixture is generated at test time and never committed",
+      "Never block the UI: chunks appended one per task, measured stalls logged",
+      "Owner decisions: threshold 20 MB and maximum 256 MB, both settings; large files editable and saved; evidence by Vitest, the owner's app check, log timings and an automated script; files opened from the command line",
+      "Logs never hold more than the first 1 MB of a large file's text",
+      "Verification commands are single exact commands",
+      "Every edited file must be inside the current step's paths",
+      "Plan <= 6 atomic steps, one Conventional Commit per step on branch feat/m1-large-file-mode, no-reply identity only, manual handoffs",
+      "Owner approves the exact plan revision with wf approve before any edit (HIGH: new IPC commands and scope change, file-system writes, more than 10 files)"
+    ]
+  },
+  "context": {
+    "facts": [],
+    "assumptions": [],
+    "blocking_unknowns": []
+  },
+  "artifacts": [
+    {
+      "id": "PLAN",
+      "path": "WORKFLOW_HANDOFFS/m1-large-file-mode/plan.r1.approved.json",
+      "purpose": "Approved plan executed by this report",
+      "sha256": "832bc5c140169ca887e742b4f65c8daf4100791e89399171a0467bb187f2d8d8"
+    }
+  ],
+  "acceptance_criteria": [
+    {
+      "id": "AC1",
+      "condition": "Rust (THINK decisions 2, 3, 5, 7): read_file takes the limits and returns text, large (first chunk) or tooLarge; read_file_chunk / close_large_read with streaming decode, LF normalisation and line-break counts across chunk boundaries; write_begin / write_chunk / write_commit / write_abort atomic and byte-identical to write_file; command-line files in the scope via get_startup_files; only the first 1 MB of a large file logged; Rust tests; npm run verify passes.",
+      "verification": {
+        "kind": "command",
+        "instruction": "npm run verify",
+        "expected_result": "exit 0",
+        "match": {
+          "exit_code": 0
+        }
+      }
+    },
+    {
+      "id": "AC2",
+      "condition": "Front end (THINK decisions 1, 4-7): the two settings (EN/IT), large-mode documents loaded in chunks with banner and progress, read-only while loading, not undoable and not dirty, heavy features off and the largeFile facet, chunked save, too-large message, startup files, file.load and editor.inputLatency events; Vitest; npm run verify passes.",
+      "verification": {
+        "kind": "command",
+        "instruction": "npm run verify",
+        "expected_result": "exit 0",
+        "match": {
+          "exit_code": 0
+        }
+      }
+    },
+    {
+      "id": "AC3",
+      "condition": "scripts/perf/large_file.py (THINK decision 8) with unit tests and proposed budgets, in the CI perf job; its results on a generated 100 MB file; the owner's real-app check (banner, scroll, typing, find, save) with the saved file compared by the agent and timings from the log; npm run verify passes.",
+      "verification": {
+        "kind": "command",
+        "instruction": "npm run verify",
+        "expected_result": "exit 0",
+        "match": {
+          "exit_code": 0
+        }
+      }
+    },
+    {
+      "id": "AC4",
+      "condition": "README, CHANGELOG and docs/PERFORMANCE.md document large-file mode, the settings, the command line and the measurements; the PR's CI run is green before the squash merge, or the owner records an exception with local CI evidence while the Actions quota is used up.",
+      "verification": {
+        "kind": "command",
+        "instruction": "gh run list --branch feat/m1-large-file-mode --workflow CI --limit 1",
+        "expected_result": "the latest run is listed",
+        "match": {
+          "exit_code": 0
+        }
+      }
+    }
+  ],
+  "approval": {
+    "status": "pending",
+    "evidence": null
+  },
+  "payload": {
+    "plan_ref": "PLAN",
+    "step_id": "S1",
+    "status": "PASS",
+    "correction_cycles": 1,
+    "changed_paths": [
+      "src-tauri/src/dialog.rs",
+      "src-tauri/src/encoding.rs",
+      "src-tauri/src/files.rs",
+      "src-tauri/src/fsutil.rs",
+      "src-tauri/src/large.rs",
+      "src-tauri/src/lib.rs"
+    ],
+    "results": [
+      {
+        "criterion_ref": "AC1",
+        "status": "PASS",
+        "evidence": "exit_code=0; output_sha256=05489c015c7cc865740146a0af75a57b52ad6607d2863d20d75e860fdf00ae7d; npm run verify passes (Rust fmt, clippy -D warnings, 96 Rust tests; 520 front-end tests unchanged). src-tauri/src/large.rs (new): Limits (MB, defaults 20/256; mode Whole/Large/TooLarge, the maximum wins), LargeOpen/TooLarge/Chunk results, LineBreaks (CRLF and CR to LF across chunks with a carried CR, counts, majority via encoding::eol_from_counts), LargeReader (encoding from the first 1 MB via encoding::guess_from_sample or forced with BOM check, streaming decoder, 4 MB chunks, done carries eol/mixedEol/hadErrors), LargeWriter (AtomicFile beside the target, BOM, LF chunks encoded with a streaming encoder or the UTF-16 encoder, LF bytes mapped to the file's line break for ASCII-compatible encodings, unmappable character with line/column across chunks, encoder flushed on commit), Sessions (ids, reads, writes), file_args (command-line files: options and their values skipped, -- ends options, relative paths joined to cwd). fsutil.rs: AtomicFile (create/write_all/commit, removed on drop without commit); atomic_write uses it. encoding.rs: guess_from_sample, utf16_pattern (shared), eol_from_counts, position public. files.rs: read_file(scope, path, encoding, limits, sessions) returns Text, Large (opens a chunked read) or TooLarge; LargeFile and the 10 MB constant removed; encoding_for public. lib.rs: read_file takes optional limits and logs file.open with mode large or tooLarge/limit; new commands read_file_chunk (first chunk only to the content API), close_large_read, write_begin, write_chunk (failure drops the save and logs file.save error), write_commit (file.save with mode large, chunks, ms), write_abort, get_startup_files (once); command-line files put in the scope at start (app.args {files}). Tests: limits and modes, line breaks across chunks, chunked read equal to the whole decode for UTF-8, UTF-8 BOM, UTF-16LE BOM and windows-1252 with 7/64/4096-byte chunks, binary/forced/empty, sample guesses, chunked save byte-identical to write_file for 6 encoding/BOM/EOL cases and 3 chunk sizes, unmappable with line and column and the old file kept, AtomicFile pieces and drop, command-line parsing, startup files in scope and missing ones, too-large and large through read_file, a generated 24 MB file read in 7 chunks with the default limits. Between S1 and S2 the front end still expects the old 10 MB result shape: files above 20 MB are handled by S2 (front-end paths are not in S1). Correction cycle: one clippy/test pass after wiring (read_file signature in dialog.rs test and the serialization test).",
+        "evidence_ref": {
+          "path": "WORKFLOW_HANDOFFS/m1-large-file-mode/evidence/S1.AC1.r1.json",
+          "sha256": "870bb44cdc00ede7ba4c781eae35c217f7434d10a6d2119c5abf51746f905e57"
+        }
+      }
+    ],
+    "next_step": "S2"
+  },
+  "next_action": "Human reviews the report; the next step starts only on an explicit go-ahead."
+}

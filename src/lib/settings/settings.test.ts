@@ -68,8 +68,10 @@ const resolve = (layers: Layers, language: string | null = null) =>
   resolveSettings(layers, language, TEST);
 
 describe("schema.json", () => {
-  it("holds the four settings in use, each default valid against its own rules", () => {
+  it("holds the settings in use, each default valid against its own rules", () => {
     expect(Object.keys(SCHEMA.settings).sort()).toEqual([
+      "files.largeFileThresholdMB",
+      "files.maxFileSizeMB",
       "log.captureContent",
       "log.level",
       "ui.colorScheme",
@@ -89,6 +91,8 @@ describe("schema.json", () => {
       "ui.locale": "system",
       "log.captureContent": true,
       "log.level": "info",
+      "files.largeFileThresholdMB": 20,
+      "files.maxFileSizeMB": 256,
     });
   });
 
@@ -99,6 +103,8 @@ describe("schema.json", () => {
       "ui.locale": "it",
       "log.captureContent": true,
       "log.level": "info",
+      "files.largeFileThresholdMB": 20,
+      "files.maxFileSizeMB": 256,
     });
     expect(r.issues).toEqual([
       { layer: "user", key: "log.level", value: "loud", reason: "enum", used: "info" },

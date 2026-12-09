@@ -130,7 +130,37 @@ The check runs in `warn` mode: over-budget values are warnings and never fail a 
 | 2026-12-07 | Release 47828188213 (PR #15, final budgets) | Linux, Windows, macOS | Yes: Linux 1164 ms / 450.4 MiB, Windows 607 ms / 328.9 MiB, macOS 549 ms / 223.2 MiB, all packages within budget |
 | 2026-12-07 | CI 47829477086, `perf (linux)` on `main` (36dd960) | Linux | Yes: 853 ms / 455.6 MiB, AppImage 77.06 MiB, tar.gz 2.06 MiB |
 
+## Large files (m1-large-file-mode)
+
+`scripts/perf/large_file.py` times what the ROADMAP's large-file goal needs: opening a 100 MiB text file in the release build.
+
+| Step | What happens |
+| --- | --- |
+| Fixture | Generated at run time (never committed) from a fixed seed: whole LF lines of ASCII words, about 5 % non-ASCII (UTF-8), 104,857,609 bytes, 2,730,357 lines. |
+| Run | The app starts with a new `--data-dir` and the fixture on its command line, so it opens in large-file mode. The run ends at the app's `file.load` log event. |
+| Measured | `ms`: open to last chunk in. `maxStallMs`: the longest gap between 16 ms timer ticks on the main thread while loading, i.e. how long the window could not react. Also the RSS of the process tree just after (no budget). |
+| Result | Median of 3 runs, checked against `large_file` in `budgets.json`. |
+
+```sh
+python3 scripts/perf/large_file.py run --check -- src-tauri/target/release/semola-code
+python3 scripts/perf/large_file.py generate /tmp/large.txt   # the fixture only, e.g. to open it by hand
+```
+
+Options: `--runs N` (3), `--size-mb N` (100), `--timeout S` (180), `--out FILE`. CI: the `perf (linux)` job runs it after the cold-start check and uploads `perf-large-linux.json`; it also runs the perf scripts' unit tests.
+
+**Owner's PC, 2026-12-09** (Fedora 45, x86_64, release build, median of 3; evidence in `WORKFLOW_HANDOFFS/m1-large-file-mode/evidence/`):
+
+| Metric | Value | Budget (Linux) |
+| --- | --- | --- |
+| Open and load in chunks (26 chunks of 4 MiB) | 1914 ms (1889–1935) | 15000 ms |
+| Longest main-thread stall while loading | 40 ms | 250 ms |
+| RSS after loading | 870 MiB (empty app: 428 MiB, so about +442 MiB for the file) | none |
+
+In the owner's real-app check on the same file: saving took 1.6–1.7 s in 25 chunks and the saved bytes matched exactly; key press to painted frame was at most 79 ms per 5 s window of typing.
+
+**Decision (owner, 2026-12-09, plan r3):** the proposed budgets stay, 15 s and 250 ms on Linux, in `warn` mode like the others. They leave room for the slower 2-CPU CI runner; they become `fail` after three CI runs in a row within budget, listed here. No budget for macOS and Windows yet: the script runs only in the Linux CI job.
+
 ## Not measured yet
 
-- **Open a 10 MB file ≤ 2 s** (ROADMAP proposal). It needs the file-open flow driven from a script; it is left for a later task.
+- **Open a 10 MB file ≤ 2 s** (ROADMAP proposal). A 10 MB file opens whole, not in chunks, and logs no `file.load`, so the script cannot time it yet. A 100 MiB file in large-file mode takes about 2 s (above).
 - **macOS x64.** Tags build a universal app, but CI measures it only on the arm64 runner.

@@ -148,6 +148,9 @@ jobs:
       - name: Install psutil
         run: python -m pip install psutil==7.2.2
 
+      - name: Test the perf scripts
+        run: python -m unittest discover -s scripts/perf -p "test_*.py" -v
+
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: ${{ env.NODE_VERSION }}
@@ -186,10 +189,19 @@ jobs:
           --artifact dist-release/semola-code-*-linux-x86_64.tar.gz
           -- "$RUNNER_TEMP/unpacked/semola-code/semola-code"
 
+      - name: Large file (100 MiB generated, median of 3 opens)
+        timeout-minutes: 15
+        run: >-
+          xvfb-run -a python scripts/perf/large_file.py run --check
+          --out perf-large-linux.json
+          -- "$RUNNER_TEMP/unpacked/semola-code/semola-code"
+
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: perf-linux
-          path: perf-linux.json
+          path: |
+            perf-linux.json
+            perf-large-linux.json
           if-no-files-found: error
           retention-days: 30
 

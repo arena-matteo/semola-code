@@ -19,6 +19,7 @@
     type EncodingChoice,
   } from "../lib/editor/encodings";
   import { listEncodings } from "../lib/ipc/files";
+  import { SAMPLE_CHARS } from "../lib/editor/large";
   import {
     createStatusBarItems,
     type StatusBarItemHandle,
@@ -168,7 +169,8 @@
       editsPath = path;
     }
     edits.add(update);
-    documents.edited(update.state.doc.toString());
+    // A large document reports its Text: no copy of the whole text per keystroke.
+    documents.edited(documents.current()?.large ? update.state.doc : update.state.doc.toString());
   }
 
   // The Settings tab (m1-settings-ui): opened by the gear and Ctrl/Cmd+, ; a tab of the strip.
@@ -237,7 +239,7 @@
   async function saveFile(action: "save" | "saveAs") {
     edits.flush();
     if (!editor || !documents.current()) return;
-    const text = editor.getText();
+    const text = documents.current()?.large ? editor.getDoc() : editor.getText();
     const outcome = await (action === "save" ? documents.save(text) : documents.saveAs(text));
     // A hand edit of settings.json applies at once (and updates the warning).
     const path = documents.current()?.path ?? "";
@@ -478,7 +480,11 @@
 
   function detectIndent() {
     if (!editor || !documents.current()) return;
-    setIndentation(detectIndentation(editor.getText()));
+    // Large documents: from the first 1 MB only (m1-large-file-mode).
+    const sample = documents.current()?.large
+      ? editor.view().state.sliceDoc(0, SAMPLE_CHARS)
+      : editor.getText();
+    setIndentation(detectIndentation(sample));
     editor.focus();
   }
 
@@ -564,11 +570,50 @@
   });
 
   /** "3 of 12", "? of 12", "No results" or "" (nothing typed). */
-  const findStatus = $derived.by(() => {
+  /**
+   * The count and error; in a large document computed after a 300 ms pause (each count scans
+   * the text), elsewhere at once (m1-large-file-mode, THINK decision 4).
+   */
+  let findStatus = $state<{ count: string; error: string | null }>({ count: "", error: null });
+  let findStatusTimer: ReturnType<typeof setTimeout> | undefined;
+  const FIND_LARGE_MS = 300;
+  const findLarge = () => docs.current?.large != null;
+  $effect(() => {
     void cursor;
     void docs.current;
-    const options = $state.snapshot(findOptions);
+    void $state.snapshot(findOptions);
     void findInSelection;
+    void findOpen;
+    clearTimeout(findStatusTimer);
+    if (!findLarge()) {
+      findStatus = computeFindStatus();
+      return;
+    }
+    // Already counted for this state (e.g. right after selecting the first match).
+    if (findStatusKey() === countedKey) return;
+    findStatusTimer = setTimeout(() => (findStatus = computeFindStatus()), FIND_LARGE_MS);
+    return () => clearTimeout(findStatusTimer);
+  });
+
+  /** What the count depends on; the last one counted. */
+  let countedKey = "";
+  function findStatusKey(): string {
+    const view = editorView();
+    const main = view?.state.selection.main;
+    return JSON.stringify([
+      $state.snapshot(findOptions),
+      findInSelection,
+      findOpen,
+      docs.current?.id,
+      view?.state.doc.length,
+      main?.from,
+      main?.to,
+    ]);
+  }
+
+  function computeFindStatus(): { count: string; error: string | null } {
+    countedKey = findStatusKey();
+    const options = $state.snapshot(findOptions);
     const view = editorView();
     if (!findOpen || !view || options.search === "") return { count: "", error: null };
     const error = regexError(options);
@@ -585,7 +630,7 @@
           : t("find.count", { index: index + 1, total }),
       error: null,
     };
-  });
+  }
 
   function logSearch() {
     clearTimeout(findLogTimer);
@@ -651,12 +696,27 @@
     editor?.focus();
   }
 
+  let findInputTimer: ReturnType<typeof setTimeout> | undefined;
+
   function onFindInput() {
     const view = editorView();
     if (!view) return;
-    // As you type, the first match from the selection's start is selected.
-    if (findOptions.search !== "")
-      select(view, nextMatch(view.state, findConfig(view), view.state.selection.main.from));
+    // As you type, the first match from the selection's start is selected (after a pause in a
+    // large document, where the search may scan the whole text).
+    const run = () => {
+      const current = editorView();
+      if (current && findOptions.search !== "") {
+        select(
+          current,
+          nextMatch(current.state, findConfig(current), current.state.selection.main.from),
+        );
+      }
+      // Counted now, not after another pause.
+      if (findLarge()) findStatus = computeFindStatus();
+    };
+    clearTimeout(findInputTimer);
+    if (findLarge()) findInputTimer = setTimeout(run, FIND_LARGE_MS);
+    else run();
     logSearch();
   }
 
@@ -1007,6 +1067,8 @@
       unregisterItems();
       clearTimeout(messageTimer);
       clearTimeout(findLogTimer);
+      clearTimeout(findStatusTimer);
+      clearTimeout(findInputTimer);
       edits.flush();
     };
   });

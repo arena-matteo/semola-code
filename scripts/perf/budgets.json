@@ -7,9 +7,30 @@
       "cold_start_ms": 1500,
       "idle_rss_mib": 475,
       "artifact_mib": 15,
-      "artifact_patterns": { "*.AppImage": 90 }
+      "artifact_patterns": {
+        "*.AppImage": 90
+      }
     },
-    "macos": { "cold_start_ms": 2000, "idle_rss_mib": 240, "artifact_mib": 15 },
-    "windows": { "cold_start_ms": 1500, "idle_rss_mib": 350, "artifact_mib": 15 }
+    "macos": {
+      "cold_start_ms": 2000,
+      "idle_rss_mib": 240,
+      "artifact_mib": 15
+    },
+    "windows": {
+      "cold_start_ms": 1500,
+      "idle_rss_mib": 350,
+      "artifact_mib": 15
+    }
+  },
+  "large_file": {
+    "comment": "m1-large-file-mode (THINK decision 8): opening a generated 100 MiB text file from the command line, median of 3 runs, timed by the app's file.load event. Proposed by the agent, decided by the owner on 2026-12-09 after the first measurements (release build, owner's PC: 1914 ms, longest stall 40 ms). Same tolerance as above; warn until three CI runs in a row are within budget.",
+    "status": "decided",
+    "mode": "warn",
+    "budgets": {
+      "linux": {
+        "load_ms": 15000,
+        "max_stall_ms": 250
+      }
+    }
   }
 }

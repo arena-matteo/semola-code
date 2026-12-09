@@ -56,7 +56,6 @@
   "file.untitled": "Untitled",
   "file.binary": "{name} looks like a binary file: it is shown read-only.",
   "file.readOnly": "{name} is read-only.",
-  "file.largeFile": "{name} is larger than 10 MB; large files are not supported yet.",
   "file.error.open": "Could not open {name}: {reason}",
   "file.error.save": "Could not save {name}: {reason}",
   "file.error.unrepresentable": "Could not save {name} in {encoding}: “{char}” ({code}) at line {line}, column {column} cannot be represented in that encoding. Nothing was written.",
@@ -290,5 +289,13 @@
   "command.editor.action.insertCursorAbove": "Add Cursor Above",
   "command.editor.action.insertCursorBelow": "Add Cursor Below",
   "command.editor.action.addSelectionToNextFindMatch": "Add Selection to Next Find Match",
-  "command.editor.action.selectHighlights": "Select All Occurrences of Find Match"
+  "command.editor.action.selectHighlights": "Select All Occurrences of Find Match",
+  "settings.files.largeFileThresholdMB.title": "Large file threshold (MB)",
+  "settings.files.largeFileThresholdMB": "Files above this size open in large-file mode: read in chunks, plain text, without folding, bracket matching or indentation detection. Applies to the next file opened.",
+  "settings.files.maxFileSizeMB.title": "Maximum file size (MB)",
+  "settings.files.maxFileSizeMB": "Files above this size are not opened. A 100 MB file takes about 450 MB of memory in the editor. Applies to the next file opened.",
+  "large.banner": "Large file ({size}): plain mode. Folding, bracket matching and indentation detection are off.",
+  "large.loading": "Loading… {percent}%",
+  "large.progress": "Loading {name}",
+  "file.tooLarge": "{name} is {size}, above the {limit} limit (setting files.maxFileSizeMB): it was not opened."
 }

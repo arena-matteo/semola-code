@@ -36,6 +36,8 @@ npm run verify      # every quality gate: lint, format, types, Vitest, cargo fmt
 npm run build       # build the front end into dist/
 ```
 
+`semola-code [--data-dir <dir>] <file>...` opens the named files at start, in order, after the settings are read; in development, `npm run tauri dev -- -- -- <file>`.
+
 Single gates: `npm run lint`, `npm run format:check`, `npm run typecheck`,
 `npm run test -- --run`, `cargo test --manifest-path src-tauri/Cargo.toml`.
 
@@ -271,7 +273,11 @@ The editor has:
   - **Save with Encoding** writes the file in the chosen encoding; UTF-8 can be saved with or without a BOM. Later saves keep that encoding.
 - **File: Change End of Line Sequence** (LF, CRLF or CR) marks the file as modified; the next save writes the new line breaks.
 - **Binary files** open read-only, with a notice: the text can be selected and copied, but not edited or saved. Reopen with Encoding can still show them as text.
-- Files above 10 MB are not opened yet, and a message says why.
+- **Large files.** Above `files.largeFileThresholdMB` (20 MB by default) a file opens in **large-file mode**; above `files.maxFileSizeMB` (256 MB) it is not opened, and the message gives its size, the limit and the setting to change. Both settings apply to the next file opened.
+  - The file is read in 4 MB chunks without blocking the window: a banner shows the size, and while loading a percentage and a progress bar, with the editor read-only. When the last chunk is in, the whole text appears and can be edited and saved.
+  - Plain mode: no folding, no bracket matching, and the indentation is detected from the first 1 MB. Find counts matches after a 300 ms pause.
+  - Saving writes in chunks too, atomically and in the file's encoding, BOM and line breaks.
+  - Memory: about 450 MB for a 100 MB file, on top of the app's own. On the owner's PC a 100 MB file opens in about 2 s (`docs/PERFORMANCE.md`).
 - Saving is atomic: the new text goes to a temporary file that then replaces the old one, and the file's permissions are kept.
 
 **Access and safety.**
@@ -280,6 +286,7 @@ The editor has:
 
 **Log events.**
 - `file.dialog`, `file.open`, `file.save`, `file.reopen`, `editor.indentation`, `tab.close {choice}` (when the save question was asked) and `app.closeGuard`.
+- Large files: `file.open {mode: "large"}` or `{tooLarge: true, size, limit}`, `file.load {ms, bytes, chunks, lines, maxStallMs, encoding}` when the last chunk is in, `file.save {mode: "large", chunks}`, and every 5 s with typing `editor.inputLatency {samples, maxMs, p95Ms}` (key press to the next painted frame). Only the first 1 MB of a large file's text goes to the log.
 - `find.search {length, caseSensitive, wholeWord, regexp, inSelection, count, capped}` after a pause in typing (the length, not the text) and `find.replace {all, count}`. The text typed in Find and Replace goes through the content API, like any typed text.
 - `file.open` and `file.save` record the encoding, BOM and line breaks. `file.open` also records whether the encoding was forced, whether the line breaks were mixed and whether some bytes could not be decoded.
 - The file text on open and save, and what is typed (batched after 1 s), go through the content API, with the same redaction and 1 MB cap as every log entry.
@@ -356,6 +363,8 @@ Settings are stored in `settings.json` in the data directory, as one flat JSON o
 | `ui.locale` | `system`, `en`, `it` | `system` | at once |
 | `log.captureContent` | `true`, `false` | `true` | at the next start |
 | `log.level` | `error`, `warn`, `info`, `debug`, `trace` | `info` | at the next start |
+| `files.largeFileThresholdMB` | 1–2048 | `20` | at the next file opened |
+| `files.maxFileSizeMB` | 1–2048 | `256` | at the next file opened |
 
 **Settings editor.** The gear at the bottom of the activity bar, or Ctrl+, (Cmd+, on macOS), opens a **Settings** tab next to the document. It lists every setting of the schema with its title, key and description, in the interface language:
 - **Search** keeps the settings whose key, title, description or value names contain every word typed, in the interface language or in English.
@@ -375,7 +384,7 @@ The strongest level that holds a valid value wins:
 - **Objects** merge key by key with the levels below.
 - **Lists and other values** replace them.
 
-Some settings belong to the user level only: `ui.locale` and the `log.*` settings. Only settings meant for a single language can go inside a `[language]` block, and none of today's four is.
+Some settings belong to the user level only: `ui.locale` and the `log.*` settings. Only settings meant for a single language can go inside a `[language]` block, and none of today's settings is.
 
 ```json
 {

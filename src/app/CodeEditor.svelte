@@ -5,7 +5,7 @@
   // document's state is dropped.
   import { onMount } from "svelte";
   import { EditorView, type ViewUpdate } from "@codemirror/view";
-  import type { EditorState, StateEffect } from "@codemirror/state";
+  import type { EditorState, StateEffect, Text } from "@codemirror/state";
   import type { OpenDocument } from "../lib/editor/documents";
   import { createEditorState, cursorOf, relocalize, type Cursor } from "../lib/editor/editor";
   import { gotoOffset, type GotoTarget } from "../lib/editor/goto";
@@ -15,6 +15,8 @@
 
   export interface EditorApi {
     getText(): string;
+    /** The text as CodeMirror keeps it (large documents are saved from it, never copied). */
+    getDoc(): Text;
     focus(): void;
     /** The main cursor's line and the number of lines. */
     position(): { line: number; lines: number };
@@ -60,11 +62,13 @@
     const state =
       saved?.state ??
       createEditorState(
-        document.text,
+        document.content ?? document.text,
         { onDocChanged: (u) => onchange(u), onCursor: (c) => oncursor(c) },
         label,
-        document.readOnly,
+        // A large file stays read-only until its last chunk is in (m1-large-file-mode).
+        document.readOnly || document.large?.loading === true,
         document.indentation,
+        document.large !== null,
       );
     if (view) view.setState(state);
     else view = new EditorView({ parent: host, state });
@@ -84,6 +88,7 @@
     show(doc);
     onready({
       getText: () => view!.state.doc.toString(),
+      getDoc: () => view!.state.doc,
       focus: () => view!.focus(),
       position: () => ({
         line: view!.state.doc.lineAt(view!.state.selection.main.head).number,
@@ -141,7 +146,13 @@
   });
 </script>
 
-<div class="code-editor" bind:this={host} data-doc={doc.id} data-read-only={doc.readOnly}></div>
+<div
+  class="code-editor"
+  bind:this={host}
+  data-doc={doc.id}
+  data-read-only={doc.readOnly}
+  data-large={doc.large !== null}
+></div>
 
 <style>
   .code-editor {

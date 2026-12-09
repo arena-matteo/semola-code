@@ -18,6 +18,7 @@ import {
   RangeSetBuilder,
   countColumn,
   type Extension,
+  type Text,
 } from "@codemirror/state";
 import {
   EditorView,
@@ -32,6 +33,7 @@ import {
 } from "@codemirror/view";
 import { t } from "../i18n";
 import { findExtensions } from "./find";
+import { largeExtensions } from "./large";
 import {
   DEFAULT_INDENTATION,
   indentationCompartment,
@@ -254,6 +256,7 @@ export function editorExtensions(
   callbacks: EditorCallbacks = {},
   label = "",
   indentation: Indentation = DEFAULT_INDENTATION,
+  large = false,
 ): Extension[] {
   return [
     lineNumbers(),
@@ -262,9 +265,8 @@ export function editorExtensions(
     drawSelection(),
     multiCursorExtensions(),
     history(),
-    foldGutter(),
-    indentationFolding,
-    bracketMatching(),
+    // Large files (m1-large-file-mode): no folding and no bracket matching, which scan the text.
+    large ? largeExtensions() : [foldGutter(), indentationFolding, bracketMatching()],
     indentationCompartment.of(indentationExtensions(indentation)),
     localized.of(localizedExtensions(label)),
     // Tab indents; Esc then Tab moves focus out (CodeMirror's accessible tab handling).
@@ -282,15 +284,19 @@ export function editorExtensions(
   ];
 }
 
-/** A document's editor state; `readOnly` (binary files) still allows selecting and copying. */
+/**
+ * A document's editor state; `readOnly` (binary files) still allows selecting and copying.
+ * `large` turns on large-file mode (m1-large-file-mode).
+ */
 export function createEditorState(
-  text: string,
+  text: string | Text,
   callbacks: EditorCallbacks = {},
   label = "",
   readOnly = false,
   indentation: Indentation = DEFAULT_INDENTATION,
+  large = false,
 ): EditorState {
-  const extensions = editorExtensions(callbacks, label, indentation);
+  const extensions = editorExtensions(callbacks, label, indentation, large);
   if (readOnly) extensions.push(EditorState.readOnly.of(true));
   return EditorState.create({ doc: text, extensions });
 }

@@ -5,6 +5,7 @@ pub mod encoding;
 pub mod files;
 pub mod fsutil;
 pub mod ipc_error;
+pub mod large;
 pub mod log_access;
 pub mod logging;
 pub mod redact;
@@ -33,6 +34,10 @@ pub struct AppState {
     pub guard: dialog::Guard,
     /// The file this launch's activity log writes (None when the log could not start).
     pub log_file: Option<std::path::PathBuf>,
+    /// Chunked reads and saves of large files (m1-large-file-mode).
+    pub large: large::Sessions,
+    /// Files named on the command line, handed out once by `get_startup_files`.
+    pub startup_files: std::sync::Mutex<Vec<String>>,
 }
 
 /// Payload of `get_app_info` (docs/ROADMAP.md §IPC contract), plus the data-dir warnings the
@@ -154,18 +159,23 @@ fn log_file_event(name: &str, fields: serde_json::Map<String, Value>, failed: bo
     }
 }
 
-/// Reads a text file in scope (`file.open` event; the text goes to the content API).
+/// Reads a text file in scope (`file.open` event; the text goes to the content API). Above
+/// the large-file threshold only a chunked read is opened (`read_file_chunk`); above the
+/// maximum nothing is read (m1-large-file-mode).
 #[tauri::command]
 async fn read_file(
     state: State<'_, AppState>,
     path: String,
     encoding: Option<String>,
+    limits: Option<large::Limits>,
 ) -> Result<files::ReadResult, IpcError> {
     let started = std::time::Instant::now();
     let result = files::read_file(
         &state.scope,
         std::path::Path::new(&path),
         encoding.as_deref(),
+        limits.unwrap_or_default(),
+        &state.large,
     );
     let mut fields = file_event_fields(&path, started, result.as_ref().err());
     match &result {
@@ -183,8 +193,17 @@ async fn read_file(
             fields.insert("decodeErrors".into(), t.had_errors.into());
         }
         Ok(files::ReadResult::Large(l)) => {
+            fields.insert("mode".into(), "large".into());
             fields.insert("size".into(), l.size.into());
-            fields.insert("largeFile".into(), true.into());
+            fields.insert("bom".into(), l.had_bom.into());
+            fields.insert("binary".into(), l.is_binary.into());
+            fields.insert("encoding".into(), l.encoding.into());
+            fields.insert("forced".into(), encoding.is_some().into());
+        }
+        Ok(files::ReadResult::TooLarge(t)) => {
+            fields.insert("size".into(), t.size.into());
+            fields.insert("tooLarge".into(), true.into());
+            fields.insert("limit".into(), t.limit.into());
         }
         Err(_) => {}
     }
@@ -228,6 +247,221 @@ async fn write_file(
         content::log_content(&state.log, content::ContentKind::File, &path, &text);
     }
     result
+}
+
+fn no_session(id: u64) -> IpcError {
+    IpcError::new(
+        ipc_error::IpcErrorCode::Internal,
+        format!("no open large-file session {id}"),
+    )
+}
+
+/// The next chunk of a large file opened by `read_file`; the session ends with the last one.
+/// Only the first chunk goes to the content API (its 1 MB cap applies).
+#[tauri::command]
+async fn read_file_chunk(state: State<'_, AppState>, id: u64) -> Result<large::Chunk, IpcError> {
+    let mut reader = state
+        .large
+        .reads
+        .lock()
+        .unwrap_or_else(|e| e.into_inner())
+        .remove(&id)
+        .ok_or_else(|| no_session(id))?;
+    let chunk = reader
+        .next_chunk(large::CHUNK_BYTES)
+        .map_err(|e| IpcError::from_io(&e, std::path::Path::new(&reader.source)))?;
+    if reader.chunks == 1 {
+        content::log_content(
+            &state.log,
+            content::ContentKind::File,
+            &reader.source,
+            &chunk.text,
+        );
+    }
+    if !chunk.done {
+        state
+            .large
+            .reads
+            .lock()
+            .unwrap_or_else(|e| e.into_inner())
+            .insert(id, reader);
+    }
+    Ok(chunk)
+}
+
+/// Drops an unfinished chunked read (the tab was closed while loading).
+#[tauri::command]
+fn close_large_read(state: State<'_, AppState>, id: u64) {
+    state
+        .large
+        .reads
+        .lock()
+        .unwrap_or_else(|e| e.into_inner())
+        .remove(&id);
+}
+
+/// Starts a chunked save of a large document into a temporary file beside `path`.
+#[tauri::command]
+async fn write_begin(
+    state: State<'_, AppState>,
+    path: String,
+    encoding: String,
+    bom: bool,
+    eol: files::Eol,
+) -> Result<u64, IpcError> {
+    let target = state.scope.check(std::path::Path::new(&path))?;
+    let encoding = files::encoding_for(&encoding, &target)?;
+    if target.is_dir() {
+        return Err(IpcError::new(ipc_error::IpcErrorCode::Io, "is a directory").with_path(&target));
+    }
+    let id = state.large.next_id();
+    let writer = large::LargeWriter::begin(&target, encoding, bom, eol, &id.to_string(), &path)
+        .map_err(|e| IpcError::from_io(&e, &target))?;
+    state
+        .large
+        .writes
+        .lock()
+        .unwrap_or_else(|e| e.into_inner())
+        .insert(id, writer);
+    Ok(id)
+}
+
+fn save_fields(
+    writer: &large::LargeWriter,
+    error: Option<&IpcError>,
+) -> serde_json::Map<String, Value> {
+    let mut fields = file_event_fields(&writer.source, writer.started, error);
+    fields.insert("mode".into(), "large".into());
+    fields.insert("chunks".into(), writer.chunks.into());
+    fields.insert("encoding".into(), writer.encoding.name().into());
+    fields.insert("bom".into(), writer.bom.into());
+    fields.insert(
+        "eol".into(),
+        serde_json::to_value(writer.eol).unwrap_or_default(),
+    );
+    fields
+}
+
+fn write_error(writer: &large::LargeWriter, error: large::WriteError) -> IpcError {
+    let path = std::path::Path::new(&writer.source);
+    match error {
+        large::WriteError::Io(e) => IpcError::from_io(&e, path),
+        large::WriteError::Unmappable(u) => IpcError::new(
+            ipc_error::IpcErrorCode::Encoding,
+            format!("{u} in {}", writer.encoding.name()),
+        )
+        .with_path(path),
+    }
+}
+
+/// Writes one chunk of LF text. On an error the save is dropped (the file stays as it was) and
+/// `file.save` is logged as failed. Only the first chunk goes to the content API.
+#[tauri::command]
+async fn write_chunk(state: State<'_, AppState>, id: u64, text: String) -> Result<(), IpcError> {
+    let mut writer = state
+        .large
+        .writes
+        .lock()
+        .unwrap_or_else(|e| e.into_inner())
+        .remove(&id)
+        .ok_or_else(|| no_session(id))?;
+    if let Err(e) = writer.write(&text) {
+        let error = write_error(&writer, e);
+        log_file_event("file.save", save_fields(&writer, Some(&error)), true);
+        return Err(error);
+    }
+    if writer.chunks == 1 {
+        content::log_content(
+            &state.log,
+            content::ContentKind::File,
+            &writer.source,
+            &text,
+        );
+    }
+    state
+        .large
+        .writes
+        .lock()
+        .unwrap_or_else(|e| e.into_inner())
+        .insert(id, writer);
+    Ok(())
+}
+
+/// Finishes a chunked save: the temporary file replaces the target (`file.save` event).
+#[tauri::command]
+async fn write_commit(state: State<'_, AppState>, id: u64) -> Result<files::WriteResult, IpcError> {
+    let writer = state
+        .large
+        .writes
+        .lock()
+        .unwrap_or_else(|e| e.into_inner())
+        .remove(&id)
+        .ok_or_else(|| no_session(id))?;
+    let mut fields = save_fields(&writer, None);
+    let source = writer.source.clone();
+    let path = std::path::PathBuf::from(&source);
+    let started = writer.started;
+    let encoding = writer.encoding;
+    let result = match writer.commit() {
+        Ok(size) => std::fs::metadata(&path)
+            .map(|meta| files::WriteResult {
+                size,
+                mtime: meta
+                    .modified()
+                    .ok()
+                    .and_then(|t| t.duration_since(std::time::UNIX_EPOCH).ok())
+                    .map_or(0, |d| d.as_millis() as u64),
+            })
+            .map_err(|e| IpcError::from_io(&e, &path)),
+        Err(large::WriteError::Io(e)) => Err(IpcError::from_io(&e, &path)),
+        Err(large::WriteError::Unmappable(u)) => Err(IpcError::new(
+            ipc_error::IpcErrorCode::Encoding,
+            format!("{u} in {}", encoding.name()),
+        )
+        .with_path(&path)),
+    };
+    let base = file_event_fields(&source, started, result.as_ref().err());
+    fields.extend(base);
+    if let Ok(w) = &result {
+        fields.insert("size".into(), w.size.into());
+    }
+    log_file_event("file.save", fields, result.is_err());
+    result
+}
+
+/// Drops an unfinished chunked save; the target stays as it was.
+#[tauri::command]
+fn write_abort(state: State<'_, AppState>, id: u64) {
+    state
+        .large
+        .writes
+        .lock()
+        .unwrap_or_else(|e| e.into_inner())
+        .remove(&id);
+}
+
+/// The files named on the command line, once (later calls get none).
+#[tauri::command]
+fn get_startup_files(state: State<'_, AppState>) -> Vec<String> {
+    std::mem::take(
+        &mut *state
+            .startup_files
+            .lock()
+            .unwrap_or_else(|e| e.into_inner()),
+    )
+}
+
+/// Puts the files named on the command line into the scope (the user named them, as with the
+/// Open dialog) and returns their paths for the front end. A path that cannot be made canonical
+/// is returned as given, so opening it shows the usual error.
+pub fn startup_files(scope: &files::Scope, files: Vec<std::path::PathBuf>) -> Vec<String> {
+    files
+        .into_iter()
+        .map(|file| match scope.allow(&file) {
+            Ok(canonical) => canonical.display().to_string(),
+            Err(_) => file.display().to_string(),
+        })
+        .collect()
 }
 
 /// The encodings the user can pick (WHATWG names, common ones first; m1-encoding-eol).
@@ -359,12 +593,19 @@ pub fn run() {
                 Err(e) => eprintln!("semola: warning: activity log disabled: {e}"),
             }
             let scope = files::Scope::new(&resolved.path);
+            let cwd = std::env::current_dir().unwrap_or_default();
+            let named = startup_files(&scope, large::file_args(std::env::args_os(), &cwd));
+            if !named.is_empty() {
+                logging::log_event("app.args", serde_json::json!({ "files": named.len() }));
+            }
             app.manage(AppState {
                 data_dir: resolved,
                 log: log_config,
                 scope,
                 guard: dialog::Guard::default(),
                 log_file,
+                large: large::Sessions::default(),
+                startup_files: std::sync::Mutex::new(named),
             });
             match app.get_webview_window(MAIN_WINDOW) {
                 // Used by the launch smoke check (m0-tauri-scaffold S6) and later perf tooling.
@@ -378,7 +619,14 @@ pub fn run() {
             read_settings,
             write_settings,
             read_file,
+            read_file_chunk,
+            close_large_read,
             write_file,
+            write_begin,
+            write_chunk,
+            write_commit,
+            write_abort,
+            get_startup_files,
             dialog::pick_open_file,
             dialog::pick_save_file,
             dialog::confirm_save,
@@ -403,6 +651,31 @@ mod tests {
     use super::*;
     use data_dir::Source;
     use std::path::PathBuf;
+
+    #[test]
+    fn startup_files_enter_the_scope_and_missing_ones_are_kept() {
+        let data = data_dir::test_support::TempDir::new("startup-data");
+        let user = data_dir::test_support::TempDir::new("startup-user");
+        let scope = files::Scope::new(data.path());
+        let file = user.path().join("named.txt");
+        std::fs::write(&file, "hi").unwrap();
+        let missing = user.path().join("gone.txt");
+        let named = startup_files(&scope, vec![file.clone(), missing.clone()]);
+        let canonical = std::fs::canonicalize(&file).unwrap();
+        assert_eq!(named[0], canonical.display().to_string());
+        assert!(scope.check(&file).is_ok());
+        // A missing file: in scope too (its parent exists), so opening it says "not found".
+        assert!(named[1].ends_with("gone.txt"));
+        let err = files::read_file(
+            &scope,
+            &missing,
+            None,
+            Default::default(),
+            &Default::default(),
+        )
+        .unwrap_err();
+        assert_eq!(err.code, ipc_error::IpcErrorCode::NotFound);
+    }
 
     /// The constants must match the window declared in tauri.conf.json.
     #[test]

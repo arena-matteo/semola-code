@@ -1,0 +1,160 @@
+{
+  "schema_version": "2.0",
+  "task_id": "m1-large-file-mode",
+  "handoff_id": "m1-large-file-mode.report.S2.r1",
+  "revision": 1,
+  "created_at": "2026-12-09T14:58:57Z",
+  "stage": "report",
+  "producer": "Executor",
+  "consumer": "User",
+  "predecessor": {
+    "path": "WORKFLOW_HANDOFFS/m1-large-file-mode/plan.r2.approved.json",
+    "handoff_id": "m1-large-file-mode.plan.r2.approved",
+    "revision": 2,
+    "sha256": "cd41bddfb12954e9d0b8bfc6ab0ebea4d0b79f009de7cebd7d850325ac4ad090"
+  },
+  "intent": {
+    "objective": "Large-file mode: above a setting (20 MB) files open in plain mode, read in chunks with a banner and progress, editable and saved in chunks, never blocking the UI; above a second setting (256 MB) they are refused; files named on the command line open at start; an automated script measures a 100 MB open.",
+    "task_class": "substantial"
+  },
+  "scope": {
+    "allowed_paths": [
+      "src-tauri/src",
+      "src-tauri/capabilities",
+      "src/lib",
+      "src/app",
+      "src/App.svelte",
+      "scripts/perf",
+      ".github/workflows/ci.yml",
+      "README.md",
+      "CHANGELOG.md",
+      "docs/PERFORMANCE.md",
+      "WORKFLOW_HANDOFFS/m1-large-file-mode"
+    ],
+    "exclusions": [
+      "Editing files larger than available memory",
+      "Single instance and open-with (T56 m2-single-instance)",
+      "Syntax highlighting, outline, autocomplete, minimap (later tasks; they read the largeFile facet)",
+      "E2E test suite",
+      "Fixes to delivered work (change-assurance)"
+    ],
+    "constraints": [
+      "The 100 MB fixture is generated at test time and never committed",
+      "Never block the UI: chunks appended one per task, measured stalls logged",
+      "Owner decisions: threshold 20 MB and maximum 256 MB, both settings; large files editable and saved; evidence by Vitest, the owner's app check, log timings and an automated script; files opened from the command line",
+      "Logs never hold more than the first 1 MB of a large file's text",
+      "Verification commands are single exact commands",
+      "Every edited file must be inside the current step's paths",
+      "Plan <= 6 atomic steps, one Conventional Commit per step on branch feat/m1-large-file-mode, no-reply identity only, manual handoffs",
+      "Owner approves the exact plan revision with wf approve before any edit (HIGH: new IPC commands and scope change, file-system writes, more than 10 files)"
+    ]
+  },
+  "context": {
+    "facts": [],
+    "assumptions": [],
+    "blocking_unknowns": []
+  },
+  "artifacts": [
+    {
+      "id": "PLAN",
+      "path": "WORKFLOW_HANDOFFS/m1-large-file-mode/plan.r2.approved.json",
+      "purpose": "Approved plan executed by this report",
+      "sha256": "cd41bddfb12954e9d0b8bfc6ab0ebea4d0b79f009de7cebd7d850325ac4ad090"
+    }
+  ],
+  "acceptance_criteria": [
+    {
+      "id": "AC1",
+      "condition": "Rust (THINK decisions 2, 3, 5, 7): read_file takes the limits and returns text, large (first chunk) or tooLarge; read_file_chunk / close_large_read with streaming decode, LF normalisation and line-break counts across chunk boundaries; write_begin / write_chunk / write_commit / write_abort atomic and byte-identical to write_file; command-line files in the scope via get_startup_files; only the first 1 MB of a large file logged; Rust tests; npm run verify passes.",
+      "verification": {
+        "kind": "command",
+        "instruction": "npm run verify",
+        "expected_result": "exit 0",
+        "match": {
+          "exit_code": 0
+        }
+      }
+    },
+    {
+      "id": "AC2",
+      "condition": "Front end (THINK decisions 1, 4-7): the two settings (EN/IT), large-mode documents loaded in chunks with banner and progress, read-only while loading, not undoable and not dirty, heavy features off and the largeFile facet, chunked save, too-large message, startup files, file.load and editor.inputLatency events; Vitest; npm run verify passes.",
+      "verification": {
+        "kind": "command",
+        "instruction": "npm run verify",
+        "expected_result": "exit 0",
+        "match": {
+          "exit_code": 0
+        }
+      }
+    },
+    {
+      "id": "AC3",
+      "condition": "scripts/perf/large_file.py (THINK decision 8) with unit tests and proposed budgets, in the CI perf job; its results on a generated 100 MB file; the owner's real-app check (banner, scroll, typing, find, save) with the saved file compared by the agent and timings from the log; npm run verify passes.",
+      "verification": {
+        "kind": "command",
+        "instruction": "npm run verify",
+        "expected_result": "exit 0",
+        "match": {
+          "exit_code": 0
+        }
+      }
+    },
+    {
+      "id": "AC4",
+      "condition": "README, CHANGELOG and docs/PERFORMANCE.md document large-file mode, the settings, the command line and the measurements; the PR's CI run is green before the squash merge, or the owner records an exception with local CI evidence while the Actions quota is used up.",
+      "verification": {
+        "kind": "command",
+        "instruction": "gh run list --branch feat/m1-large-file-mode --workflow CI --limit 1",
+        "expected_result": "the latest run is listed",
+        "match": {
+          "exit_code": 0
+        }
+      }
+    }
+  ],
+  "approval": {
+    "status": "pending",
+    "evidence": null
+  },
+  "payload": {
+    "plan_ref": "PLAN",
+    "step_id": "S2",
+    "status": "PASS",
+    "correction_cycles": 5,
+    "changed_paths": [
+      "src/App.svelte",
+      "src/app/CodeEditor.svelte",
+      "src/app/EditorArea.svelte",
+      "src/app/Workbench.svelte",
+      "src/app/encoding-workbench.test.ts",
+      "src/app/large-workbench.test.ts",
+      "src/app/settings-view.test.ts",
+      "src/lib/editor/documents.test.ts",
+      "src/lib/editor/documents.ts",
+      "src/lib/editor/editor.ts",
+      "src/lib/editor/large.test.ts",
+      "src/lib/editor/large.ts",
+      "src/lib/editor/startup.ts",
+      "src/lib/i18n/locales/en.json",
+      "src/lib/i18n/locales/it.json",
+      "src/lib/ipc/files.ts",
+      "src/lib/ipc/types.ts",
+      "src/lib/settings/form.test.ts",
+      "src/lib/settings/schema.json",
+      "src/lib/settings/settings.test.ts"
+    ],
+    "results": [
+      {
+        "criterion_ref": "AC2",
+        "status": "PASS",
+        "evidence": "exit_code=0; output_sha256=eed8bf57840e4509cecb81ae2fc000de9d4fd9ea90e0a6a106578bf1a1faeaf2; npm run verify passes twice in a row (535 front-end tests, Rust fmt/clippy/96 tests). Settings files.largeFileThresholdMB (20) and files.maxFileSizeMB (256), integers 1-2048, EN/IT titles and descriptions; App.svelte follows them into documents.setLimits. IPC: LargeOpen/TooLarge/Chunk/Limits types, readFile with limits, readChunk, closeLargeRead, writeBegin/Chunk/Commit/Abort, getStartupFiles. src/lib/editor/large.ts: largeFile facet, appendChunk, textChunks (no split surrogate pairs), yieldToUi, formatSize, startStallMonitor, percentile95, inputLatency plugin (key press to next frame, editor.inputLatency {samples, maxMs, p95Ms} every 5 s), largeExtensions. editor.ts: large mode drops fold gutter, indentation folding and bracket matching and adds the large extensions; createEditorState accepts a Text. documents.ts: large documents open a loading tab (content Text, large {loading, loaded}), chunks appended one per task outside the undo history, indentation from the first 1 MB, then a fresh id (editor starts from the full text, clean); file.load {ms, bytes, chunks, lines, maxStallMs, encoding}; tab closed while loading -> close_large_read; DocText (string | Text) with Text.eq for dirty; chunked save with write_abort on failure; tooLarge notice with size, limit and setting name (EN/IT); no save/EOL change while loading; Reopen with Encoding handles large results. CodeEditor: getDoc, large flag, read-only while loading. EditorArea: large banner (status role) with percent and progress bar while loading. Workbench: large documents report Text, save from getDoc, Detect Indentation from the first 1 MB, find count and first-match selection after 300 ms in large documents (counted once per state). Command-line files opened by App.svelte after the settings load and the first paint (src/lib/editor/startup.ts). Tests: large.test.ts (13) and large-workbench.test.ts (2); settings, documents and workbench expectations updated (limits argument, two new settings). Real-app smoke (debug build): semola-code --data-dir <tmp> <generated 30 MB file> -> app.args {files:1}, file.open mode large, file.load ms 6110, chunks 8, lines 444334, maxStallMs 48; timings with the release build are S3's. Plan revision 2 (owner-approved, digest e7a5d2fa) added src/App.svelte to S2's paths after the first report was refused for it; the step was restarted on r2 with --force and its original baseline (taken 2026-12-09T14:42:06Z, clean tree) restored in the marker, so changed_paths cover the whole step. Deviation: while loading the tab shows an empty read-only editor under the banner and progress (not the partial text); the full text appears when the last chunk is in. Correction cycles: settings test counts, startup-file call moved from Workbench to App (it appeared in every workbench IPC log), find count debounce key, ES2024 string method in a test, a timing-sensitive latency test, the scope replan.",
+        "evidence_ref": {
+          "path": "WORKFLOW_HANDOFFS/m1-large-file-mode/evidence/S2.AC2.r1.json",
+          "sha256": "8b197c048f87b383c2cb04b7bb6d8256db8fe2bd4315006c6d78a4a77e633df9"
+        }
+      }
+    ],
+    "next_step": "S3"
+  },
+  "next_action": "Human reviews the report; the next step starts only on an explicit go-ahead."
+}

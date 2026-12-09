@@ -252,12 +252,18 @@ mod tests {
         let scope = Scope::new(data.path());
         let file = user.path().join("picked.txt");
         std::fs::write(&file, "hello").unwrap();
-        assert!(files::read_file(&scope, &file, None).is_err());
+        assert!(
+            files::read_file(&scope, &file, None, Default::default(), &Default::default()).is_err()
+        );
         assert_eq!(register_pick(&scope, None).unwrap(), None);
-        assert!(files::read_file(&scope, &file, None).is_err());
+        assert!(
+            files::read_file(&scope, &file, None, Default::default(), &Default::default()).is_err()
+        );
         let path = register_pick(&scope, Some(file.clone())).unwrap().unwrap();
         assert_eq!(PathBuf::from(&path), std::fs::canonicalize(&file).unwrap());
-        assert!(files::read_file(&scope, &file, None).is_ok());
+        assert!(
+            files::read_file(&scope, &file, None, Default::default(), &Default::default()).is_ok()
+        );
         // A Save As target that does not exist yet.
         let target = user.path().join("new.txt");
         register_pick(&scope, Some(target.clone())).unwrap();

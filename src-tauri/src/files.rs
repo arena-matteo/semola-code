@@ -8,6 +8,7 @@ pub use crate::encoding::Eol;
 use crate::encoding::{self, detect_eol};
 use crate::fsutil::atomic_write;
 use crate::ipc_error::{IpcError, IpcErrorCode};
+use crate::large::{LargeOpen, LargeReader, Limits, Mode, Sessions, TooLarge, MIB};
 use serde::Serialize;
 use std::collections::HashSet;
 use std::fs;
@@ -15,9 +16,6 @@ use std::io;
 use std::path::{Component, Path, PathBuf};
 use std::sync::Mutex;
 use std::time::UNIX_EPOCH;
-
-/// Files above this size are reported as `{largeFile: true}` and not read.
-pub const LARGE_FILE_BYTES: u64 = 10 * 1024 * 1024;
 
 /// Paths the commands may touch: the data dir and the files the user picked in an OS dialog
 /// during this session. Paths are compared in canonical form.
@@ -105,19 +103,14 @@ pub struct FileText {
     pub size: u64,
 }
 
-/// `{largeFile: true, size}`: the file was not read.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
-#[serde(rename_all = "camelCase")]
-pub struct LargeFile {
-    pub large_file: bool,
-    pub size: u64,
-}
-
+/// The whole text, a large file to read in chunks, or a file above the maximum size
+/// (m1-large-file-mode).
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 #[serde(untagged)]
 pub enum ReadResult {
     Text(FileText),
-    Large(LargeFile),
+    Large(LargeOpen),
+    TooLarge(TooLarge),
 }
 
 /// Result of `write_file`: bytes written and modification time (ms since the Unix epoch).
@@ -129,7 +122,7 @@ pub struct WriteResult {
 }
 
 /// The offered encoding for a name or label; `Encoding` error otherwise.
-fn encoding_for(label: &str, path: &Path) -> Result<&'static encoding_rs::Encoding, IpcError> {
+pub fn encoding_for(label: &str, path: &Path) -> Result<&'static encoding_rs::Encoding, IpcError> {
     encoding::lookup(label).ok_or_else(|| {
         IpcError::new(
             IpcErrorCode::Encoding,
@@ -176,26 +169,52 @@ pub fn encode(
     })
 }
 
-/// Reads a text file in scope.
+/// Reads a text file in scope: whole up to the large-file threshold, else opens a chunked read
+/// in `sessions` (THINK decision 2); above the maximum nothing is read.
 pub fn read_file(
     scope: &Scope,
     path: &Path,
     encoding: Option<&str>,
+    limits: Limits,
+    sessions: &Sessions,
 ) -> Result<ReadResult, IpcError> {
+    let given = path;
     let path = scope.check(path)?;
     let forced = encoding.map(|e| encoding_for(e, &path)).transpose()?;
     let meta = fs::metadata(&path).map_err(|e| IpcError::from_io(&e, &path))?;
     if meta.is_dir() {
         return Err(IpcError::new(IpcErrorCode::Io, "is a directory").with_path(&path));
     }
-    if meta.len() > LARGE_FILE_BYTES {
-        return Ok(ReadResult::Large(LargeFile {
-            large_file: true,
+    match limits.mode(meta.len()) {
+        Mode::TooLarge => Ok(ReadResult::TooLarge(TooLarge {
+            too_large: true,
             size: meta.len(),
-        }));
+            limit: limits.max_mb.saturating_mul(MIB),
+        })),
+        Mode::Large => {
+            let source = given.display().to_string();
+            let (reader, guess) = LargeReader::open(&path, meta.len(), forced, &source)
+                .map_err(|e| IpcError::from_io(&e, &path))?;
+            let id = sessions.next_id();
+            sessions
+                .reads
+                .lock()
+                .unwrap_or_else(|e| e.into_inner())
+                .insert(id, reader);
+            Ok(ReadResult::Large(LargeOpen {
+                large: true,
+                id,
+                size: meta.len(),
+                encoding: guess.encoding.name(),
+                had_bom: guess.bom_len > 0,
+                is_binary: guess.is_binary,
+            }))
+        }
+        Mode::Whole => {
+            let bytes = fs::read(&path).map_err(|e| IpcError::from_io(&e, &path))?;
+            Ok(ReadResult::Text(decode(&bytes, forced)))
+        }
     }
-    let bytes = fs::read(&path).map_err(|e| IpcError::from_io(&e, &path))?;
-    Ok(ReadResult::Text(decode(&bytes, forced)))
 }
 
 /// Writes editor text to a file in scope, atomically.
@@ -231,6 +250,21 @@ pub fn write_file(
 mod tests {
     use super::*;
     use crate::data_dir::test_support::TempDir;
+
+    /// `read_file` with the default limits.
+    fn read_file(
+        scope: &Scope,
+        path: &Path,
+        encoding: Option<&str>,
+    ) -> Result<ReadResult, IpcError> {
+        super::read_file(
+            scope,
+            path,
+            encoding,
+            Limits::default(),
+            &Sessions::default(),
+        )
+    }
 
     /// A data dir and an unrelated folder with the user's files.
     struct Fixture {
@@ -517,22 +551,76 @@ mod tests {
     }
 
     #[test]
-    fn files_large_files_are_reported_without_reading() {
+    fn files_large_and_too_large_follow_the_limits() {
         let f = fixture("large");
-        let big = f.data.path().join("big.log.txt");
-        let file = fs::File::create(&big).unwrap();
-        file.set_len(LARGE_FILE_BYTES + 1).unwrap();
+        let big = f.data.path().join("big.txt");
+        fs::write(&big, "line\r\n".repeat(600_000)).unwrap(); // 3.6 MB
+        let sessions = Sessions::default();
+        let limits = Limits {
+            large_mb: 2,
+            max_mb: 3,
+        };
+        let read = |limits| super::read_file(&f.scope, &big, None, limits, &sessions).unwrap();
         assert_eq!(
-            read_file(&f.scope, &big, None).unwrap(),
-            ReadResult::Large(LargeFile {
-                large_file: true,
-                size: LARGE_FILE_BYTES + 1
+            read(limits),
+            ReadResult::TooLarge(TooLarge {
+                too_large: true,
+                size: 3_600_000,
+                limit: 3 * MIB
             })
         );
-        file.set_len(LARGE_FILE_BYTES).unwrap();
-        assert!(
-            matches!(read_file(&f.scope, &big, None).unwrap(), ReadResult::Text(t) if t.is_binary)
+        let ReadResult::Large(open) = read(Limits {
+            max_mb: 4,
+            ..limits
+        }) else {
+            panic!("not large")
+        };
+        assert_eq!(
+            (open.size, open.encoding, open.had_bom, open.is_binary),
+            (3_600_000, "UTF-8", false, false)
         );
+        let mut reader = sessions.reads.lock().unwrap().remove(&open.id).unwrap();
+        let first = reader.next_chunk(crate::large::CHUNK_BYTES).unwrap();
+        assert!(first.done);
+        assert_eq!(first.text.len(), 3_000_000);
+        assert_eq!(first.eol, Some(Eol::Crlf));
+        assert!(matches!(
+            read(Limits {
+                large_mb: 4,
+                max_mb: 4
+            }),
+            ReadResult::Text(_)
+        ));
+    }
+
+    #[test]
+    fn files_a_generated_24_mb_file_reads_in_4_mb_chunks_with_default_limits() {
+        let f = fixture("large-24");
+        let big = f.data.path().join("big.txt");
+        // 24 MB of varied lines with a non-ASCII character in each.
+        let line = "Lorem ipsum dolor sit amet, è perché — 0123456789 abcdefghij\r\n";
+        let count = 24 * MIB as usize / line.len() + 1;
+        fs::write(&big, line.repeat(count)).unwrap();
+        let sessions = Sessions::default();
+        let open = match super::read_file(&f.scope, &big, None, Limits::default(), &sessions) {
+            Ok(ReadResult::Large(open)) => open,
+            other => panic!("{other:?}"),
+        };
+        let mut reader = sessions.reads.lock().unwrap().remove(&open.id).unwrap();
+        let (mut chars, mut chunks) = (0usize, 0usize);
+        loop {
+            let chunk = reader.next_chunk(crate::large::CHUNK_BYTES).unwrap();
+            chunks += 1;
+            assert!(chunk.text.len() <= crate::large::CHUNK_BYTES);
+            chars += chunk.text.len();
+            if chunk.done {
+                assert_eq!(chunk.eol, Some(Eol::Crlf));
+                assert_eq!(chunk.bytes_read, open.size);
+                break;
+            }
+        }
+        assert_eq!(chunks, 7);
+        assert_eq!(chars, (line.len() - 1) * count);
     }
 
     #[test]
@@ -594,12 +682,25 @@ mod tests {
             serde_json::json!({"text": "a\r\nb\rc\r", "encoding": "UTF-8", "hadBom": false, "hadErrors": false, "eol": "cr", "mixedEol": true, "isBinary": false, "size": 7})
         );
         assert_eq!(
-            serde_json::to_value(ReadResult::Large(LargeFile {
-                large_file: true,
-                size: 9
+            serde_json::to_value(ReadResult::Large(LargeOpen {
+                large: true,
+                id: 3,
+                size: 9,
+                encoding: "UTF-16LE",
+                had_bom: true,
+                is_binary: false
             }))
             .unwrap(),
-            serde_json::json!({"largeFile": true, "size": 9})
+            serde_json::json!({"large": true, "id": 3, "size": 9, "encoding": "UTF-16LE", "hadBom": true, "isBinary": false})
+        );
+        assert_eq!(
+            serde_json::to_value(ReadResult::TooLarge(TooLarge {
+                too_large: true,
+                size: 9,
+                limit: 8
+            }))
+            .unwrap(),
+            serde_json::json!({"tooLarge": true, "size": 9, "limit": 8})
         );
         assert_eq!(
             serde_json::from_value::<Eol>(serde_json::json!("crlf")).unwrap(),

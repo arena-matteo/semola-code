@@ -11,7 +11,14 @@
 // Encoding and line breaks (m1-encoding-eol): a document keeps the encoding, BOM and EOL it was
 // read with; it is dirty when its text or any of them differ from what was last saved. The
 // editor always works with LF. Binary files open read-only.
+//
+// Large files (m1-large-file-mode): above `files.largeFileThresholdMB` the tab opens at once and
+// the text arrives in chunks, one per task, into a CodeMirror `Text` (`content`); when the last
+// chunk is in, the document gets a new id so the editor starts from the full text. Such a
+// document reports its `Text`, not a string, and is saved in chunks. Above `files.maxFileSizeMB`
+// the file is not opened.
 import { get, writable, type Readable } from "svelte/store";
+import { Text } from "@codemirror/state";
 import { t } from "../i18n";
 import { isIpcError } from "../ipc/app";
 import * as files from "../ipc/files";
@@ -21,11 +28,26 @@ import type {
   Eol,
   FileText,
   IpcErrorCode,
+  LargeOpen,
+  Limits,
   SaveChoice,
   SavePrompt,
 } from "../ipc/types";
 import { logEvent } from "../log";
-import { detectIndentation, sameIndentation, type Indentation } from "./indentation";
+import {
+  DEFAULT_INDENTATION,
+  detectIndentation,
+  sameIndentation,
+  type Indentation,
+} from "./indentation";
+import {
+  SAMPLE_CHARS,
+  appendChunk,
+  formatSize,
+  startStallMonitor,
+  textChunks,
+  yieldToUi,
+} from "./large";
 
 export interface OpenDocument {
   /** Unique per open document; the editor keeps one state per id. */
@@ -46,6 +68,13 @@ export interface OpenDocument {
   size: number;
   /** Text as read from disk, with LF line breaks; the editor's starting content. */
   text: string;
+  /**
+   * Large-file mode (m1-large-file-mode): null for files read whole. While `loading`, the
+   * chunks arrive (`loaded` bytes of `size`) and the editor stays read-only.
+   */
+  large: { loading: boolean; loaded: number } | null;
+  /** A large document's text (then `text` is ""). */
+  content: Text | null;
   dirty: boolean;
   /** A preview tab: replaced by the next preview until it is edited, saved or pinned. */
   preview: boolean;
@@ -62,8 +91,11 @@ export type Tab =
 
 /** Why a file is not shown (it was not an error). */
 export interface DocumentNotice {
-  kind: "binary" | "largeFile";
+  kind: "binary" | "tooLarge";
   name: string;
+  /** tooLarge: the file's size and the maximum, in bytes. */
+  size?: number;
+  limit?: number;
 }
 
 export interface DocumentError {
@@ -108,12 +140,18 @@ export interface DocumentsStore extends Readable<DocumentsState> {
     path: string,
     options?: OpenOptions & { create?: () => Promise<void> },
   ): Promise<OpenOutcome>;
-  /** Saves `text` to the active document's file. */
-  save(text: string): Promise<SaveOutcome>;
+  /** Saves `text` to the active document's file (a `Text` for a large document). */
+  save(text: DocText): Promise<SaveOutcome>;
   /** Asks for a new path, then saves the active document there. */
-  saveAs(text: string): Promise<SaveOutcome>;
-  /** The editor reports the active document's text after a change; updates `dirty`. */
-  edited(text: string): void;
+  saveAs(text: DocText): Promise<SaveOutcome>;
+  /**
+   * The editor reports the active document's text after a change; updates `dirty`. A large
+   * document reports its `Text` (no copy of the whole text per keystroke).
+   */
+  edited(text: DocText): void;
+  /** The size settings, in MB (followed from the settings store). */
+  setLimits(limits: Partial<Limits>): void;
+  limits(): Limits;
   /**
    * Reads the document again in `encoding` (Reopen with Encoding). A dirty document asks
    * Save / Don't Save / Cancel first. The document gets a new id, so the editor starts a fresh
@@ -147,6 +185,22 @@ export interface DocumentsStore extends Readable<DocumentsState> {
   /** Closes every other tab, asking for each dirty document in order; stops at Cancel. */
   closeOthers(key: TabKey): Promise<CloseOutcome>;
   closeAll(): Promise<CloseOutcome>;
+}
+
+/** A document's text: a string, or a CodeMirror `Text` for a large document. */
+export type DocText = string | Text;
+
+/** Defaults of the size settings (owner decisions: 20 MB and 256 MB). */
+export const DEFAULT_LIMITS: Limits = { largeMb: 20, maxMb: 256 };
+
+function sameText(a: DocText, b: DocText): boolean {
+  if (typeof a === "string" || typeof b === "string") {
+    return (
+      (typeof a === "string" ? a : a.toString()) === (typeof b === "string" ? b : b.toString())
+    );
+  }
+  // Shared parts of two versions are skipped, so this is fast after an edit.
+  return a === b || a.eq(b);
 }
 
 /** File name of a path, for Windows and POSIX separators. */
@@ -184,7 +238,12 @@ export function errorMessage(error: DocumentError): string {
 
 /** The translated message for a file that is not shown. */
 export function noticeMessage(notice: DocumentNotice): string {
-  return t(notice.kind === "binary" ? "file.binary" : "file.largeFile", { name: notice.name });
+  if (notice.kind === "binary") return t("file.binary", { name: notice.name });
+  return t("file.tooLarge", {
+    name: notice.name,
+    size: formatSize(notice.size ?? 0),
+    limit: formatSize(notice.limit ?? 0),
+  });
 }
 
 /** Texts of the window-close question for the dirty documents' names. */
@@ -245,7 +304,8 @@ export function createDocumentsStore(): DocumentsStore {
    * Per document: last text and format written to (or read from) disk, and the latest text
    * from the editor.
    */
-  const texts = new Map<number, { saved: string; latest: string; format: Format }>();
+  const texts = new Map<number, { saved: DocText; latest: DocText; format: Format }>();
+  let limits: Limits = { ...DEFAULT_LIMITS };
   /** Last dirty flag and message sent to Rust. */
   let reported = { dirty: false, message: "" };
 
@@ -297,7 +357,7 @@ export function createDocumentsStore(): DocumentsStore {
     if (!doc || !text) return;
     const { format } = text;
     const dirty =
-      text.latest !== text.saved ||
+      !sameText(text.latest, text.saved) ||
       doc.encoding !== format.encoding ||
       doc.bom !== format.bom ||
       doc.eol !== format.eol;
@@ -307,11 +367,27 @@ export function createDocumentsStore(): DocumentsStore {
     }
   }
 
+  /** Saves a large document's text in chunks, yielding to the UI between them. */
+  async function writeLarge(path: string, text: Text, format: Format) {
+    const id = await files.writeBegin(path, format);
+    try {
+      for (const piece of textChunks(text)) {
+        await files.writeChunk(id, piece);
+        await yieldToUi();
+      }
+    } catch (reason) {
+      // A failed chunk already dropped the save in Rust; this covers anything else.
+      await files.writeAbort(id).catch(() => undefined);
+      throw reason;
+    }
+    return files.writeCommit(id);
+  }
+
   /** Writes `text` in the document's format, or in `as` (Save with Encoding). */
   async function writeTo(
     id: number,
     path: string,
-    text: string,
+    text: DocText,
     as?: Pick<Format, "encoding" | "bom">,
   ): Promise<SaveOutcome> {
     const doc = document(id)!;
@@ -323,7 +399,10 @@ export function createDocumentsStore(): DocumentsStore {
       eol: doc.eol,
     };
     try {
-      const result = await files.writeFile(path, text, format);
+      const result =
+        typeof text === "string"
+          ? await files.writeFile(path, text, format)
+          : await writeLarge(path, text, format);
       const entry = texts.get(id);
       if (!entry) return "saved"; // closed meanwhile
       entry.saved = text;
@@ -372,19 +451,24 @@ export function createDocumentsStore(): DocumentsStore {
     try {
       let result: Awaited<ReturnType<typeof files.readFile>>;
       try {
-        result = await files.readFile(path);
+        result = await files.readFile(path, undefined, limits);
       } catch (reason) {
         if (!options.create || !isIpcError(reason) || reason.code !== "NotFound") throw reason;
         await options.create();
-        result = await files.readFile(path);
+        result = await files.readFile(path, undefined, limits);
       }
-      if (files.isLargeFile(result)) {
-        patch({ notice: { kind: "largeFile", name }, error: null });
+      if (files.isTooLarge(result)) {
+        patch({ notice: tooLarge(name, result), error: null });
         return "notShown";
       }
       // Opened twice at once: the first read won.
-      if (openTab(path)) return "opened";
-      const doc = newDocument(path, result, options.preview === true);
+      if (openTab(path)) {
+        if (files.isLarge(result)) void files.closeLargeRead(result.id).catch(() => undefined);
+        return "opened";
+      }
+      const doc = files.isLarge(result)
+        ? newLargeDocument(path, result, options.preview === true)
+        : newDocument(path, result, options.preview === true);
       const tab: Tab = { kind: "document", key: doc.id, doc };
       const list = [...tabs()];
       const previewIndex = options.preview
@@ -402,10 +486,116 @@ export function createDocumentsStore(): DocumentsStore {
         notice: doc.readOnly ? { kind: "binary", name } : null,
         error: null,
       });
+      if (files.isLarge(result)) void loadLarge(doc.id, result);
       return "opened";
     } catch (reason) {
       patch({ error: toError("open", name, reason) });
       return "failed";
+    }
+  }
+
+  function tooLarge(name: string, result: { size: number; limit: number }): DocumentNotice {
+    return { kind: "tooLarge", name, size: result.size, limit: result.limit };
+  }
+
+  /** A large document whose text is still to be read (`loadLarge`). */
+  function newLargeDocument(path: string, open: LargeOpen, preview: boolean): OpenDocument {
+    const doc: OpenDocument = {
+      id: nextId++,
+      path,
+      name: baseName(path),
+      encoding: open.encoding,
+      bom: open.hadBom,
+      eol: "lf",
+      mixedEol: false,
+      hadErrors: false,
+      readOnly: open.isBinary,
+      indentation: { ...DEFAULT_INDENTATION },
+      size: open.size,
+      text: "",
+      large: { loading: true, loaded: 0 },
+      content: Text.empty,
+      dirty: false,
+      preview,
+    };
+    texts.set(doc.id, {
+      saved: Text.empty,
+      latest: Text.empty,
+      format: { encoding: doc.encoding, bom: doc.bom, eol: doc.eol },
+    });
+    return doc;
+  }
+
+  /**
+   * Reads a large file's chunks into its document, one per task, so the UI keeps responding;
+   * logs `file.load {ms, bytes, chunks, maxStallMs}`. When done, the document gets a new id (the
+   * editor starts from the full text, outside the undo history and not modified). A tab closed
+   * meanwhile ends the read.
+   */
+  async function loadLarge(id: number, open: LargeOpen): Promise<void> {
+    const started = performance.now();
+    const stall = startStallMonitor();
+    let content = Text.empty;
+    let chunks = 0;
+    let indentation: Indentation | null = null;
+    try {
+      for (;;) {
+        if (!texts.has(id)) {
+          await files.closeLargeRead(open.id).catch(() => undefined);
+          stall.stop();
+          return;
+        }
+        const chunk = await files.readChunk(open.id);
+        chunks++;
+        content = appendChunk(content, chunk.text);
+        // Detected from the first 1 MB only.
+        indentation ??= detectIndentation(chunk.text.slice(0, SAMPLE_CHARS));
+        if (!chunk.done) {
+          if (texts.has(id))
+            updateDocument(id, { large: { loading: true, loaded: chunk.bytesRead } });
+          await yieldToUi();
+          continue;
+        }
+        const maxStallMs = stall.stop();
+        const doc = document(id);
+        if (!doc) return;
+        const fresh: OpenDocument = {
+          ...doc,
+          id: nextId++,
+          eol: chunk.eol ?? "lf",
+          mixedEol: chunk.mixedEol ?? false,
+          hadErrors: chunk.hadErrors,
+          indentation,
+          large: { loading: false, loaded: chunk.bytesRead },
+          content,
+        };
+        texts.delete(id);
+        texts.set(fresh.id, {
+          saved: content,
+          latest: content,
+          format: { encoding: fresh.encoding, bom: fresh.bom, eol: fresh.eol },
+        });
+        patch({
+          tabs: tabs().map((tab) =>
+            tab.key === id ? { kind: "document", key: fresh.id, doc: fresh } : tab,
+          ),
+          active: get(state).active === id ? fresh.id : get(state).active,
+        });
+        void logEvent("file.load", {
+          ms: Math.round(performance.now() - started),
+          bytes: chunk.bytesRead,
+          chunks,
+          lines: content.lines,
+          maxStallMs,
+          encoding: fresh.encoding,
+        });
+        return;
+      }
+    } catch (reason) {
+      stall.stop();
+      const doc = document(id);
+      if (doc) remove(id);
+      patch({ error: toError("open", doc?.name ?? "", reason) });
     }
   }
 
@@ -426,6 +616,8 @@ export function createDocumentsStore(): DocumentsStore {
       indentation: detectIndentation(text),
       size: result.size,
       text,
+      large: null,
+      content: null,
       dirty: false,
       preview,
     };
@@ -522,14 +714,14 @@ export function createDocumentsStore(): DocumentsStore {
 
     async save(text) {
       const doc = get(state).current;
-      if (!doc || doc.readOnly) return "nothing";
+      if (!doc || doc.readOnly || doc.large?.loading) return "nothing";
       texts.get(doc.id)!.latest = text;
       return writeTo(doc.id, doc.path, text);
     },
 
     async saveAs(text) {
       const doc = get(state).current;
-      if (!doc || doc.readOnly) return "nothing";
+      if (!doc || doc.readOnly || doc.large?.loading) return "nothing";
       let path: string | null;
       try {
         path = await files.pickSaveFile(t("file.saveAs.title"), doc.name);
@@ -547,7 +739,7 @@ export function createDocumentsStore(): DocumentsStore {
 
     edited(text) {
       const doc = get(state).current;
-      if (!doc || doc.readOnly) return;
+      if (!doc || doc.readOnly || doc.large?.loading) return;
       texts.get(doc.id)!.latest = text;
       setDirty(doc.id);
     },
@@ -558,18 +750,23 @@ export function createDocumentsStore(): DocumentsStore {
       if (!(await settle(doc, "file.reopen"))) return "cancelled";
       let result: Awaited<ReturnType<typeof files.readFile>>;
       try {
-        result = await files.readFile(doc.path, encoding);
+        result = await files.readFile(doc.path, encoding, limits);
       } catch (reason) {
         patch({ error: toError("open", doc.name, reason) });
         return "failed";
       }
       const index = indexOf(id);
-      if (index === -1) return "cancelled"; // closed meanwhile
-      if (files.isLargeFile(result)) {
-        patch({ notice: { kind: "largeFile", name: doc.name }, error: null });
+      if (index === -1) {
+        if (files.isLarge(result)) void files.closeLargeRead(result.id).catch(() => undefined);
+        return "cancelled"; // closed meanwhile
+      }
+      if (files.isTooLarge(result)) {
+        patch({ notice: tooLarge(doc.name, result), error: null });
         return "failed";
       }
-      const fresh = newDocument(doc.path, result, doc.preview);
+      const fresh = files.isLarge(result)
+        ? newLargeDocument(doc.path, result, doc.preview)
+        : newDocument(doc.path, result, doc.preview);
       texts.delete(id);
       const list = [...tabs()];
       list[index] = { kind: "document", key: fresh.id, doc: fresh };
@@ -581,19 +778,20 @@ export function createDocumentsStore(): DocumentsStore {
         error: null,
       });
       void logEvent("file.reopen", { encoding: fresh.encoding, decodeErrors: fresh.hadErrors });
+      if (files.isLarge(result)) void loadLarge(fresh.id, result);
       return "reopened";
     },
 
     async saveWithEncoding(id, encoding, bom) {
       const doc = document(id);
       const entry = texts.get(id);
-      if (!doc || !entry || doc.readOnly) return "nothing";
+      if (!doc || !entry || doc.readOnly || doc.large?.loading) return "nothing";
       return writeTo(id, doc.path, entry.latest, { encoding, bom });
     },
 
     setEol(id, eol) {
       const doc = document(id);
-      if (!doc || doc.readOnly || doc.eol === eol) return;
+      if (!doc || doc.readOnly || doc.large?.loading || doc.eol === eol) return;
       updateDocument(id, { eol, mixedEol: false });
       setDirty(id);
     },
@@ -608,6 +806,16 @@ export function createDocumentsStore(): DocumentsStore {
     dismissError() {
       patch({ error: null });
     },
+
+    setLimits(change) {
+      const valid = (n: unknown) => typeof n === "number" && Number.isFinite(n) && n >= 1;
+      limits = {
+        largeMb: valid(change.largeMb) ? change.largeMb! : limits.largeMb,
+        maxMb: valid(change.maxMb) ? change.maxMb! : limits.maxMb,
+      };
+    },
+
+    limits: () => ({ ...limits }),
 
     showSpecial(tab) {
       if (indexOf(tab) === -1) {
