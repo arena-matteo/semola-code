@@ -20,6 +20,8 @@
     position(): { line: number; lines: number };
     /** Moves the cursor to a line (and column), clamped, and centres it. */
     goTo(target: GotoTarget): void;
+    /** The CodeMirror view, for the find box (m1-editing-essentials). */
+    view(): EditorView;
   }
 
   interface Props {
@@ -87,6 +89,7 @@
         line: view!.state.doc.lineAt(view!.state.selection.main.head).number,
         lines: view!.state.doc.lines,
       }),
+      view: () => view!,
       goTo(target) {
         const state = view!.state;
         const at = gotoOffset(state.doc, target, state.tabSize);

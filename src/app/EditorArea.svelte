@@ -35,6 +35,8 @@
     onmove?: (key: TabKey, index: number) => void;
     /** Content of the Settings tab (m1-settings-ui). */
     settingsPanel?: Snippet;
+    /** The find box, over the document's editor (m1-editing-essentials). */
+    findBox?: Snippet;
   }
   let {
     info,
@@ -53,6 +55,7 @@
     oncloseall = () => undefined,
     onmove = () => undefined,
     settingsPanel,
+    findBox,
   }: Props = $props();
 
   const documents = $derived(
@@ -129,14 +132,17 @@
           <span>{noticeMessage({ kind: "binary", name: shown.name })}</span>
         </div>
       {/if}
-      <CodeEditor
-        doc={shown}
-        {openIds}
-        label={t("editor.content", { name: shown.name })}
-        {onchange}
-        {oncursor}
-        {onready}
-      />
+      <div class="editor-wrap">
+        {@render findBox?.()}
+        <CodeEditor
+          doc={shown}
+          {openIds}
+          label={t("editor.content", { name: shown.name })}
+          {onchange}
+          {oncursor}
+          {onready}
+        />
+      </div>
     </div>
   {/if}
   {#if docs.tabs.length === 0}
@@ -200,6 +206,13 @@
     display: none !important;
   }
   .document {
+    flex: 1;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+  }
+  .editor-wrap {
+    position: relative;
     flex: 1;
     min-height: 0;
     display: flex;

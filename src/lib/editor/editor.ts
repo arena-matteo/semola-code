@@ -1,6 +1,13 @@
 // CodeMirror 6 set-up for the editor area: extensions, indentation folding, translated
 // phrases (reconfigured live when the UI language changes), the token theme, change batching for the activity log and the file shortcuts.
-import { defaultKeymap, history, historyKeymap, indentWithTab } from "@codemirror/commands";
+import {
+  defaultKeymap,
+  history,
+  historyKeymap,
+  indentWithTab,
+  selectLine,
+} from "@codemirror/commands";
+import type { KeyBinding } from "@codemirror/view";
 import { bracketMatching, foldGutter, foldKeymap, foldService } from "@codemirror/language";
 import { Compartment, EditorState, countColumn, type Extension } from "@codemirror/state";
 import {
@@ -166,6 +173,23 @@ export function selectedCount(state: EditorState): number {
   return total;
 }
 
+/**
+ * CodeMirror's default keys, adjusted to the app's keymap (m1-editing-essentials):
+ * Alt+L belongs to Find in Selection (VS Code), so Select Line moves to Ctrl/Cmd+L as in
+ * VS Code.
+ */
+export const EDITOR_DEFAULT_KEYMAP: readonly KeyBinding[] = defaultKeymap.map((binding) =>
+  binding.key === "Alt-l" ? { key: "Mod-l", run: selectLine, preventDefault: true } : binding,
+);
+
+/** Every key the editor handles itself; the app keymap must stay clear of them (keymap test). */
+export const EDITOR_KEYMAP: readonly KeyBinding[] = [
+  ...EDITOR_DEFAULT_KEYMAP,
+  ...historyKeymap,
+  ...foldKeymap,
+  indentWithTab,
+];
+
 export function editorExtensions(
   callbacks: EditorCallbacks = {},
   label = "",
@@ -183,7 +207,7 @@ export function editorExtensions(
     indentationCompartment.of(indentationExtensions(indentation)),
     localized.of(localizedExtensions(label)),
     // Tab indents; Esc then Tab moves focus out (CodeMirror's accessible tab handling).
-    keymap.of([...defaultKeymap, ...historyKeymap, ...foldKeymap, indentWithTab]),
+    keymap.of([...EDITOR_KEYMAP]),
     tokenTheme,
     findExtensions(),
     EditorView.updateListener.of((update) => {
