@@ -121,12 +121,20 @@
     "step_id": "S4",
     "status": "BLOCKED",
     "correction_cycles": 0,
-    "changed_paths": [],
+    "changed_paths": [
+      "CHANGELOG.md",
+      "README.md",
+      "docs/PERFORMANCE.md",
+      "scripts/perf/budgets.json",
+      "scripts/perf/test_large_file.py",
+      "src/lib/i18n/locales/en.json",
+      "src/lib/i18n/locales/it.json"
+    ],
     "results": [
       {
         "criterion_ref": "AC4",
         "status": "BLOCKED",
-        "evidence": "exit_code=0; output_sha256=78f76966175a10415bb27a531a9fcd4785daa833e3632dd965e59002e5694e28; WORKFLOW_HANDOFFS/m1-large-file-mode/evidence/local-ci.txt. Owner decisions (plan r3): budgets.json large_file status decided (Linux 15000 ms / 250 ms, warn) with its test; files.maxFileSizeMB description now says about 450 MB per 100 MB file (EN/IT). README (Files: large files; log events; settings table with the two settings; command line in Development), CHANGELOG (Added: large-file mode, command-line files, large_file.py; Changed: the 10 MB refusal is gone) and docs/PERFORMANCE.md (Large files section: method, owner's PC measurements, decision; 10 MB item updated) in 8a57083; PR #29. CI run 48341956799 on 8a57083: every job failed with steps=0 (Actions quota used up until 2027-01-01), so AC4's green-CI condition cannot be met. Every CI job reproduced locally on 8a57083, all exit 0: actionlint, scripts/ci unittest, agent-workflow tests, certify_change tests, validate changed handoffs, perf scripts unittest, npm ci, npm run verify, tauri debug build, msrv cargo +1.94.0 check; the perf job's large-file step ran on the release build in S3. The squash merge proceeds as an owner exception, as for T11-T18 (owner delegates commit, push, PR and merge; merge only after green CI except for the quota exception).",
+        "evidence": "exit_code=0; output_sha256=78f76966175a10415bb27a531a9fcd4785daa833e3632dd965e59002e5694e28; WORKFLOW_HANDOFFS/m1-large-file-mode/evidence/local-ci.txt. Owner decisions (plan r3): budgets.json large_file status decided (Linux 15000 ms / 250 ms, warn) with its test; files.maxFileSizeMB description now says about 450 MB per 100 MB file (EN/IT). README (Files: large files; log events; settings table with the two settings; command line in Development), CHANGELOG (Added: large-file mode, command-line files, large_file.py; Changed: the 10 MB refusal is gone) and docs/PERFORMANCE.md (Large files section: method, owner's PC measurements, decision; 10 MB item updated) in 8a57083; PR #29. CI run 48341956799 on 8a57083: every job failed with steps=0 (Actions quota used up until 2027-01-01), so AC4's green-CI condition cannot be met. Every CI job reproduced locally on 8a57083, all exit 0: actionlint, scripts/ci unittest, agent-workflow tests, certify_change tests, validate changed handoffs, perf scripts unittest, npm ci, npm run verify, tauri debug build, msrv cargo +1.94.0 check; the perf job's large-file step ran on the release build in S3. The squash merge proceeds as an owner exception, as for T11-T18 (owner delegates commit, push, PR and merge; merge only after green CI except for the quota exception). changed_paths are the files of 8a57083, committed before `wf report` (so `wf step finish` saw a clean tree).",
         "evidence_ref": {
           "path": "WORKFLOW_HANDOFFS/m1-large-file-mode/evidence/S4.AC4.r1.json",
           "sha256": "7de11ff1fe0b12ce7aa054d8f28871da822900222fcb769febe1e401c0564330"
