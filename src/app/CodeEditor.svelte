@@ -8,12 +8,18 @@
   import type { EditorState, StateEffect } from "@codemirror/state";
   import type { OpenDocument } from "../lib/editor/documents";
   import { createEditorState, cursorOf, relocalize, type Cursor } from "../lib/editor/editor";
+  import { gotoOffset, type GotoTarget } from "../lib/editor/goto";
+  import { applyIndentation, indentationOf, sameIndentation } from "../lib/editor/indentation";
   import { getLocale } from "../lib/i18n";
   import { reportReady } from "./ready-events";
 
   export interface EditorApi {
     getText(): string;
     focus(): void;
+    /** The main cursor's line and the number of lines. */
+    position(): { line: number; lines: number };
+    /** Moves the cursor to a line (and column), clamped, and centres it. */
+    goTo(target: GotoTarget): void;
   }
 
   interface Props {
@@ -56,6 +62,7 @@
         { onDocChanged: (u) => onchange(u), onCursor: (c) => oncursor(c) },
         label,
         document.readOnly,
+        document.indentation,
       );
     if (view) view.setState(state);
     else view = new EditorView({ parent: host, state });
@@ -63,13 +70,33 @@
     loadedId = document.id;
     // A kept state may carry another document name or language in its label.
     if (saved) relocalize(view, label);
+    // The indentation may have changed while the document was not shown.
+    if (!sameIndentation(indentationOf(view.state), document.indentation)) {
+      applyIndentation(view, document.indentation);
+    }
     localizedFor = localeKey();
     oncursor(cursorOf(view.state));
   }
 
   onMount(() => {
     show(doc);
-    onready({ getText: () => view!.state.doc.toString(), focus: () => view!.focus() });
+    onready({
+      getText: () => view!.state.doc.toString(),
+      focus: () => view!.focus(),
+      position: () => ({
+        line: view!.state.doc.lineAt(view!.state.selection.main.head).number,
+        lines: view!.state.doc.lines,
+      }),
+      goTo(target) {
+        const state = view!.state;
+        const at = gotoOffset(state.doc, target, state.tabSize);
+        view!.dispatch({
+          selection: { anchor: at },
+          effects: EditorView.scrollIntoView(at, { y: "center" }),
+        });
+        view!.focus();
+      },
+    });
     view!.focus();
     reportReady("editor.ready");
     return () => {
@@ -93,6 +120,14 @@
     if (view && doc.id !== loadedId) {
       show(doc);
       view.focus();
+    }
+  });
+
+  // The document's indentation changed (status-bar picker): reconfigure, text untouched.
+  $effect(() => {
+    const wanted = doc.indentation;
+    if (view && doc.id === loadedId && !sameIndentation(indentationOf(view.state), wanted)) {
+      applyIndentation(view, wanted);
     }
   });
 

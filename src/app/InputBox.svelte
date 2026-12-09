@@ -9,10 +9,12 @@
     /** Shown inside the empty box and as its description. */
     prompt: string;
     maxLength?: number;
+    /** Shown instead of the prompt after a rejected entry (the box stays open). */
+    error?: string | null;
     onsubmit: (text: string) => void;
     oncancel: () => void;
   }
-  let { label, prompt, maxLength, onsubmit, oncancel }: Props = $props();
+  let { label, prompt, maxLength, error = null, onsubmit, oncancel }: Props = $props();
 
   let value = $state("");
   let input: HTMLInputElement;
@@ -37,13 +39,18 @@
     type="text"
     aria-label={label}
     aria-describedby="input-box-prompt"
+    aria-invalid={error ? "true" : undefined}
     placeholder={prompt}
     maxlength={maxLength}
     autocomplete="off"
     spellcheck="false"
     {onkeydown}
   />
-  <p id="input-box-prompt">{prompt}</p>
+  {#if error}
+    <p id="input-box-prompt" class="error" role="alert">{error}</p>
+  {:else}
+    <p id="input-box-prompt">{prompt}</p>
+  {/if}
 </div>
 
 <style>
@@ -81,5 +88,8 @@
     margin: 6px 4px 2px;
     color: var(--wb-editor-muted);
     font-size: 12px;
+  }
+  p.error {
+    color: var(--wb-editor-text);
   }
 </style>

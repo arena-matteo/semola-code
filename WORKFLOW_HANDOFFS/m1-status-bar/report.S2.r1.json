@@ -1,0 +1,138 @@
+{
+  "schema_version": "2.0",
+  "task_id": "m1-status-bar",
+  "handoff_id": "m1-status-bar.report.S2.r1",
+  "revision": 1,
+  "created_at": "2026-12-09T12:06:50Z",
+  "stage": "report",
+  "producer": "Executor",
+  "consumer": "User",
+  "predecessor": {
+    "path": "WORKFLOW_HANDOFFS/m1-status-bar/plan.r1.approved.json",
+    "handoff_id": "m1-status-bar.plan.r1.approved",
+    "revision": 1,
+    "sha256": "2617ea54fa313cf2e35e67b8e83765434d50f7aaaca38516a00eb329c9c8365f"
+  },
+  "intent": {
+    "objective": "A status bar whose items register through a small API: Ln/Col with the selection count (click: Go to Line/Column, Ctrl/Cmd+G), indentation detected per file (click: spaces or tabs and size), encoding and EOL (click: their T16 pickers), and the language as Plain Text.",
+    "task_class": "small_change"
+  },
+  "scope": {
+    "allowed_paths": [
+      "src/lib/statusbar",
+      "src/lib/editor",
+      "src/lib/commands",
+      "src/lib/i18n",
+      "src/app",
+      "README.md",
+      "CHANGELOG.md",
+      "WORKFLOW_HANDOFFS/m1-status-bar"
+    ],
+    "exclusions": [
+      "Language detection and the language picker (m1-language-picker)",
+      "Converting existing indentation (spaces to tabs and back)",
+      "Quick Open, Ctrl/Cmd+P (ED-18, M2)",
+      "Moving the existing status-bar items (portability, Full log, messages, settings warning, language switch, toggles) onto the new API",
+      "Rust and IPC changes",
+      "Fixes to delivered work (change-assurance)",
+      "E2E test suite"
+    ],
+    "constraints": [
+      "Items register via a small API so later features can add items",
+      "Labels in EN and IT catalogs; every action registers a command (project rule)",
+      "Owner decisions: language item Plain Text and not clickable; indentation picker with detection; Ln/Col click opens Go to Line/Column (Ctrl/Cmd+G); evidence by Vitest, the owner's app check and xxd",
+      "Verification commands are single exact commands",
+      "Every edited file must be inside the current step's paths",
+      "Plan <= 6 atomic steps, one Conventional Commit per step on branch feat/m1-status-bar, no-reply identity only, manual handoffs",
+      "Owner approves the exact plan revision with wf approve before any edit (HIGH: more than 10 files)"
+    ]
+  },
+  "context": {
+    "facts": [],
+    "assumptions": [],
+    "blocking_unknowns": []
+  },
+  "artifacts": [
+    {
+      "id": "PLAN",
+      "path": "WORKFLOW_HANDOFFS/m1-status-bar/plan.r1.approved.json",
+      "purpose": "Approved plan executed by this report",
+      "sha256": "2617ea54fa313cf2e35e67b8e83765434d50f7aaaca38516a00eb329c9c8365f"
+    }
+  ],
+  "acceptance_criteria": [
+    {
+      "id": "AC1",
+      "condition": "src/lib/statusbar/items.ts: register/update/dispose, per-side order, an item with a command runs it with source statusBar; indentation detection (THINK decision 3) and a per-document indentation applied through a CodeMirror compartment without marking the document modified; the cursor reports the selected-character count; Go to Line input parsing (42, 42:7, 42,7) and clamping; Vitest covers them; npm run verify passes.",
+      "verification": {
+        "kind": "command",
+        "instruction": "npm run verify",
+        "expected_result": "exit 0",
+        "match": {
+          "exit_code": 0
+        }
+      }
+    },
+    {
+      "id": "AC2",
+      "condition": "The status bar renders the registered items: Ln/Col with (N selected), indentation, encoding, EOL and Plain Text, each clickable to its command except the language; commands workbench.action.gotoLine (Ctrl/Cmd+G, InputBox), workbench.action.editor.changeIndentation, editor.action.indentUsingSpaces, editor.action.indentUsingTabs, editor.action.detectIndentation in categories Go and Editor, EN/IT; Vitest covers the items and their clicks; npm run verify passes; real-app check: the owner clicks EOL on a CRLF file, picks LF and saves, uses the indentation item and Go to Line, and the agent checks with xxd that the file has LF only.",
+      "verification": {
+        "kind": "command",
+        "instruction": "npm run verify",
+        "expected_result": "exit 0",
+        "match": {
+          "exit_code": 0
+        }
+      }
+    },
+    {
+      "id": "AC3",
+      "condition": "README and CHANGELOG document the status-bar items, the indentation commands and Go to Line; the PR's CI run is green before the squash merge, or the owner records an exception with local CI evidence while the Actions quota is used up.",
+      "verification": {
+        "kind": "command",
+        "instruction": "gh run list --branch feat/m1-status-bar --workflow CI --limit 1",
+        "expected_result": "the latest run is listed",
+        "match": {
+          "exit_code": 0
+        }
+      }
+    }
+  ],
+  "approval": {
+    "status": "pending",
+    "evidence": null
+  },
+  "payload": {
+    "plan_ref": "PLAN",
+    "step_id": "S2",
+    "status": "PASS",
+    "correction_cycles": 3,
+    "changed_paths": [
+      "WORKFLOW_HANDOFFS/m1-status-bar/evidence/S2.AC2.r1.json",
+      "WORKFLOW_HANDOFFS/m1-status-bar/evidence/S2.real-app.txt",
+      "src/app/CodeEditor.svelte",
+      "src/app/InputBox.svelte",
+      "src/app/StatusBar.svelte",
+      "src/app/Workbench.svelte",
+      "src/app/statusbar-workbench.test.ts",
+      "src/lib/commands/catalog.ts",
+      "src/lib/commands/keymap.json",
+      "src/lib/commands/registry.ts",
+      "src/lib/i18n/locales/en.json",
+      "src/lib/i18n/locales/it.json"
+    ],
+    "results": [
+      {
+        "criterion_ref": "AC2",
+        "status": "PASS",
+        "evidence": "exit_code=0; output_sha256=8cc153ab62504f9009816fa7193abb9a9cf2eae8614ec43e96161fc72c20b77e; WORKFLOW_HANDOFFS/m1-status-bar/evidence/S2.real-app.txt. npm run verify passes (465 front-end tests, Rust fmt/clippy/tests). StatusBar.svelte renders the registered items on both sides (button with tooltip when the item has a command, text otherwise); the fixed cursor/encoding/EOL markup is gone. Workbench registers cursor (Ln/Col, '(N selected)'; Go to Line), indentation (Spaces/Tab Size; Change Indentation), encoding (Change File Encoding), eol (Change End of Line Sequence; no command for read-only documents) and language (Plain Text, no command), orders 10-50, shown while a document is active, texts in the UI language. Commands: workbench.action.gotoLine (Ctrl/Cmd+G in keymap.json; InputBox with the current line and line count, an error message with aria-invalid on bad input, Esc cancels), workbench.action.editor.changeIndentation (quick pick of the three actions), editor.action.indentUsingSpaces/indentUsingTabs (size 1-8, current marked), editor.action.detectIndentation; categories Editor and Go (EN/IT); CommandSource gains statusBar. CodeEditor: states start with the document's indentation and are reconfigured when it changes or on switching back; EditorApi gains position() and goTo(). Real-app check by the owner ('terminato, funziona tutto'); xxd: crlf.txt CRLF -> LF only after the status-bar click and save (0 CR bytes); dati.json and tab.c untouched; log shows command.run source statusBar and editor.indentation events. Correction cycles: command registration order; two test mistakes (expected column; awaiting a command that waits on its pick).",
+        "evidence_ref": {
+          "path": "WORKFLOW_HANDOFFS/m1-status-bar/evidence/S2.AC2.r1.json",
+          "sha256": "df6d7c00a661666757203a613f04af872efa8be0de625a004e001de95fbcda4a"
+        }
+      }
+    ],
+    "next_step": "S3"
+  },
+  "next_action": "Human reviews the report; the next step starts only on an explicit go-ahead."
+}

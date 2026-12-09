@@ -3,16 +3,15 @@
   import { switchLocale } from "../lib/i18n/switch";
   import { describeIssue, issuesLabel } from "../lib/settings/describe";
   import { currentIssues } from "../lib/settings/issues.svelte";
-  import type { Cursor } from "../lib/editor/editor";
-  import type { AppInfo, Eol } from "../lib/ipc/types";
+  import type { AppInfo } from "../lib/ipc/types";
+  import type { StatusBarItem, StatusBarState } from "../lib/statusbar/items";
 
   interface Props {
     info: AppInfo | null;
-    /** Line-break style of the open document, if any. */
-    eol?: Eol | null;
-    /** What the status bar shows for the open document's encoding ("UTF-8 with BOM"). */
-    encoding?: string | null;
-    cursor?: Cursor | null;
+    /** Items registered through the status-bar API (m1-status-bar), per side. */
+    items?: StatusBarState;
+    /** An item with a command was clicked. */
+    onitem?: (id: string) => void;
     sidebarVisible: boolean;
     panelVisible: boolean;
     sidebarTitle: string;
@@ -32,9 +31,8 @@
   }
   let {
     info,
-    eol = null,
-    encoding = null,
-    cursor = null,
+    items = { left: [], right: [] },
+    onitem = () => undefined,
     sidebarVisible,
     panelVisible,
     sidebarTitle,
@@ -80,6 +78,25 @@
   );
 </script>
 
+{#snippet registered(item: StatusBarItem)}
+  {#if item.command}
+    <button
+      type="button"
+      class="item"
+      title={item.tooltip}
+      aria-label={item.ariaLabel}
+      data-item={item.id}
+      onclick={() => onitem(item.id)}
+    >
+      {item.text}
+    </button>
+  {:else}
+    <span class="item" title={item.tooltip} aria-label={item.ariaLabel} data-item={item.id}>
+      {item.text}
+    </span>
+  {/if}
+{/snippet}
+
 <footer class="status-bar" aria-label={t("status.label")}>
   <div class="left">
     {#if portability}
@@ -123,17 +140,10 @@
         </button>
       {/if}
     </span>
+    {#each items.left as item (item.id)}{@render registered(item)}{/each}
   </div>
   <div class="right">
-    {#if eol}
-      {#if cursor}
-        <span class="item" data-item="cursor">
-          {t("status.cursor", { line: cursor.line, col: cursor.col })}
-        </span>
-      {/if}
-      <span class="item" data-item="encoding">{encoding ?? ""}</span>
-      <span class="item" data-item="eol">{t(`status.eol.${eol}`)}</span>
-    {/if}
+    {#each items.right as item (item.id)}{@render registered(item)}{/each}
     {#if settingsWarning}
       <!-- svelte-ignore a11y_no_noninteractive_tabindex -->
       <span

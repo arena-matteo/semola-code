@@ -19,6 +19,13 @@
     type EncodingChoice,
   } from "../lib/editor/encodings";
   import { listEncodings } from "../lib/ipc/files";
+  import {
+    createStatusBarItems,
+    type StatusBarItemHandle,
+    type StatusBarItems,
+  } from "../lib/statusbar/items";
+  import { INDENT_SIZES, detectIndentation, type Indentation } from "../lib/editor/indentation";
+  import { gotoPrompt, parseGotoLine } from "../lib/editor/goto";
   import type { Encoding, Eol } from "../lib/ipc/types";
   import { MAX_MARKER_LENGTH, markerDropped, markerText } from "../lib/commands/log-access";
   import { getLogInfo, openLogsFolder } from "../lib/ipc/log";
@@ -79,6 +86,8 @@
     };
     /** The encodings that can be picked (m1-encoding-eol); Rust's `list_encodings`. */
     encodings?: () => Promise<Encoding[]>;
+    /** Status-bar items (m1-status-bar); a new registry when not given. */
+    statusItems?: StatusBarItems;
   }
   let {
     info,
@@ -98,6 +107,7 @@
       copy: (text: string) => navigator.clipboard.writeText(text),
     },
     encodings = listEncodings,
+    statusItems = createStatusBarItems(),
   }: Props = $props();
 
   const actions = $derived(createLayoutActions(store, log));
@@ -386,6 +396,180 @@
     editor?.focus();
   }
 
+  // Go to Line/Column (m1-status-bar, THINK decision 4): the InputBox, kept open on bad input.
+  let gotoOpen = $state(false);
+  let gotoError = $state<string | null>(null);
+  let gotoText = $state("");
+
+  function openGoto() {
+    if (!editor || !documents.current()) return;
+    const { line, lines } = editor.position();
+    gotoText = gotoPrompt(line, lines);
+    gotoError = null;
+    gotoOpen = true;
+  }
+
+  function closeGoto() {
+    gotoOpen = false;
+    gotoError = null;
+    editor?.focus();
+  }
+
+  function submitGoto(input: string) {
+    const target = parseGotoLine(input);
+    if (!target) {
+      gotoError = t("goto.invalid");
+      return;
+    }
+    gotoOpen = false;
+    gotoError = null;
+    editor?.goTo(target);
+  }
+
+  // Indentation (m1-status-bar, THINK decision 3): per document, never makes it modified.
+  function setIndentation(change: Indentation) {
+    const doc = documents.current();
+    if (doc) documents.setIndentation(doc.id, change);
+  }
+
+  async function pickIndentSize(useTabs: boolean) {
+    const doc = documents.current();
+    if (!doc) return;
+    const items = INDENT_SIZES.map((size) => ({
+      id: String(size),
+      label: String(size),
+      description:
+        doc.indentation.useTabs === useTabs && doc.indentation.size === size
+          ? t("encoding.pick.current")
+          : "",
+    }));
+    const picked = await quickPick(t("indent.pick.sizeTitle"), items, String(doc.indentation.size));
+    closePick();
+    const size = Number(picked);
+    if (picked !== null && (INDENT_SIZES as readonly number[]).includes(size)) {
+      setIndentation({ useTabs, size });
+    }
+    editor?.focus();
+  }
+
+  function detectIndent() {
+    if (!editor || !documents.current()) return;
+    setIndentation(detectIndentation(editor.getText()));
+    editor.focus();
+  }
+
+  /** The indentation item's click: the three actions, then what each asks. */
+  async function changeIndentation() {
+    const doc = documents.current();
+    if (!doc) return;
+    const items = [
+      {
+        id: "editor.action.indentUsingSpaces",
+        label: t("command.editor.action.indentUsingSpaces"),
+        description: t("indent.pick.spacesDetail"),
+      },
+      {
+        id: "editor.action.indentUsingTabs",
+        label: t("command.editor.action.indentUsingTabs"),
+        description: t("indent.pick.tabsDetail"),
+      },
+      {
+        id: "editor.action.detectIndentation",
+        label: t("command.editor.action.detectIndentation"),
+        description: t("indent.pick.detectDetail"),
+      },
+    ];
+    const active = doc.indentation.useTabs ? items[1]!.id : items[0]!.id;
+    const picked = await quickPick(t("indent.pick.title"), items, active);
+    if (picked === "editor.action.indentUsingSpaces") return pickIndentSize(false);
+    if (picked === "editor.action.indentUsingTabs") return pickIndentSize(true);
+    closePick();
+    if (picked === "editor.action.detectIndentation") detectIndent();
+    else editor?.focus();
+  }
+
+  // Status-bar items of the active document (m1-status-bar, THINK decision 2), in VS Code's order.
+  let statusHandles: StatusBarItemHandle[] = [];
+
+  function registerStatusItems(): () => void {
+    const hidden = { side: "right" as const, text: "", visible: false };
+    statusHandles = [
+      statusItems.register({
+        id: "cursor",
+        order: 10,
+        command: "workbench.action.gotoLine",
+        ...hidden,
+      }),
+      statusItems.register({
+        id: "indentation",
+        order: 20,
+        command: "workbench.action.editor.changeIndentation",
+        ...hidden,
+      }),
+      statusItems.register({
+        id: "encoding",
+        order: 30,
+        command: "workbench.action.editor.changeEncoding",
+        ...hidden,
+      }),
+      statusItems.register({
+        id: "eol",
+        order: 40,
+        command: "workbench.action.editor.changeEOL",
+        ...hidden,
+      }),
+      // Not clickable until m1-language-picker (owner decision).
+      statusItems.register({ id: "language", order: 50, ...hidden }),
+    ];
+    return () => statusHandles.splice(0).forEach((handle) => handle.dispose());
+  }
+
+  // Registered at once, so the effect below fills them from the first render.
+  const unregisterItems = registerStatusItems();
+
+  // Texts follow the active document, the cursor and the UI language.
+  $effect(() => {
+    const doc = docs.current;
+    const at = cursor;
+    const [position, indent, encoding, eol, language] = statusHandles;
+    const visible = doc !== null;
+    position!.update({
+      visible: visible && at !== null,
+      text: at
+        ? at.selected > 0
+          ? t("status.cursor.selected", { line: at.line, col: at.col, count: at.selected })
+          : t("status.cursor", { line: at.line, col: at.col })
+        : "",
+      tooltip: t("status.cursor.title"),
+    });
+    indent!.update({
+      visible,
+      text: doc
+        ? t(doc.indentation.useTabs ? "status.indent.tabs" : "status.indent.spaces", {
+            size: doc.indentation.size,
+          })
+        : "",
+      tooltip: t("status.indent.title"),
+    });
+    encoding!.update({
+      visible,
+      text: doc ? encodingStatus(doc.encoding, doc.bom) : "",
+      tooltip: t("status.encoding.title"),
+    });
+    eol!.update({
+      visible,
+      text: doc ? t(`status.eol.${doc.eol}`) : "",
+      tooltip: t("status.eol.title"),
+      // A read-only document cannot change its line breaks.
+      command: doc?.readOnly ? undefined : "workbench.action.editor.changeEOL",
+    });
+    language!.update({
+      visible,
+      text: t("status.language.plain"),
+      tooltip: t("status.language.title"),
+    });
+  });
+
   // Command palette (m1-command-palette, THINK decision 6): gives the focus back when it closes.
   const SHOW_COMMANDS = "workbench.action.showCommands";
   let paletteOpen = $state(false);
@@ -467,6 +651,27 @@
         run: () => changeEol(),
         when: () => documents.current() !== null && !documents.current()!.readOnly && !pick,
       },
+      // Status bar, Go to Line and indentation (m1-status-bar, THINK decisions 3-5).
+      "workbench.action.gotoLine": {
+        run: () => openGoto(),
+        when: () => editor !== null && documents.current() !== null && !gotoOpen,
+      },
+      "workbench.action.editor.changeIndentation": {
+        run: () => changeIndentation(),
+        when: () => documents.current() !== null && !pick,
+      },
+      "editor.action.indentUsingSpaces": {
+        run: () => pickIndentSize(false),
+        when: () => documents.current() !== null && !pick,
+      },
+      "editor.action.indentUsingTabs": {
+        run: () => pickIndentSize(true),
+        when: () => documents.current() !== null && !pick,
+      },
+      "editor.action.detectIndentation": {
+        run: () => detectIndent(),
+        when: () => editor !== null && documents.current() !== null,
+      },
     };
     const stops = Object.entries(handlers).map(([id, handler]) =>
       commands.register({ id, ...COMMANDS[id as CommandId], ...handler }),
@@ -514,6 +719,7 @@
       window.removeEventListener("resize", measure);
       window.removeEventListener("keydown", onkeydown);
       unregister();
+      unregisterItems();
       clearTimeout(messageTimer);
       edits.flush();
     };
@@ -598,9 +804,8 @@
   </div>
   <StatusBar
     {info}
-    eol={docs.current?.eol ?? null}
-    encoding={docs.current ? encodingStatus(docs.current.encoding, docs.current.bom) : null}
-    cursor={docs.current ? cursor : null}
+    items={$statusItems}
+    onitem={(id) => statusItems.click(id, (command, source) => commands.run(command, source))}
     sidebarVisible={current.sidebarVisible}
     panelVisible={current.panelVisible}
     {sidebarTitle}
@@ -620,6 +825,15 @@
       return localeError;
     }}
   />
+  {#if gotoOpen}
+    <InputBox
+      label={t("goto.label")}
+      prompt={gotoText}
+      error={gotoError}
+      onsubmit={submitGoto}
+      oncancel={closeGoto}
+    />
+  {/if}
   {#if markerOpen}
     <InputBox
       label={t("marker.label")}
