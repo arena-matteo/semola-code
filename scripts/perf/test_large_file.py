@@ -167,8 +167,8 @@ class CheckTest(unittest.TestCase):
     def test_budget_file(self) -> None:
         real = large_file.load_budgets()
         large = real["large_file"]
-        self.assertEqual((large["status"], large["mode"]), ("proposed", "warn"))
-        # proposed in THINK decision 8; the owner decides after the measurements
+        self.assertEqual((large["status"], large["mode"]), ("decided", "warn"))
+        # proposed in THINK decision 8, decided by the owner on 2026-12-09 (plan r3)
         self.assertEqual(large["budgets"]["linux"], {"load_ms": 15000, "max_stall_ms": 250})
         with tempfile.TemporaryDirectory() as tmp:
             bad = Path(tmp) / "b.json"

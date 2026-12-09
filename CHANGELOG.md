@@ -95,9 +95,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - F3 / Shift+F3 (Cmd+G / Cmd+Shift+G on macOS), Alt+C/W/R/P/L for the options, Replace and Replace All (one undo step); read-only files can be searched, not replaced;
   - logged as `find.search` (length, options, count; not the text) and `find.replace`.
 - Multi-cursor: Alt+Click adds a cursor, Shift+Alt+drag selects a column; Add Cursor Above/Below, Add Selection to Next Find Match (Ctrl/Cmd+D) and Select All Occurrences (Ctrl/Cmd+Shift+L), category Selection; `keymap.json` gains VS Code's `linux` field for keys that differ on Linux.
+- Large-file mode (`src-tauri/src/large.rs`, `src/lib/editor/large.ts`):
+  - settings `files.largeFileThresholdMB` (20) and `files.maxFileSizeMB` (256); files above the first open in plain mode, files above the second are refused with the size, the limit and the setting's name;
+  - read in 4 MB chunks with streaming decoding (every encoding, BOM, UTF-16, line breaks cut across chunks) through `read_file_chunk`, with a banner, a percentage and a progress bar, read-only until loaded and outside the undo history;
+  - saved in chunks through `write_begin`, `write_chunk`, `write_commit` and `write_abort`, atomic like every save;
+  - no folding or bracket matching, indentation from the first 1 MB, find counted after a pause; a `largeFile` facet for later features;
+  - log events `file.load` (time, chunks, longest main-thread stall) and `editor.inputLatency`; only the first 1 MB of the text is logged.
+- Files named on the command line (`semola-code <file>...`) open at start.
+- `scripts/perf/large_file.py`: opens a generated 100 MiB file in the release build, times it from the log, and checks the budgets (Linux: 15 s, longest stall 250 ms, warn mode); run by the CI `perf` job with the perf scripts' unit tests.
 
 ### Changed
 
+- Files above 10 MB are no longer refused: up to 256 MB (a setting) they open, above 20 MB in large-file mode.
 - Files in encodings other than UTF-8 open instead of showing an error. Binary files open read-only instead of not opening.
 - Keys, to match VS Code: Go to Line is Ctrl+G on macOS too (Cmd+G is Find Next); Select Line moves from Alt+L to Ctrl/Cmd+L (Alt+L is Find in Selection); on Linux, Copy Line Up/Down moves to Ctrl+Shift+Alt+Up/Down (Shift+Alt+Up/Down add cursors).
 - The current line is no longer highlighted under a selection, so selections stay visible.

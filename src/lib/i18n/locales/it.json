@@ -293,7 +293,7 @@
   "settings.files.largeFileThresholdMB.title": "Soglia file grandi (MB)",
   "settings.files.largeFileThresholdMB": "I file sopra questa dimensione si aprono in modalità file grande: letti a blocchi, testo semplice, senza ripiegamento, parentesi corrispondenti e rilevamento dell'indentazione. Vale per il prossimo file aperto.",
   "settings.files.maxFileSizeMB.title": "Dimensione massima dei file (MB)",
-  "settings.files.maxFileSizeMB": "I file sopra questa dimensione non si aprono. Un file da 100 MB occupa circa 200–300 MB di memoria nell'editor. Vale per il prossimo file aperto.",
+  "settings.files.maxFileSizeMB": "I file sopra questa dimensione non si aprono. Un file da 100 MB occupa circa 450 MB di memoria nell'editor. Vale per il prossimo file aperto.",
   "large.banner": "File grande ({size}): modalità testo semplice. Ripiegamento, parentesi corrispondenti e rilevamento dell'indentazione sono spenti.",
   "large.loading": "Caricamento… {percent}%",
   "large.progress": "Caricamento di {name}",

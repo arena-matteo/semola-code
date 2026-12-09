@@ -23,8 +23,8 @@
     }
   },
   "large_file": {
-    "comment": "m1-large-file-mode (THINK decision 8): opening a generated 100 MiB text file from the command line, median of 3 runs, timed by the app's file.load event. PROPOSED by the agent; the owner sets the final values after the first measurements. Same tolerance as above.",
-    "status": "proposed",
+    "comment": "m1-large-file-mode (THINK decision 8): opening a generated 100 MiB text file from the command line, median of 3 runs, timed by the app's file.load event. Proposed by the agent, decided by the owner on 2026-12-09 after the first measurements (release build, owner's PC: 1914 ms, longest stall 40 ms). Same tolerance as above; warn until three CI runs in a row are within budget.",
+    "status": "decided",
     "mode": "warn",
     "budgets": {
       "linux": {

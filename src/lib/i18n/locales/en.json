@@ -293,7 +293,7 @@
   "settings.files.largeFileThresholdMB.title": "Large file threshold (MB)",
   "settings.files.largeFileThresholdMB": "Files above this size open in large-file mode: read in chunks, plain text, without folding, bracket matching or indentation detection. Applies to the next file opened.",
   "settings.files.maxFileSizeMB.title": "Maximum file size (MB)",
-  "settings.files.maxFileSizeMB": "Files above this size are not opened. A 100 MB file takes about 200–300 MB of memory in the editor. Applies to the next file opened.",
+  "settings.files.maxFileSizeMB": "Files above this size are not opened. A 100 MB file takes about 450 MB of memory in the editor. Applies to the next file opened.",
   "large.banner": "Large file ({size}): plain mode. Folding, bracket matching and indentation detection are off.",
   "large.loading": "Loading… {percent}%",
   "large.progress": "Loading {name}",
