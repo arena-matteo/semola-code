@@ -1,0 +1,144 @@
+{
+  "schema_version": "2.0",
+  "task_id": "m1-editing-essentials",
+  "revision": 1,
+  "intent": {
+    "objective": "In-file find and replace in a VS Code-style box (case, whole word, regex, preserve case, find in selection, highlights, count, Replace All) and multi-cursor editing (Alt+Click, add cursor above/below, next match, all matches, column selection), with commands and keys per OS.",
+    "task_class": "substantial"
+  },
+  "scope": {
+    "allowed_paths": [
+      "package.json",
+      "package-lock.json",
+      "docs/DEPENDENCIES.md",
+      "src/lib/editor",
+      "src/lib/commands",
+      "src/lib/i18n",
+      "src/app",
+      "README.md",
+      "CHANGELOG.md",
+      "WORKFLOW_HANDOFFS/m1-editing-essentials"
+    ],
+    "exclusions": [
+      "Search across files (Search view)",
+      "Find history and search-as-you-type settings",
+      "Multi-line Find field",
+      "Keybinding overrides (m2-keybinding-overrides)",
+      "Rust and IPC changes",
+      "Fixes to delivered work (change-assurance)",
+      "E2E test suite"
+    ],
+    "constraints": [
+      "Preserve-case replace is not built into CodeMirror: implement it as a replace transform with a table test",
+      "Find box strings translated (EN/IT); every action registers a command (project rule)",
+      "Owner decisions: VS Code-style floating find box; VS Code default multi-cursor keys per OS; highlights, find in selection, selection fills Find, regex error message; evidence by Vitest, the owner's app check and a file diff",
+      "Verification commands are single exact commands",
+      "Every edited file must be inside the current step's paths",
+      "Plan <= 6 atomic steps, one Conventional Commit per step on branch feat/m1-editing-essentials, no-reply identity only, manual handoffs",
+      "Owner approves the exact plan revision with wf approve before any edit (HIGH: new runtime dependency, more than 10 files)"
+    ]
+  },
+  "context": {
+    "facts": [
+      {
+        "id": "F1",
+        "statement": "Owner started T18 and chose a VS Code-style floating find box, VS Code default multi-cursor keys, all four find extras, and Vitest plus an app check and diff as evidence.",
+        "source_ref": "A1",
+        "locator": "Owner decisions"
+      },
+      {
+        "id": "F2",
+        "statement": "The editor has one selection and no search; CodeMirror's default keymap binds Shift-Alt-Arrow (copy line) and Mod-Alt-Arrow (add cursor).",
+        "source_ref": "A2",
+        "locator": "Evidence"
+      },
+      {
+        "id": "F3",
+        "statement": "@codemirror/search 6.7.3 is MIT, its only new transitive dependency crelt is already installed; it has no preserve case and no find-in-selection scope.",
+        "source_ref": "A2",
+        "locator": "Evidence"
+      }
+    ],
+    "assumptions": [
+      "U1: 10 000 counted matches are enough for the count; Replace All still replaces every match.",
+      "U2: Ctrl+Alt+Up/Down is not taken by the desktop on the owner's Fedora GNOME; on Linux the add-cursor keys are Shift+Alt+Up/Down anyway."
+    ],
+    "blocking_unknowns": []
+  },
+  "artifacts": [
+    {
+      "id": "A1",
+      "path": "WORKFLOW_HANDOFFS/m1-editing-essentials/REQUEST.md",
+      "purpose": "Owner start message, owner decisions and the T18 task request"
+    },
+    {
+      "id": "A2",
+      "path": "WORKFLOW_HANDOFFS/m1-editing-essentials/THINK.md",
+      "purpose": "Decision record: evidence, decisions, deviations, risk, rollback, Contingencies"
+    }
+  ],
+  "acceptance_criteria": [
+    {
+      "id": "AC1",
+      "condition": "@codemirror/search =6.7.3 in package.json, package-lock.json and DEPENDENCIES.md; src/lib/editor/find.ts follows THINK decisions 2-3 (matches and count with a cap, wrap, regex groups and a translated regex error, whole word, case, find in selection kept across edits, replace one and Replace All as one undo step, preserve-case transform with a table test, match highlights); Vitest covers them; npm run verify passes.",
+      "verification": {
+        "kind": "command",
+        "instruction": "npm run verify",
+        "expected_result": "exit 0",
+        "match": {
+          "exit_code": 0
+        }
+      }
+    },
+    {
+      "id": "AC2",
+      "condition": "The VS Code-style find box (THINK decision 4) with the find commands and keys (decision 6, including Go to Line moving to Ctrl+G on macOS), selection fills Find, read-only documents not replaceable, EN/IT texts and accessible controls; find.search and find.replace log events; Vitest covers keys, toggles, focus and texts; npm run verify passes.",
+      "verification": {
+        "kind": "command",
+        "instruction": "npm run verify",
+        "expected_result": "exit 0",
+        "match": {
+          "exit_code": 0
+        }
+      }
+    },
+    {
+      "id": "AC3",
+      "condition": "Multi-cursor (THINK decision 5): allowMultipleSelections, Alt+Click, Shift+Alt+drag column selection, commands insertCursorAbove/Below, addSelectionToNextFindMatch, selectHighlights with keys per OS through a new linux field in keymap.json, CodeMirror's duplicate bindings removed and copy line on Ctrl+Shift+Alt+Up/Down on Linux; the keymap test covers Linux; Vitest; npm run verify passes; real-app check: the owner runs a regex Replace All with preserve case on a fixture and saves, uses Alt+Click, add cursor above/below, Ctrl/Cmd+D, Ctrl/Cmd+Shift+L and a column selection, and the agent compares the saved file with the expected one.",
+      "verification": {
+        "kind": "command",
+        "instruction": "npm run verify",
+        "expected_result": "exit 0",
+        "match": {
+          "exit_code": 0
+        }
+      }
+    },
+    {
+      "id": "AC4",
+      "condition": "README and CHANGELOG document find/replace, multi-cursor and the keys; the PR's CI run is green before the squash merge, or the owner records an exception with local CI evidence while the Actions quota is used up.",
+      "verification": {
+        "kind": "command",
+        "instruction": "gh run list --branch feat/m1-editing-essentials --workflow CI --limit 1",
+        "expected_result": "the latest run is listed",
+        "match": {
+          "exit_code": 0
+        }
+      }
+    }
+  ],
+  "approval": {
+    "status": "pending",
+    "evidence": null
+  },
+  "created_at": "2026-12-09T12:16:19Z",
+  "predecessor": null,
+  "handoff_id": "m1-editing-essentials.brief.r1",
+  "stage": "brief",
+  "producer": "Promptizer",
+  "consumer": "Prompter",
+  "payload": {
+    "summary": "Roadmap T18 (ED-03, ED-04): find/replace and multi-cursor; owner decisions recorded."
+  },
+  "next_action": "Prompter writes the implementation prompt."
+}
