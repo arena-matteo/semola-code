@@ -73,7 +73,7 @@ The window follows the VS Code layout:
 - **Side bar**: the content of the selected view.
 - **Editor area**: tabs; for now a Welcome tab, which shows the data directory, or the open file, plus the Settings tab while it is open.
 - **Panel** (bottom): Terminal and Output tabs.
-- **Status bar**: whether the data directory is portable, plus buttons to show or hide the side bar and the panel.
+- **Status bar**: whether the data directory is portable, the items of the file in the active tab (see [Editor](#editor)), plus buttons to show or hide the side bar and the panel.
 
 The side bar and the panel are resized by dragging the bar between regions. With the keyboard, focus the bar with Tab, then:
 - move it with the arrow keys (10 px; 50 px with Shift);
@@ -133,6 +133,11 @@ Every action of the workbench is a command with an id, as in VS Code (for exampl
 | View: Keep Editor Open | — | — |
 | File: Change File Encoding | — | — |
 | File: Change End of Line Sequence | — | — |
+| Go: Go to Line/Column… | Ctrl+G | Cmd+G |
+| Editor: Change Indentation… | — | — |
+| Editor: Indent Using Spaces | — | — |
+| Editor: Indent Using Tabs | — | — |
+| Editor: Detect Indentation from Content | — | — |
 
 Keys follow the physical key, so they work on other keyboard layouts too. A test keeps every key bound once and clear of the editor's own keys (undo, folding, indentation). Changing the keys from a `keybindings.json` is planned (`m2-keybinding-overrides`).
 
@@ -167,6 +172,7 @@ The editor area hosts a [CodeMirror 6](https://codemirror.net/) editor with one 
 | Open a file | Ctrl+O | Cmd+O |
 | Save | Ctrl+S | Cmd+S |
 | Save as | Ctrl+Shift+S | Cmd+Shift+S |
+| Go to line and column | Ctrl+G | Cmd+G |
 
 The editor has:
 - line numbers and active-line highlight;
@@ -174,7 +180,33 @@ The editor has:
 - bracket matching;
 - folding by indentation, until languages arrive.
 
-The status bar shows the cursor position, the encoding (for example `UTF-8 with BOM`, `windows-1252`, `Shift_JIS`) and the line-break style (LF, CRLF or CR) of the file in the active tab.
+**Status bar.** For the file in the active tab, from left to right. Every item except the language is a button:
+
+| Item | Example | Click |
+| --- | --- | --- |
+| Cursor | `Ln 12, Col 5 (34 selected)` | Go to Line/Column |
+| Indentation | `Spaces: 4`, `Tab Size: 4` | Change Indentation |
+| Encoding | `UTF-8 with BOM`, `windows-1252` | Change File Encoding |
+| Line breaks | `LF`, `CRLF`, `CR` | Change End of Line Sequence (not for read-only files) |
+| Language | `Plain Text` | not clickable yet: language detection and choice come with `m1-language-picker` |
+
+- The selected count is in characters, over every selection, with a line break counting as one.
+- Each click is logged as `command.run {id, source: "statusBar"}`.
+- Other features add their own items through a small API, `src/lib/statusbar/items.ts`: register an item with a side, an order, a text, a tooltip and an optional command, then update it or remove it.
+
+**Go to Line/Column** (Ctrl/Cmd+G, or a click on the cursor item):
+- type `42`, or `42:7` (also `42,7`) for a column;
+- a line past the end goes to the last line, a column past the end to the line's end;
+- anything else shows a message and keeps the box open; Esc closes it.
+
+**Indentation.**
+- Detected when a file opens:
+  - tabs when more lines start with a tab than with spaces;
+  - otherwise spaces, with the step that most often separates consecutive lines (1 to 8; on ties 4, then 2, then 8);
+  - 4 spaces when no line is indented.
+- Change Indentation offers Indent Using Spaces and Indent Using Tabs, each asking for the size (1–8), and Detect Indentation from Content.
+- The setting belongs to the file and stays across tab switches. It sets what Tab and Enter insert and how wide a tab is shown.
+- It changes no text and does not mark the file as modified. Converting existing indentation is not available.
 
 **Tabs.**
 - Each open file has its own tab; the full path is in its tooltip. Opening a file that is already open goes to its tab. New tabs open to the right of the active one.
@@ -211,7 +243,7 @@ The status bar shows the cursor position, the encoding (for example `UTF-8 with 
 - Closing the window with unsaved changes asks first (Discard / Cancel); the message names the file, or says how many files have unsaved changes. Saving from that question is not available yet.
 
 **Log events.**
-- `file.dialog`, `file.open`, `file.save`, `file.reopen`, `tab.close {choice}` (when the save question was asked) and `app.closeGuard`.
+- `file.dialog`, `file.open`, `file.save`, `file.reopen`, `editor.indentation`, `tab.close {choice}` (when the save question was asked) and `app.closeGuard`.
 - `file.open` and `file.save` record the encoding, BOM and line breaks. `file.open` also records whether the encoding was forced, whether the line breaks were mixed and whether some bytes could not be decoded.
 - The file text on open and save, and what is typed (batched after 1 s), go through the content API, with the same redaction and 1 MB cap as every log entry.
 

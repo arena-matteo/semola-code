@@ -84,6 +84,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - File: Change File Encoding (Reopen with Encoding, Save with Encoding) and File: Change End of Line Sequence, in a palette-style quick pick with encoding descriptions in English and Italian;
   - binary files open read-only with a notice;
   - the status bar shows the real encoding and line breaks.
+- Status bar items (`src/lib/statusbar/items.ts`):
+  - a small API to register, update and remove items, with an optional command run on click (`source: "statusBar"`);
+  - cursor with the selected-character count, indentation, encoding, line breaks and language (Plain Text), in VS Code's order; each opens its command except the language;
+  - Go to Line/Column (Ctrl/Cmd+G): `42` or `42:7`, clamped to the file, with a message on bad input;
+  - per-file indentation, detected on open (tabs or 1–8 spaces), with Change Indentation, Indent Using Spaces, Indent Using Tabs and Detect Indentation from Content (category Editor); changing it never marks the file modified.
 
 ### Changed
 
