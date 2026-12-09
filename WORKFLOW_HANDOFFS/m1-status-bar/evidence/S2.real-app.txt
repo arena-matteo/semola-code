@@ -1,0 +1,39 @@
+m1-status-bar S2: real-app check (owner) and saved-bytes check (agent), 2026-12-09
+App: npm run tauri dev (debug build of feat/m1-status-bar, S2 working tree).
+Test files written by the agent in <scratch>/statusbar-test: crlf.txt (CRLF), dati.json (2 spaces), tab.c (tabs).
+Owner's report: "terminato, funziona tutto". Steps given: status-bar items on crlf.txt (Ln/Col, Spazi: 4, UTF-8, CRLF,
+Testo normale), selection count, click CRLF -> LF and Ctrl+S; dati.json Spazi: 2 -> tabs 8 (text unchanged, not modified)
+-> detect back to Spazi: 2; tab.c Tabulazione: 4, each tab keeps its indentation; Ctrl+G 3:5, abc error, Esc;
+Testo normale not clickable.
+
+== activity log (file.open/file.save, command.run from the status bar, editor.indentation; paths shortened)
+2026-12-09 13:02:06 file.open {"binary":false,"bom":false,"decodeErrors":false,"encoding":"UTF-8","eol":"crlf","forced":false,"mixedEol":false,"ms":0,"outcome":"ok","path":"<scratch>/statusbar-test/crlf.txt","size":53}
+2026-12-09 13:02:44 command.run {"id":"workbench.action.editor.changeEOL","source":"statusBar"}
+2026-12-09 13:02:53 file.save {"bom":false,"encoding":"UTF-8","eol":"lf","ms":0,"outcome":"ok","path":"<scratch>/statusbar-test/crlf.txt","size":50}
+2026-12-09 13:03:03 file.open {"binary":false,"bom":false,"decodeErrors":false,"encoding":"UTF-8","eol":"lf","forced":false,"mixedEol":false,"ms":0,"outcome":"ok","path":"<scratch>/statusbar-test/dati.json","size":76}
+2026-12-09 13:03:51 command.run {"id":"workbench.action.editor.changeIndentation","source":"statusBar"}
+2026-12-09 13:04:02 editor.indentation {"useTabs":true,"size":8}
+2026-12-09 13:04:11 command.run {"id":"workbench.action.editor.changeIndentation","source":"statusBar"}
+2026-12-09 13:04:14 editor.indentation {"useTabs":false,"size":2}
+2026-12-09 13:04:27 file.open {"binary":false,"bom":false,"decodeErrors":false,"encoding":"UTF-8","eol":"lf","forced":false,"mixedEol":false,"ms":0,"outcome":"ok","path":"<scratch>/statusbar-test/tab.c","size":63}
+
+== xxd crlf.txt
+00000000: 7072 696d 6120 7269 6761 0a73 6563 6f6e  prima riga.secon
+00000010: 6461 2072 6967 610a 7465 727a 6120 7269  da riga.terza ri
+00000020: 6761 2063 6f6e 2074 7265 2070 6172 6f6c  ga con tre parol
+00000030: 650a                                     e.
+== xxd dati.json
+00000000: 7b0a 2020 226e 6f6d 6522 3a20 2273 656d  {.  "nome": "sem
+00000010: 6f6c 6122 2c0a 2020 2276 6572 7369 6f6e  ola",.  "version
+00000020: 6522 3a20 312c 0a20 2022 6461 7469 223a  e": 1,.  "dati":
+00000030: 207b 0a20 2020 2022 6122 3a20 5b31 2c20   {.    "a": [1, 
+00000040: 322c 2033 5d0a 2020 7d0a 7d0a            2, 3].  }.}.
+== xxd tab.c
+00000000: 696e 7420 6d61 696e 2829 207b 0a09 696e  int main() {..in
+00000010: 7420 7820 3d20 313b 0a09 6966 2028 7829  t x = 1;..if (x)
+00000020: 207b 0a09 0972 6574 7572 6e20 783b 0a09   {...return x;..
+00000030: 7d0a 0972 6574 7572 6e20 303b 0a7d 0a    }..return 0;.}.
+
+== CR bytes in crlf.txt after the save: 0
+Result: crlf.txt was CRLF (0d0a) and, after the status-bar EOL click -> LF and save, has LF (0a) only;
+dati.json and tab.c were not saved and keep their bytes (indentation changes touch no text).

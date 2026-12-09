@@ -4,7 +4,8 @@
 // memory only (owner decision).
 import { logEvent, type EventFields } from "../log";
 
-export type CommandSource = "keyboard" | "palette" | "button";
+/** Where a run came from; "statusBar" is a click on a status-bar item (m1-status-bar). */
+export type CommandSource = "keyboard" | "palette" | "button" | "statusBar";
 
 export interface Command {
   id: string;

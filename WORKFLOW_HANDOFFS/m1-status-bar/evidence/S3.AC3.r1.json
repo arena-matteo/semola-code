@@ -1,0 +1,20 @@
+{
+  "schema": 1,
+  "task_id": "m1-status-bar",
+  "plan_path": "WORKFLOW_HANDOFFS/m1-status-bar/plan.r1.approved.json",
+  "plan_sha256": "2617ea54fa313cf2e35e67b8e83765434d50f7aaaca38516a00eb329c9c8365f",
+  "step_id": "S3",
+  "criterion_ref": "AC3",
+  "command": "gh run list --branch feat/m1-status-bar --workflow CI --limit 1",
+  "cwd": ".",
+  "started_at": "2026-12-09T12:09:27Z",
+  "duration_seconds": 1.061,
+  "exit_code": 0,
+  "timed_out": false,
+  "output_tail": "completed\tfailure\tfeat(statusbar): clickable status-bar items, go to line and indentation (T17)\tCI\tfeat/m1-status-bar\tpull_request\t48298408270\t4s\t2026-12-09T12:07:50Z\n",
+  "output_sha256": "3e999539408f36abb27648033c7d9a3bb8b5cf48bb2b548ba21a8099b03a8702",
+  "match": {
+    "exit_code": 0
+  },
+  "match_result": true
+}

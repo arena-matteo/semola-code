@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { foldable } from "@codemirror/language";
-import { EditorState, type TransactionSpec } from "@codemirror/state";
+import { EditorSelection, EditorState, type TransactionSpec } from "@codemirror/state";
 import { EditorView, type ViewUpdate } from "@codemirror/view";
 import { setCurrentLocale } from "../i18n/state.svelte";
 import {
@@ -8,6 +8,7 @@ import {
   createEditBatcher,
   createEditorState,
   cursorOf,
+  selectedCount,
   phrases,
   relocalize,
 } from "./editor";
@@ -62,9 +63,24 @@ describe("editor set-up", () => {
     const state = createEditorState("if x:\n\tdo()\n    more()\nend");
     expect(foldOf(state, 1)).toEqual({ from: 5, to: state.doc.line(3).to });
     const at = (pos: number) => cursorOf(state.update({ selection: { anchor: pos } }).state);
-    expect(at(0)).toEqual({ line: 1, col: 1 });
-    expect(at(7)).toEqual({ line: 2, col: 5 }); // after the tab
-    expect(at(state.doc.length)).toEqual({ line: 4, col: 4 });
+    expect(at(0)).toEqual({ line: 1, col: 1, selected: 0 });
+    expect(at(7)).toEqual({ line: 2, col: 5, selected: 0 }); // after the tab
+    expect(at(state.doc.length)).toEqual({ line: 4, col: 4, selected: 0 });
+  });
+
+  it("counts the selected characters over every range, a line break as one", () => {
+    const state = createEditorState("caffè\nπ = 3");
+    const at = (anchor: number, head: number) =>
+      cursorOf(state.update({ selection: { anchor, head } }).state).selected;
+    expect(at(0, 5)).toBe(5);
+    expect(at(7, 3)).toBe(4); // "fè\nπ", backwards
+    expect(at(2, 2)).toBe(0);
+    const multi = EditorState.create({
+      doc: "caffè\nπ = 3",
+      selection: EditorSelection.create([EditorSelection.range(0, 2), EditorSelection.range(6, 9)]),
+      extensions: EditorState.allowMultipleSelections.of(true),
+    });
+    expect(selectedCount(multi)).toBe(5);
   });
 
   it("keeps undo history: undo returns to the loaded text", async () => {

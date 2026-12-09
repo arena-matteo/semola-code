@@ -5,6 +5,8 @@ export const CATEGORIES = {
   file: "command.category.file",
   preferences: "command.category.preferences",
   developer: "command.category.developer",
+  editor: "command.category.editor",
+  go: "command.category.go",
 } as const;
 
 export interface CommandInfo {
@@ -42,6 +44,11 @@ export const COMMAND_IDS = [
   "workbench.action.keepEditor",
   "workbench.action.editor.changeEncoding",
   "workbench.action.editor.changeEOL",
+  "workbench.action.gotoLine",
+  "workbench.action.editor.changeIndentation",
+  "editor.action.indentUsingSpaces",
+  "editor.action.indentUsingTabs",
+  "editor.action.detectIndentation",
 ] as const;
 
 export type CommandId = (typeof COMMAND_IDS)[number];
@@ -75,4 +82,13 @@ export const COMMANDS: Record<CommandId, CommandInfo> = {
   // m1-encoding-eol (THINK decision 6): no default keys.
   "workbench.action.editor.changeEncoding": info("workbench.action.editor.changeEncoding", "file"),
   "workbench.action.editor.changeEOL": info("workbench.action.editor.changeEOL", "file"),
+  // m1-status-bar (THINK decisions 3-5).
+  "workbench.action.gotoLine": info("workbench.action.gotoLine", "go"),
+  "workbench.action.editor.changeIndentation": info(
+    "workbench.action.editor.changeIndentation",
+    "editor",
+  ),
+  "editor.action.indentUsingSpaces": info("editor.action.indentUsingSpaces", "editor"),
+  "editor.action.indentUsingTabs": info("editor.action.indentUsingTabs", "editor"),
+  "editor.action.detectIndentation": info("editor.action.detectIndentation", "editor"),
 };

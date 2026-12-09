@@ -7,6 +7,7 @@
   { "key": "ctrl+shift+f", "mac": "cmd+shift+f", "command": "workbench.view.search" },
   { "key": "ctrl+o", "mac": "cmd+o", "command": "workbench.action.files.openFile" },
   { "key": "ctrl+s", "mac": "cmd+s", "command": "workbench.action.files.save" },
+  { "key": "ctrl+g", "mac": "cmd+g", "command": "workbench.action.gotoLine" },
   { "key": "ctrl+shift+s", "mac": "cmd+shift+s", "command": "workbench.action.files.saveAs" },
   { "key": "ctrl+,", "mac": "cmd+,", "command": "workbench.action.openSettings" },
   { "key": "ctrl+w", "mac": "cmd+w", "command": "workbench.action.closeActiveEditor" },
