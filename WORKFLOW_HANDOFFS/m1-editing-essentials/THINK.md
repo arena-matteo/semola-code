@@ -73,6 +73,12 @@
    - Real-app check by the owner: a regex Replace All with a group and preserve case on a fixture file, then save; Alt+Click and the cursor-above/below keys; Ctrl/Cmd+D and Ctrl/Cmd+Shift+L; a column selection.
    - The agent compares the saved fixture with the expected file (`diff`, `xxd`).
 
+8. **Revision 2: Ctrl+Shift+Up/Down on Linux** (owner, after the S3 real-app check):
+   - On Linux Ctrl+Shift+Up/Down is not bound in the app or in CodeMirror, so the webview extends the selection to the line. The owner wants it to add a cursor above/below.
+   - VS Code on Linux binds `editor.action.insertCursorAbove/Below` to Shift+Alt+Up/Down and, as secondary keys, Ctrl+Shift+Up/Down. Both are kept; Windows and macOS do not change.
+   - `keymap.json` gets a second entry per command, for Linux only: an empty `key` or `mac` means no key on that OS, and `bindingsFor` skips it. The shortcut shown stays the first one (Shift+Alt).
+   - Vitest: the Linux bindings, no key on Windows and macOS, no conflict with the editor's keys. The owner rechecks it in the app before the docs step.
+
 ## Deviations
 
 - Roadmap "e2e" evidence is the owner's real-app check plus a file comparison by the agent (no E2E suite), as in T16 and T17.

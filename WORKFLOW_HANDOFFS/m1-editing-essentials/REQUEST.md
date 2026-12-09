@@ -33,3 +33,7 @@ Depends on: m1-tabs-documents
 Narrowest verification: npm run test -- --run find (PROPOSED; real command per project-context.md after M0)
 HIGH-risk triggers: none expected
 ```
+
+## Revision 2 (owner, 2026-12-09, after the S3 real-app check)
+
+Owner, on the selection fix: "graficamente funziona. una sola correzione il ctrl+shift+up o down non deve selezionare la riga ma solo creare un cursore multiplo su piu row. Grazie"
