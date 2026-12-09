@@ -40,6 +40,8 @@ export const COMMAND_IDS = [
   "workbench.action.moveEditorLeft",
   "workbench.action.moveEditorRight",
   "workbench.action.keepEditor",
+  "workbench.action.editor.changeEncoding",
+  "workbench.action.editor.changeEOL",
 ] as const;
 
 export type CommandId = (typeof COMMAND_IDS)[number];
@@ -70,4 +72,7 @@ export const COMMANDS: Record<CommandId, CommandInfo> = {
   "workbench.action.moveEditorLeft": info("workbench.action.moveEditorLeft", "view"),
   "workbench.action.moveEditorRight": info("workbench.action.moveEditorRight", "view"),
   "workbench.action.keepEditor": info("workbench.action.keepEditor", "view"),
+  // m1-encoding-eol (THINK decision 6): no default keys.
+  "workbench.action.editor.changeEncoding": info("workbench.action.editor.changeEncoding", "file"),
+  "workbench.action.editor.changeEOL": info("workbench.action.editor.changeEOL", "file"),
 };

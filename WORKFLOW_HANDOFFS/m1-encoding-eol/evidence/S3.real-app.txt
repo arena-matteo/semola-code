@@ -1,0 +1,62 @@
+m1-encoding-eol S3: real-app check (owner) and saved-bytes check (agent), 2026-12-09
+App: npm run tauri dev (debug build of feat/m1-encoding-eol, S3 working tree).
+Test files written by the agent in <scratch>/encoding-test; checksums before the check:
+e378c37e1e103cfeb7bbe5dba5000157aa26adeded675af205e8c8bdadf228f4  cp1252.txt
+8e2733d86f0bb3b49726a81f17cde4382d0756df99b42e304352cf7b92747bde  image.bin
+911aaaf49abba035e9c151fe4df7586b21f5564c520ae4d6858a847af09d882b  pi.txt
+d1750921b61113060478c99f89c7b1e0334b4237dde408f1c59b93409727a4e3  sjis.txt
+5cf8ace316045c8dab70e9d1f86103d939c0073fe0fa171d08e95c6d63ad3091  utf16.txt
+
+Owner's report: "fatto, ha funzionato tutto". Steps given: cp1252.txt detected as windows-1252,
+Change End of Line Sequence -> CRLF, save; sjis.txt detected as Shift_JIS, Reopen with Encoding
+windows-1252 (garbled) and back to Shift_JIS; utf16.txt detected as UTF-16LE, edit, Save with Encoding
+UTF-8; pi.txt Save with Encoding windows-1252 -> error naming 'π' at line 2, column 1; image.bin read-only.
+
+== sha256sum -c after the check
+cp1252.txt: FAILED
+image.bin: OK
+pi.txt: OK
+sjis.txt: OK
+utf16.txt: OK
+
+== xxd cp1252.txt
+00000000: 4361 6666 e820 6520 6369 7474 e03a 2035  Caff. e citt.: 5
+00000010: 2080 2c20 9376 6972 676f 6c65 7474 6594   ., .virgolette.
+00000020: 2065 20ab 636f 73ec bb2e 0d0a 5065 72f2   e .cos.....Per.
+00000030: 20e8 2063 6f73 ec2e 0d0a 556c 7469 6d61   . cos....Ultima
+00000040: 2072 6967 6120 e0e8 ecf2 f92e 0d0a        riga ........
+
+== xxd sjis.txt
+00000000: 93fa 967b 8cea 82cc 8365 834c 8358 8367  ...{.....e.L.X.g
+00000010: 82c5 82b7 8142 0d0a 82b1 82f1 82c9 82bf  .....B..........
+00000020: 82cd 8141 90a2 8a45 8142 0d0a 8374 8340  ...A...E.B...t.@
+00000030: 8343 838b 82cc 95b6 8e9a 8352 815b 8368  .C.........R.[.h
+00000040: 82f0 8a6d 9446 82b5 82dc 82b7 8142 0d0a  ...m.F.......B..
+
+== xxd pi.txt
+00000000: 6f6b 0acf 8020 3d20 332e 3134 0a         ok... = 3.14.
+
+== xxd image.bin
+00000000: 8950 4e47 0d0a 1a0a 0000 000d 4948 4452  .PNG........IHDR
+00000010: 0001 0203 0405 0607 0809 0a0b 0c0d 0e0f  ................
+00000020: 1011 1213 1415 1617 1819 1a1b 1c1d 1e1f  ................
+00000030: 2021 2223 2425 2627 2829 2a2b 2c2d 2e2f   !"#$%&'()*+,-./
+00000040: 3031 3233 3435 3637 3839 3a3b 3c3d 3e3f  0123456789:;<=>?
+00000050: 4041 4243 4445 4647 4849 4a4b 4c4d 4e4f  @ABCDEFGHIJKLMNO
+
+Result: cp1252.txt is windows-1252 (e8 è, 80 €, 93/94 quotes, ab/bb guillemets) with every line
+break now CRLF (0d0a): Change EOL + save works and the encoding is kept. sjis.txt, pi.txt and image.bin
+are unchanged (pi.txt: the unrepresentable-character error wrote nothing; image.bin: read-only).
+
+utf16.txt: the activity log (file.open/file.save lines, paths shortened) shows the file opened as
+UTF-16LE with BOM and saved as UTF-16LE; the owner then ran Reopen with Encoding UTF-8 by mistake
+(owner: "avevo sbagliato io i passaggi"), which garbles UTF-16 as designed, and saved that as UTF-8:
+2026-12-09 12:35:13 [semola] file.open {"binary":false,"bom":true,"decodeErrors":false,"encoding":"UTF-16LE","eol":"crlf","forced":false,"mixedEol":false,"ms":0,"outcome":"ok","path":"<scratch>/encoding-test/utf16.txt","size":68}
+2026-12-09 12:35:47 [semola] file.save {"bom":true,"encoding":"UTF-16LE","eol":"crlf","ms":0,"outcome":"ok","path":"<scratch>/encoding-test/utf16.txt","size":80}
+2026-12-09 12:35:47 [semola] file.open {"binary":false,"bom":false,"decodeErrors":true,"encoding":"UTF-8","eol":"lf","forced":true,"mixedEol":true,"ms":0,"outcome":"ok","path":"<scratch>/encoding-test/utf16.txt","size":80}
+2026-12-09 12:35:56 [semola] file.save {"bom":false,"encoding":"UTF-8","eol":"lf","ms":0,"outcome":"ok","path":"<scratch>/encoding-test/utf16.txt","size":86}
+== xxd of that garbled save (first bytes: ef bf bd = U+FFFD for the BOM bytes, then 00 after each letter)
+00000000: efbf bdef bfbd 6300 6100 6600 6600 efbf  ......c.a.f.f...
+00000010: bd00 2000 1526 2000 6900 6e00 2000 5500  .. ..& .i.n. .U.
+The conversion UTF-16 -> UTF-8 itself is covered by files_forced_encoding_conversion_and_unrepresentable_characters
+and the byte-for-byte fixture round trips (cargo test), and by encoding-workbench.test.ts (Save with Encoding).

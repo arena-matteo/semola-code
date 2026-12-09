@@ -10,6 +10,8 @@
     info: AppInfo | null;
     /** Line-break style of the open document, if any. */
     eol?: Eol | null;
+    /** What the status bar shows for the open document's encoding ("UTF-8 with BOM"). */
+    encoding?: string | null;
     cursor?: Cursor | null;
     sidebarVisible: boolean;
     panelVisible: boolean;
@@ -31,6 +33,7 @@
   let {
     info,
     eol = null,
+    encoding = null,
     cursor = null,
     sidebarVisible,
     panelVisible,
@@ -128,10 +131,8 @@
           {t("status.cursor", { line: cursor.line, col: cursor.col })}
         </span>
       {/if}
-      <span class="item" data-item="encoding">{t("status.encoding")}</span>
-      <span class="item" data-item="eol">
-        {t(eol === "crlf" ? "status.eol.crlf" : "status.eol.lf")}
-      </span>
+      <span class="item" data-item="encoding">{encoding ?? ""}</span>
+      <span class="item" data-item="eol">{t(`status.eol.${eol}`)}</span>
     {/if}
     {#if settingsWarning}
       <!-- svelte-ignore a11y_no_noninteractive_tabindex -->

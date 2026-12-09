@@ -96,7 +96,8 @@
       </button>
     </div>
   {/if}
-  {#if docs.error || docs.notice}
+  <!-- A binary file's notice stays with its tab (below), not here. -->
+  {#if docs.error || docs.notice?.kind === "largeFile"}
     <div class="banner" role={docs.error ? "alert" : "status"}>
       <span>
         {docs.error ? errorMessage(docs.error) : docs.notice ? noticeMessage(docs.notice) : ""}
@@ -123,6 +124,11 @@
       aria-labelledby={`editor-tab-${shown.id}`}
       hidden={docs.current === null}
     >
+      {#if shown.readOnly}
+        <div class="banner read-only" role="status" data-notice="read-only">
+          <span>{noticeMessage({ kind: "binary", name: shown.name })}</span>
+        </div>
+      {/if}
       <CodeEditor
         doc={shown}
         {openIds}

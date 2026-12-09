@@ -55,6 +55,7 @@
         document.text,
         { onDocChanged: (u) => onchange(u), onCursor: (c) => oncursor(c) },
         label,
+        document.readOnly,
       );
     if (view) view.setState(state);
     else view = new EditorView({ parent: host, state });
@@ -102,7 +103,7 @@
   });
 </script>
 
-<div class="code-editor" bind:this={host} data-doc={doc.id}></div>
+<div class="code-editor" bind:this={host} data-doc={doc.id} data-read-only={doc.readOnly}></div>
 
 <style>
   .code-editor {
