@@ -7,6 +7,10 @@
 //
 // A preview tab (italic) is replaced by the next preview instead of adding a tab; an edit, a
 // save or `pin` keeps it. Closing a dirty document asks Save / Don't Save / Cancel.
+//
+// Encoding and line breaks (m1-encoding-eol): a document keeps the encoding, BOM and EOL it was
+// read with; it is dirty when its text or any of them differ from what was last saved. The
+// editor always works with LF. Binary files open read-only.
 import { get, writable, type Readable } from "svelte/store";
 import { t } from "../i18n";
 import { isIpcError } from "../ipc/app";
@@ -15,6 +19,7 @@ import type {
   DiscardPrompt,
   Encoding,
   Eol,
+  FileText,
   IpcErrorCode,
   SaveChoice,
   SavePrompt,
@@ -29,6 +34,12 @@ export interface OpenDocument {
   encoding: Encoding;
   bom: boolean;
   eol: Eol;
+  /** The file had more than one kind of line break (saving writes `eol` everywhere). */
+  mixedEol: boolean;
+  /** Bytes that could not be decoded were replaced with U+FFFD when the file was read. */
+  hadErrors: boolean;
+  /** A binary file: shown, never edited or saved. */
+  readOnly: boolean;
   size: number;
   /** Text as read from disk, with LF line breaks; the editor's starting content. */
   text: string;
@@ -72,6 +83,7 @@ export interface DocumentsState {
 
 export type OpenOutcome = "opened" | "cancelled" | "notShown" | "failed";
 export type SaveOutcome = "saved" | "cancelled" | "failed" | "nothing";
+export type ReopenOutcome = "reopened" | "cancelled" | "failed";
 export type CloseOutcome = "closed" | "cancelled";
 
 export interface OpenOptions {
@@ -99,6 +111,19 @@ export interface DocumentsStore extends Readable<DocumentsState> {
   saveAs(text: string): Promise<SaveOutcome>;
   /** The editor reports the active document's text after a change; updates `dirty`. */
   edited(text: string): void;
+  /**
+   * Reads the document again in `encoding` (Reopen with Encoding). A dirty document asks
+   * Save / Don't Save / Cancel first. The document gets a new id, so the editor starts a fresh
+   * state (undo history included); its tab keeps its place.
+   */
+  reopenWithEncoding(id: number, encoding: Encoding): Promise<ReopenOutcome>;
+  /**
+   * Saves the document in `encoding` (with a BOM if `bom`). When a character cannot be
+   * represented, the error says which and nothing changes.
+   */
+  saveWithEncoding(id: number, encoding: Encoding, bom: boolean): Promise<SaveOutcome>;
+  /** Sets the line breaks the next save writes; the document becomes modified. */
+  setEol(id: number, eol: Eol): void;
   dismissError(): void;
   /** Opens (if needed) and activates a special tab. */
   showSpecial(tab: SpecialTab): void;
@@ -125,8 +150,27 @@ export function baseName(path: string): string {
   return parts[parts.length - 1] || path;
 }
 
+/** Rust's message for a character a save cannot encode (files.rs `encode`). */
+const UNREPRESENTABLE =
+  /^'(.+)' \((U\+[0-9A-F]{4,6})\) at line (\d+), column (\d+) cannot be represented in (\S+)$/su;
+
 /** The translated message for an error. */
 export function errorMessage(error: DocumentError): string {
+  const unrepresentable =
+    error.action === "save" && error.code === "Encoding"
+      ? UNREPRESENTABLE.exec(error.message)
+      : null;
+  if (unrepresentable) {
+    const [, char, code, line, column, encoding] = unrepresentable;
+    return t("file.error.unrepresentable", {
+      name: error.name,
+      encoding: encoding!,
+      char: char!,
+      code: code!,
+      line: line!,
+      column: column!,
+    });
+  }
   return t(error.action === "open" ? "file.error.open" : "file.error.save", {
     name: error.name,
     reason: t(`error.${error.code}`),
@@ -169,6 +213,18 @@ function toError(action: DocumentError["action"], name: string, reason: unknown)
   return { action, name, code: "Internal", message };
 }
 
+/** What a save writes besides the text. */
+interface Format {
+  encoding: Encoding;
+  bom: boolean;
+  eol: Eol;
+}
+
+/** Every line break (CRLF, CR) as LF, the editor's own style. */
+export function toLf(text: string): string {
+  return text.replace(/\r\n?/g, "\n");
+}
+
 const documentOf = (tab: Tab | undefined) => (tab?.kind === "document" ? tab.doc : null);
 
 export function createDocumentsStore(): DocumentsStore {
@@ -180,8 +236,11 @@ export function createDocumentsStore(): DocumentsStore {
     error: null,
   });
   let nextId = 1;
-  /** Per document: last text written to (or read from) disk, and latest text from the editor. */
-  const texts = new Map<number, { saved: string; latest: string }>();
+  /**
+   * Per document: last text and format written to (or read from) disk, and the latest text
+   * from the editor.
+   */
+  const texts = new Map<number, { saved: string; latest: string; format: Format }>();
   /** Last dirty flag and message sent to Rust. */
   let reported = { dirty: false, message: "" };
 
@@ -231,26 +290,49 @@ export function createDocumentsStore(): DocumentsStore {
     const doc = document(id);
     const text = texts.get(id);
     if (!doc || !text) return;
-    const dirty = text.latest !== text.saved;
+    const { format } = text;
+    const dirty =
+      text.latest !== text.saved ||
+      doc.encoding !== format.encoding ||
+      doc.bom !== format.bom ||
+      doc.eol !== format.eol;
     // Editing a preview keeps it.
     if (doc.dirty !== dirty || (dirty && doc.preview)) {
       updateDocument(id, { dirty, preview: dirty ? false : doc.preview });
     }
   }
 
-  async function writeTo(id: number, path: string, text: string): Promise<SaveOutcome> {
+  /** Writes `text` in the document's format, or in `as` (Save with Encoding). */
+  async function writeTo(
+    id: number,
+    path: string,
+    text: string,
+    as?: Pick<Format, "encoding" | "bom">,
+  ): Promise<SaveOutcome> {
     const doc = document(id)!;
     const name = baseName(path);
+    if (doc.readOnly) return "nothing";
+    const format: Format = {
+      encoding: as?.encoding ?? doc.encoding,
+      bom: as?.bom ?? doc.bom,
+      eol: doc.eol,
+    };
     try {
-      const result = await files.writeFile(path, text, {
-        encoding: doc.encoding,
-        bom: doc.bom,
-        eol: doc.eol,
-      });
+      const result = await files.writeFile(path, text, format);
       const entry = texts.get(id);
       if (!entry) return "saved"; // closed meanwhile
       entry.saved = text;
-      updateDocument(id, { path, name, size: result.size, preview: false });
+      entry.format = format;
+      updateDocument(id, {
+        path,
+        name,
+        size: result.size,
+        preview: false,
+        encoding: format.encoding,
+        bom: format.bom,
+        // Written with one kind of line break.
+        mixedEol: false,
+      });
       patch({ error: null });
       // Typing may have continued while the write was in flight.
       setDirty(id);
@@ -291,30 +373,13 @@ export function createDocumentsStore(): DocumentsStore {
         await options.create();
         result = await files.readFile(path);
       }
-      if (files.isLargeFile(result) || result.isBinary) {
-        patch({
-          notice: { kind: files.isLargeFile(result) ? "largeFile" : "binary", name },
-          error: null,
-        });
+      if (files.isLargeFile(result)) {
+        patch({ notice: { kind: "largeFile", name }, error: null });
         return "notShown";
       }
       // Opened twice at once: the first read won.
       if (openTab(path)) return "opened";
-      // The editor works with LF; the file's own style is restored on save.
-      const text = result.text.replace(/\r\n/g, "\n");
-      const doc: OpenDocument = {
-        id: nextId++,
-        path,
-        name,
-        encoding: result.encoding,
-        bom: result.hadBom,
-        eol: result.eol,
-        size: result.size,
-        text,
-        dirty: false,
-        preview: options.preview === true,
-      };
-      texts.set(doc.id, { saved: text, latest: text });
+      const doc = newDocument(path, result, options.preview === true);
       const tab: Tab = { kind: "document", key: doc.id, doc };
       const list = [...tabs()];
       const previewIndex = options.preview
@@ -326,12 +391,59 @@ export function createDocumentsStore(): DocumentsStore {
       } else {
         list.splice(insertIndex(), 0, tab);
       }
-      patch({ tabs: list, active: doc.id, notice: null, error: null });
+      patch({
+        tabs: list,
+        active: doc.id,
+        notice: doc.readOnly ? { kind: "binary", name } : null,
+        error: null,
+      });
       return "opened";
     } catch (reason) {
       patch({ error: toError("open", name, reason) });
       return "failed";
     }
+  }
+
+  /** A document for a file just read; its texts are registered. */
+  function newDocument(path: string, result: FileText, preview: boolean): OpenDocument {
+    // The editor works with LF; the file's own style is restored on save.
+    const text = toLf(result.text);
+    const doc: OpenDocument = {
+      id: nextId++,
+      path,
+      name: baseName(path),
+      encoding: result.encoding,
+      bom: result.hadBom,
+      eol: result.eol,
+      mixedEol: result.mixedEol,
+      hadErrors: result.hadErrors,
+      readOnly: result.isBinary,
+      size: result.size,
+      text,
+      dirty: false,
+      preview,
+    };
+    texts.set(doc.id, {
+      saved: text,
+      latest: text,
+      format: { encoding: doc.encoding, bom: doc.bom, eol: doc.eol },
+    });
+    return doc;
+  }
+
+  /** Asks Save / Don't Save / Cancel for a dirty document; true when it may go on. */
+  async function settle(doc: OpenDocument, event: string): Promise<boolean> {
+    if (!doc.dirty) return true;
+    const choice: SaveChoice = await files
+      .confirmSave(savePrompt(doc.name))
+      .catch((): SaveChoice => "cancel");
+    void logEvent(event, { choice });
+    if (choice === "cancel") return false;
+    if (choice === "save") {
+      const latest = texts.get(doc.id)?.latest ?? doc.text;
+      if ((await writeTo(doc.id, doc.path, latest)) !== "saved") return false;
+    }
+    return true;
   }
 
   /** Removes a tab without asking; the right neighbour (else the left one) becomes active. */
@@ -348,17 +460,7 @@ export function createDocumentsStore(): DocumentsStore {
 
   async function close(key: TabKey): Promise<CloseOutcome> {
     const doc = typeof key === "number" ? document(key) : null;
-    if (doc?.dirty) {
-      const choice: SaveChoice = await files
-        .confirmSave(savePrompt(doc.name))
-        .catch((): SaveChoice => "cancel");
-      void logEvent("tab.close", { choice });
-      if (choice === "cancel") return "cancelled";
-      if (choice === "save") {
-        const latest = texts.get(key as number)?.latest ?? doc.text;
-        if ((await writeTo(doc.id, doc.path, latest)) !== "saved") return "cancelled";
-      }
-    }
+    if (doc && !(await settle(doc, "tab.close"))) return "cancelled";
     remove(key);
     return "closed";
   }
@@ -414,14 +516,14 @@ export function createDocumentsStore(): DocumentsStore {
 
     async save(text) {
       const doc = get(state).current;
-      if (!doc) return "nothing";
+      if (!doc || doc.readOnly) return "nothing";
       texts.get(doc.id)!.latest = text;
       return writeTo(doc.id, doc.path, text);
     },
 
     async saveAs(text) {
       const doc = get(state).current;
-      if (!doc) return "nothing";
+      if (!doc || doc.readOnly) return "nothing";
       let path: string | null;
       try {
         path = await files.pickSaveFile(t("file.saveAs.title"), doc.name);
@@ -439,9 +541,55 @@ export function createDocumentsStore(): DocumentsStore {
 
     edited(text) {
       const doc = get(state).current;
-      if (!doc) return;
+      if (!doc || doc.readOnly) return;
       texts.get(doc.id)!.latest = text;
       setDirty(doc.id);
+    },
+
+    async reopenWithEncoding(id, encoding) {
+      const doc = document(id);
+      if (!doc) return "failed";
+      if (!(await settle(doc, "file.reopen"))) return "cancelled";
+      let result: Awaited<ReturnType<typeof files.readFile>>;
+      try {
+        result = await files.readFile(doc.path, encoding);
+      } catch (reason) {
+        patch({ error: toError("open", doc.name, reason) });
+        return "failed";
+      }
+      const index = indexOf(id);
+      if (index === -1) return "cancelled"; // closed meanwhile
+      if (files.isLargeFile(result)) {
+        patch({ notice: { kind: "largeFile", name: doc.name }, error: null });
+        return "failed";
+      }
+      const fresh = newDocument(doc.path, result, doc.preview);
+      texts.delete(id);
+      const list = [...tabs()];
+      list[index] = { kind: "document", key: fresh.id, doc: fresh };
+      const active = get(state).active === id ? fresh.id : get(state).active;
+      patch({
+        tabs: list,
+        active,
+        notice: fresh.readOnly ? { kind: "binary", name: fresh.name } : null,
+        error: null,
+      });
+      void logEvent("file.reopen", { encoding: fresh.encoding, decodeErrors: fresh.hadErrors });
+      return "reopened";
+    },
+
+    async saveWithEncoding(id, encoding, bom) {
+      const doc = document(id);
+      const entry = texts.get(id);
+      if (!doc || !entry || doc.readOnly) return "nothing";
+      return writeTo(id, doc.path, entry.latest, { encoding, bom });
+    },
+
+    setEol(id, eol) {
+      const doc = document(id);
+      if (!doc || doc.readOnly || doc.eol === eol) return;
+      updateDocument(id, { eol, mixedEol: false });
+      setDirty(id);
     },
 
     dismissError() {

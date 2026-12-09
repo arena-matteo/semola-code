@@ -39,10 +39,12 @@ let settings: SettingsStore;
 
 const asRead = (text: string): ReadResult => ({
   text,
-  encoding: "utf-8",
+  encoding: "UTF-8",
   hadBom: false,
   eol: "lf",
   isBinary: false,
+  hadErrors: false,
+  mixedEol: false,
   size: text.length,
 });
 

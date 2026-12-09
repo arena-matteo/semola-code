@@ -27,10 +27,12 @@ const info: AppInfo = {
 
 const fixture: ReadResult = {
   text: "\tcaffè\r\nnaïve\r\n",
-  encoding: "utf-8",
+  encoding: "UTF-8",
   hadBom: true,
   eol: "crlf",
   isBinary: false,
+  hadErrors: false,
+  mixedEol: false,
   size: 22,
 };
 
@@ -180,7 +182,7 @@ describe("editor in the workbench", () => {
       {
         path: "/home/u/notes.txt",
         text: "\tcaffè\nnaïve\nnuovo",
-        encoding: "utf-8",
+        encoding: "UTF-8",
         bom: true,
         eol: "crlf",
       },
