@@ -103,6 +103,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - log events `file.load` (time, chunks, longest main-thread stall) and `editor.inputLatency`; only the first 1 MB of the text is logged.
 - Files named on the command line (`semola-code <file>...`) open at start.
 - `scripts/perf/large_file.py`: opens a generated 100 MiB file in the release build, times it from the log, and checks the budgets (Linux: 15 s, longest stall 250 ms, warn mode); run by the CI `perf` job with the perf scripts' unit tests.
+- Explorer and multi-root workspaces: the Explorer view lists the workspace folders in an accessible, windowed tree (folders first, hidden files shown, links outside the folders dimmed); a click opens a preview tab, a double click keeps it; Refresh, Collapse All and Remove Folder from the context menu.
+  - `.semola-workspace` files (JSONC) with folders and settings: Open Workspace…, Save Workspace As…, Close Workspace and Add/Remove Folder to/from Workspace in the palette; the file's settings are the workspace level.
+  - Setting `explorer.showHiddenFiles` (default `true`).
+  - The command line also takes folders and a workspace file.
+  - `scripts/e2e/explorer.py`, an end-to-end check run in CI on Ubuntu under Xvfb.
 
 ### Changed
 

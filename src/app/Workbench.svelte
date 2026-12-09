@@ -57,6 +57,14 @@
   import type { LogInfo } from "../lib/ipc/types";
   import Panel from "./Panel.svelte";
   import Sidebar from "./Sidebar.svelte";
+  import Explorer from "./Explorer.svelte";
+  import { explorer as appExplorer, isInside, type ExplorerTree } from "../lib/explorer/tree";
+  import { explorerOptions, setShowHidden } from "../lib/explorer/options.svelte";
+  import {
+    isWorkspaceFile,
+    workspace as appWorkspace,
+    type WorkspaceStore,
+  } from "../lib/workspace/workspace";
   import Splitter from "./Splitter.svelte";
   import StatusBar from "./StatusBar.svelte";
   import { UNBOUNDED, panelBounds, sidebarBounds, type Container } from "./layout/model";
@@ -112,6 +120,9 @@
     encodings?: () => Promise<Encoding[]>;
     /** Status-bar items (m1-status-bar); a new registry when not given. */
     statusItems?: StatusBarItems;
+    /** The workspace and the explorer tree (m1-explorer-multiroot); the app's when not given. */
+    workspace?: WorkspaceStore;
+    tree?: ExplorerTree;
   }
   let {
     info,
@@ -132,6 +143,8 @@
     },
     encodings = listEncodings,
     statusItems = createStatusBarItems(),
+    workspace = appWorkspace,
+    tree = appExplorer,
   }: Props = $props();
 
   const actions = $derived(createLayoutActions(store, log));
@@ -154,6 +167,11 @@
 
   // The open document: editor API, cursor, and edits batched for the activity log.
   const docs = $derived($documents);
+  // The active file is selected in the explorer when its folder is already listed.
+  $effect(() => {
+    const path = docs.current?.path;
+    if (path) tree.reveal(path);
+  });
   let editor: EditorApi | null = null;
   let cursor = $state<Cursor | null>(null);
   // The batch belongs to one file: a change in another document hands the batch over first.
@@ -246,7 +264,62 @@
     if (outcome === "saved" && isSettingsPath(path)) {
       (settings ?? activeSettingsStore())?.load().catch(() => undefined);
     }
+    // So does a hand edit of the open workspace file (m1-explorer-multiroot).
+    if (outcome === "saved" && isWorkspaceFile(path)) void workspace.reloadIfOpen(path);
     editor?.focus();
+  }
+
+  // The explorer (m1-explorer-multiroot, THINK decision 4).
+  /** Opens a file from the explorer: a preview stays in the tree, a kept file goes to the editor. */
+  async function openFromExplorer(path: string, preview: boolean) {
+    const outcome = await documents.openPath(path, { preview });
+    const doc = documents.current();
+    if (!preview && doc?.path === path && doc.preview) documents.pin(doc.id);
+    log("explorer.open", { preview, outcome });
+    if (!preview) editor?.focus();
+  }
+
+  /** The workspace folder holding the explorer's selection, or the only one. */
+  function selectedRoot(): string | null {
+    const selected = tree.state().selected;
+    const roots = tree.state().roots;
+    if (selected) return roots.find((root) => isInside(selected, root)) ?? null;
+    return roots.length === 1 ? roots[0]! : null;
+  }
+
+  async function explorerCommand(
+    id:
+      | "addFolder"
+      | "openWorkspace"
+      | "saveWorkspaceAs"
+      | "refresh"
+      | "collapseAll"
+      | "removeFolder",
+    path?: string,
+  ) {
+    switch (id) {
+      case "addFolder":
+        await workspace.addFolder();
+        break;
+      case "openWorkspace":
+        await workspace.open();
+        break;
+      case "saveWorkspaceAs":
+        await workspace.saveAs();
+        break;
+      case "refresh":
+        await tree.refresh(path);
+        break;
+      case "collapseAll":
+        tree.collapseAll();
+        break;
+      case "removeFolder": {
+        const root = path ?? selectedRoot();
+        if (root) await workspace.removeFolder(root);
+        else say(t("message.removeFolderSelect"), true);
+        break;
+      }
+    }
   }
 
   // Language switch shared by the status-bar item and the command.
@@ -1010,6 +1083,28 @@
         run: () => withView(selectHighlights),
         when: () => editor !== null && documents.current() !== null,
       },
+      "workbench.action.addRootFolder": { run: () => explorerCommand("addFolder") },
+      "workbench.action.removeRootFolder": {
+        run: () => explorerCommand("removeFolder"),
+        when: () => workspace.state().folders.length > 0,
+      },
+      "workbench.action.openWorkspace": { run: () => explorerCommand("openWorkspace") },
+      "workbench.action.saveWorkspaceAs": {
+        run: () => explorerCommand("saveWorkspaceAs"),
+        when: () => workspace.state().folders.length > 0,
+      },
+      "workbench.action.closeFolder": {
+        run: () => workspace.close(),
+        when: () => workspace.state().folders.length > 0 || workspace.state().file !== null,
+      },
+      "workbench.files.action.refreshFilesExplorer": {
+        run: () => explorerCommand("refresh"),
+        when: () => workspace.state().folders.length > 0,
+      },
+      "workbench.files.action.collapseExplorerFolders": {
+        run: () => explorerCommand("collapseAll"),
+        when: () => workspace.state().folders.length > 0,
+      },
     };
     const stops = Object.entries(handlers).map(([id, handler]) =>
       commands.register({ id, ...COMMANDS[id as CommandId], ...handler }),
@@ -1059,7 +1154,20 @@
       .catch(() => (logInfo = null));
     window.addEventListener("keydown", onkeydown);
     afterNextPaint(() => reportReady("workbench.ready"));
+    // The tree follows the workspace's folders; a single folder opens expanded, as in VS Code.
+    const stopWorkspace = workspace.subscribe((state) => {
+      tree.setRoots(state.folders, workspace.folderName);
+      const only = state.folders.length === 1 ? state.folders[0]! : null;
+      if (only?.exists && tree.state().nodes.get(only.path)?.children === null) {
+        void tree.expand(only.path);
+      }
+    });
+    // A settings store given here (tests) drives the hidden-files option directly.
+    const stopHidden = settings?.onChange("explorer.showHiddenFiles", setShowHidden);
+    if (settings) setShowHidden(settings.get("explorer.showHiddenFiles"));
     return () => {
+      stopWorkspace();
+      stopHidden?.();
       observer?.disconnect();
       window.removeEventListener("resize", measure);
       window.removeEventListener("keydown", onkeydown);
@@ -1085,7 +1193,17 @@
       onsettings={() => openSettings()}
     />
     {#if current.sidebarVisible}
-      <Sidebar view={current.activeView} width={current.sidebarWidth} />
+      <Sidebar view={current.activeView} width={current.sidebarWidth}>
+        {#snippet explorer()}
+          <Explorer
+            {workspace}
+            {tree}
+            showHidden={explorerOptions.showHidden}
+            onopen={(path, preview) => void openFromExplorer(path, preview)}
+            oncommand={(id, path) => void explorerCommand(id, path)}
+          />
+        {/snippet}
+      </Sidebar>
       <Splitter
         orientation="vertical"
         label={t("splitter.sidebar")}

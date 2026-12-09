@@ -1,0 +1,67 @@
+Owner real-app check, second session (debug build, --data-dir <scratch>/t20/owner/data); owner: 'tutto ok'.
+
+Log events:
+2026-12-09 17:52:29.580048654 +01:00:00 INFO  [semola] settings.read {"file":"settings.json"}
+2026-12-09 17:53:41.589306304 +01:00:00 INFO  [semola] explorer.root {"action":"add","path":"<scratch>/t20/owner/rootA","source":"dialog"}
+2026-12-09 17:53:41.633306767 +01:00:00 INFO  [semola] explorer.list {"entries":6,"ms":0,"outcome":"ok","path":"<scratch>/t20/owner/rootA","skipped":0}
+2026-12-09 17:53:46.173855565 +01:00:00 INFO  [semola] file.open {"binary":false,"bom":false,"decodeErrors":false,"encoding":"UTF-8","eol":"lf","forced":false,"mixedEol":false,"ms":0,"outcome":"ok","path":"<scratch>/t20/owner/rootA/a.txt","size":6}
+2026-12-09 17:53:46.232637082 +01:00:00 INFO  [webview::fo@tauri://localhost/assets/index-CWh4VhYc.js:4:578] explorer.open {"preview":true,"outcome":"opened"}
+2026-12-09 17:53:47.750131828 +01:00:00 INFO  [webview::fo@tauri://localhost/assets/index-CWh4VhYc.js:4:578] explorer.open {"preview":true,"outcome":"opened"}
+2026-12-09 17:53:47.957273121 +01:00:00 INFO  [webview::fo@tauri://localhost/assets/index-CWh4VhYc.js:4:578] explorer.open {"preview":true,"outcome":"opened"}
+2026-12-09 17:53:47.968111585 +01:00:00 INFO  [webview::fo@tauri://localhost/assets/index-CWh4VhYc.js:4:578] explorer.open {"preview":false,"outcome":"opened"}
+2026-12-09 17:53:51.034347684 +01:00:00 INFO  [semola] file.open {"binary":false,"bom":false,"decodeErrors":false,"encoding":"UTF-8","eol":"lf","forced":false,"mixedEol":false,"ms":0,"outcome":"ok","path":"<scratch>/t20/owner/rootA/.hidden","size":11}
+2026-12-09 17:53:51.07775411 +01:00:00 INFO  [webview::fo@tauri://localhost/assets/index-CWh4VhYc.js:4:578] explorer.open {"preview":true,"outcome":"opened"}
+2026-12-09 17:53:52.139485134 +01:00:00 INFO  [webview::fo@tauri://localhost/assets/index-CWh4VhYc.js:4:578] explorer.open {"preview":true,"outcome":"opened"}
+2026-12-09 17:53:52.320985844 +01:00:00 INFO  [webview::fo@tauri://localhost/assets/index-CWh4VhYc.js:4:578] explorer.open {"preview":true,"outcome":"opened"}
+2026-12-09 17:53:52.330521705 +01:00:00 INFO  [webview::fo@tauri://localhost/assets/index-CWh4VhYc.js:4:578] explorer.open {"preview":false,"outcome":"opened"}
+2026-12-09 17:53:55.790551518 +01:00:00 INFO  [webview::fo@tauri://localhost/assets/index-CWh4VhYc.js:4:578] explorer.open {"preview":true,"outcome":"opened"}
+2026-12-09 17:53:57.157101326 +01:00:00 INFO  [semola] explorer.list {"entries":1,"ms":0,"outcome":"ok","path":"<scratch>/t20/owner/rootA/link-in","skipped":0}
+2026-12-09 17:53:58.379669991 +01:00:00 INFO  [semola] file.open {"binary":false,"bom":false,"decodeErrors":false,"encoding":"UTF-8","eol":"lf","forced":false,"mixedEol":false,"ms":0,"outcome":"ok","path":"<scratch>/t20/owner/rootA/sub/deep.txt","size":5}
+2026-12-09 17:53:58.407980167 +01:00:00 INFO  [webview::fo@tauri://localhost/assets/index-CWh4VhYc.js:4:578] explorer.open {"preview":true,"outcome":"opened"}
+2026-12-09 17:53:58.551531417 +01:00:00 INFO  [webview::fo@tauri://localhost/assets/index-CWh4VhYc.js:4:578] explorer.open {"preview":true,"outcome":"opened"}
+2026-12-09 17:53:58.555675625 +01:00:00 INFO  [webview::fo@tauri://localhost/assets/index-CWh4VhYc.js:4:578] explorer.open {"preview":false,"outcome":"opened"}
+2026-12-09 17:54:17.464462908 +01:00:00 INFO  [semola] explorer.list {"entries":1,"ms":0,"outcome":"ok","path":"<scratch>/t20/owner/rootA/sub","skipped":0}
+2026-12-09 17:54:30.424692912 +01:00:00 INFO  [webview::fo@tauri://localhost/assets/index-CWh4VhYc.js:4:578] explorer.open {"preview":true,"outcome":"opened"}
+2026-12-09 17:54:40.698643827 +01:00:00 INFO  [semola] file.open {"binary":false,"bom":false,"decodeErrors":false,"encoding":"UTF-8","eol":"lf","forced":false,"mixedEol":false,"ms":0,"outcome":"ok","path":"<scratch>/t20/owner/rootA/Mixed.TXT","size":6}
+2026-12-09 17:54:40.722594697 +01:00:00 INFO  [webview::fo@tauri://localhost/assets/index-CWh4VhYc.js:4:578] explorer.open {"preview":true,"outcome":"opened"}
+2026-12-09 17:54:42.33778148 +01:00:00 INFO  [webview::fo@tauri://localhost/assets/index-CWh4VhYc.js:4:578] explorer.open {"preview":true,"outcome":"opened"}
+2026-12-09 17:54:42.5289784 +01:00:00 INFO  [webview::fo@tauri://localhost/assets/index-CWh4VhYc.js:4:578] explorer.open {"preview":true,"outcome":"opened"}
+2026-12-09 17:54:42.534449802 +01:00:00 INFO  [webview::fo@tauri://localhost/assets/index-CWh4VhYc.js:4:578] explorer.open {"preview":false,"outcome":"opened"}
+2026-12-09 17:55:35.034754031 +01:00:00 INFO  [semola] settings.read {"file":"settings.json"}
+2026-12-09 17:55:35.070506649 +01:00:00 INFO  [semola] settings.write {"file":"settings.json"}
+2026-12-09 17:55:38.525348646 +01:00:00 INFO  [semola] settings.read {"file":"settings.json"}
+2026-12-09 17:55:38.537233005 +01:00:00 INFO  [semola] settings.write {"file":"settings.json"}
+2026-12-09 17:55:39.736542414 +01:00:00 INFO  [webview::fo@tauri://localhost/assets/index-CWh4VhYc.js:4:578] explorer.open {"preview":true,"outcome":"opened"}
+2026-12-09 17:56:31.144584978 +01:00:00 INFO  [semola] explorer.root {"action":"add","path":"<scratch>/t20/owner","source":"dialog"}
+2026-12-09 17:56:34.140092999 +01:00:00 INFO  [semola] explorer.list {"entries":6,"ms":0,"outcome":"ok","path":"<scratch>/t20/owner","skipped":0}
+2026-12-09 17:57:10.166891727 +01:00:00 INFO  [semola] explorer.root {"action":"add","path":"<scratch>/t20/owner/rootB","source":"dialog"}
+2026-12-09 17:57:14.367942424 +01:00:00 INFO  [semola] explorer.list {"entries":1,"ms":0,"outcome":"ok","path":"<scratch>/t20/owner/rootB","skipped":0}
+2026-12-09 17:57:15.935205406 +01:00:00 INFO  [semola] file.open {"binary":false,"bom":false,"decodeErrors":false,"encoding":"UTF-8","eol":"lf","forced":false,"mixedEol":false,"ms":0,"outcome":"ok","path":"<scratch>/t20/owner/rootB/b.txt","size":6}
+2026-12-09 17:57:15.977272795 +01:00:00 INFO  [webview::fo@tauri://localhost/assets/index-CWh4VhYc.js:4:578] explorer.open {"preview":true,"outcome":"opened"}
+2026-12-09 17:57:18.378714756 +01:00:00 INFO  [webview::fo@tauri://localhost/assets/index-CWh4VhYc.js:4:578] explorer.open {"preview":true,"outcome":"opened"}
+2026-12-09 17:57:18.566812809 +01:00:00 INFO  [webview::fo@tauri://localhost/assets/index-CWh4VhYc.js:4:578] explorer.open {"preview":true,"outcome":"opened"}
+2026-12-09 17:57:18.583444946 +01:00:00 INFO  [webview::fo@tauri://localhost/assets/index-CWh4VhYc.js:4:578] explorer.open {"preview":false,"outcome":"opened"}
+2026-12-09 17:57:51.413008622 +01:00:00 INFO  [semola] explorer.root {"action":"remove","path":"<scratch>/t20/owner","removed":true}
+2026-12-09 17:58:10.878864953 +01:00:00 INFO  [webview::fo@tauri://localhost/assets/index-CWh4VhYc.js:4:578] command.run {"id":"workbench.action.showCommands","source":"keyboard"}
+2026-12-09 17:58:58.21824438 +01:00:00 INFO  [webview::fo@tauri://localhost/assets/index-CWh4VhYc.js:4:578] command.run {"id":"workbench.action.saveWorkspaceAs","source":"palette"}
+2026-12-09 17:59:32.299637555 +01:00:00 INFO  [semola] workspace.save {"folders":2,"ms":1,"outcome":"ok","path":"<scratch>/t20/owner/prova.semola-workspace"}
+2026-12-09 17:59:52.439368787 +01:00:00 INFO  [webview::fo@tauri://localhost/assets/index-CWh4VhYc.js:4:578] command.run {"id":"workbench.action.showCommands","source":"keyboard"}
+2026-12-09 17:59:57.035797341 +01:00:00 INFO  [webview::fo@tauri://localhost/assets/index-CWh4VhYc.js:4:578] command.run {"id":"workbench.action.closeFolder","source":"palette"}
+2026-12-09 18:00:00.441695655 +01:00:00 INFO  [webview::fo@tauri://localhost/assets/index-CWh4VhYc.js:4:578] command.run {"id":"workbench.action.showCommands","source":"keyboard"}
+2026-12-09 18:00:03.813158358 +01:00:00 INFO  [webview::fo@tauri://localhost/assets/index-CWh4VhYc.js:4:578] command.run {"id":"workbench.action.openWorkspace","source":"palette"}
+2026-12-09 18:00:12.578149162 +01:00:00 INFO  [semola] workspace.open {"folders":2,"missing":0,"path":"<scratch>/t20/owner/prova.semola-workspace","settings":0,"source":"dialog"}
+2026-12-09 18:00:14.787485289 +01:00:00 INFO  [semola] explorer.list {"entries":1,"ms":0,"outcome":"ok","path":"<scratch>/t20/owner/rootB","skipped":0}
+2026-12-09 18:00:15.683817602 +01:00:00 INFO  [semola] explorer.list {"entries":6,"ms":0,"outcome":"ok","path":"<scratch>/t20/owner/rootA","skipped":0}
+2026-12-09 18:00:31.314574882 +01:00:00 INFO  [semola] explorer.root {"action":"remove","path":"<scratch>/t20/owner/rootB","removed":true}
+2026-12-09 18:00:31.322125008 +01:00:00 INFO  [semola] workspace.save {"folders":1,"ms":1,"outcome":"ok","path":"<scratch>/t20/owner/prova.semola-workspace"}
+
+Saved workspace file <scratch>/t20/owner/prova.semola-workspace:
+{
+  "folders": [
+    {
+      "path": "rootA"
+    }
+  ]
+}
+
+App stderr: GTK file chooser warnings only (Gtk-CRITICAL _gtk_file_system_model_get_info x2, GLib-GIO-CRITICAL GFileInfo without standard::size x16); no app errors.

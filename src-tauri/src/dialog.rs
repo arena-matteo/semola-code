@@ -146,6 +146,60 @@ pub async fn pick_save_file(
     register_pick(&state.scope, picked_path(dialog.blocking_save_file())?)
 }
 
+/// Shows the folder dialog; the picked folder becomes a workspace folder (root) and is
+/// returned canonical, or null if cancelled (m1-explorer-multiroot).
+#[tauri::command]
+pub async fn pick_folder(
+    window: WebviewWindow,
+    state: State<'_, AppState>,
+    title: Option<String>,
+) -> Result<Option<String>, IpcError> {
+    let mut dialog = window.dialog().file().set_parent(&window);
+    if let Some(title) = title {
+        dialog = dialog.set_title(title);
+    }
+    match picked_path(dialog.blocking_pick_folder())? {
+        None => Ok(None),
+        Some(path) => {
+            let root = state.scope.add_root(&path)?;
+            crate::logging::log_event(
+                "explorer.root",
+                serde_json::json!({"action": "add", "path": root.display().to_string(), "source": "dialog"}),
+            );
+            Ok(Some(root.display().to_string()))
+        }
+    }
+}
+
+/// Shows the Open or Save dialog for a workspace file (`.semola-workspace`); the file joins the
+/// scope. `save` picks a target, else an existing file.
+#[tauri::command]
+pub async fn pick_workspace_file(
+    window: WebviewWindow,
+    state: State<'_, AppState>,
+    save: bool,
+    title: Option<String>,
+    filter_name: Option<String>,
+    suggested_name: Option<String>,
+) -> Result<Option<String>, IpcError> {
+    let mut dialog = window.dialog().file().set_parent(&window).add_filter(
+        filter_name.unwrap_or_else(|| "Semola Code workspace".into()),
+        &[crate::workspace::WORKSPACE_EXTENSION],
+    );
+    if let Some(title) = title {
+        dialog = dialog.set_title(title);
+    }
+    let picked = if save {
+        if let Some(name) = suggested_name {
+            dialog = dialog.set_file_name(name);
+        }
+        dialog.blocking_save_file()
+    } else {
+        dialog.blocking_pick_file()
+    };
+    register_pick(&state.scope, picked_path(picked)?)
+}
+
 fn ask<R: Runtime>(
     window: &WebviewWindow<R>,
     prompt: Prompt,

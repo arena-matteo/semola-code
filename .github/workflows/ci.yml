@@ -84,13 +84,13 @@ jobs:
         with:
           workspaces: src-tauri -> target
 
-      - name: Install Tauri system packages (Linux)
+      - name: Install Tauri system packages and Xvfb (Linux)
         if: runner.os == 'Linux'
         run: |
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends \
             libwebkit2gtk-4.1-dev libgtk-3-dev librsvg2-dev libayatana-appindicator3-dev \
-            libxdo-dev libssl-dev patchelf
+            libxdo-dev libssl-dev patchelf xvfb
 
       - name: Install npm dependencies
         run: npm ci
@@ -100,6 +100,15 @@ jobs:
 
       - name: Debug build
         run: npm run tauri build -- --debug --no-bundle
+
+      - name: Test the e2e scripts (Linux)
+        if: runner.os == 'Linux'
+        run: python3 -m unittest discover -s scripts/e2e -p "test_*.py" -v
+
+      - name: Explorer end-to-end check (Linux, Xvfb)
+        if: runner.os == 'Linux'
+        timeout-minutes: 5
+        run: xvfb-run -a python3 scripts/e2e/explorer.py -- src-tauri/target/debug/semola-code
 
   msrv:
     name: msrv

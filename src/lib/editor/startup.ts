@@ -1,6 +1,9 @@
 // Files named on the command line (m1-large-file-mode, THINK decision 7): `semola-code <file>...`
 // opens them at start, in order, after the workbench is shown.
 import { getStartupFiles } from "../ipc/files";
+import { getStartupWorkspace } from "../ipc/workspace";
+import type { StartupWorkspace } from "../ipc/types";
+import type { WorkspaceStore } from "../workspace/workspace";
 import type { DocumentsStore } from "./documents";
 
 /** Opens the files Rust collected from the command line; nothing when there are none. */
@@ -16,4 +19,22 @@ export async function openStartupFiles(
   }
   for (const path of paths) await documents.openPath(path);
   return paths.length;
+}
+
+/**
+ * The command line's workspace file and folders (m1-explorer-multiroot, THINK decision 5),
+ * already made reachable by Rust; true when there was any.
+ */
+export async function openStartupWorkspace(
+  workspace: Pick<WorkspaceStore, "applyStartup">,
+  get: () => Promise<StartupWorkspace> = getStartupWorkspace,
+): Promise<boolean> {
+  let startup: StartupWorkspace;
+  try {
+    startup = await get();
+  } catch {
+    return false;
+  }
+  workspace.applyStartup(startup);
+  return startup.workspace !== null || startup.error !== null || startup.folders.length > 0;
 }

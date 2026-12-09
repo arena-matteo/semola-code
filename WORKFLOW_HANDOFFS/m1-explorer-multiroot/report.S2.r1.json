@@ -1,0 +1,161 @@
+{
+  "schema_version": "2.0",
+  "task_id": "m1-explorer-multiroot",
+  "handoff_id": "m1-explorer-multiroot.report.S2.r1",
+  "revision": 1,
+  "created_at": "2026-12-09T16:32:59Z",
+  "stage": "report",
+  "producer": "Executor",
+  "consumer": "User",
+  "predecessor": {
+    "path": "WORKFLOW_HANDOFFS/m1-explorer-multiroot/plan.r1.approved.json",
+    "handoff_id": "m1-explorer-multiroot.plan.r1.approved",
+    "revision": 1,
+    "sha256": "600bd78f0b102648c040feb46caacc26c5654bc76b932691f4f99adedb531067"
+  },
+  "intent": {
+    "objective": "Multi-root explorer: a lazily listed tree in the side bar with several root folders (add/remove), VS Code-style preview on click, every file shown (a setting hides hidden ones); roots enforced by the Rust path scope (no ../ or symlink escape); .semola-workspace files with folders and workspace-level settings, opened and saved; folders and workspace files on the command line; an automated script checks a two-root workspace.",
+    "task_class": "substantial"
+  },
+  "scope": {
+    "allowed_paths": [
+      "src-tauri/src",
+      "src-tauri/capabilities",
+      "src/lib",
+      "src/app",
+      "src/App.svelte",
+      "scripts/e2e",
+      ".github/workflows/ci.yml",
+      "README.md",
+      "CHANGELOG.md",
+      "WORKFLOW_HANDOFFS/m1-explorer-multiroot"
+    ],
+    "exclusions": [
+      "Create, rename, delete, move (T21+)",
+      "File watching and automatic refresh (T22)",
+      "Reopening the last workspace at start (T45 session restore)",
+      "Exclusion globs (owner: show everything)",
+      "Single instance (T56)",
+      "E2E test suite",
+      "Fixes to delivered work (change-assurance)"
+    ],
+    "constraints": [
+      "Rust is the authority on scope: any path outside the roots, the picked files and the data dir is rejected after canonicalisation",
+      "list_dir returns entries sorted folders first, case-insensitive",
+      "Owner decisions: VS Code click (preview, double click keeps), every file shown with explorer.showHiddenFiles (default true), workspace file with folders and settings, evidence also by an automated script",
+      "Workspace files written atomically",
+      "Verification commands are single exact commands",
+      "Every edited file must be inside the current step's paths",
+      "Plan <= 6 atomic steps, one Conventional Commit per step on branch feat/m1-explorer-multiroot, no-reply identity only, manual handoffs",
+      "Owner approves the exact plan revision with wf approve before any edit (HIGH: path-scope security and new IPC commands, file-system writes, more than 10 files)"
+    ]
+  },
+  "context": {
+    "facts": [],
+    "assumptions": [],
+    "blocking_unknowns": []
+  },
+  "artifacts": [
+    {
+      "id": "PLAN",
+      "path": "WORKFLOW_HANDOFFS/m1-explorer-multiroot/plan.r1.approved.json",
+      "purpose": "Approved plan executed by this report",
+      "sha256": "600bd78f0b102648c040feb46caacc26c5654bc76b932691f4f99adedb531067"
+    }
+  ],
+  "acceptance_criteria": [
+    {
+      "id": "AC1",
+      "condition": "Rust (THINK decisions 1-3, 5, 6): Scope with roots (add_root, remove_root), ../ and symlink escapes rejected; pick_folder; list_dir sorted folders first case-insensitive, hidden flag, symlink kinds, skipped entries; read_workspace (JSONC, relative paths, missing folders) and atomic write_workspace; command-line folders and workspace files; Rust tests; npm run verify passes.",
+      "verification": {
+        "kind": "command",
+        "instruction": "npm run verify",
+        "expected_result": "exit 0",
+        "match": {
+          "exit_code": 0
+        }
+      }
+    },
+    {
+      "id": "AC2",
+      "condition": "Front-end models (THINK decisions 3, 4, 6): workspace model (parse, serialize, unknown keys kept, settings to the workspace layer, reload on save), explorer tree model (lazy expand, flatten, keyboard, type-ahead, reveal), explorer.showHiddenFiles (EN/IT), commands Open Workspace, Save Workspace As, Add Folder, Remove Folder, Close Workspace; Vitest; npm run verify passes.",
+      "verification": {
+        "kind": "command",
+        "instruction": "npm run verify",
+        "expected_result": "exit 0",
+        "match": {
+          "exit_code": 0
+        }
+      }
+    },
+    {
+      "id": "AC3",
+      "condition": "Explorer view (THINK decision 4): tree in the side bar with windowed rows, click preview and double click keep, folders toggle, header actions, empty state, root context menu, ARIA tree keyboard; startup workspace, folders and files; log events; Vitest; npm run verify passes.",
+      "verification": {
+        "kind": "command",
+        "instruction": "npm run verify",
+        "expected_result": "exit 0",
+        "match": {
+          "exit_code": 0
+        }
+      }
+    },
+    {
+      "id": "AC4",
+      "condition": "scripts/e2e/explorer.py (THINK decision 7) with unit tests, run in CI after the debug build on Ubuntu; its result on the generated two-root fixture; the owner's real-app check with the saved workspace file compared by the agent and the log read; npm run verify passes.",
+      "verification": {
+        "kind": "command",
+        "instruction": "npm run verify",
+        "expected_result": "exit 0",
+        "match": {
+          "exit_code": 0
+        }
+      }
+    },
+    {
+      "id": "AC5",
+      "condition": "README and CHANGELOG document the explorer, workspace files, the setting and the command line; the PR's CI run is green before the squash merge, or the owner records an exception with local CI evidence while the Actions quota is used up.",
+      "verification": {
+        "kind": "command",
+        "instruction": "gh run list --branch feat/m1-explorer-multiroot --workflow CI --limit 1",
+        "expected_result": "the latest run is listed",
+        "match": {
+          "exit_code": 0
+        }
+      }
+    }
+  ],
+  "approval": {
+    "status": "pending",
+    "evidence": null
+  },
+  "payload": {
+    "plan_ref": "PLAN",
+    "step_id": "S2",
+    "status": "PASS",
+    "correction_cycles": 3,
+    "changed_paths": [
+      "src/lib/explorer/tree.test.ts",
+      "src/lib/explorer/tree.ts",
+      "src/lib/i18n/locales/en.json",
+      "src/lib/i18n/locales/it.json",
+      "src/lib/ipc/types.ts",
+      "src/lib/ipc/workspace.ts",
+      "src/lib/workspace/workspace.test.ts",
+      "src/lib/workspace/workspace.ts"
+    ],
+    "results": [
+      {
+        "criterion_ref": "AC2",
+        "status": "PASS",
+        "evidence": "exit_code=0; output_sha256=d577d6771c63b2e35a68de49e87ac6040d2a8069218c4e3535fe74ce1ffdd2c5; npm run verify passes (552 front-end tests, 17 new; Rust fmt/clippy/107 tests). src/lib/ipc/types.ts: DirEntry, Listing, WorkspaceFolder, WorkspaceFile, StartupWorkspace; src/lib/ipc/workspace.ts: listDir, pickFolder, pickWorkspaceFile, openWorkspace, saveWorkspace, removeRoot, closeWorkspace, getStartupWorkspace. src/lib/workspace/workspace.ts: workspace store (file, folders, raw, translated error): addFolder (folder dialog, exists check), removeFolder, open / openPath (folders replace, settings to the settings store's workspace layer), saveAs (suggested name), save, close (workspace layer cleared), reloadIfOpen (only the open file, source reload), applyStartup (command-line workspace or its error, folders once), serialize (unknown keys kept, names kept, missing folders left out because Rust only writes open folders); a titled workspace is saved at once after add/remove; dialog texts EN/IT. src/lib/explorer/tree.ts: tree store with roots from the workspace (expansion kept for roots that stay, missing roots never listed), lazy expand (list_dir once), collapse, toggle, collapseAll, refresh (expanded folders again, parents first, vanished folders dropped, selection cleared when gone), select, reveal (only already-listed ancestors, no listing), rows (hidden filter, kinds, link targets, unreachable, aria posinset/setsize); treeKey (Up/Down/Home/End, Right expand or first child, Left collapse or parent, Enter open/toggle, Space preview/toggle, unreachable files ignored); typeAhead (prefix, repeated-letter cycling, wrapping). Tests: workspace.test.ts (8) and tree.test.ts (9). Deviation: the five workspace commands in the catalog and the explorer.showHiddenFiles setting move to S3 (paths src/app, src/App.svelte, src/lib): src/app/commands-workbench.test.ts requires every catalog command to be registered by the Workbench, and src/app/settings-view.test.ts counts the settings, both outside S2's paths; the dialog titles are already here. Known limitation to raise with the owner: a workspace folder that does not exist is shown but not written back when the workspace is saved (write_workspace accepts open folders only).",
+        "evidence_ref": {
+          "path": "WORKFLOW_HANDOFFS/m1-explorer-multiroot/evidence/S2.AC2.r1.json",
+          "sha256": "960743ecde8aa11a7b30cacc967bb81036ccd4c52c1325440f0366dd3bbc8883"
+        }
+      }
+    ],
+    "next_step": "S3"
+  },
+  "next_action": "Human reviews the report; the next step starts only on an explicit go-ahead."
+}

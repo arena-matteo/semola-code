@@ -70,6 +70,7 @@ const resolve = (layers: Layers, language: string | null = null) =>
 describe("schema.json", () => {
   it("holds the settings in use, each default valid against its own rules", () => {
     expect(Object.keys(SCHEMA.settings).sort()).toEqual([
+      "explorer.showHiddenFiles",
       "files.largeFileThresholdMB",
       "files.maxFileSizeMB",
       "log.captureContent",
@@ -93,6 +94,7 @@ describe("schema.json", () => {
       "log.level": "info",
       "files.largeFileThresholdMB": 20,
       "files.maxFileSizeMB": 256,
+      "explorer.showHiddenFiles": true,
     });
   });
 
@@ -105,6 +107,7 @@ describe("schema.json", () => {
       "log.level": "info",
       "files.largeFileThresholdMB": 20,
       "files.maxFileSizeMB": 256,
+      "explorer.showHiddenFiles": true,
     });
     expect(r.issues).toEqual([
       { layer: "user", key: "log.level", value: "loud", reason: "enum", used: "info" },

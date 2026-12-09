@@ -1,19 +1,26 @@
 <script lang="ts">
+  import type { Snippet } from "svelte";
   import { t } from "../lib/i18n";
   import type { ActivityView } from "./layout/model";
 
   interface Props {
     view: ActivityView;
     width: number;
+    /** The Explorer view's content (m1-explorer-multiroot); a placeholder when not given. */
+    explorer?: Snippet;
   }
-  let { view, width }: Props = $props();
+  let { view, width, explorer }: Props = $props();
 </script>
 
 <aside class="sidebar" aria-label={t("sidebar.label")} style:width="{width}px" data-view={view}>
-  <h2>{t(view === "explorer" ? "activity.explorer" : "activity.search")}</h2>
-  <p class="empty">
-    {t(view === "explorer" ? "sidebar.explorer.empty" : "sidebar.search.empty")}
-  </p>
+  {#if view === "explorer" && explorer}
+    {@render explorer()}
+  {:else}
+    <h2>{t(view === "explorer" ? "activity.explorer" : "activity.search")}</h2>
+    <p class="empty">
+      {t(view === "explorer" ? "sidebar.explorer.empty" : "sidebar.search.empty")}
+    </p>
+  {/if}
 </aside>
 
 <style>
