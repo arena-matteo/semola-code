@@ -1,0 +1,154 @@
+{
+  "schema_version": "2.0",
+  "task_id": "m1-editing-essentials",
+  "handoff_id": "m1-editing-essentials.report.S4.r1",
+  "revision": 1,
+  "created_at": "2026-12-09T14:16:03Z",
+  "stage": "report",
+  "producer": "Executor",
+  "consumer": "User",
+  "predecessor": {
+    "path": "WORKFLOW_HANDOFFS/m1-editing-essentials/plan.r2.approved.json",
+    "handoff_id": "m1-editing-essentials.plan.r2.approved",
+    "revision": 2,
+    "sha256": "13cf91ad51f98e8d35d4f339a1ad725da89efe5c203a170b5fe67a76b6a24154"
+  },
+  "intent": {
+    "objective": "In-file find and replace in a VS Code-style box (case, whole word, regex, preserve case, find in selection, highlights, count, Replace All) and multi-cursor editing (Alt+Click, add cursor above/below, next match, all matches, column selection), with commands and keys per OS.",
+    "task_class": "substantial"
+  },
+  "scope": {
+    "allowed_paths": [
+      "package.json",
+      "package-lock.json",
+      "docs/DEPENDENCIES.md",
+      "src/lib/editor",
+      "src/lib/commands",
+      "src/lib/i18n",
+      "src/app",
+      "README.md",
+      "CHANGELOG.md",
+      "WORKFLOW_HANDOFFS/m1-editing-essentials"
+    ],
+    "exclusions": [
+      "Search across files (Search view)",
+      "Find history and search-as-you-type settings",
+      "Multi-line Find field",
+      "Keybinding overrides (m2-keybinding-overrides)",
+      "Rust and IPC changes",
+      "Fixes to delivered work (change-assurance)",
+      "E2E test suite"
+    ],
+    "constraints": [
+      "Preserve-case replace is not built into CodeMirror: implement it as a replace transform with a table test",
+      "Find box strings translated (EN/IT); every action registers a command (project rule)",
+      "Owner decisions: VS Code-style floating find box; VS Code default multi-cursor keys per OS; highlights, find in selection, selection fills Find, regex error message; evidence by Vitest, the owner's app check and a file diff",
+      "Verification commands are single exact commands",
+      "Every edited file must be inside the current step's paths",
+      "Plan <= 6 atomic steps, one Conventional Commit per step on branch feat/m1-editing-essentials, no-reply identity only, manual handoffs",
+      "Owner approves the exact plan revision with wf approve before any edit (HIGH: new runtime dependency, more than 10 files)"
+    ]
+  },
+  "context": {
+    "facts": [],
+    "assumptions": [],
+    "blocking_unknowns": []
+  },
+  "artifacts": [
+    {
+      "id": "PLAN",
+      "path": "WORKFLOW_HANDOFFS/m1-editing-essentials/plan.r2.approved.json",
+      "purpose": "Approved plan executed by this report",
+      "sha256": "13cf91ad51f98e8d35d4f339a1ad725da89efe5c203a170b5fe67a76b6a24154"
+    }
+  ],
+  "acceptance_criteria": [
+    {
+      "id": "AC1",
+      "condition": "@codemirror/search =6.7.3 in package.json, package-lock.json and DEPENDENCIES.md; src/lib/editor/find.ts follows THINK decisions 2-3 (matches and count with a cap, wrap, regex groups and a translated regex error, whole word, case, find in selection kept across edits, replace one and Replace All as one undo step, preserve-case transform with a table test, match highlights); Vitest covers them; npm run verify passes.",
+      "verification": {
+        "kind": "command",
+        "instruction": "npm run verify",
+        "expected_result": "exit 0",
+        "match": {
+          "exit_code": 0
+        }
+      }
+    },
+    {
+      "id": "AC2",
+      "condition": "The VS Code-style find box (THINK decision 4) with the find commands and keys (decision 6, including Go to Line moving to Ctrl+G on macOS), selection fills Find, read-only documents not replaceable, EN/IT texts and accessible controls; find.search and find.replace log events; Vitest covers keys, toggles, focus and texts; npm run verify passes.",
+      "verification": {
+        "kind": "command",
+        "instruction": "npm run verify",
+        "expected_result": "exit 0",
+        "match": {
+          "exit_code": 0
+        }
+      }
+    },
+    {
+      "id": "AC3",
+      "condition": "Multi-cursor (THINK decision 5): allowMultipleSelections, Alt+Click, Shift+Alt+drag column selection, commands insertCursorAbove/Below, addSelectionToNextFindMatch, selectHighlights with keys per OS through a new linux field in keymap.json, CodeMirror's duplicate bindings removed and copy line on Ctrl+Shift+Alt+Up/Down on Linux; the keymap test covers Linux; Vitest; npm run verify passes; real-app check: the owner runs a regex Replace All with preserve case on a fixture and saves, uses Alt+Click, add cursor above/below, Ctrl/Cmd+D, Ctrl/Cmd+Shift+L and a column selection, and the agent compares the saved file with the expected one.",
+      "verification": {
+        "kind": "command",
+        "instruction": "npm run verify",
+        "expected_result": "exit 0",
+        "match": {
+          "exit_code": 0
+        }
+      }
+    },
+    {
+      "id": "AC4",
+      "condition": "README and CHANGELOG document find/replace, multi-cursor and the keys; the PR's CI run is green before the squash merge, or the owner records an exception with local CI evidence while the Actions quota is used up.",
+      "verification": {
+        "kind": "command",
+        "instruction": "gh run list --branch feat/m1-editing-essentials --workflow CI --limit 1",
+        "expected_result": "the latest run is listed",
+        "match": {
+          "exit_code": 0
+        }
+      }
+    },
+    {
+      "id": "AC5",
+      "condition": "On Linux Ctrl+Shift+Up/Down run editor.action.insertCursorAbove/Below (THINK decision 8) besides Shift+Alt+Up/Down, with no key change on Windows and macOS; Vitest covers it; npm run verify passes; the owner rechecks it in the app.",
+      "verification": {
+        "kind": "command",
+        "instruction": "npm run verify",
+        "expected_result": "exit 0",
+        "match": {
+          "exit_code": 0
+        }
+      }
+    }
+  ],
+  "approval": {
+    "status": "pending",
+    "evidence": null
+  },
+  "payload": {
+    "plan_ref": "PLAN",
+    "step_id": "S4",
+    "status": "BLOCKED",
+    "correction_cycles": 0,
+    "changed_paths": [
+      "WORKFLOW_HANDOFFS/m1-editing-essentials/evidence/S4.AC5.r1.json",
+      "WORKFLOW_HANDOFFS/m1-editing-essentials/evidence/S4.withdrawn.txt"
+    ],
+    "results": [
+      {
+        "criterion_ref": "AC5",
+        "status": "BLOCKED",
+        "evidence": "exit_code=0; output_sha256=81f7e6f02f8e830169ed58dd5b60ef716d40722b3ae7f9acea422412e6ae5572; WORKFLOW_HANDOFFS/m1-editing-essentials/evidence/S4.withdrawn.txt. npm run verify passes on the reverted tree (it checks S3's code, not AC5). The owner withdrew the request after the app recheck: Shift+Alt+Up/Down add cursors and Ctrl+Shift+Up/Down keep selecting lines (S3 behaviour). The S4 code was reverted before any commit; AC5 cannot pass as written; plan revision 3 drops S4.",
+        "evidence_ref": {
+          "path": "WORKFLOW_HANDOFFS/m1-editing-essentials/evidence/S4.AC5.r1.json",
+          "sha256": "24edda7cdbccd6bc66843578392978a1eb03c222ff47af50d108492c1389c190"
+        }
+      }
+    ],
+    "next_step": null
+  },
+  "next_action": "Human reviews the report; the next step starts only on an explicit go-ahead."
+}

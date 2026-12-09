@@ -37,3 +37,7 @@ HIGH-risk triggers: none expected
 ## Revision 2 (owner, 2026-12-09, after the S3 real-app check)
 
 Owner, on the selection fix: "graficamente funziona. una sola correzione il ctrl+shift+up o down non deve selezionare la riga ma solo creare un cursore multiplo su piu row. Grazie"
+
+## Revision 3 (owner, 2026-12-09, after the S4 recheck)
+
+Owner: "allora ho sbagliato. Voglio che Shift+Alt+↑/↓ aggiunge cursore sopra sotto senza selezionare. Mentre, Ctrl+Shift+↑/↓ seleziona anche le righe. Grazie"

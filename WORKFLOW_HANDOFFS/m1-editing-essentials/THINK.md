@@ -79,6 +79,8 @@
    - `keymap.json` gets a second entry per command, for Linux only: an empty `key` or `mac` means no key on that OS, and `bindingsFor` skips it. The shortcut shown stays the first one (Shift+Alt).
    - Vitest: the Linux bindings, no key on Windows and macOS, no conflict with the editor's keys. The owner rechecks it in the app before the docs step.
 
+9. **Revision 3: decision 8 withdrawn** (owner, after the S4 recheck): Shift+Alt+Up/Down add cursors on Linux and Ctrl+Shift+Up/Down keep extending the selection by lines, which is the S3 behaviour. S4's code was reverted before any commit and its report is BLOCKED (`evidence/S4.withdrawn.txt`). Revision 3 drops S4 and AC5; the docs step keeps the id S5 and depends on S3.
+
 ## Deviations
 
 - Roadmap "e2e" evidence is the owner's real-app check plus a file comparison by the agent (no E2E suite), as in T16 and T17.
