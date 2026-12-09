@@ -27,10 +27,12 @@ const info: AppInfo = {
 
 const fixture: ReadResult = {
   text: "\tcaffè\r\nnaïve\r\n",
-  encoding: "utf-8",
+  encoding: "UTF-8",
   hadBom: true,
   eol: "crlf",
   isBinary: false,
+  hadErrors: false,
+  mixedEol: false,
   size: 22,
 };
 
@@ -157,7 +159,7 @@ describe("editor in the workbench", () => {
     expect(q(".cm-foldGutter")).not.toBeNull();
     expect(q(".cm-content")!.getAttribute("aria-label")).toBe("Text of notes.txt");
     expect(q('[data-item="cursor"]')!.textContent).toBe("Ln 1, Col 1");
-    expect(q('[data-item="encoding"]')!.textContent).toBe("UTF-8");
+    expect(q('[data-item="encoding"]')!.textContent).toBe("UTF-8 with BOM");
     expect(q('[data-item="eol"]')!.textContent).toBe("CRLF");
   });
 
@@ -180,7 +182,7 @@ describe("editor in the workbench", () => {
       {
         path: "/home/u/notes.txt",
         text: "\tcaffè\nnaïve\nnuovo",
-        encoding: "utf-8",
+        encoding: "UTF-8",
         bom: true,
         eol: "crlf",
       },

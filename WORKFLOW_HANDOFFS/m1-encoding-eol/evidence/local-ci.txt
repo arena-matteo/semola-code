@@ -1,0 +1,71 @@
+Local reproduction of every CI job (GitHub Actions quota used up until 2027-01-01), 2026-12-09T11:42Z, commit aab5ee6, Linux 7.3.8-300.fc45.x86_64
+
+=== actionlint
+first attempt: wrong flag (-color=never), exit 2 (usage text); rerun with the CI image digest and no flags:
+podman run --rm --security-opt label=disable -v <repo>:/repo -w /repo docker.io/rhysd/actionlint@sha256:9d36088643581e728c969f35141f88139fec77280b2be23c1f66f8e40e1025e7
+(no findings)
+exit 0
+
+=== scripts/ci unittest
+.......
+----------------------------------------------------------------------
+Ran 7 tests in 0.335s
+
+OK
+exit 0
+
+=== agent-workflow tests
+....................................................................................................................................................................................................................sss.............................................................................................ssss.............................................................sss...........sssssssss.......................s..........................................................................................................................................................................................................................................................................
+----------------------------------------------------------------------
+Ran 686 tests in 14.078s
+
+OK (skipped=20)
+exit 0
+
+=== certify_change tests
+...........................
+----------------------------------------------------------------------
+Ran 27 tests in 0.114s
+
+OK
+exit 0
+
+=== validate changed handoffs
+PASS WORKFLOW_HANDOFFS/m1-encoding-eol/plan.r1.json
+PASS WORKFLOW_HANDOFFS/m1-encoding-eol/prompt.r1.json
+PASS WORKFLOW_HANDOFFS/m1-encoding-eol/report.S1.r1.json
+PASS WORKFLOW_HANDOFFS/m1-encoding-eol/report.S2.r1.json
+PASS WORKFLOW_HANDOFFS/m1-encoding-eol/report.S3.r1.json
+7 changed handoff(s) validated, 3 skipped: all PASS
+exit 0
+
+=== npm ci
+added 215 packages, and audited 216 packages in 4s
+
+65 packages are looking for funding
+  run `npm fund` for details
+
+found 0 vulnerabilities
+exit 0
+
+=== npm run verify
+   Doc-tests semola_code_lib
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+exit 0
+
+=== tauri debug build
+dist/assets/index-BIC25jB4.js   442.23 kB │ gzip: 145.13 kB
+
+✓ built in 604ms
+   Compiling semola-code v0.1.0-alpha.1 (<repo>/src-tauri)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 11.48s
+       Built application at: <repo>/src-tauri/target/debug/semola-code
+exit 0
+
+=== msrv cargo 1.94.0 check
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 2.71s
+exit 0

@@ -10,6 +10,16 @@
   import SettingsView from "./SettingsView.svelte";
   import CommandPalette from "./CommandPalette.svelte";
   import InputBox from "./InputBox.svelte";
+  import QuickPick, { type QuickPickItem } from "./QuickPick.svelte";
+  import {
+    EOLS,
+    encodingChoices,
+    encodingLabel,
+    encodingStatus,
+    type EncodingChoice,
+  } from "../lib/editor/encodings";
+  import { listEncodings } from "../lib/ipc/files";
+  import type { Encoding, Eol } from "../lib/ipc/types";
   import { MAX_MARKER_LENGTH, markerDropped, markerText } from "../lib/commands/log-access";
   import { getLogInfo, openLogsFolder } from "../lib/ipc/log";
   import { describeIpcError } from "../lib/ipc/app";
@@ -67,6 +77,8 @@
       marker: (text: string) => unknown;
       copy: (text: string) => Promise<void>;
     };
+    /** The encodings that can be picked (m1-encoding-eol); Rust's `list_encodings`. */
+    encodings?: () => Promise<Encoding[]>;
   }
   let {
     info,
@@ -85,6 +97,7 @@
       marker: (text: string) => logEvent("log.marker", { text }),
       copy: (text: string) => navigator.clipboard.writeText(text),
     },
+    encodings = listEncodings,
   }: Props = $props();
 
   const actions = $derived(createLayoutActions(store, log));
@@ -184,7 +197,8 @@
     if ((await documents.open()) === "opened") editor?.focus();
   }
 
-  const canSave = () => editor !== null && documents.current() !== null;
+  const canSave = () =>
+    editor !== null && documents.current() !== null && !documents.current()!.readOnly;
 
   async function saveFile(action: "save" | "saveAs") {
     edits.flush();
@@ -265,6 +279,113 @@
     }
   }
 
+  // Quick picks (m1-encoding-eol, THINK decision 6): one at a time; Esc gives the focus back.
+  let pick = $state<{
+    title: string;
+    items: QuickPickItem[];
+    activeId?: string;
+    onpick: (id: string) => void;
+  } | null>(null);
+  let pickFocus: HTMLElement | null = null;
+
+  /** Shows a quick pick; resolves to the picked id, or null when cancelled. */
+  function quickPick(title: string, items: QuickPickItem[], activeId?: string) {
+    if (!pick) {
+      pickFocus = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    }
+    return new Promise<string | null>((resolve) => {
+      pick = { title, items, activeId, onpick: (id) => resolve(id) };
+      cancelPick = () => resolve(null);
+    });
+  }
+  let cancelPick = () => {};
+
+  function closePick() {
+    pick = null;
+    pickFocus?.focus();
+    pickFocus = null;
+  }
+
+  const choiceId = (c: EncodingChoice) => `${c.encoding}${c.bom ? "+bom" : ""}`;
+
+  /** Change File Encoding: Reopen or Save with Encoding, then the encoding. */
+  async function changeEncoding() {
+    const doc = documents.current();
+    if (!doc) return;
+    const actions: QuickPickItem[] = [
+      {
+        id: "reopen",
+        label: t("encoding.pick.reopen"),
+        description: t("encoding.pick.reopenDetail"),
+      },
+    ];
+    if (!doc.readOnly) {
+      actions.push({
+        id: "save",
+        label: t("encoding.pick.save"),
+        description: t("encoding.pick.saveDetail"),
+      });
+    }
+    const action = await quickPick(t("encoding.pick.action"), actions, "reopen");
+    if (action !== "reopen" && action !== "save") return closePick();
+    let names: Encoding[];
+    try {
+      names = await encodings();
+    } catch (reason) {
+      closePick();
+      say(describeIpcError(reason), true);
+      return;
+    }
+    const current = { encoding: doc.encoding, bom: doc.bom };
+    const choices = encodingChoices(names, action, current);
+    const items = choices.map((c) => ({
+      id: choiceId(c),
+      label: c.bom ? t("encoding.withBom", { name: c.encoding }) : c.encoding,
+      description: [
+        encodingLabel(c.encoding),
+        c.encoding === doc.encoding && (action === "reopen" || c.bom === doc.bom)
+          ? t("encoding.pick.current")
+          : "",
+      ]
+        .filter(Boolean)
+        .join(" · "),
+    }));
+    const activeId = choiceId(action === "reopen" ? { ...current, bom: false } : current);
+    const picked = await quickPick(
+      t(action === "reopen" ? "encoding.pick.reopenTitle" : "encoding.pick.saveTitle"),
+      items,
+      activeId,
+    );
+    closePick();
+    const choice = choices.find((c) => choiceId(c) === picked);
+    if (!choice) return;
+    edits.flush();
+    if (action === "reopen") {
+      await documents.reopenWithEncoding(doc.id, choice.encoding);
+    } else {
+      // The editor's latest text is the document's (reported on every change).
+      await documents.saveWithEncoding(doc.id, choice.encoding, choice.bom);
+    }
+    editor?.focus();
+  }
+
+  /** Change End of Line Sequence: LF, CRLF or CR for the next save. */
+  async function changeEol() {
+    const doc = documents.current();
+    if (!doc || doc.readOnly) return;
+    const items = EOLS.map((eol) => ({
+      id: eol,
+      label: t(`eol.${eol}`),
+      description: eol === doc.eol ? t("encoding.pick.current") : "",
+    }));
+    const picked = await quickPick(t("eol.pick.title"), items, doc.eol);
+    closePick();
+    if (picked && (EOLS as readonly string[]).includes(picked)) {
+      documents.setEol(doc.id, picked as Eol);
+    }
+    editor?.focus();
+  }
+
   // Command palette (m1-command-palette, THINK decision 6): gives the focus back when it closes.
   const SHOW_COMMANDS = "workbench.action.showCommands";
   let paletteOpen = $state(false);
@@ -336,6 +457,15 @@
       "workbench.action.keepEditor": {
         run: () => documents.pin(documents.current()!.id),
         when: () => documents.current()?.preview === true,
+      },
+      // Encoding and line breaks (m1-encoding-eol, THINK decision 6).
+      "workbench.action.editor.changeEncoding": {
+        run: () => changeEncoding(),
+        when: () => documents.current() !== null && !pick,
+      },
+      "workbench.action.editor.changeEOL": {
+        run: () => changeEol(),
+        when: () => documents.current() !== null && !documents.current()!.readOnly && !pick,
       },
     };
     const stops = Object.entries(handlers).map(([id, handler]) =>
@@ -469,6 +599,7 @@
   <StatusBar
     {info}
     eol={docs.current?.eol ?? null}
+    encoding={docs.current ? encodingStatus(docs.current.encoding, docs.current.bom) : null}
     cursor={docs.current ? cursor : null}
     sidebarVisible={current.sidebarVisible}
     panelVisible={current.panelVisible}
@@ -497,6 +628,21 @@
       onsubmit={addMarker}
       oncancel={closeMarker}
     />
+  {/if}
+  {#if pick}
+    <!-- A new pick (the encoding after the action) starts with an empty box. -->
+    {#key pick}
+      <QuickPick
+        title={pick.title}
+        items={pick.items}
+        activeId={pick.activeId}
+        onpick={pick.onpick}
+        oncancel={() => {
+          cancelPick();
+          closePick();
+        }}
+      />
+    {/key}
   {/if}
   {#if paletteOpen}
     <CommandPalette

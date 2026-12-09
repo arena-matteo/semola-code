@@ -171,12 +171,16 @@ export function editorExtensions(callbacks: EditorCallbacks = {}, label = ""): E
   ];
 }
 
+/** A document's editor state; `readOnly` (binary files) still allows selecting and copying. */
 export function createEditorState(
   text: string,
   callbacks: EditorCallbacks = {},
   label = "",
+  readOnly = false,
 ): EditorState {
-  return EditorState.create({ doc: text, extensions: editorExtensions(callbacks, label) });
+  const extensions = editorExtensions(callbacks, label);
+  if (readOnly) extensions.push(EditorState.readOnly.of(true));
+  return EditorState.create({ doc: text, extensions });
 }
 
 /** One change of a transaction: replaced range in the old text and the inserted text. */

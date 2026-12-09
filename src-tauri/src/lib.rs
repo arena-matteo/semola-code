@@ -1,6 +1,7 @@
 pub mod content;
 pub mod data_dir;
 pub mod dialog;
+pub mod encoding;
 pub mod files;
 pub mod fsutil;
 pub mod ipc_error;
@@ -176,6 +177,10 @@ async fn read_file(
             );
             fields.insert("bom".into(), t.had_bom.into());
             fields.insert("binary".into(), t.is_binary.into());
+            fields.insert("encoding".into(), t.encoding.into());
+            fields.insert("forced".into(), encoding.is_some().into());
+            fields.insert("mixedEol".into(), t.mixed_eol.into());
+            fields.insert("decodeErrors".into(), t.had_errors.into());
         }
         Ok(files::ReadResult::Large(l)) => {
             fields.insert("size".into(), l.size.into());
@@ -217,11 +222,18 @@ async fn write_file(
         fields.insert("eol".into(), serde_json::to_value(eol).unwrap_or_default());
         fields.insert("bom".into(), bom.into());
     }
+    fields.insert("encoding".into(), encoding.clone().into());
     log_file_event("file.save", fields, result.is_err());
     if result.is_ok() {
         content::log_content(&state.log, content::ContentKind::File, &path, &text);
     }
     result
+}
+
+/// The encodings the user can pick (WHATWG names, common ones first; m1-encoding-eol).
+#[tauri::command]
+fn list_encodings() -> Vec<&'static str> {
+    encoding::encoding_names()
 }
 
 /// Where the logs are, this launch's file and the log settings in effect (m1-log-access).
@@ -373,6 +385,7 @@ pub fn run() {
             dialog::set_dirty,
             log_content,
             get_log_info,
+            list_encodings,
             open_logs_folder
         ])
         .build(tauri::generate_context!())

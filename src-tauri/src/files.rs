@@ -1,12 +1,14 @@
 //! Text files opened in the editor: `read_file` and `write_file` (docs/ROADMAP.md §IPC contract).
 //!
-//! Only UTF-8 at this stage (other encodings arrive with m1-encoding-eol). A file opened and
-//! saved unchanged keeps its bytes: the BOM and the line-break style are reported on read and
-//! written back on save. Every path is checked against the session [`Scope`].
+//! Any offered encoding (see [`crate::encoding`]). A file opened and saved unchanged keeps its
+//! bytes: the encoding, the BOM and the line-break style are reported on read and written back
+//! on save. Every path is checked against the session [`Scope`].
 
+pub use crate::encoding::Eol;
+use crate::encoding::{self, detect_eol};
 use crate::fsutil::atomic_write;
 use crate::ipc_error::{IpcError, IpcErrorCode};
-use serde::{Deserialize, Serialize};
+use serde::Serialize;
 use std::collections::HashSet;
 use std::fs;
 use std::io;
@@ -16,10 +18,6 @@ use std::time::UNIX_EPOCH;
 
 /// Files above this size are reported as `{largeFile: true}` and not read.
 pub const LARGE_FILE_BYTES: u64 = 10 * 1024 * 1024;
-/// A NUL byte in this many leading bytes marks the file as binary.
-pub const BINARY_SNIFF_BYTES: usize = 8 * 1024;
-const BOM: &[u8] = b"\xEF\xBB\xBF";
-const UTF8: &str = "utf-8";
 
 /// Paths the commands may touch: the data dir and the files the user picked in an OS dialog
 /// during this session. Paths are compared in canonical form.
@@ -87,22 +85,22 @@ impl Scope {
     }
 }
 
-/// Line-break style of a document.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(rename_all = "lowercase")]
-pub enum Eol {
-    Lf,
-    Crlf,
-}
-
-/// Text of a file, or `isBinary` with empty text.
+/// Text of a file. `isBinary` files (NUL in the first 8 KB) come as lossy UTF-8, shown
+/// read-only.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct FileText {
+    /// With the file's own line breaks.
     pub text: String,
+    /// WHATWG name (`UTF-8`, `UTF-16LE`, `windows-1252`…).
     pub encoding: &'static str,
     pub had_bom: bool,
+    /// Bytes that could not be decoded were replaced with U+FFFD.
+    pub had_errors: bool,
+    /// The most frequent line break.
     pub eol: Eol,
+    /// More than one kind of line break was found.
+    pub mixed_eol: bool,
     pub is_binary: bool,
     pub size: u64,
 }
@@ -130,75 +128,52 @@ pub struct WriteResult {
     pub mtime: u64,
 }
 
-fn check_encoding(encoding: Option<&str>, path: &Path) -> Result<(), IpcError> {
-    match encoding {
-        None => Ok(()),
-        Some(e) if e.eq_ignore_ascii_case(UTF8) || e.eq_ignore_ascii_case("utf8") => Ok(()),
-        Some(e) => Err(IpcError::new(
-            IpcErrorCode::Encoding,
-            format!("encoding '{e}' is not supported yet; only UTF-8"),
-        )
-        .with_path(path)),
-    }
-}
-
-/// `"crlf"` if the first line break is CRLF, else `"lf"` (also with no line break).
-pub fn detect_eol(text: &str) -> Eol {
-    match text.find('\n') {
-        Some(i) if i > 0 && text.as_bytes()[i - 1] == b'\r' => Eol::Crlf,
-        _ => Eol::Lf,
-    }
-}
-
-/// Decodes file bytes: binary sniffing, BOM, UTF-8 check and EOL detection.
-pub fn decode(bytes: &[u8], path: &Path) -> Result<FileText, IpcError> {
-    let size = bytes.len() as u64;
-    if bytes[..bytes.len().min(BINARY_SNIFF_BYTES)].contains(&0) {
-        return Ok(FileText {
-            text: String::new(),
-            encoding: UTF8,
-            had_bom: false,
-            eol: Eol::Lf,
-            is_binary: true,
-            size,
-        });
-    }
-    let had_bom = bytes.starts_with(BOM);
-    let body = if had_bom { &bytes[BOM.len()..] } else { bytes };
-    let text = std::str::from_utf8(body).map_err(|e| {
+/// The offered encoding for a name or label; `Encoding` error otherwise.
+fn encoding_for(label: &str, path: &Path) -> Result<&'static encoding_rs::Encoding, IpcError> {
+    encoding::lookup(label).ok_or_else(|| {
         IpcError::new(
             IpcErrorCode::Encoding,
-            format!(
-                "not valid UTF-8 at byte {}",
-                e.valid_up_to() + if had_bom { BOM.len() } else { 0 }
-            ),
+            format!("encoding '{label}' is not supported"),
         )
         .with_path(path)
-    })?;
-    Ok(FileText {
-        eol: detect_eol(text),
-        text: text.to_string(),
-        encoding: UTF8,
-        had_bom,
-        is_binary: false,
-        size,
     })
 }
 
-/// Encodes editor text for saving: any line break becomes `eol`, and the BOM is prepended if
-/// asked.
-pub fn encode(text: &str, bom: bool, eol: Eol) -> Vec<u8> {
-    let lf = text.replace("\r\n", "\n");
-    let body = match eol {
-        Eol::Lf => lf,
-        Eol::Crlf => lf.replace('\n', "\r\n"),
+/// Decodes file bytes, detecting the encoding unless one is given (Reopen with Encoding).
+pub fn decode(bytes: &[u8], forced: Option<&'static encoding_rs::Encoding>) -> FileText {
+    let d = match forced {
+        Some(e) => encoding::decode_as(bytes, e),
+        None => encoding::decode(bytes),
     };
-    let mut bytes = Vec::with_capacity(body.len() + BOM.len());
-    if bom {
-        bytes.extend_from_slice(BOM);
+    let eol = detect_eol(&d.text);
+    FileText {
+        text: d.text,
+        encoding: d.encoding,
+        had_bom: d.had_bom,
+        had_errors: d.had_errors,
+        eol: eol.eol,
+        mixed_eol: eol.mixed,
+        is_binary: d.is_binary,
+        size: bytes.len() as u64,
     }
-    bytes.extend_from_slice(body.as_bytes());
-    bytes
+}
+
+/// Encodes editor text for saving: every line break becomes `eol`, then the text is encoded;
+/// a character the encoding cannot represent is an `Encoding` error.
+pub fn encode(
+    text: &str,
+    encoding: &'static encoding_rs::Encoding,
+    bom: bool,
+    eol: Eol,
+    path: &Path,
+) -> Result<Vec<u8>, IpcError> {
+    encoding::encode(&encoding::apply_eol(text, eol), encoding, bom).map_err(|u| {
+        IpcError::new(
+            IpcErrorCode::Encoding,
+            format!("{u} in {}", encoding.name()),
+        )
+        .with_path(path)
+    })
 }
 
 /// Reads a text file in scope.
@@ -208,7 +183,7 @@ pub fn read_file(
     encoding: Option<&str>,
 ) -> Result<ReadResult, IpcError> {
     let path = scope.check(path)?;
-    check_encoding(encoding, &path)?;
+    let forced = encoding.map(|e| encoding_for(e, &path)).transpose()?;
     let meta = fs::metadata(&path).map_err(|e| IpcError::from_io(&e, &path))?;
     if meta.is_dir() {
         return Err(IpcError::new(IpcErrorCode::Io, "is a directory").with_path(&path));
@@ -220,7 +195,7 @@ pub fn read_file(
         }));
     }
     let bytes = fs::read(&path).map_err(|e| IpcError::from_io(&e, &path))?;
-    decode(&bytes, &path).map(ReadResult::Text)
+    Ok(ReadResult::Text(decode(&bytes, forced)))
 }
 
 /// Writes editor text to a file in scope, atomically.
@@ -233,11 +208,12 @@ pub fn write_file(
     eol: Eol,
 ) -> Result<WriteResult, IpcError> {
     let path = scope.check(path)?;
-    check_encoding(Some(encoding), &path)?;
+    let encoding = encoding_for(encoding, &path)?;
     if path.is_dir() {
         return Err(IpcError::new(IpcErrorCode::Io, "is a directory").with_path(&path));
     }
-    let bytes = encode(text, bom, eol);
+    // Encoded before anything is written: an unrepresentable character leaves the file as it was.
+    let bytes = encode(text, encoding, bom, eol, &path)?;
     atomic_write(&path, &bytes).map_err(|e| IpcError::from_io(&e, &path))?;
     let meta = fs::metadata(&path).map_err(|e| IpcError::from_io(&e, &path))?;
     let mtime = meta
@@ -404,44 +380,140 @@ mod tests {
     }
 
     #[test]
-    fn files_eol_detection() {
-        assert_eq!(detect_eol(""), Eol::Lf);
-        assert_eq!(detect_eol("one line"), Eol::Lf);
-        assert_eq!(detect_eol("a\nb\r\n"), Eol::Lf);
-        assert_eq!(detect_eol("a\r\nb\n"), Eol::Crlf);
-        assert_eq!(detect_eol("\nb"), Eol::Lf);
-        assert_eq!(encode("a\r\nb\nc", false, Eol::Lf), b"a\nb\nc");
-        assert_eq!(encode("a\nb", true, Eol::Crlf), b"\xEF\xBB\xBFa\r\nb");
-    }
-
-    #[test]
-    fn files_binary_invalid_utf8_and_other_encodings() {
+    fn files_binary_files_come_as_lossy_text_and_unknown_encodings_are_refused() {
         let f = fixture("decode");
         let bin = f.data.path().join("img.bin");
-        fs::write(&bin, b"PNG\x00\x01\x02").unwrap();
+        fs::write(&bin, b"PNG\x00\x01\xFF").unwrap();
         let t = text(read_file(&f.scope, &bin, None).unwrap());
-        assert!(t.is_binary);
-        assert_eq!((t.text.as_str(), t.size), ("", 6));
-        let latin1 = f.data.path().join("latin1.txt");
-        fs::write(&latin1, b"caff\xE8\n").unwrap();
-        let err = read_file(&f.scope, &latin1, None).unwrap_err();
-        assert_eq!(err.code, IpcErrorCode::Encoding);
-        assert!(err.message.contains("byte 4"), "{}", err.message);
+        assert!(t.is_binary && t.had_errors);
+        assert_eq!((t.text.as_str(), t.size), ("PNG\u{0}\u{1}\u{FFFD}", 6));
         let plain = f.data.path().join("a.txt");
         fs::write(&plain, "a").unwrap();
         assert_eq!(
-            read_file(&f.scope, &plain, Some("windows-1252"))
+            read_file(&f.scope, &plain, Some("klingon"))
                 .unwrap_err()
                 .code,
             IpcErrorCode::Encoding
         );
         assert_eq!(
-            write_file(&f.scope, &plain, "b", "utf-16le", false, Eol::Lf)
+            write_file(&f.scope, &plain, "b", "x-user-defined", false, Eol::Lf)
                 .unwrap_err()
                 .code,
             IpcErrorCode::Encoding
         );
         assert_eq!(fs::read(&plain).unwrap(), b"a");
+    }
+
+    /// Fixture files (roadmap evidence for m1-encoding-eol): each is detected, read, and saved
+    /// back unchanged byte for byte from the LF text the editor works with.
+    #[test]
+    fn files_encoding_fixtures_round_trip_byte_for_byte() {
+        let utf16 = |text: &str, little: bool, bom: bool| {
+            let mut out = Vec::new();
+            let units = bom
+                .then_some(0xFEFFu16)
+                .into_iter()
+                .chain(text.encode_utf16());
+            for u in units {
+                out.extend_from_slice(&if little {
+                    u.to_le_bytes()
+                } else {
+                    u.to_be_bytes()
+                });
+            }
+            out
+        };
+        let shift_jis = encoding_rs::SHIFT_JIS
+            .encode("日本語のテキストです。\r\nこんにちは、世界。\r\nファイルの文字コードを確認します。\r\n")
+            .0
+            .into_owned();
+        // name, bytes, encoding, BOM, EOL, mixed
+        type Case = (&'static str, Vec<u8>, &'static str, bool, Eol, bool);
+        let cases: Vec<Case> = vec![
+            ("utf8", "caffè\nnaïve\n".into(), "UTF-8", false, Eol::Lf, false),
+            ("utf8-bom", "\u{FEFF}caffè\r\nok\r\n".into(), "UTF-8", true, Eol::Crlf, false),
+            ("utf16le-bom", utf16("caffè ☕\r\nriga\r\n", true, true), "UTF-16LE", true, Eol::Crlf, false),
+            ("utf16be-bom", utf16("caffè ☕\nriga\n", false, true), "UTF-16BE", true, Eol::Lf, false),
+            ("utf16le", utf16("plain text\nmore\n", true, false), "UTF-16LE", false, Eol::Lf, false),
+            ("utf16be", utf16("plain text\nmore\n", false, false), "UTF-16BE", false, Eol::Lf, false),
+            (
+                "windows-1252",
+                b"Caff\xE8 e citt\xE0: \x80 5, \x93virgolette\x94 e \xABcos\xEC\xBB.\r\nPer\xF2 \xE8 cos\xEC.\r\n".to_vec(),
+                "windows-1252",
+                false,
+                Eol::Crlf,
+                false,
+            ),
+            ("shift_jis", shift_jis, "Shift_JIS", false, Eol::Crlf, false),
+            ("cr", b"old\rmac\rfile\r".to_vec(), "UTF-8", false, Eol::Cr, false),
+            ("mixed", b"a\r\nb\r\nc\n".to_vec(), "UTF-8", false, Eol::Crlf, true),
+        ];
+        let f = fixture("fixtures");
+        for (name, bytes, encoding, bom, eol, mixed) in cases {
+            let path = f.data.path().join(format!("{name}.txt"));
+            fs::write(&path, &bytes).unwrap();
+            let t = text(read_file(&f.scope, &path, None).unwrap());
+            assert_eq!(
+                (
+                    t.encoding,
+                    t.had_bom,
+                    t.eol,
+                    t.mixed_eol,
+                    t.is_binary,
+                    t.had_errors
+                ),
+                (encoding, bom, eol, mixed, false, false),
+                "{name}"
+            );
+            // The editor's LF text, saved with what was read.
+            let lf = t.text.replace("\r\n", "\n").replace('\r', "\n");
+            write_file(&f.scope, &path, &lf, t.encoding, t.had_bom, t.eol).unwrap();
+            if mixed {
+                // A mixed file is written with its most frequent line break everywhere.
+                assert_eq!(fs::read(&path).unwrap(), b"a\r\nb\r\nc\r\n", "{name}");
+            } else {
+                assert_eq!(fs::read(&path).unwrap(), bytes, "{name}");
+            }
+        }
+    }
+
+    #[test]
+    fn files_forced_encoding_conversion_and_unrepresentable_characters() {
+        let f = fixture("forced");
+        let path = f.data.path().join("latin.txt");
+        fs::write(&path, b"caff\xE8\n").unwrap();
+        // Read as UTF-8 by force: the byte is replaced and reported.
+        let t = text(read_file(&f.scope, &path, Some("utf-8")).unwrap());
+        assert_eq!((t.text.as_str(), t.had_errors), ("caff\u{FFFD}\n", true));
+        let t = text(read_file(&f.scope, &path, Some("latin1")).unwrap());
+        assert_eq!((t.text.as_str(), t.encoding), ("caffè\n", "windows-1252"));
+        // Save with Encoding: UTF-16LE with BOM, CRLF.
+        write_file(&f.scope, &path, "caffè\n", "UTF-16LE", true, Eol::Crlf).unwrap();
+        assert_eq!(
+            fs::read(&path).unwrap(),
+            b"\xFF\xFEc\x00a\x00f\x00f\x00\xE8\x00\r\x00\n\x00"
+        );
+        // A character windows-1252 lacks stops the save and leaves the file as it was.
+        let before = fs::read(&path).unwrap();
+        let err = write_file(
+            &f.scope,
+            &path,
+            "ok\nπ = 3.14\n",
+            "windows-1252",
+            false,
+            Eol::Lf,
+        )
+        .unwrap_err();
+        assert_eq!(err.code, IpcErrorCode::Encoding);
+        assert_eq!(
+            err.message,
+            "'π' (U+03C0) at line 2, column 1 cannot be represented in windows-1252"
+        );
+        assert_eq!(fs::read(&path).unwrap(), before);
+        // A forced encoding with a matching BOM skips it.
+        fs::write(&path, b"\xEF\xBB\xBFx").unwrap();
+        let t = text(read_file(&f.scope, &path, Some("UTF-8")).unwrap());
+        assert_eq!((t.text.as_str(), t.had_bom), ("x", true));
     }
 
     #[test]
@@ -516,10 +588,10 @@ mod tests {
 
     #[test]
     fn files_results_serialize_per_the_ipc_contract() {
-        let t = decode(b"a\r\nb", Path::new("/x")).unwrap();
+        let t = decode(b"a\r\nb\rc\r", None);
         assert_eq!(
             serde_json::to_value(ReadResult::Text(t)).unwrap(),
-            serde_json::json!({"text": "a\r\nb", "encoding": "utf-8", "hadBom": false, "eol": "crlf", "isBinary": false, "size": 4})
+            serde_json::json!({"text": "a\r\nb\rc\r", "encoding": "UTF-8", "hadBom": false, "hadErrors": false, "eol": "cr", "mixedEol": true, "isBinary": false, "size": 7})
         );
         assert_eq!(
             serde_json::to_value(ReadResult::Large(LargeFile {
@@ -532,6 +604,10 @@ mod tests {
         assert_eq!(
             serde_json::from_value::<Eol>(serde_json::json!("crlf")).unwrap(),
             Eol::Crlf
+        );
+        assert_eq!(
+            serde_json::from_value::<Eol>(serde_json::json!("cr")).unwrap(),
+            Eol::Cr
         );
     }
 }

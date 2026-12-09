@@ -16,8 +16,14 @@ export function isLargeFile(result: ReadResult): result is LargeFile {
   return "largeFile" in result && result.largeFile === true;
 }
 
+/** Reads a file, detecting its encoding unless one is given (Reopen with Encoding). */
 export function readFile(path: string, encoding?: Encoding): Promise<ReadResult> {
   return invoke<ReadResult>("read_file", { path, encoding });
+}
+
+/** The encodings that can be picked, WHATWG names, common ones first. */
+export function listEncodings(): Promise<Encoding[]> {
+  return invoke<Encoding[]>("list_encodings");
 }
 
 export function writeFile(

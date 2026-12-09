@@ -29,10 +29,12 @@ function backend() {
       case "read_file":
         return {
           text: `text of ${String(args.path)}`,
-          encoding: "utf-8",
+          encoding: "UTF-8",
           hadBom: false,
           eol: "lf",
           isBinary: false,
+          hadErrors: false,
+          mixedEol: false,
           size: 10,
         };
       case "write_file":

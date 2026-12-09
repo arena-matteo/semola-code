@@ -38,18 +38,26 @@ export type SettingsFile = "settings.json";
 /** Content of a settings file: a JSON object. */
 export type Settings = Record<string, unknown>;
 
-/** Line-break style of a document (files.rs `Eol`). */
-export type Eol = "lf" | "crlf";
+/** Line-break style of a document (encoding.rs `Eol`). */
+export type Eol = "lf" | "crlf" | "cr";
 
-/** Only UTF-8 at this stage (m1-encoding-eol adds others). */
-export type Encoding = "utf-8";
+/** WHATWG encoding name as `list_encodings` gives it (`UTF-8`, `UTF-16LE`, `windows-1252`…). */
+export type Encoding = string;
 
-/** Text of a file from `read_file`; `isBinary` files come with empty text. */
+/**
+ * Text of a file from `read_file`, with the file's own line breaks. `isBinary` files (NUL bytes
+ * near the start) come as UTF-8 with U+FFFD for invalid bytes and are shown read-only.
+ */
 export interface FileText {
   text: string;
   encoding: Encoding;
   hadBom: boolean;
+  /** Bytes that could not be decoded were replaced with U+FFFD. */
+  hadErrors: boolean;
+  /** The most frequent line break. */
   eol: Eol;
+  /** More than one kind of line break was found; saving writes `eol` everywhere. */
+  mixedEol: boolean;
   isBinary: boolean;
   size: number;
 }

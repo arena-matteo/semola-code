@@ -1,0 +1,154 @@
+{
+  "schema_version": "2.0",
+  "task_id": "m1-encoding-eol",
+  "handoff_id": "m1-encoding-eol.report.S2.r1",
+  "revision": 1,
+  "created_at": "2026-12-09T11:16:00Z",
+  "stage": "report",
+  "producer": "Executor",
+  "consumer": "User",
+  "predecessor": {
+    "path": "WORKFLOW_HANDOFFS/m1-encoding-eol/plan.r1.approved.json",
+    "handoff_id": "m1-encoding-eol.plan.r1.approved",
+    "revision": 1,
+    "sha256": "2a00e201a627e95899f72e04ac347a0692d4e1c711419b71e9f9ef61b180136f"
+  },
+  "intent": {
+    "objective": "Files in any WHATWG encoding and with LF, CRLF or CR line breaks open, are detected (BOM, UTF-8, UTF-16, chardetng) and save in their own encoding and line-break style; Reopen with Encoding, Save with Encoding and Change End of Line; binary files open read-only.",
+    "task_class": "substantial"
+  },
+  "scope": {
+    "allowed_paths": [
+      "src-tauri/Cargo.toml",
+      "src-tauri/Cargo.lock",
+      "src-tauri/src",
+      "docs/DEPENDENCIES.md",
+      "src/lib/editor",
+      "src/lib/ipc",
+      "src/lib/commands",
+      "src/lib/i18n",
+      "src/app",
+      "README.md",
+      "CHANGELOG.md",
+      "WORKFLOW_HANDOFFS/m1-encoding-eol"
+    ],
+    "exclusions": [
+      "Clickable status-bar items and their pickers (m1-status-bar)",
+      "UTF-32 and encodings encoding_rs does not provide",
+      "Automatic encoding guess setting (files.autoGuessEncoding) and per-language defaults",
+      "Hex view or editing of binary files",
+      "Large-file mode (m1-large-file-mode)",
+      "Fixes to delivered work (change-assurance)",
+      "E2E test suite"
+    ],
+    "constraints": [
+      "UTF-16 save needs a custom encoder (encoding_rs has none)",
+      "Binary files (NUL in the first 8 KB) open read-only with a notice",
+      "Never a silent loss: a character the target encoding cannot represent stops the save",
+      "Labels in EN and IT catalogs; every action registers a command (project rule)",
+      "Owner decisions: all WHATWG encodings; legacy files save in their own encoding; binary read-only; LF, CRLF and CR, mixed by majority",
+      "Verification commands are single exact commands",
+      "Every edited file must be inside the current step's paths",
+      "Plan <= 6 atomic steps, one Conventional Commit per step on branch feat/m1-encoding-eol, no-reply identity only, manual handoffs",
+      "Owner approves the exact plan revision with wf approve before any edit (HIGH: new runtime dependencies, file-system writes, more than 10 files)"
+    ]
+  },
+  "context": {
+    "facts": [],
+    "assumptions": [],
+    "blocking_unknowns": []
+  },
+  "artifacts": [
+    {
+      "id": "PLAN",
+      "path": "WORKFLOW_HANDOFFS/m1-encoding-eol/plan.r1.approved.json",
+      "purpose": "Approved plan executed by this report",
+      "sha256": "2a00e201a627e95899f72e04ac347a0692d4e1c711419b71e9f9ef61b180136f"
+    }
+  ],
+  "acceptance_criteria": [
+    {
+      "id": "AC1",
+      "condition": "encoding_rs =0.8.44 and chardetng =1.0.0 in Cargo.toml and DEPENDENCIES.md; decode follows THINK decision 1 (BOM, UTF-16 without BOM, binary as lossy UTF-8 with isBinary, UTF-8, chardetng) and a forced encoding; encode follows decision 2 (UTF-8, our UTF-16LE/BE encoder, encoding_rs, an Encoding error naming an unrepresentable character with line and column and no file touched); EOL LF/CRLF/CR by majority with mixedEol; list_encodings; Rust tests over fixture files (UTF-8, UTF-8 BOM, UTF-16LE/BE, windows-1252, Shift_JIS, CRLF, CR, mixed EOL, binary) with byte-for-byte round trips; clippy and the MSRV check pass.",
+      "verification": {
+        "kind": "command",
+        "instruction": "cargo test --manifest-path src-tauri/Cargo.toml && cargo clippy --manifest-path src-tauri/Cargo.toml --all-targets -- -D warnings && cargo +1.94.0 check --manifest-path src-tauri/Cargo.toml --locked --all-targets",
+        "expected_result": "exit 0",
+        "match": {
+          "exit_code": 0
+        }
+      }
+    },
+    {
+      "id": "AC2",
+      "condition": "The document model takes any encoding and LF/CRLF/CR; dirty covers text, encoding, BOM and EOL; reopenWithEncoding (Save / Don't Save / Cancel first when dirty), saveWithEncoding (an unrepresentable character shows the error and changes nothing) and setEol; binary documents are read-only with Save disabled; Vitest covers them; npm run verify passes.",
+      "verification": {
+        "kind": "command",
+        "instruction": "npm run verify",
+        "expected_result": "exit 0",
+        "match": {
+          "exit_code": 0
+        }
+      }
+    },
+    {
+      "id": "AC3",
+      "condition": "Commands Change File Encoding (Reopen or Save with Encoding) and Change End of Line (EN/IT) with a palette-style quick pick, common encodings first; the editor is read-only for binary documents with a notice; the status bar shows the real encoding and EOL; Vitest covers them; npm run verify passes; real-app check: the owner opens windows-1252, Shift_JIS, UTF-16 and binary files, reopens with another encoding, changes the EOL and saves, and the agent checks the saved bytes with xxd.",
+      "verification": {
+        "kind": "command",
+        "instruction": "npm run verify",
+        "expected_result": "exit 0",
+        "match": {
+          "exit_code": 0
+        }
+      }
+    },
+    {
+      "id": "AC4",
+      "condition": "README and CHANGELOG document encodings, line breaks, the commands and binary files; the PR's CI run is green before the squash merge, or the owner records an exception with local CI evidence while the Actions quota is used up.",
+      "verification": {
+        "kind": "command",
+        "instruction": "gh run list --branch feat/m1-encoding-eol --workflow CI --limit 1",
+        "expected_result": "the latest run is listed",
+        "match": {
+          "exit_code": 0
+        }
+      }
+    }
+  ],
+  "approval": {
+    "status": "pending",
+    "evidence": null
+  },
+  "payload": {
+    "plan_ref": "PLAN",
+    "step_id": "S2",
+    "status": "PASS",
+    "correction_cycles": 2,
+    "changed_paths": [
+      "src/app/editor-workbench.test.ts",
+      "src/app/settings-workbench.test.ts",
+      "src/app/tabs-workbench.test.ts",
+      "src/lib/editor/documents.test.ts",
+      "src/lib/editor/documents.ts",
+      "src/lib/editor/tabs.test.ts",
+      "src/lib/i18n/locales/en.json",
+      "src/lib/i18n/locales/it.json",
+      "src/lib/ipc/files.ts",
+      "src/lib/ipc/types.ts"
+    ],
+    "results": [
+      {
+        "criterion_ref": "AC2",
+        "status": "PASS",
+        "evidence": "exit_code=0; output_sha256=f7d472c844360dca17bbcd01ebe68c7b857f136daf49e23efa452fd9c53be738; npm run verify passes (403 front-end tests, Rust fmt/clippy/tests). IPC: Encoding is any WHATWG name, Eol adds cr, FileText gains hadErrors and mixedEol, listEncodings(). documents.ts: per-document saved format (encoding, BOM, EOL); dirty when text or format differ; CR and CRLF normalized to LF (toLf); binary files open as read-only documents with the binary notice (edited/save/saveAs/saveWithEncoding/setEol do nothing); reopenWithEncoding (Save / Don't Save / Cancel first via the shared settle(), logged as file.reopen; new document id so the editor starts fresh, tab keeps its place and active state; read errors keep the document); saveWithEncoding (writes the latest text in the new encoding and BOM, kept for later saves; an Encoding error changes nothing); setEol (modified until saved or set back). EN/IT: error.Encoding reworded, file.binary says read-only, file.readOnly, file.error.unrepresentable (Rust message parsed into character, code point, line, column, encoding), status.eol.cr. Tests: binary read-only, CR/mixed normalization and save, EOL dirty, save with encoding, unrepresentable character, reopen (tab place, three answers, failure). Correction cycles: two old tests expected the UTF-8-only error and 'binary not shown'; two new tests read the last IPC call, which was set_dirty after write_file. Still for S3: editor read-only state, commands and picker, status bar encoding/CR.",
+        "evidence_ref": {
+          "path": "WORKFLOW_HANDOFFS/m1-encoding-eol/evidence/S2.AC2.r1.json",
+          "sha256": "484aa3b0d3476dc6897595b94823d68fc1e2d9ed5d0c13ac8c1b47191bfd3492"
+        }
+      }
+    ],
+    "next_step": "S3"
+  },
+  "next_action": "Human reviews the report; the next step starts only on an explicit go-ahead."
+}

@@ -33,12 +33,18 @@ function backend(answers: Record<string, (args: Args) => unknown>) {
 
 const crlfBom: ReadResult = {
   text: "caffè\r\nnaïve\r\n",
-  encoding: "utf-8",
+  encoding: "UTF-8",
   hadBom: true,
   eol: "crlf",
   isBinary: false,
+  hadErrors: false,
+  mixedEol: false,
   size: 19,
 };
+
+/** The last `write_file` call (a `set_dirty` may follow it). */
+const lastWrite = (io: ReturnType<typeof backend>) =>
+  io.calls.filter(([cmd]) => cmd === "write_file").at(-1);
 
 const tick = () => new Promise((r) => setTimeout(r, 0));
 
@@ -52,7 +58,7 @@ describe("documents store", () => {
     expect(docs.current()).toMatchObject({
       path: "/home/u/notes.txt",
       name: "notes.txt",
-      encoding: "utf-8",
+      encoding: "UTF-8",
       bom: true,
       eol: "crlf",
       size: 19,
@@ -138,7 +144,7 @@ describe("documents store", () => {
       {
         path: "/d/c.txt",
         text: "caffè\nnaïve\nnuovo\n",
-        encoding: "utf-8",
+        encoding: "UTF-8",
         bom: true,
         eol: "crlf",
       },
@@ -197,7 +203,11 @@ describe("documents store", () => {
     backend({
       pick_open_file: () => "/d/latin1.txt",
       read_file: () => {
-        throw { code: "Encoding", message: "not valid UTF-8 at byte 4", path: "/d/latin1.txt" };
+        throw {
+          code: "Encoding",
+          message: "encoding 'klingon' is not supported",
+          path: "/d/latin1.txt",
+        };
       },
     });
     const docs = createDocumentsStore();
@@ -207,10 +217,10 @@ describe("documents store", () => {
       action: "open",
       code: "Encoding",
       name: "latin1.txt",
-      message: "not valid UTF-8 at byte 4",
+      message: "encoding 'klingon' is not supported",
     });
     expect(errorMessage(error)).toBe(
-      "Could not open latin1.txt: it is not UTF-8 text (other encodings arrive later)",
+      "Could not open latin1.txt: the text cannot be read or written in that encoding",
     );
     docs.dismissError();
     expect(get(docs).error).toBeNull();
@@ -233,18 +243,214 @@ describe("documents store", () => {
     expect(errorMessage(get(docs).error!)).toBe("Could not save ro.txt: permission denied");
   });
 
-  it("binary and large files are not shown, with a notice", async () => {
-    let result: ReadResult = { ...crlfBom, text: "", isBinary: true };
-    backend({ pick_open_file: () => "/d/img.png", read_file: () => result });
+  it("binary files open read-only with a notice; large files are not shown", async () => {
+    let result: ReadResult = {
+      ...crlfBom,
+      text: "PNG\u0000\uFFFD",
+      hadErrors: true,
+      isBinary: true,
+    };
+    const io = backend({
+      pick_open_file: () => "/d/img.png",
+      read_file: () => result,
+      pick_save_file: () => "/d/copy.png",
+    });
     const docs = createDocumentsStore();
-    await expect(docs.open()).resolves.toBe("notShown");
-    expect(docs.current()).toBeNull();
+    await expect(docs.open()).resolves.toBe("opened");
+    expect(docs.current()).toMatchObject({ readOnly: true, hadErrors: true, dirty: false });
     expect(noticeMessage(get(docs).notice!)).toBe(
-      "img.png looks like a binary file and is not shown.",
+      "img.png looks like a binary file: it is shown read-only.",
     );
+    // Never edited, saved or converted.
+    const id = docs.current()!.id;
+    docs.edited("changed");
+    docs.setEol(id, "lf");
+    expect(docs.current()!.dirty).toBe(false);
+    await expect(docs.save("changed")).resolves.toBe("nothing");
+    await expect(docs.saveAs("changed")).resolves.toBe("nothing");
+    await expect(docs.saveWithEncoding(id, "UTF-16LE", true)).resolves.toBe("nothing");
+    expect(io.names()).not.toContain("write_file");
+    expect(io.names()).not.toContain("pick_save_file");
     result = { largeFile: true, size: 20_000_000 };
-    await docs.open();
-    expect(get(docs).notice).toEqual({ kind: "largeFile", name: "img.png" });
+    await expect(docs.openPath("/d/big.log")).resolves.toBe("notShown");
+    expect(get(docs).notice).toEqual({ kind: "largeFile", name: "big.log" });
+  });
+
+  describe("encoding and line breaks", () => {
+    const cp1252: ReadResult = {
+      text: "caffè\rold mac\r\nlast\r",
+      encoding: "windows-1252",
+      hadBom: false,
+      hadErrors: false,
+      eol: "cr",
+      mixedEol: true,
+      isBinary: false,
+      size: 22,
+    };
+
+    it("keeps any encoding and normalizes CR and CRLF to LF for the editor", async () => {
+      const io = backend({ read_file: () => cp1252, write_file: () => ({ size: 22, mtime: 1 }) });
+      const docs = createDocumentsStore();
+      await docs.openPath("/d/old.txt");
+      expect(docs.current()).toMatchObject({
+        encoding: "windows-1252",
+        eol: "cr",
+        mixedEol: true,
+        text: "caffè\nold mac\nlast\n",
+        dirty: false,
+      });
+      await docs.save("caffè\nold mac\nlast\n");
+      expect(io.calls.at(-1)).toEqual([
+        "write_file",
+        {
+          path: "/d/old.txt",
+          text: "caffè\nold mac\nlast\n",
+          encoding: "windows-1252",
+          bom: false,
+          eol: "cr",
+        },
+      ]);
+      // Written with one kind of line break.
+      expect(docs.current()!.mixedEol).toBe(false);
+    });
+
+    it("changing the line breaks makes the document modified until saved or changed back", async () => {
+      const io = backend({
+        read_file: () => crlfBom,
+        set_dirty: () => null,
+        write_file: () => ({ size: 17, mtime: 1 }),
+      });
+      const docs = createDocumentsStore();
+      await docs.openPath("/d/a.txt");
+      const id = docs.current()!.id;
+      docs.setEol(id, "lf");
+      expect(docs.current()).toMatchObject({ eol: "lf", dirty: true });
+      docs.setEol(id, "crlf");
+      expect(docs.current()!.dirty).toBe(false);
+      docs.setEol(id, "cr");
+      await expect(docs.save(docs.current()!.text)).resolves.toBe("saved");
+      expect(lastWrite(io)![1]).toMatchObject({ eol: "cr", bom: true, encoding: "UTF-8" });
+      expect(docs.current()).toMatchObject({ eol: "cr", dirty: false });
+    });
+
+    it("Save with Encoding writes the new encoding and BOM and keeps them", async () => {
+      const io = backend({
+        read_file: () => crlfBom,
+        set_dirty: () => null,
+        write_file: () => ({ size: 30, mtime: 1 }),
+      });
+      const docs = createDocumentsStore();
+      await docs.openPath("/d/a.txt");
+      const id = docs.current()!.id;
+      docs.edited("edited\n");
+      await expect(docs.saveWithEncoding(id, "UTF-16LE", false)).resolves.toBe("saved");
+      expect(lastWrite(io)).toEqual([
+        "write_file",
+        { path: "/d/a.txt", text: "edited\n", encoding: "UTF-16LE", bom: false, eol: "crlf" },
+      ]);
+      expect(docs.current()).toMatchObject({ encoding: "UTF-16LE", bom: false, dirty: false });
+      // The next plain save keeps the new encoding.
+      docs.edited("again\n");
+      await docs.save("again\n");
+      expect(lastWrite(io)![1]).toMatchObject({ encoding: "UTF-16LE", bom: false });
+    });
+
+    it("an unrepresentable character stops Save with Encoding and changes nothing", async () => {
+      backend({
+        read_file: () => crlfBom,
+        set_dirty: () => null,
+        write_file: () => {
+          throw {
+            code: "Encoding",
+            message: "'π' (U+03C0) at line 2, column 1 cannot be represented in windows-1252",
+            path: "/d/a.txt",
+          };
+        },
+      });
+      const docs = createDocumentsStore();
+      await docs.openPath("/d/a.txt");
+      const id = docs.current()!.id;
+      docs.edited("ok\nπ = 3.14\n");
+      await expect(docs.saveWithEncoding(id, "windows-1252", false)).resolves.toBe("failed");
+      expect(docs.current()).toMatchObject({ encoding: "UTF-8", bom: true, dirty: true });
+      expect(errorMessage(get(docs).error!)).toBe(
+        "Could not save a.txt in windows-1252: “π” (U+03C0) at line 2, column 1 cannot be represented in that encoding. Nothing was written.",
+      );
+    });
+
+    it("Reopen with Encoding reads the file again in a fresh document, same tab place", async () => {
+      const io = backend({
+        read_file: (args) =>
+          args.encoding === "windows-1252" ? { ...cp1252, mixedEol: false } : crlfBom,
+      });
+      const docs = createDocumentsStore();
+      await docs.openPath("/d/first.txt");
+      await docs.openPath("/d/a.txt");
+      await docs.openPath("/d/last.txt");
+      const old = docs.document(2)!;
+      docs.activate(old.id);
+      await expect(docs.reopenWithEncoding(old.id, "windows-1252")).resolves.toBe("reopened");
+      expect(io.calls.at(-1)).toEqual([
+        "read_file",
+        { path: "/d/a.txt", encoding: "windows-1252" },
+      ]);
+      expect(docs.document(old.id)).toBeNull();
+      const state = get(docs);
+      expect(state.tabs.map((tab) => tab.key)).toEqual([1, 4, 3]);
+      expect(state.active).toBe(4);
+      expect(docs.current()).toMatchObject({
+        path: "/d/a.txt",
+        encoding: "windows-1252",
+        dirty: false,
+      });
+    });
+
+    it("Reopen with Encoding asks first for a dirty document: Cancel, Don't Save, Save", async () => {
+      let choice = "cancel";
+      const io = backend({
+        read_file: () => crlfBom,
+        set_dirty: () => null,
+        confirm_save: () => choice,
+        write_file: () => ({ size: 3, mtime: 1 }),
+      });
+      const docs = createDocumentsStore();
+      await docs.openPath("/d/a.txt");
+      let id = docs.current()!.id;
+      docs.edited("new");
+      await expect(docs.reopenWithEncoding(id, "UTF-8")).resolves.toBe("cancelled");
+      expect(docs.current()).toMatchObject({ id, dirty: true });
+      expect(io.events.at(-1)).toContain("file.reopen");
+
+      choice = "discard";
+      await expect(docs.reopenWithEncoding(id, "UTF-8")).resolves.toBe("reopened");
+      expect(io.names()).not.toContain("write_file");
+      id = docs.current()!.id;
+      expect(docs.current()!.dirty).toBe(false);
+
+      choice = "save";
+      docs.edited("saved first");
+      await expect(docs.reopenWithEncoding(id, "UTF-8")).resolves.toBe("reopened");
+      const names = io.names();
+      expect(names.lastIndexOf("write_file")).toBeLessThan(names.lastIndexOf("read_file"));
+      expect(io.calls.find(([c]) => c === "write_file")![1]).toMatchObject({ text: "saved first" });
+    });
+
+    it("a failed reopen keeps the document and shows the error", async () => {
+      let fail = false;
+      backend({
+        read_file: () => {
+          if (fail) throw { code: "Encoding", message: "encoding 'x' is not supported" };
+          return crlfBom;
+        },
+      });
+      const docs = createDocumentsStore();
+      await docs.openPath("/d/a.txt");
+      const id = docs.current()!.id;
+      fail = true;
+      await expect(docs.reopenWithEncoding(id, "x")).resolves.toBe("failed");
+      expect(docs.current()!.id).toBe(id);
+      expect(get(docs).error).toMatchObject({ action: "open", code: "Encoding", name: "a.txt" });
+    });
   });
 
   it("without a document, save does nothing; unknown rejections are Internal", async () => {

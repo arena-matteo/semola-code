@@ -46,10 +46,12 @@ function render() {
       case "read_file":
         return {
           text: `line 1 of ${String(args.path)}\nline 2\nline 3\n`,
-          encoding: "utf-8",
+          encoding: "UTF-8",
           hadBom: false,
           eol: "lf",
           isBinary: false,
+          hadErrors: false,
+          mixedEol: false,
           size: 30,
         };
       case "write_file":
