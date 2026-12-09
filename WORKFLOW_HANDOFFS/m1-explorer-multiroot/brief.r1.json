@@ -1,0 +1,157 @@
+{
+  "schema_version": "2.0",
+  "task_id": "m1-explorer-multiroot",
+  "revision": 1,
+  "intent": {
+    "objective": "Multi-root explorer: a lazily listed tree in the side bar with several root folders (add/remove), VS Code-style preview on click, every file shown (a setting hides hidden ones); roots enforced by the Rust path scope (no ../ or symlink escape); .semola-workspace files with folders and workspace-level settings, opened and saved; folders and workspace files on the command line; an automated script checks a two-root workspace.",
+    "task_class": "substantial"
+  },
+  "scope": {
+    "allowed_paths": [
+      "src-tauri/src",
+      "src-tauri/capabilities",
+      "src/lib",
+      "src/app",
+      "src/App.svelte",
+      "scripts/e2e",
+      ".github/workflows/ci.yml",
+      "README.md",
+      "CHANGELOG.md",
+      "WORKFLOW_HANDOFFS/m1-explorer-multiroot"
+    ],
+    "exclusions": [
+      "Create, rename, delete, move (T21+)",
+      "File watching and automatic refresh (T22)",
+      "Reopening the last workspace at start (T45 session restore)",
+      "Exclusion globs (owner: show everything)",
+      "Single instance (T56)",
+      "E2E test suite",
+      "Fixes to delivered work (change-assurance)"
+    ],
+    "constraints": [
+      "Rust is the authority on scope: any path outside the roots, the picked files and the data dir is rejected after canonicalisation",
+      "list_dir returns entries sorted folders first, case-insensitive",
+      "Owner decisions: VS Code click (preview, double click keeps), every file shown with explorer.showHiddenFiles (default true), workspace file with folders and settings, evidence also by an automated script",
+      "Workspace files written atomically",
+      "Verification commands are single exact commands",
+      "Every edited file must be inside the current step's paths",
+      "Plan <= 6 atomic steps, one Conventional Commit per step on branch feat/m1-explorer-multiroot, no-reply identity only, manual handoffs",
+      "Owner approves the exact plan revision with wf approve before any edit (HIGH: path-scope security and new IPC commands, file-system writes, more than 10 files)"
+    ]
+  },
+  "context": {
+    "facts": [
+      {
+        "id": "F1",
+        "statement": "Owner started T20 and chose VS Code click behaviour, every file shown, a workspace file with folders and settings, and an automated script besides the app check.",
+        "source_ref": "A1",
+        "locator": "Owner decisions"
+      },
+      {
+        "id": "F2",
+        "statement": "The side bar's Explorer is an empty placeholder; Scope holds only the data dir and picked files; preview tabs and the settings workspace layer already exist; tauri-plugin-dialog can pick folders.",
+        "source_ref": "A2",
+        "locator": "Evidence"
+      },
+      {
+        "id": "F3",
+        "statement": "Session restore is T45, create/rename/delete T21+, file watching T22.",
+        "source_ref": "A2",
+        "locator": "Evidence"
+      }
+    ],
+    "assumptions": [
+      "U1: fs::canonicalize before the prefix check is enough to stop ../ and symlink escapes on Linux, macOS and Windows (tested with temp dirs; Windows symlink tests skip without the privilege).",
+      "U2: a windowed flat list keeps folders with tens of thousands of entries smooth."
+    ],
+    "blocking_unknowns": []
+  },
+  "artifacts": [
+    {
+      "id": "A1",
+      "path": "WORKFLOW_HANDOFFS/m1-explorer-multiroot/REQUEST.md",
+      "purpose": "Owner start message, owner decisions and the T20 task request"
+    },
+    {
+      "id": "A2",
+      "path": "WORKFLOW_HANDOFFS/m1-explorer-multiroot/THINK.md",
+      "purpose": "Decision record: evidence, decisions, deviations, risk, rollback, contingencies"
+    }
+  ],
+  "acceptance_criteria": [
+    {
+      "id": "AC1",
+      "condition": "Rust (THINK decisions 1-3, 5, 6): Scope with roots (add_root, remove_root), ../ and symlink escapes rejected; pick_folder; list_dir sorted folders first case-insensitive, hidden flag, symlink kinds, skipped entries; read_workspace (JSONC, relative paths, missing folders) and atomic write_workspace; command-line folders and workspace files; Rust tests; npm run verify passes.",
+      "verification": {
+        "kind": "command",
+        "instruction": "npm run verify",
+        "expected_result": "exit 0",
+        "match": {
+          "exit_code": 0
+        }
+      }
+    },
+    {
+      "id": "AC2",
+      "condition": "Front-end models (THINK decisions 3, 4, 6): workspace model (parse, serialize, unknown keys kept, settings to the workspace layer, reload on save), explorer tree model (lazy expand, flatten, keyboard, type-ahead, reveal), explorer.showHiddenFiles (EN/IT), commands Open Workspace, Save Workspace As, Add Folder, Remove Folder, Close Workspace; Vitest; npm run verify passes.",
+      "verification": {
+        "kind": "command",
+        "instruction": "npm run verify",
+        "expected_result": "exit 0",
+        "match": {
+          "exit_code": 0
+        }
+      }
+    },
+    {
+      "id": "AC3",
+      "condition": "Explorer view (THINK decision 4): tree in the side bar with windowed rows, click preview and double click keep, folders toggle, header actions, empty state, root context menu, ARIA tree keyboard; startup workspace, folders and files; log events; Vitest; npm run verify passes.",
+      "verification": {
+        "kind": "command",
+        "instruction": "npm run verify",
+        "expected_result": "exit 0",
+        "match": {
+          "exit_code": 0
+        }
+      }
+    },
+    {
+      "id": "AC4",
+      "condition": "scripts/e2e/explorer.py (THINK decision 7) with unit tests, run in CI after the debug build on Ubuntu; its result on the generated two-root fixture; the owner's real-app check with the saved workspace file compared by the agent and the log read; npm run verify passes.",
+      "verification": {
+        "kind": "command",
+        "instruction": "npm run verify",
+        "expected_result": "exit 0",
+        "match": {
+          "exit_code": 0
+        }
+      }
+    },
+    {
+      "id": "AC5",
+      "condition": "README and CHANGELOG document the explorer, workspace files, the setting and the command line; the PR's CI run is green before the squash merge, or the owner records an exception with local CI evidence while the Actions quota is used up.",
+      "verification": {
+        "kind": "command",
+        "instruction": "gh run list --branch feat/m1-explorer-multiroot --workflow CI --limit 1",
+        "expected_result": "the latest run is listed",
+        "match": {
+          "exit_code": 0
+        }
+      }
+    }
+  ],
+  "approval": {
+    "status": "pending",
+    "evidence": null
+  },
+  "created_at": "2026-12-09T16:01:11Z",
+  "predecessor": null,
+  "handoff_id": "m1-explorer-multiroot.brief.r1",
+  "stage": "brief",
+  "producer": "Promptizer",
+  "consumer": "Prompter",
+  "payload": {
+    "summary": "Roadmap T20 (FX-01): multi-root explorer and workspace files; owner decisions recorded."
+  },
+  "next_action": "Prompter writes the implementation prompt."
+}
