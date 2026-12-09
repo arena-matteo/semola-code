@@ -6,9 +6,9 @@ VS Code and Xcode: left sidebar, tabbed editor, bottom panel, status bar.
 
 ## Status
 
-Pre-alpha, milestone M0 (skeleton), version `0.1.0-alpha.1`. The workbench opens a single file
-in a CodeMirror editor and saves it; tabs, folders, the terminal and languages arrive with the
-next roadmap tasks. Portable builds for Windows, macOS and Linux are produced on each version tag
+Pre-alpha, milestone M1, version `0.1.0-alpha.1`. The workbench opens folders and workspace
+files in an explorer and files in tabs of a CodeMirror editor; the terminal and languages arrive
+with the next roadmap tasks. Portable builds for Windows, macOS and Linux are produced on each version tag
 (see [Portable builds](#portable-builds)).
 
 - Knowledge base: [docs/KNOWLEDGE_BASE.md](docs/KNOWLEDGE_BASE.md)
@@ -36,7 +36,9 @@ npm run verify      # every quality gate: lint, format, types, Vitest, cargo fmt
 npm run build       # build the front end into dist/
 ```
 
-`semola-code [--data-dir <dir>] <file>...` opens the named files at start, in order, after the settings are read; in development, `npm run tauri dev -- -- -- <file>`.
+`semola-code [--data-dir <dir>] [<path>...]` at start, after the settings are read: a `.semola-workspace` file opens that workspace, a folder is added to the explorer, and files open in tabs, in order; in development, `npm run tauri dev -- -- -- <path>`.
+
+`python3 scripts/e2e/explorer.py -- src-tauri/target/debug/semola-code` checks the explorer end to end on a generated fixture (two folders, hidden files, links, a workspace file) by reading the app's log; CI runs it on Ubuntu under Xvfb.
 
 Single gates: `npm run lint`, `npm run format:check`, `npm run typecheck`,
 `npm run test -- --run`, `cargo test --manifest-path src-tauri/Cargo.toml`.
@@ -47,7 +49,7 @@ GitHub Actions runs `.github/workflows/ci.yml` on every pull request to `main`, 
 
 | Job | What it does | Runs on |
 | --- | --- | --- |
-| `verify (<os>)` | `npm ci`, `npm run verify`, then a debug build (`npm run tauri build -- --debug --no-bundle`) | pull requests and manual runs: Ubuntu 22.04, Windows, macOS; pushes to `main`: Ubuntu 22.04 only |
+| `verify (<os>)` | `npm ci`, `npm run verify`, then a debug build (`npm run tauri build -- --debug --no-bundle`); on Ubuntu also the explorer end-to-end check (`scripts/e2e/explorer.py`, under Xvfb) and its tests | pull requests and manual runs: Ubuntu 22.04, Windows, macOS; pushes to `main`: Ubuntu 22.04 only |
 | `msrv` | `cargo check` with Rust 1.94, the declared minimum | Ubuntu 22.04 |
 | `handoffs` | validates the workflow handoffs added or changed in the run (`scripts/ci/validate_changed_handoffs.py`) | Ubuntu 22.04 |
 | `actionlint` | checks the workflow files | Ubuntu 22.04 |
@@ -156,6 +158,13 @@ Every action of the workbench is a command with an id, as in VS Code (for exampl
 | Selection: Add Cursor Below | Ctrl+Alt+Down (Linux: Shift+Alt+Down) | Cmd+Alt+Down |
 | Selection: Add Selection to Next Find Match | Ctrl+D | Cmd+D |
 | Selection: Select All Occurrences of Find Match | Ctrl+Shift+L | Cmd+Shift+L |
+| File: Add Folder to Workspace… | — | — |
+| File: Remove Folder from Workspace | — | — |
+| File: Open Workspace… | — | — |
+| File: Save Workspace As… | — | — |
+| File: Close Workspace | — | — |
+| View: Refresh Explorer | — | — |
+| View: Collapse Folders in Explorer | — | — |
 
 Keys follow the physical key, so they work on other keyboard layouts too. A test keeps every key bound once and clear of the editor's own keys (undo, folding, indentation, line editing), on Windows, Linux and macOS. Changing the keys from a `keybindings.json` is planned (`m2-keybinding-overrides`).
 
@@ -254,7 +263,7 @@ The editor has:
 - Reorder tabs by dragging them (Esc cancels), with Ctrl/Cmd+Shift+PageUp/PageDown, or from the tab menu.
 - The tab menu (right click, Shift+F10 or the Menu key): Close, Close Others, Close All, Move Left, Move Right, and Keep Open for a preview tab.
 - Ctrl+Tab and Ctrl+PageDown go to the next tab, in strip order (not by recent use); Ctrl+Shift+Tab and Ctrl+PageUp to the previous one. In the tab strip, Left/Right/Home/End move the focus and Enter or Space opens the tab.
-- A **preview tab** (name in italics) is replaced by the next preview instead of adding a tab, until you edit it, save it, double-click it or choose Keep Open. Nothing opens previews yet: the explorer will (`m1-explorer-multiroot`).
+- A **preview tab** (name in italics) is replaced by the next preview instead of adding a tab, until you edit it, save it, double-click it or choose Keep Open. A single click in the [explorer](#explorer-and-workspaces) opens one.
 - Settings is a tab like the others. Welcome shows when no tab is open.
 
 **Files.**
@@ -281,7 +290,7 @@ The editor has:
 - Saving is atomic: the new text goes to a temporary file that then replaces the old one, and the file's permissions are kept.
 
 **Access and safety.**
-- The Open and Save dialogs are opened by the Rust side. The app reads and writes only the files picked there during the session, plus its data directory. The web view has no file-system or dialog permission.
+- The Open and Save dialogs are opened by the Rust side. The app reads and writes only the files picked there during the session, the folders in the explorer (added from a dialog, a workspace file you open or the command line), plus its data directory. The web view has no file-system or dialog permission.
 - Closing the window with unsaved changes asks first (Discard / Cancel); the message names the file, or says how many files have unsaved changes. Saving from that question is not available yet.
 
 **Log events.**
@@ -290,6 +299,33 @@ The editor has:
 - `find.search {length, caseSensitive, wholeWord, regexp, inSelection, count, capped}` after a pause in typing (the length, not the text) and `find.replace {all, count}`. The text typed in Find and Replace goes through the content API, like any typed text.
 - `file.open` and `file.save` record the encoding, BOM and line breaks. `file.open` also records whether the encoding was forced, whether the line breaks were mixed and whether some bytes could not be decoded.
 - The file text on open and save, and what is typed (batched after 1 s), go through the content API, with the same redaction and 1 MB cap as every log entry.
+
+## Explorer and workspaces
+
+The **Explorer** view of the side bar (Ctrl/Cmd+Shift+E) shows the folders of the workspace, as in VS Code. With none, it offers **Add Folder…** and **Open Workspace…**.
+
+- **Folders.** Add Folder to Workspace… (the **+** in the header) adds a folder; several folders make a multi-root workspace. A single folder opens expanded. The header also has **Refresh** and **Collapse All**, and shows the workspace's name (its file name, or Untitled).
+- **The tree.** Folders come first, then files, case-insensitive; a folder is listed when first expanded. Every file is shown, hidden ones included (names starting with `.`, and the hidden attribute on Windows); the setting `explorer.showHiddenFiles` hides them. Only the rows in view are drawn, so a folder with thousands of entries stays smooth.
+- **Opening files.** A click opens a file in a **preview tab** and a double click keeps it open, like Enter; a click on a folder expands or collapses it. The active tab's file is selected in the tree when its folder is listed.
+- **Links.** A symbolic link inside the workspace folders opens like its target. One that leads outside them, or to nothing, is dimmed with a tooltip and never opened. A folder that no longer exists stays dimmed too.
+- **Keyboard** (an accessible tree): Up and Down, Right (expand, then first child), Left (collapse, then parent), Home and End, Enter (open and keep), Space (preview), and typing a name's first letters.
+- **Context menu** (right click, Shift+F10 or the Menu key) on a folder: Refresh; on a workspace folder also **Remove Folder from Workspace**.
+
+**Workspace files** (`.semola-workspace`, JSON with comments allowed, like VS Code's `.code-workspace`):
+
+```json
+{
+  "folders": [{ "path": "app" }, { "path": "../docs", "name": "Docs" }],
+  "settings": { "explorer.showHiddenFiles": false }
+}
+```
+
+- **Open Workspace…** replaces the folders with the file's; **Save Workspace As…** writes the current folders to a new file; **Close Workspace** empties the explorer. Tabs stay open.
+- Paths are written relative to the file when they can be. Keys the app does not know are kept.
+- While a workspace file is open, adding or removing a folder saves it at once. A folder listed in the file that does not exist now is kept in it, dimmed in the explorer.
+- `settings` is the [workspace level](#settings) of the settings. Saving the open workspace file in the editor applies it again.
+
+**Log events.** `app.args {files, folders, workspace}`, `explorer.root {action, path, source}`, `explorer.list {path, entries, skipped, ms}`, `explorer.open {preview, outcome}`, `workspace.open {path, folders, missing, settings, source}`, `workspace.save {folders}` and `workspace.close`.
 
 ## Portable builds
 
@@ -365,6 +401,7 @@ Settings are stored in `settings.json` in the data directory, as one flat JSON o
 | `log.level` | `error`, `warn`, `info`, `debug`, `trace` | `info` | at the next start |
 | `files.largeFileThresholdMB` | 1–2048 | `20` | at the next file opened |
 | `files.maxFileSizeMB` | 1–2048 | `256` | at the next file opened |
+| `explorer.showHiddenFiles` | `true`, `false` | `true` | at once |
 
 **Settings editor.** The gear at the bottom of the activity bar, or Ctrl+, (Cmd+, on macOS), opens a **Settings** tab next to the document. It lists every setting of the schema with its title, key and description, in the interface language:
 - **Search** keeps the settings whose key, title, description or value names contain every word typed, in the interface language or in English.
@@ -377,7 +414,7 @@ If the file stays open in the editor while the Settings tab changes a value, the
 **Layers.** A setting can be given at several levels, from the weakest to the strongest:
 1. the default;
 2. the user level: `settings.json`;
-3. the workspace level;
+3. the workspace level: the `settings` of the open [workspace file](#explorer-and-workspaces);
 4. the language level: blocks such as `"[python]": { … }` in either file, VS Code style.
 
 The strongest level that holds a valid value wins:
@@ -394,7 +431,6 @@ Some settings belong to the user level only: `ui.locale` and the `log.*` setting
 ```
 
 Not available yet:
-- **The workspace level** has no file yet: where it lives is decided when folders and workspaces arrive.
 - **`[language]` blocks** are checked, but they apply only once the editor detects languages.
 
 **Invalid values.** A value of the wrong type, outside the allowed values, or at a level where the setting is not allowed is ignored; the level below applies, which today is the default. The status bar then shows **⚠ N invalid settings**. Its tooltip lists each one with the key, the wrong value, the reason and the value used instead. Each one is also logged once as `settings.invalid {layer, setting, value, reason, used}`.
