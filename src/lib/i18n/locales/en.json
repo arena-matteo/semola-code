@@ -297,5 +297,9 @@
   "large.banner": "Large file ({size}): plain mode. Folding, bracket matching and indentation detection are off.",
   "large.loading": "Loading… {percent}%",
   "large.progress": "Loading {name}",
-  "file.tooLarge": "{name} is {size}, above the {limit} limit (setting files.maxFileSizeMB): it was not opened."
+  "file.tooLarge": "{name} is {size}, above the {limit} limit (setting files.maxFileSizeMB): it was not opened.",
+  "workspace.dialog.addFolder": "Add Folder to Workspace",
+  "workspace.dialog.open": "Open Workspace",
+  "workspace.dialog.saveAs": "Save Workspace As",
+  "workspace.dialog.filter": "Semola Code workspace"
 }

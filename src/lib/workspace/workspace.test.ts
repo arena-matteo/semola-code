@@ -1,0 +1,191 @@
+// The workspace store (m1-explorer-multiroot, THINK decision 3) against a fake Rust side.
+import { afterEach, describe, expect, it, vi } from "vitest";
+import {
+  DEFAULT_WORKSPACE_NAME,
+  createWorkspaceStore,
+  isWorkspaceFile,
+  lastSegment,
+  type WorkspaceIpc,
+} from "./workspace";
+import type { WorkspaceFile } from "../ipc/types";
+import { createSettingsStore } from "../settings/store";
+import { setCurrentLocale } from "../i18n/state.svelte";
+
+afterEach(() => setCurrentLocale("en"));
+
+const file: WorkspaceFile = {
+  path: "/w/team.semola-workspace",
+  folders: [
+    { path: "/w/app", name: null, exists: true },
+    { path: "/lib", name: "Library", exists: true },
+    { path: "/gone", name: null, exists: false },
+  ],
+  settings: { "ui.colorScheme": "dark" },
+  raw: { folders: [], settings: { "ui.colorScheme": "dark" }, extensions: { keep: 1 } },
+};
+
+function fakeIpc(over: Partial<WorkspaceIpc> = {}) {
+  const calls: [string, unknown[]][] = [];
+  const record =
+    <T>(name: string, answer: (...args: never[]) => T) =>
+    (...args: unknown[]) => {
+      calls.push([name, args]);
+      return Promise.resolve(answer(...(args as never[])));
+    };
+  const io = {
+    listDir: record("listDir", () => ({ path: "", entries: [], skipped: 0 })),
+    pickFolder: record("pickFolder", () => "/new"),
+    pickWorkspaceFile: record("pickWorkspaceFile", () => "/w/team.semola-workspace"),
+    openWorkspace: record("openWorkspace", () => file),
+    saveWorkspace: record("saveWorkspace", () => undefined),
+    removeRoot: record("removeRoot", () => true),
+    closeWorkspace: record("closeWorkspace", () => undefined),
+    getStartupWorkspace: record("getStartupWorkspace", () => ({
+      workspace: null,
+      error: null,
+      folders: [],
+    })),
+    ...over,
+  } as WorkspaceIpc;
+  return { io, calls, names: () => calls.map(([n]) => n) };
+}
+
+const settingsStore = () =>
+  createSettingsStore({ read: () => Promise.resolve({}), write: () => Promise.resolve() });
+
+describe("workspace store", () => {
+  it("helpers", () => {
+    expect(lastSegment("/a/b/c")).toBe("c");
+    expect(lastSegment("C:\\a\\proj\\")).toBe("proj");
+    expect(lastSegment("/")).toBe("/");
+    expect(isWorkspaceFile("/x/A.SEMOLA-WORKSPACE")).toBe(true);
+    expect(isWorkspaceFile("/x/a.json")).toBe(false);
+  });
+
+  it("opens a workspace file: folders, file, settings layer; keeps unknown keys on save", async () => {
+    const { io, calls } = fakeIpc();
+    const settings = settingsStore();
+    const ws = createWorkspaceStore({ ipc: io, settings: () => settings });
+    await expect(ws.open()).resolves.toBe("done");
+    expect(calls[0]).toEqual([
+      "pickWorkspaceFile",
+      [{ save: false, title: "Open Workspace", filterName: "Semola Code workspace" }],
+    ]);
+    expect(calls[1]).toEqual(["openWorkspace", ["/w/team.semola-workspace", "dialog"]]);
+    expect(ws.state()).toMatchObject({ file: file.path, error: null });
+    expect(ws.state().folders).toHaveLength(3);
+    expect(settings.get("ui.colorScheme")).toBe("dark");
+    expect(ws.folderName(file.folders[0]!)).toBe("app");
+    expect(ws.folderName(file.folders[1]!)).toBe("Library");
+    // The missing folder is not written back; other keys are.
+    expect(ws.serialize()).toEqual({
+      folders: [{ path: "/w/app" }, { path: "/lib", name: "Library" }],
+      settings: { "ui.colorScheme": "dark" },
+      extensions: { keep: 1 },
+    });
+    await expect(ws.close()).resolves.toBe("done");
+    expect(ws.state()).toEqual({ file: null, folders: [], raw: {}, error: null });
+    expect(settings.get("ui.colorScheme")).toBe("system");
+  });
+
+  it("cancelled dialogs change nothing", async () => {
+    const { io, names } = fakeIpc({
+      pickFolder: () => Promise.resolve(null),
+      pickWorkspaceFile: () => Promise.resolve(null),
+    });
+    const ws = createWorkspaceStore({ ipc: io });
+    await expect(ws.addFolder()).resolves.toBe("cancelled");
+    await expect(ws.open()).resolves.toBe("cancelled");
+    await expect(ws.saveAs()).resolves.toBe("cancelled");
+    await expect(ws.save()).resolves.toBe("cancelled"); // untitled
+    await expect(ws.removeFolder("/nope")).resolves.toBe("cancelled");
+    expect(names()).toEqual([]);
+    expect(ws.state().folders).toEqual([]);
+  });
+
+  it("adds and removes folders; an untitled workspace is not saved, a titled one at once", async () => {
+    const { io, calls, names } = fakeIpc();
+    const ws = createWorkspaceStore({ ipc: io });
+    await expect(ws.addFolder()).resolves.toBe("done");
+    expect(calls[0]).toEqual(["pickFolder", ["Add Folder to Workspace"]]);
+    await expect(ws.addFolder()).resolves.toBe("exists");
+    expect(ws.state().folders).toEqual([{ path: "/new", name: null, exists: true }]);
+    expect(names()).not.toContain("saveWorkspace");
+    // Save As: suggested name, then the file.
+    await expect(ws.saveAs()).resolves.toBe("done");
+    expect(calls.find(([n]) => n === "pickWorkspaceFile")![1]).toEqual([
+      {
+        save: true,
+        title: "Save Workspace As",
+        filterName: "Semola Code workspace",
+        suggestedName: DEFAULT_WORKSPACE_NAME,
+      },
+    ]);
+    expect(calls.at(-1)).toEqual([
+      "saveWorkspace",
+      ["/w/team.semola-workspace", { folders: [{ path: "/new" }] }],
+    ]);
+    expect(ws.state().file).toBe("/w/team.semola-workspace");
+    // Now removing saves at once.
+    await expect(ws.removeFolder("/new")).resolves.toBe("done");
+    expect(calls.slice(-2)).toEqual([
+      ["removeRoot", ["/new"]],
+      ["saveWorkspace", ["/w/team.semola-workspace", { folders: [] }]],
+    ]);
+    await ws.saveAs();
+    expect(calls.at(-2)![1]).toMatchObject([{ suggestedName: "team.semola-workspace" }]);
+  });
+
+  it("errors are translated and kept until dismissed; a broken file keeps the folders", async () => {
+    const { io } = fakeIpc();
+    const ws = createWorkspaceStore({ ipc: io });
+    await ws.addFolder();
+    io.openWorkspace = () =>
+      Promise.reject({ code: "Io", message: "invalid workspace file: x", path: "/w/b" });
+    await expect(ws.openPath("/w/b.semola-workspace")).resolves.toBe("failed");
+    expect(ws.state().error).toContain("invalid workspace file");
+    expect(ws.state().folders).toHaveLength(1);
+    ws.dismissError();
+    expect(ws.state().error).toBeNull();
+    io.pickFolder = () => Promise.reject({ code: "OutOfScope", message: "no" });
+    await expect(ws.addFolder()).resolves.toBe("failed");
+    expect(ws.state().error).not.toBeNull();
+  });
+
+  it("reloads only the open workspace file after it is saved in the editor", async () => {
+    const { io, calls } = fakeIpc();
+    const ws = createWorkspaceStore({ ipc: io });
+    await expect(ws.reloadIfOpen(file.path)).resolves.toBe(false);
+    await ws.openPath(file.path);
+    await expect(ws.reloadIfOpen("/w/other.semola-workspace")).resolves.toBe(false);
+    await expect(ws.reloadIfOpen(file.path)).resolves.toBe(true);
+    expect(calls.at(-1)).toEqual(["openWorkspace", [file.path, "reload"]]);
+  });
+
+  it("applies the command line's workspace and folders, once each", () => {
+    const { io } = fakeIpc();
+    const settings = settingsStore();
+    const ws = createWorkspaceStore({ ipc: io, settings: () => settings });
+    ws.applyStartup({ workspace: file, error: null, folders: ["/w/app", "/extra"] });
+    expect(ws.state().folders.map((f) => f.path)).toEqual(["/w/app", "/lib", "/gone", "/extra"]);
+    expect(settings.get("ui.colorScheme")).toBe("dark");
+    const other = createWorkspaceStore({ ipc: io });
+    other.applyStartup({
+      workspace: null,
+      error: { code: "Io", message: "invalid workspace file: eof" },
+      folders: ["/a"],
+    });
+    expect(other.state().error).toContain("invalid workspace file");
+    expect(other.state().folders).toEqual([{ path: "/a", name: null, exists: true }]);
+    vi.fn();
+  });
+
+  it("speaks Italian in the dialogs", async () => {
+    setCurrentLocale("it");
+    const { io, calls } = fakeIpc();
+    await createWorkspaceStore({ ipc: io }).open();
+    expect(calls[0]![1]).toEqual([
+      { save: false, title: "Apri workspace", filterName: "Workspace di Semola Code" },
+    ]);
+  });
+});

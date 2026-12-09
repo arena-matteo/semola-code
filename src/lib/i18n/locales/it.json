@@ -297,5 +297,9 @@
   "large.banner": "File grande ({size}): modalità testo semplice. Ripiegamento, parentesi corrispondenti e rilevamento dell'indentazione sono spenti.",
   "large.loading": "Caricamento… {percent}%",
   "large.progress": "Caricamento di {name}",
-  "file.tooLarge": "{name} pesa {size}, oltre il limite di {limit} (impostazione files.maxFileSizeMB): non è stato aperto."
+  "file.tooLarge": "{name} pesa {size}, oltre il limite di {limit} (impostazione files.maxFileSizeMB): non è stato aperto.",
+  "workspace.dialog.addFolder": "Aggiungi cartella al workspace",
+  "workspace.dialog.open": "Apri workspace",
+  "workspace.dialog.saveAs": "Salva workspace con nome",
+  "workspace.dialog.filter": "Workspace di Semola Code"
 }

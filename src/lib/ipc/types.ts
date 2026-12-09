@@ -139,3 +139,41 @@ export interface LogInfo {
   /** Whether content capture is on for this run (the setting applies at the next start). */
   captureContent: boolean;
 }
+
+/** An explorer entry (m1-explorer-multiroot, `list_dir`). */
+export type EntryKind = "file" | "dir" | "symlink" | "other";
+/** What a symbolic link points to; "outside" the workspace folders is shown, never opened. */
+export type LinkTarget = "file" | "dir" | "missing" | "outside";
+export interface DirEntry {
+  name: string;
+  path: string;
+  kind: EntryKind;
+  target: LinkTarget | null;
+  hidden: boolean;
+}
+export interface Listing {
+  path: string;
+  entries: DirEntry[];
+  /** Entries that could not be read. */
+  skipped: number;
+}
+
+/** A folder of a workspace file: absolute (canonical when it exists). */
+export interface WorkspaceFolder {
+  path: string;
+  name: string | null;
+  exists: boolean;
+}
+/** A `.semola-workspace` file as read: folders, `settings` (null when absent), the whole object. */
+export interface WorkspaceFile {
+  path: string;
+  folders: WorkspaceFolder[];
+  settings: unknown;
+  raw: Record<string, unknown>;
+}
+/** The command line's workspace file (or the error reading it) and folders. */
+export interface StartupWorkspace {
+  workspace: WorkspaceFile | null;
+  error: IpcError | null;
+  folders: string[];
+}

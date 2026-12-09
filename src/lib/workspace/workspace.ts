@@ -1,0 +1,242 @@
+// The workspace (m1-explorer-multiroot, THINK decision 3): its folders, the `.semola-workspace`
+// file it was opened from or saved to (null for an untitled workspace), and the file's
+// `settings`, which become the settings store's workspace layer. Rust decides which folders are
+// reachable; this store only follows what it answered.
+import { get, writable, type Readable } from "svelte/store";
+import * as ipc from "../ipc/workspace";
+import { describeIpcError } from "../ipc/app";
+import type { StartupWorkspace, WorkspaceFile, WorkspaceFolder } from "../ipc/types";
+import { t } from "../i18n";
+import type { SettingsStore } from "../settings/store";
+import { activeSettingsStore } from "../settings/app";
+
+export const WORKSPACE_EXTENSION = ".semola-workspace";
+export const DEFAULT_WORKSPACE_NAME = `workspace${WORKSPACE_EXTENSION}`;
+
+export interface WorkspaceState {
+  /** The workspace file, or null for an untitled workspace. */
+  file: string | null;
+  folders: WorkspaceFolder[];
+  /** The file's whole object: keys this app does not use are written back as they were. */
+  raw: Record<string, unknown>;
+  /** The last failure, already translated; null after a success. */
+  error: string | null;
+}
+
+export type WorkspaceOutcome = "done" | "cancelled" | "exists" | "failed";
+
+export type WorkspaceIpc = typeof ipc;
+
+export interface WorkspaceStore extends Readable<WorkspaceState> {
+  state(): WorkspaceState;
+  /** Add Folder to Workspace…: the folder dialog; saved at once when there is a file. */
+  addFolder(): Promise<WorkspaceOutcome>;
+  /** Remove Folder from Workspace; saved at once when there is a file. */
+  removeFolder(path: string): Promise<WorkspaceOutcome>;
+  /** Open Workspace…: the open dialog, then the file's folders and settings. */
+  open(): Promise<WorkspaceOutcome>;
+  /** Opens a workspace file already reachable (picked, or the current one again). */
+  openPath(path: string, source?: "dialog" | "reload"): Promise<WorkspaceOutcome>;
+  /** Save Workspace As…: the save dialog, then the file. */
+  saveAs(): Promise<WorkspaceOutcome>;
+  /** Writes the current file again; "cancelled" when the workspace is untitled. */
+  save(): Promise<WorkspaceOutcome>;
+  /** Close Workspace: no folders, no file, no workspace settings. */
+  close(): Promise<WorkspaceOutcome>;
+  /** After the workspace file was saved in the editor: read it again. False for other files. */
+  reloadIfOpen(path: string): Promise<boolean>;
+  /** The command line's workspace file and folders (already reachable in Rust). */
+  applyStartup(startup: StartupWorkspace): void;
+  /** The object written to the workspace file. */
+  serialize(): Record<string, unknown>;
+  /** A folder's label: its name in the file, else the folder's own name. */
+  folderName(folder: WorkspaceFolder): string;
+  /** Forgets the last error. */
+  dismissError(): void;
+}
+
+const EMPTY: WorkspaceState = { file: null, folders: [], raw: {}, error: null };
+
+/** The last part of a path, `/` or `\` separated. */
+export function lastSegment(path: string): string {
+  const trimmed = path.replace(/[\\/]+$/, "");
+  return trimmed.slice(Math.max(trimmed.lastIndexOf("/"), trimmed.lastIndexOf("\\")) + 1) || path;
+}
+
+export function isWorkspaceFile(path: string): boolean {
+  return path.toLowerCase().endsWith(WORKSPACE_EXTENSION);
+}
+
+const samePath = (a: string, b: string) => a === b;
+
+export function createWorkspaceStore(
+  options: {
+    ipc?: WorkspaceIpc;
+    /** The settings store whose workspace layer follows the file's settings. */
+    settings?: () => SettingsStore | null;
+  } = {},
+): WorkspaceStore {
+  const io = options.ipc ?? ipc;
+  const settings = options.settings ?? (() => null);
+  const store = writable<WorkspaceState>({ ...EMPTY });
+  const current = () => get(store);
+
+  function fail(error: unknown): WorkspaceOutcome {
+    store.update((s) => ({ ...s, error: describeIpcError(error) }));
+    return "failed";
+  }
+
+  function applySettings(value: unknown) {
+    settings()?.setLayer("workspace", value ?? undefined);
+  }
+
+  function apply(file: WorkspaceFile) {
+    store.set({
+      file: file.path,
+      folders: file.folders,
+      raw: file.raw ?? {},
+      error: null,
+    });
+    applySettings(file.settings);
+  }
+
+  function serialize(): Record<string, unknown> {
+    const s = current();
+    return {
+      ...s.raw,
+      // Missing folders cannot be written back (Rust accepts only open ones).
+      folders: s.folders
+        .filter((f) => f.exists)
+        .map((f) => (f.name ? { path: f.path, name: f.name } : { path: f.path })),
+    };
+  }
+
+  async function saveTo(file: string): Promise<WorkspaceOutcome> {
+    try {
+      await io.saveWorkspace(file, serialize());
+    } catch (e) {
+      return fail(e);
+    }
+    store.update((s) => ({ ...s, file, error: null }));
+    return "done";
+  }
+
+  async function openPath(
+    path: string,
+    source: "dialog" | "reload" = "dialog",
+  ): Promise<WorkspaceOutcome> {
+    try {
+      apply(await io.openWorkspace(path, source));
+      return "done";
+    } catch (e) {
+      return fail(e);
+    }
+  }
+
+  return {
+    subscribe: store.subscribe,
+    state: current,
+    serialize,
+    folderName: (folder) => folder.name ?? lastSegment(folder.path),
+    dismissError: () => store.update((s) => ({ ...s, error: null })),
+
+    async addFolder() {
+      let path: string | null;
+      try {
+        path = await io.pickFolder(t("workspace.dialog.addFolder"));
+      } catch (e) {
+        return fail(e);
+      }
+      if (path === null) return "cancelled";
+      if (current().folders.some((f) => samePath(f.path, path))) return "exists";
+      store.update((s) => ({
+        ...s,
+        folders: [...s.folders, { path, name: null, exists: true }],
+        error: null,
+      }));
+      const file = current().file;
+      return file ? saveTo(file) : "done";
+    },
+
+    async removeFolder(path) {
+      if (!current().folders.some((f) => samePath(f.path, path))) return "cancelled";
+      try {
+        await io.removeRoot(path);
+      } catch (e) {
+        return fail(e);
+      }
+      store.update((s) => ({ ...s, folders: s.folders.filter((f) => !samePath(f.path, path)) }));
+      const file = current().file;
+      return file ? saveTo(file) : "done";
+    },
+
+    async open() {
+      let path: string | null;
+      try {
+        path = await io.pickWorkspaceFile({
+          save: false,
+          title: t("workspace.dialog.open"),
+          filterName: t("workspace.dialog.filter"),
+        });
+      } catch (e) {
+        return fail(e);
+      }
+      return path === null ? "cancelled" : openPath(path);
+    },
+
+    openPath,
+
+    async saveAs() {
+      let path: string | null;
+      try {
+        path = await io.pickWorkspaceFile({
+          save: true,
+          title: t("workspace.dialog.saveAs"),
+          filterName: t("workspace.dialog.filter"),
+          suggestedName: current().file ? lastSegment(current().file!) : DEFAULT_WORKSPACE_NAME,
+        });
+      } catch (e) {
+        return fail(e);
+      }
+      return path === null ? "cancelled" : saveTo(path);
+    },
+
+    async save() {
+      const file = current().file;
+      return file ? saveTo(file) : "cancelled";
+    },
+
+    async close() {
+      try {
+        await io.closeWorkspace();
+      } catch (e) {
+        return fail(e);
+      }
+      store.set({ ...EMPTY });
+      applySettings(undefined);
+      return "done";
+    },
+
+    async reloadIfOpen(path) {
+      const file = current().file;
+      if (!file || !samePath(file, path)) return false;
+      await openPath(file, "reload");
+      return true;
+    },
+
+    applyStartup(startup) {
+      if (startup.workspace) apply(startup.workspace);
+      else if (startup.error) fail(startup.error);
+      const known = new Set(current().folders.map((f) => f.path));
+      const added = startup.folders
+        .filter((path) => !known.has(path))
+        .map((path) => ({ path, name: null, exists: true }));
+      if (added.length > 0) {
+        store.update((s) => ({ ...s, folders: [...s.folders, ...added] }));
+      }
+    },
+  };
+}
+
+/** The app's workspace, with the active settings store. */
+export const workspace = createWorkspaceStore({ settings: activeSettingsStore });
