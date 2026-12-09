@@ -226,5 +226,7 @@
   "encoding.label.x-mac-cyrillic": "Cirillico (Mac)",
   "encoding.label.gb18030": "Cinese semplificato (GB18030)",
   "encoding.label.EUC-JP": "Giapponese (EUC)",
-  "encoding.label.ISO-2022-JP": "Giapponese (ISO-2022-JP)"
+  "encoding.label.ISO-2022-JP": "Giapponese (ISO-2022-JP)",
+  "goto.prompt": "Riga attuale: {line} di {lines}. Scrivi un numero di riga e, se vuoi, una colonna dopo i due punti (42:7).",
+  "goto.invalid": "Scrivi un numero di riga come 42, oppure riga e colonna come 42:7."
 }

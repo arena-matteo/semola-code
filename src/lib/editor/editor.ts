@@ -1,13 +1,7 @@
 // CodeMirror 6 set-up for the editor area: extensions, indentation folding, translated
 // phrases (reconfigured live when the UI language changes), the token theme, change batching for the activity log and the file shortcuts.
 import { defaultKeymap, history, historyKeymap, indentWithTab } from "@codemirror/commands";
-import {
-  bracketMatching,
-  foldGutter,
-  foldKeymap,
-  foldService,
-  indentUnit,
-} from "@codemirror/language";
+import { bracketMatching, foldGutter, foldKeymap, foldService } from "@codemirror/language";
 import { Compartment, EditorState, countColumn, type Extension } from "@codemirror/state";
 import {
   EditorView,
@@ -19,6 +13,12 @@ import {
   type ViewUpdate,
 } from "@codemirror/view";
 import { t } from "../i18n";
+import {
+  DEFAULT_INDENTATION,
+  indentationCompartment,
+  indentationExtensions,
+  type Indentation,
+} from "./indentation";
 
 /** CodeMirror strings used by the enabled extensions, translated through `t("cm.<phrase>")`. */
 export const CM_PHRASES = [
@@ -129,6 +129,8 @@ export const tokenTheme = EditorView.theme({
 export interface Cursor {
   line: number;
   col: number;
+  /** Characters selected, over every selection range (0 without a selection). */
+  selected: number;
 }
 
 export interface EditorCallbacks {
@@ -145,10 +147,29 @@ export function cursorOf(state: EditorState): Cursor {
   return {
     line: line.number,
     col: countColumn(line.text.slice(0, head - line.from), state.tabSize) + 1,
+    selected: selectedCount(state),
   };
 }
 
-export function editorExtensions(callbacks: EditorCallbacks = {}, label = ""): Extension[] {
+/** Above this many code units a selection is counted in code units, not characters. */
+export const EXACT_COUNT_LIMIT = 1_000_000;
+
+/** Characters (code points) in every selection range; line breaks count as one. */
+export function selectedCount(state: EditorState): number {
+  let total = 0;
+  for (const range of state.selection.ranges) {
+    if (range.empty) continue;
+    const size = range.to - range.from;
+    total += size > EXACT_COUNT_LIMIT ? size : [...state.sliceDoc(range.from, range.to)].length;
+  }
+  return total;
+}
+
+export function editorExtensions(
+  callbacks: EditorCallbacks = {},
+  label = "",
+  indentation: Indentation = DEFAULT_INDENTATION,
+): Extension[] {
   return [
     lineNumbers(),
     highlightActiveLineGutter(),
@@ -158,15 +179,18 @@ export function editorExtensions(callbacks: EditorCallbacks = {}, label = ""): E
     foldGutter(),
     indentationFolding,
     bracketMatching(),
-    indentUnit.of("    "),
-    EditorState.tabSize.of(4),
+    indentationCompartment.of(indentationExtensions(indentation)),
     localized.of(localizedExtensions(label)),
     // Tab indents; Esc then Tab moves focus out (CodeMirror's accessible tab handling).
     keymap.of([...defaultKeymap, ...historyKeymap, ...foldKeymap, indentWithTab]),
     tokenTheme,
     EditorView.updateListener.of((update) => {
       if (update.docChanged) callbacks.onDocChanged?.(update);
-      if (update.docChanged || update.selectionSet) callbacks.onCursor?.(cursorOf(update.state));
+      // A new indentation changes how tabs count in the column.
+      const reconfigured = update.transactions.some((tr) => tr.reconfigured);
+      if (update.docChanged || update.selectionSet || reconfigured) {
+        callbacks.onCursor?.(cursorOf(update.state));
+      }
     }),
   ];
 }
@@ -177,8 +201,9 @@ export function createEditorState(
   callbacks: EditorCallbacks = {},
   label = "",
   readOnly = false,
+  indentation: Indentation = DEFAULT_INDENTATION,
 ): EditorState {
-  const extensions = editorExtensions(callbacks, label);
+  const extensions = editorExtensions(callbacks, label, indentation);
   if (readOnly) extensions.push(EditorState.readOnly.of(true));
   return EditorState.create({ doc: text, extensions });
 }

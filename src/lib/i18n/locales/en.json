@@ -226,5 +226,7 @@
   "encoding.label.x-mac-cyrillic": "Cyrillic (Mac)",
   "encoding.label.gb18030": "Simplified Chinese (GB18030)",
   "encoding.label.EUC-JP": "Japanese (EUC)",
-  "encoding.label.ISO-2022-JP": "Japanese (ISO-2022-JP)"
+  "encoding.label.ISO-2022-JP": "Japanese (ISO-2022-JP)",
+  "goto.prompt": "Current line: {line} of {lines}. Type a line number, and optionally a column after a colon (42:7).",
+  "goto.invalid": "Type a line number such as 42, or a line and a column such as 42:7."
 }

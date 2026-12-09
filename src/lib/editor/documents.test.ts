@@ -276,6 +276,23 @@ describe("documents store", () => {
     expect(get(docs).notice).toEqual({ kind: "largeFile", name: "big.log" });
   });
 
+  it("detects the indentation on open; changing it never marks the document modified", async () => {
+    const io = backend({
+      read_file: () => ({ ...crlfBom, text: "{\r\n  a: 1,\r\n  b: {\r\n    c: 2\r\n  }\r\n}\r\n" }),
+    });
+    const docs = createDocumentsStore();
+    await docs.openPath("/d/a.json");
+    const id = docs.current()!.id;
+    expect(docs.current()!.indentation).toEqual({ useTabs: false, size: 2 });
+    docs.setIndentation(id, { useTabs: true, size: 8 });
+    expect(docs.current()).toMatchObject({ indentation: { useTabs: true, size: 8 }, dirty: false });
+    expect(io.events.at(-1)).toContain("editor.indentation");
+    const events = io.events.length;
+    docs.setIndentation(id, { useTabs: true, size: 8 });
+    expect(io.events).toHaveLength(events);
+    expect(io.names()).not.toContain("set_dirty");
+  });
+
   describe("encoding and line breaks", () => {
     const cp1252: ReadResult = {
       text: "caffè\rold mac\r\nlast\r",

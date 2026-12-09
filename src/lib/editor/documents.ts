@@ -25,6 +25,7 @@ import type {
   SavePrompt,
 } from "../ipc/types";
 import { logEvent } from "../log";
+import { detectIndentation, sameIndentation, type Indentation } from "./indentation";
 
 export interface OpenDocument {
   /** Unique per open document; the editor keeps one state per id. */
@@ -40,6 +41,8 @@ export interface OpenDocument {
   hadErrors: boolean;
   /** A binary file: shown, never edited or saved. */
   readOnly: boolean;
+  /** Detected on open, changed from the status bar; never saved, never makes it modified. */
+  indentation: Indentation;
   size: number;
   /** Text as read from disk, with LF line breaks; the editor's starting content. */
   text: string;
@@ -124,6 +127,8 @@ export interface DocumentsStore extends Readable<DocumentsState> {
   saveWithEncoding(id: number, encoding: Encoding, bom: boolean): Promise<SaveOutcome>;
   /** Sets the line breaks the next save writes; the document becomes modified. */
   setEol(id: number, eol: Eol): void;
+  /** Sets how the editor indents this document; the text and `dirty` are unchanged. */
+  setIndentation(id: number, indentation: Indentation): void;
   dismissError(): void;
   /** Opens (if needed) and activates a special tab. */
   showSpecial(tab: SpecialTab): void;
@@ -418,6 +423,7 @@ export function createDocumentsStore(): DocumentsStore {
       mixedEol: result.mixedEol,
       hadErrors: result.hadErrors,
       readOnly: result.isBinary,
+      indentation: detectIndentation(text),
       size: result.size,
       text,
       dirty: false,
@@ -590,6 +596,13 @@ export function createDocumentsStore(): DocumentsStore {
       if (!doc || doc.readOnly || doc.eol === eol) return;
       updateDocument(id, { eol, mixedEol: false });
       setDirty(id);
+    },
+
+    setIndentation(id, indentation) {
+      const doc = document(id);
+      if (!doc || sameIndentation(doc.indentation, indentation)) return;
+      updateDocument(id, { indentation: { ...indentation } });
+      void logEvent("editor.indentation", { ...indentation });
     },
 
     dismissError() {
