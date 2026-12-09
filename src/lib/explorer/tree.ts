@@ -386,3 +386,6 @@ export function typeAhead(
   }
   return null;
 }
+
+/** The app's explorer tree. */
+export const explorer = createExplorerTree();

@@ -77,9 +77,12 @@ describe("workspace store", () => {
     expect(settings.get("ui.colorScheme")).toBe("dark");
     expect(ws.folderName(file.folders[0]!)).toBe("app");
     expect(ws.folderName(file.folders[1]!)).toBe("Library");
-    // The missing folder is not written back; other keys are.
-    expect(ws.serialize()).toEqual({
+    // Other keys are kept; the missing folder too, but not for a new file.
+    expect(ws.serialize(false)).toMatchObject({
       folders: [{ path: "/w/app" }, { path: "/lib", name: "Library" }],
+    });
+    expect(ws.serialize()).toEqual({
+      folders: [{ path: "/w/app" }, { path: "/lib", name: "Library" }, { path: "/gone" }],
       settings: { "ui.colorScheme": "dark" },
       extensions: { keep: 1 },
     });
@@ -178,6 +181,26 @@ describe("workspace store", () => {
     expect(other.state().error).toContain("invalid workspace file");
     expect(other.state().folders).toEqual([{ path: "/a", name: null, exists: true }]);
     vi.fn();
+  });
+
+  it("saving the same file sends missing folders back; Save As to a new file does not", async () => {
+    const { io, calls } = fakeIpc({
+      pickWorkspaceFile: () => Promise.resolve("/w/copy.semola-workspace"),
+    });
+    const ws = createWorkspaceStore({ ipc: io });
+    await ws.openPath(file.path);
+    await ws.save();
+    expect((calls.at(-1)![1][1] as { folders: unknown[] }).folders).toHaveLength(3);
+    await ws.saveAs();
+    expect(calls.at(-1)).toEqual([
+      "saveWorkspace",
+      [
+        "/w/copy.semola-workspace",
+        expect.objectContaining({
+          folders: [{ path: "/w/app" }, { path: "/lib", name: "Library" }],
+        }),
+      ],
+    ]);
   });
 
   it("speaks Italian in the dialogs", async () => {

@@ -47,8 +47,11 @@ export interface WorkspaceStore extends Readable<WorkspaceState> {
   reloadIfOpen(path: string): Promise<boolean>;
   /** The command line's workspace file and folders (already reachable in Rust). */
   applyStartup(startup: StartupWorkspace): void;
-  /** The object written to the workspace file. */
-  serialize(): Record<string, unknown>;
+  /**
+   * The object written to the workspace file. Missing folders are kept when writing the file
+   * they came from (Rust writes them back as they were); a new file gets only existing ones.
+   */
+  serialize(includeMissing?: boolean): Record<string, unknown>;
   /** A folder's label: its name in the file, else the folder's own name. */
   folderName(folder: WorkspaceFolder): string;
   /** Forgets the last error. */
@@ -100,20 +103,19 @@ export function createWorkspaceStore(
     applySettings(file.settings);
   }
 
-  function serialize(): Record<string, unknown> {
+  function serialize(includeMissing = true): Record<string, unknown> {
     const s = current();
     return {
       ...s.raw,
-      // Missing folders cannot be written back (Rust accepts only open ones).
       folders: s.folders
-        .filter((f) => f.exists)
+        .filter((f) => f.exists || includeMissing)
         .map((f) => (f.name ? { path: f.path, name: f.name } : { path: f.path })),
     };
   }
 
   async function saveTo(file: string): Promise<WorkspaceOutcome> {
     try {
-      await io.saveWorkspace(file, serialize());
+      await io.saveWorkspace(file, serialize(file === current().file));
     } catch (e) {
       return fail(e);
     }

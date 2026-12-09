@@ -66,6 +66,13 @@
       "scope": "application",
       "title": "settings.files.maxFileSizeMB.title",
       "description": "settings.files.maxFileSizeMB"
+    },
+    "explorer.showHiddenFiles": {
+      "type": "boolean",
+      "default": true,
+      "scope": "window",
+      "title": "settings.explorer.showHiddenFiles.title",
+      "description": "settings.explorer.showHiddenFiles"
     }
   }
 }

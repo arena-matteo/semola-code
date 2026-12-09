@@ -8,7 +8,9 @@
   import { connectSettings, realSettingsIo, setActiveSettingsStore } from "./lib/settings/app";
   import { createSettingsStore } from "./lib/settings/store";
   import { documents } from "./lib/editor/documents";
-  import { openStartupFiles } from "./lib/editor/startup";
+  import { openStartupFiles, openStartupWorkspace } from "./lib/editor/startup";
+  import { workspace } from "./lib/workspace/workspace";
+  import { setShowHidden } from "./lib/explorer/options.svelte";
   import { afterNextPaint } from "./app/ready-events";
 
   let info = $state<AppInfo | null>(null);
@@ -37,13 +39,21 @@
       "files.maxFileSizeMB": {
         setSetting: (value) => documents.setLimits({ maxMb: value as number }),
       },
+      // Hidden files in the explorer (m1-explorer-multiroot).
+      "explorer.showHiddenFiles": { setSetting: setShowHidden },
     });
     // Files named on the command line open once the settings (their size limits) are read,
     // after the first paint so the workbench is there to show them.
     void settings
       .load()
       .catch(() => undefined)
-      .finally(() => afterNextPaint(() => void openStartupFiles(documents)));
+      .finally(() =>
+        afterNextPaint(async () => {
+          // The command line's workspace and folders first (their settings apply), then files.
+          await openStartupWorkspace(workspace);
+          await openStartupFiles(documents);
+        }),
+      );
     return () => {
       disconnect();
       setActiveSettingsStore(null);

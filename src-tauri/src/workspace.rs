@@ -334,11 +334,41 @@ pub fn relative_path(base: &Path, target: &Path) -> Option<String> {
     })
 }
 
+/// The folders a workspace file on disk lists that do not exist now: their resolved path (as
+/// `parse_workspace` reports it) to the text written in the file.
+fn missing_folders(path: &Path) -> std::collections::HashMap<String, String> {
+    let mut missing = std::collections::HashMap::new();
+    let Ok(text) = fs::read_to_string(path) else {
+        return missing;
+    };
+    let Ok(raw) = serde_json::from_str::<Value>(&strip_jsonc(text.as_str())) else {
+        return missing;
+    };
+    let base = path.parent().unwrap_or(Path::new(""));
+    for item in raw
+        .get("folders")
+        .and_then(Value::as_array)
+        .into_iter()
+        .flatten()
+    {
+        if let Some(written) = item.get("path").and_then(Value::as_str) {
+            let joined = resolve_folder(base, written);
+            if !fs::canonicalize(&joined).is_ok_and(|c| c.is_dir()) {
+                missing.insert(joined.display().to_string(), written.to_string());
+            }
+        }
+    }
+    missing
+}
+
 /// Writes a workspace file atomically, as pretty JSON. `json` is the whole object (other keys
 /// kept); every `folders[].path` must be a current root folder (absolute, or relative to the
-/// file) and is written relative to the file's folder when possible.
+/// file), written relative to the file's folder when possible, or a folder that the file
+/// already lists and that does not exist now (a disconnected drive), written as it was
+/// (owner decision, plan r2).
 pub fn write_workspace(scope: &Scope, path: &Path, json: &Value) -> Result<(), IpcError> {
     let path = scope.check(path)?;
+    let missing = missing_folders(&path);
     let mut object: Map<String, Value> = json
         .as_object()
         .cloned()
@@ -354,7 +384,17 @@ pub fn write_workspace(scope: &Scope, path: &Path, json: &Value) -> Result<(), I
                 .get("path")
                 .and_then(Value::as_str)
                 .ok_or_else(|| IpcError::new(IpcErrorCode::InvalidName, "a folder has no path"))?;
-            let folder = canonical(&resolve_folder(&base, written))?;
+            let joined = resolve_folder(&base, written);
+            if let Some(original) = missing.get(&joined.display().to_string()) {
+                if !fs::canonicalize(&joined).is_ok_and(|c| c.is_dir()) {
+                    let original = Value::String(original.clone());
+                    if let Some(entry) = item.as_object_mut() {
+                        entry.insert("path".into(), original);
+                    }
+                    continue;
+                }
+            }
+            let folder = canonical(&joined)?;
             if !roots.contains(&folder) {
                 return Err(IpcError::new(
                     IpcErrorCode::OutOfScope,
@@ -723,6 +763,54 @@ mod tests {
             .filter(|n| n.contains(".tmp-"))
             .collect();
         assert!(leftovers.is_empty());
+    }
+
+    #[test]
+    fn missing_folders_already_in_the_file_are_kept_as_written() {
+        let tmp = TempDir::new("ws-missing");
+        fs::create_dir_all(tmp.path().join("w/app")).unwrap();
+        let file = tmp.path().join("w/team.semola-workspace");
+        fs::write(
+            &file,
+            r#"{"folders": [{"path": "app"}, {"path": "../usb/data", "name": "USB"}], // c
+               "settings": {}}"#,
+        )
+        .unwrap();
+        let scope = scope_with(&tmp, &[]);
+        scope.allow(&file).unwrap();
+        let ws = read_workspace(&scope, &file).unwrap();
+        assert!(!ws.folders[1].exists);
+        // The front end sends back what it read, the missing folder included.
+        let json = json!({
+            "folders": [
+                {"path": ws.folders[0].path},
+                {"path": ws.folders[1].path, "name": "USB"}
+            ],
+            "settings": {}
+        });
+        write_workspace(&scope, &file, &json).unwrap();
+        let saved: Value = serde_json::from_str(&fs::read_to_string(&file).unwrap()).unwrap();
+        assert_eq!(
+            saved["folders"],
+            json!([{"path": "app"}, {"path": "../usb/data", "name": "USB"}])
+        );
+        // A missing folder the file does not list (another file, or made up) is refused.
+        let other = tmp.path().join("w/other.semola-workspace");
+        scope.allow(&other).unwrap();
+        let err = write_workspace(&scope, &other, &json).unwrap_err();
+        assert_eq!(err.code, IpcErrorCode::NotFound);
+        let made_up =
+            json!({"folders": [{"path": tmp.path().join("nowhere/x").display().to_string()}]});
+        assert!(write_workspace(&scope, &file, &made_up).is_err());
+        // Once the folder is back, it must be an open folder like any other.
+        fs::create_dir_all(tmp.path().join("usb/data")).unwrap();
+        let err = write_workspace(
+            &scope,
+            &file,
+            &json!({"folders": [{"path": "../usb/data"}]}),
+        )
+        .unwrap_err();
+        assert_eq!(err.code, IpcErrorCode::OutOfScope);
     }
 
     #[test]

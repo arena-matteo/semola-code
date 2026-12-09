@@ -67,6 +67,13 @@ export const COMMAND_IDS = [
   "editor.action.insertCursorBelow",
   "editor.action.addSelectionToNextFindMatch",
   "editor.action.selectHighlights",
+  "workbench.action.addRootFolder",
+  "workbench.action.removeRootFolder",
+  "workbench.action.openWorkspace",
+  "workbench.action.saveWorkspaceAs",
+  "workbench.action.closeFolder",
+  "workbench.files.action.refreshFilesExplorer",
+  "workbench.files.action.collapseExplorerFolders",
 ] as const;
 
 export type CommandId = (typeof COMMAND_IDS)[number];
@@ -130,4 +137,18 @@ export const COMMANDS: Record<CommandId, CommandInfo> = {
     "selection",
   ),
   "editor.action.selectHighlights": info("editor.action.selectHighlights", "selection"),
+  // m1-explorer-multiroot (THINK decisions 3, 4): no default keys.
+  "workbench.action.addRootFolder": info("workbench.action.addRootFolder", "file"),
+  "workbench.action.removeRootFolder": info("workbench.action.removeRootFolder", "file"),
+  "workbench.action.openWorkspace": info("workbench.action.openWorkspace", "file"),
+  "workbench.action.saveWorkspaceAs": info("workbench.action.saveWorkspaceAs", "file"),
+  "workbench.action.closeFolder": info("workbench.action.closeFolder", "file"),
+  "workbench.files.action.refreshFilesExplorer": info(
+    "workbench.files.action.refreshFilesExplorer",
+    "view",
+  ),
+  "workbench.files.action.collapseExplorerFolders": info(
+    "workbench.files.action.collapseExplorerFolders",
+    "view",
+  ),
 };
