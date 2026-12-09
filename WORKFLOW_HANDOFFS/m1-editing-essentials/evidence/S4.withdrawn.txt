@@ -1,0 +1,14 @@
+T18 S4 (plan r2, THINK decision 8), 2026-12-09: withdrawn by the owner, no code change kept.
+
+S4 bound Ctrl+Shift+Up/Down on Linux to editor.action.insertCursorAbove/Below (VS Code's second
+Linux keys) with empty-key entries skipped by bindingsFor; npm run verify passed (521 tests) and
+the app was opened for the owner's recheck.
+
+Owner after the recheck: "allora ho sbagliato. Voglio che Shift+Alt+↑/↓ aggiunge cursore sopra
+sotto senza selezionare. Mentre, Ctrl+Shift+↑/↓ seleziona anche le righe. Grazie"
+
+That is the S3 behaviour (Shift+Alt+Up/Down add cursors on Linux; Ctrl+Shift+Up/Down are not
+bound, so the webview extends the selection by lines). The S4 edits to src/lib/commands/keymap.ts,
+src/lib/commands/keymap.json and src/lib/editor/multicursor.test.ts were reverted with
+git checkout before any commit; the tree is back at 114b115 for src. AC5 cannot pass as written,
+so S4 is reported BLOCKED and a plan revision 3 drops it (the owner approves it).

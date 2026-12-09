@@ -1,6 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { defaultKeymap, historyKeymap, indentWithTab } from "@codemirror/commands";
-import { foldKeymap } from "@codemirror/language";
+import { EDITOR_KEYMAP } from "../editor/editor";
 import { CATALOGS, LOCALES } from "../i18n/locales";
 import { COMMAND_IDS, COMMANDS } from "./catalog";
 import {
@@ -17,7 +16,8 @@ import {
   type KeymapEntry,
 } from "./keymap";
 
-const EDITOR = [...defaultKeymap, ...historyKeymap, ...foldKeymap, indentWithTab];
+// The keys the editor really handles (CodeMirror's, adjusted in editor.ts).
+const EDITOR = EDITOR_KEYMAP;
 
 const ev = (init: Partial<KeyboardEvent>) =>
   ({
@@ -87,7 +87,7 @@ describe("default keymap", () => {
 
   it("leaves CodeMirror's own keys to the editor, on Windows, Linux and macOS", () => {
     expect(editorConflicts(bindingsFor(false), EDITOR, false)).toEqual({});
-    expect(editorConflicts(bindingsFor(false), EDITOR, false, true)).toEqual({});
+    expect(editorConflicts(bindingsFor(false, KEYMAP, true), EDITOR, false, true)).toEqual({});
     expect(editorConflicts(bindingsFor(true), EDITOR, true)).toEqual({});
   });
 });

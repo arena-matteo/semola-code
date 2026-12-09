@@ -26,6 +26,29 @@
   } from "../lib/statusbar/items";
   import { INDENT_SIZES, detectIndentation, type Indentation } from "../lib/editor/indentation";
   import { gotoPrompt, parseGotoLine } from "../lib/editor/goto";
+  import {
+    addSelectionToNextFindMatch,
+    insertCursor,
+    selectHighlights,
+  } from "../lib/editor/multicursor";
+  import FindWidget from "./FindWidget.svelte";
+  import {
+    EMPTY_FIND,
+    MATCH_CAP,
+    currentIndex,
+    findField,
+    findMatches,
+    nextMatch,
+    previousMatch,
+    regexError,
+    replaceAll as replaceAllSpec,
+    replaceOne as replaceOneSpec,
+    setFind,
+    type FindConfig,
+    type FindOptions,
+    type Match,
+  } from "../lib/editor/find";
+  import { EditorView } from "@codemirror/view";
   import type { Encoding, Eol } from "../lib/ipc/types";
   import { MAX_MARKER_LENGTH, markerDropped, markerText } from "../lib/commands/log-access";
   import { getLogInfo, openLogsFolder } from "../lib/ipc/log";
@@ -120,7 +143,8 @@
   let container = $state<Container>({ ...UNBOUNDED });
 
   // Default keymap (m1-command-palette): shortcuts and their labels come from keymap.json.
-  const bindings = $derived(bindingsFor(mac));
+  // Linux has keys of its own (keymap.json `linux`, m1-editing-essentials).
+  const bindings = $derived(bindingsFor(mac, undefined, info?.os === "linux"));
   const keys = (id: CommandId) => commandLabel(id, bindings, mac) ?? "";
   const sidebarTitle = $derived(
     t("toggle.sidebar", { keys: keys("workbench.action.toggleSidebarVisibility") }),
@@ -488,6 +512,209 @@
     else editor?.focus();
   }
 
+  // Find and replace (m1-editing-essentials, THINK decisions 4 and 6). The search state is the
+  // workbench's (one box for every tab); each editor gets it through `setFind`.
+  let findOpen = $state(false);
+  let findOptions = $state<FindOptions>({ ...EMPTY_FIND });
+  let findReplace = $state(false);
+  let findInSelection = $state(false);
+  let findFocus = $state({ n: 0, replace: false });
+  let findLogTimer: ReturnType<typeof setTimeout> | undefined;
+  const FIND_LOG_MS = 800;
+
+  const editorView = () => (editor ? editor.view() : null);
+
+  /** Runs an editor command on the active view and gives the editor the focus back. */
+  function withView(run: (view: EditorView) => boolean) {
+    const view = editorView();
+    if (!view) return;
+    run(view);
+    view.focus();
+  }
+  const findReadOnly = () => documents.current()?.readOnly === true;
+
+  function findConfig(view: EditorView): FindConfig {
+    const scope = findInSelection ? (view.state.field(findField, false)?.scope ?? null) : null;
+    return { options: $state.snapshot(findOptions), scope };
+  }
+
+  /** Sends the box's state to the active editor (or clears it when closed). */
+  function syncFind(scope?: FindConfig["scope"]) {
+    const view = editorView();
+    if (!view) return;
+    const config = findOpen
+      ? scope !== undefined
+        ? { options: $state.snapshot(findOptions), scope }
+        : findConfig(view)
+      : null;
+    view.dispatch({ effects: setFind.of(config) });
+  }
+
+  // Options, open state and the shown document all re-send it.
+  $effect(() => {
+    void $state.snapshot(findOptions);
+    void findOpen;
+    void docs.current?.id;
+    // A document without a scope of its own searches everything.
+    const view = editorView();
+    if (findInSelection && view && !view.state.field(findField, false)?.scope) {
+      findInSelection = false;
+    }
+    syncFind();
+  });
+
+  /** "3 of 12", "? of 12", "No results" or "" (nothing typed). */
+  const findStatus = $derived.by(() => {
+    void cursor;
+    void docs.current;
+    const options = $state.snapshot(findOptions);
+    void findInSelection;
+    const view = editorView();
+    if (!findOpen || !view || options.search === "") return { count: "", error: null };
+    const error = regexError(options);
+    if (error) return { count: t("find.noResults"), error };
+    const config = findConfig(view);
+    const { matches, capped } = findMatches(view.state, config);
+    if (matches.length === 0) return { count: t("find.noResults"), error: null };
+    const total = capped ? `${MATCH_CAP}+` : String(matches.length);
+    const index = currentIndex(view.state, matches);
+    return {
+      count:
+        index === -1
+          ? t("find.countNoCurrent", { total })
+          : t("find.count", { index: index + 1, total }),
+      error: null,
+    };
+  });
+
+  function logSearch() {
+    clearTimeout(findLogTimer);
+    findLogTimer = setTimeout(() => {
+      const view = editorView();
+      if (!view || findOptions.search === "") return;
+      const options = $state.snapshot(findOptions);
+      const { matches, capped } = findMatches(view.state, findConfig(view));
+      void log("find.search", {
+        length: options.search.length,
+        caseSensitive: options.caseSensitive,
+        wholeWord: options.wholeWord,
+        regexp: options.regexp,
+        inSelection: findInSelection,
+        count: matches.length,
+        capped,
+      });
+      // The text typed in the box, like any typed text.
+      void content(
+        "edit",
+        "find",
+        JSON.stringify({ search: options.search, replace: options.replace }),
+      );
+    }, FIND_LOG_MS);
+  }
+
+  function select(view: EditorView, match: Match | null) {
+    if (!match) return;
+    view.dispatch({
+      selection: { anchor: match.from, head: match.to },
+      effects: EditorView.scrollIntoView(match.from, { y: "center" }),
+    });
+  }
+
+  /** Opens the box (Ctrl/Cmd+F, or Replace with Ctrl+H): the selection seeds it. */
+  function openFind(replace: boolean) {
+    const view = editorView();
+    if (!view) return;
+    const ranges = view.state.selection.ranges.filter((r) => !r.empty);
+    let scope: FindConfig["scope"] | undefined;
+    if (ranges.length > 0) {
+      const text = view.state.sliceDoc(ranges[0]!.from, ranges[0]!.to);
+      if (ranges.length === 1 && !text.includes("\n")) {
+        findOptions.search = text;
+      } else {
+        // Several lines or ranges: search inside them.
+        findInSelection = true;
+        scope = ranges.map((r) => ({ from: r.from, to: r.to }));
+      }
+    }
+    if (replace && !findReadOnly()) findReplace = true;
+    findOpen = true;
+    if (scope) syncFind(scope);
+    findFocus = { n: findFocus.n + 1, replace: replace && !findReadOnly() };
+    logSearch();
+  }
+
+  function closeFind() {
+    if (!findOpen) return;
+    findOpen = false;
+    clearTimeout(findLogTimer);
+    syncFind();
+    editor?.focus();
+  }
+
+  function onFindInput() {
+    const view = editorView();
+    if (!view) return;
+    // As you type, the first match from the selection's start is selected.
+    if (findOptions.search !== "")
+      select(view, nextMatch(view.state, findConfig(view), view.state.selection.main.from));
+    logSearch();
+  }
+
+  function findStep(forward: boolean) {
+    const view = editorView();
+    if (!view) return;
+    if (!findOpen && findOptions.search === "") return openFind(false);
+    if (!findOpen) {
+      findOpen = true;
+      syncFind();
+    }
+    const config = findConfig(view);
+    select(view, forward ? nextMatch(view.state, config) : previousMatch(view.state, config));
+  }
+
+  function toggleFind(
+    option: "caseSensitive" | "wholeWord" | "regexp" | "preserveCase" | "inSelection",
+  ) {
+    const view = editorView();
+    if (option !== "inSelection") {
+      findOptions[option] = !findOptions[option];
+      logSearch();
+      return;
+    }
+    if (!view) return;
+    if (findInSelection) {
+      findInSelection = false;
+      syncFind(null);
+      return;
+    }
+    const ranges = view.state.selection.ranges.filter((r) => !r.empty);
+    if (ranges.length === 0) return;
+    findInSelection = true;
+    syncFind(ranges.map((r) => ({ from: r.from, to: r.to })));
+  }
+
+  function replaceFind(all: boolean) {
+    const view = editorView();
+    if (!view || findReadOnly() || findOptions.search === "") return;
+    const config = findConfig(view);
+    if (all) {
+      const result = replaceAllSpec(view.state, config);
+      if (!result) return;
+      view.dispatch(result.spec);
+      void log("find.replace", { all: true, count: result.count });
+    } else {
+      const spec = replaceOneSpec(view.state, config);
+      if (!spec) return;
+      view.dispatch(spec);
+      if (spec.changes) void log("find.replace", { all: false, count: 1 });
+    }
+    void content(
+      "edit",
+      "find",
+      JSON.stringify({ search: findOptions.search, replace: findOptions.replace }),
+    );
+  }
+
   // Status-bar items of the active document (m1-status-bar, THINK decision 2), in VS Code's order.
   let statusHandles: StatusBarItemHandle[] = [];
 
@@ -672,6 +899,57 @@
         run: () => detectIndent(),
         when: () => editor !== null && documents.current() !== null,
       },
+      // Find and replace (m1-editing-essentials, THINK decision 6).
+      "actions.find": {
+        run: () => openFind(false),
+        when: () => editor !== null && documents.current() !== null,
+      },
+      "editor.action.startFindReplaceAction": {
+        run: () => openFind(true),
+        when: () => editor !== null && documents.current() !== null,
+      },
+      "editor.action.nextMatchFindAction": {
+        run: () => findStep(true),
+        when: () => editor !== null && documents.current() !== null,
+      },
+      "editor.action.previousMatchFindAction": {
+        run: () => findStep(false),
+        when: () => editor !== null && documents.current() !== null,
+      },
+      "editor.action.replaceOne": {
+        run: () => replaceFind(false),
+        when: () => findOpen && findOptions.search !== "" && !findReadOnly(),
+      },
+      "editor.action.replaceAll": {
+        run: () => replaceFind(true),
+        when: () => findOpen && findOptions.search !== "" && !findReadOnly(),
+      },
+      toggleFindCaseSensitive: { run: () => toggleFind("caseSensitive"), when: () => findOpen },
+      toggleFindWholeWord: { run: () => toggleFind("wholeWord"), when: () => findOpen },
+      toggleFindRegex: { run: () => toggleFind("regexp"), when: () => findOpen },
+      togglePreserveCase: {
+        run: () => toggleFind("preserveCase"),
+        when: () => findOpen && !findReadOnly(),
+      },
+      toggleFindInSelection: { run: () => toggleFind("inSelection"), when: () => findOpen },
+      closeFindWidget: { run: () => closeFind(), when: () => findOpen },
+      // Multi-cursor (m1-editing-essentials, THINK decision 5).
+      "editor.action.insertCursorAbove": {
+        run: () => withView((view) => insertCursor(view, false)),
+        when: () => editor !== null && documents.current() !== null,
+      },
+      "editor.action.insertCursorBelow": {
+        run: () => withView((view) => insertCursor(view, true)),
+        when: () => editor !== null && documents.current() !== null,
+      },
+      "editor.action.addSelectionToNextFindMatch": {
+        run: () => withView(addSelectionToNextFindMatch),
+        when: () => editor !== null && documents.current() !== null,
+      },
+      "editor.action.selectHighlights": {
+        run: () => withView(selectHighlights),
+        when: () => editor !== null && documents.current() !== null,
+      },
     };
     const stops = Object.entries(handlers).map(([id, handler]) =>
       commands.register({ id, ...COMMANDS[id as CommandId], ...handler }),
@@ -681,6 +959,13 @@
 
   function onkeydown(event: KeyboardEvent) {
     const command = commandForEvent(event, bindings);
+    // Esc in the editor closes the find box, as in VS Code.
+    // (CodeMirror marks Esc as handled for its Tab focus mode, so defaultPrevented is not checked.)
+    if (!command && event.key === "Escape" && findOpen) {
+      const target = event.target instanceof Element ? event.target : null;
+      if (target?.closest(".cm-editor")) closeFind();
+      return;
+    }
     if (!command) return;
     // Bound keys never reach the webview's own handling (e.g. Ctrl+S, Ctrl+O), even when the
     // command cannot run right now.
@@ -721,6 +1006,7 @@
       unregister();
       unregisterItems();
       clearTimeout(messageTimer);
+      clearTimeout(findLogTimer);
       edits.flush();
     };
   });
@@ -767,6 +1053,27 @@
         oncloseall={() => void closeAll()}
         onmove={(key, index) => documents.move(key, index)}
       >
+        {#snippet findBox()}
+          {#if findOpen && docs.current}
+            <FindWidget
+              bind:options={findOptions}
+              bind:showReplace={findReplace}
+              inSelection={findInSelection}
+              count={findStatus.count}
+              error={findStatus.error}
+              readOnly={docs.current.readOnly}
+              focusRequest={findFocus}
+              keys={(id) => commandLabel(id, bindings, mac) ?? ""}
+              onsearch={onFindInput}
+              ontoggle={toggleFind}
+              onnext={() => findStep(true)}
+              onprevious={() => findStep(false)}
+              onreplace={() => replaceFind(false)}
+              onreplaceall={() => replaceFind(true)}
+              onclose={closeFind}
+            />
+          {/if}
+        {/snippet}
         {#snippet settingsPanel()}
           {#if settingsStore}
             {#key settingsView}

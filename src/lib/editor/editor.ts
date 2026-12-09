@@ -1,18 +1,37 @@
 // CodeMirror 6 set-up for the editor area: extensions, indentation folding, translated
 // phrases (reconfigured live when the UI language changes), the token theme, change batching for the activity log and the file shortcuts.
-import { defaultKeymap, history, historyKeymap, indentWithTab } from "@codemirror/commands";
+import {
+  copyLineDown,
+  copyLineUp,
+  defaultKeymap,
+  history,
+  historyKeymap,
+  indentWithTab,
+  selectLine,
+} from "@codemirror/commands";
+import { multiCursorExtensions } from "./multicursor";
+import type { KeyBinding } from "@codemirror/view";
 import { bracketMatching, foldGutter, foldKeymap, foldService } from "@codemirror/language";
-import { Compartment, EditorState, countColumn, type Extension } from "@codemirror/state";
+import {
+  Compartment,
+  EditorState,
+  RangeSetBuilder,
+  countColumn,
+  type Extension,
+} from "@codemirror/state";
 import {
   EditorView,
   drawSelection,
-  highlightActiveLine,
+  Decoration,
+  ViewPlugin,
+  type DecorationSet,
   highlightActiveLineGutter,
   keymap,
   lineNumbers,
   type ViewUpdate,
 } from "@codemirror/view";
 import { t } from "../i18n";
+import { findExtensions } from "./find";
 import {
   DEFAULT_INDENTATION,
   indentationCompartment,
@@ -83,6 +102,42 @@ export const indentationFolding = foldService.of((state, lineStart) => {
   }
   return end > line.to ? { from: line.to, to: end } : null;
 });
+
+const activeLineMark = Decoration.line({ class: "cm-activeLine" });
+
+/**
+ * Highlights the lines of the cursors that select nothing (m1-editing-essentials). CodeMirror's
+ * highlightActiveLine also marks lines with a selection, and its opaque background hides the
+ * selection drawn beneath the text; VS Code shows no line highlight under a selection either.
+ */
+export const activeLineHighlight = ViewPlugin.fromClass(
+  class {
+    decorations: DecorationSet;
+    constructor(view: EditorView) {
+      this.decorations = this.build(view);
+    }
+    update(update: ViewUpdate) {
+      if (update.docChanged || update.selectionSet || update.viewportChanged) {
+        this.decorations = this.build(update.view);
+      }
+    }
+    build(view: EditorView): DecorationSet {
+      const builder = new RangeSetBuilder<Decoration>();
+      let last = -1;
+      // Ranges are sorted, so line starts come in order.
+      for (const range of view.state.selection.ranges) {
+        if (!range.empty) continue;
+        const line = view.lineBlockAt(range.head);
+        if (line.from > last) {
+          builder.add(line.from, line.from, activeLineMark);
+          last = line.from;
+        }
+      }
+      return builder.finish();
+    }
+  },
+  { decorations: (plugin) => plugin.decorations },
+);
 
 /** Editor colors from the style tokens (src/app/style/tokens.ts), for both palettes. */
 export const tokenTheme = EditorView.theme({
@@ -165,6 +220,36 @@ export function selectedCount(state: EditorState): number {
   return total;
 }
 
+/** CodeMirror bindings the app keymap runs itself (add cursor above/below, THINK decision 5). */
+const DROPPED = new Set(["Mod-Alt-ArrowUp", "Mod-Alt-ArrowDown"]);
+
+/**
+ * CodeMirror's default keys, adjusted to the app's keymap (m1-editing-essentials):
+ * - Alt+L belongs to Find in Selection (VS Code), so Select Line moves to Ctrl/Cmd+L as in
+ *   VS Code;
+ * - add cursor above/below are app commands, so CodeMirror's Mod-Alt-Arrow keys go;
+ * - on Linux Shift+Alt+Up/Down add cursors, so copy line moves to Ctrl+Shift+Alt+Up/Down
+ *   (VS Code's Linux keys); elsewhere it keeps Shift+Alt+Up/Down.
+ */
+export const EDITOR_DEFAULT_KEYMAP: readonly KeyBinding[] = defaultKeymap
+  .filter((binding) => !DROPPED.has(binding.key ?? ""))
+  .map((binding): KeyBinding => {
+    if (binding.key === "Alt-l") return { key: "Mod-l", run: selectLine, preventDefault: true };
+    if (binding.run === copyLineUp || binding.run === copyLineDown) {
+      const arrow = binding.run === copyLineUp ? "ArrowUp" : "ArrowDown";
+      return { ...binding, linux: `Ctrl-Shift-Alt-${arrow}` };
+    }
+    return binding;
+  });
+
+/** Every key the editor handles itself; the app keymap must stay clear of them (keymap test). */
+export const EDITOR_KEYMAP: readonly KeyBinding[] = [
+  ...EDITOR_DEFAULT_KEYMAP,
+  ...historyKeymap,
+  ...foldKeymap,
+  indentWithTab,
+];
+
 export function editorExtensions(
   callbacks: EditorCallbacks = {},
   label = "",
@@ -173,8 +258,9 @@ export function editorExtensions(
   return [
     lineNumbers(),
     highlightActiveLineGutter(),
-    highlightActiveLine(),
+    activeLineHighlight,
     drawSelection(),
+    multiCursorExtensions(),
     history(),
     foldGutter(),
     indentationFolding,
@@ -182,8 +268,9 @@ export function editorExtensions(
     indentationCompartment.of(indentationExtensions(indentation)),
     localized.of(localizedExtensions(label)),
     // Tab indents; Esc then Tab moves focus out (CodeMirror's accessible tab handling).
-    keymap.of([...defaultKeymap, ...historyKeymap, ...foldKeymap, indentWithTab]),
+    keymap.of([...EDITOR_KEYMAP]),
     tokenTheme,
+    findExtensions(),
     EditorView.updateListener.of((update) => {
       if (update.docChanged) callbacks.onDocChanged?.(update);
       // A new indentation changes how tabs count in the column.

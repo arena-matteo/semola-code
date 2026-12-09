@@ -7,6 +7,8 @@ export const CATEGORIES = {
   developer: "command.category.developer",
   editor: "command.category.editor",
   go: "command.category.go",
+  find: "command.category.find",
+  selection: "command.category.selection",
 } as const;
 
 export interface CommandInfo {
@@ -49,6 +51,22 @@ export const COMMAND_IDS = [
   "editor.action.indentUsingSpaces",
   "editor.action.indentUsingTabs",
   "editor.action.detectIndentation",
+  "actions.find",
+  "editor.action.startFindReplaceAction",
+  "editor.action.nextMatchFindAction",
+  "editor.action.previousMatchFindAction",
+  "editor.action.replaceOne",
+  "editor.action.replaceAll",
+  "toggleFindCaseSensitive",
+  "toggleFindWholeWord",
+  "toggleFindRegex",
+  "togglePreserveCase",
+  "toggleFindInSelection",
+  "closeFindWidget",
+  "editor.action.insertCursorAbove",
+  "editor.action.insertCursorBelow",
+  "editor.action.addSelectionToNextFindMatch",
+  "editor.action.selectHighlights",
 ] as const;
 
 export type CommandId = (typeof COMMAND_IDS)[number];
@@ -91,4 +109,25 @@ export const COMMANDS: Record<CommandId, CommandInfo> = {
   "editor.action.indentUsingSpaces": info("editor.action.indentUsingSpaces", "editor"),
   "editor.action.indentUsingTabs": info("editor.action.indentUsingTabs", "editor"),
   "editor.action.detectIndentation": info("editor.action.detectIndentation", "editor"),
+  // m1-editing-essentials (THINK decisions 4, 6).
+  "actions.find": info("actions.find", "find"),
+  "editor.action.startFindReplaceAction": info("editor.action.startFindReplaceAction", "find"),
+  "editor.action.nextMatchFindAction": info("editor.action.nextMatchFindAction", "find"),
+  "editor.action.previousMatchFindAction": info("editor.action.previousMatchFindAction", "find"),
+  "editor.action.replaceOne": info("editor.action.replaceOne", "find"),
+  "editor.action.replaceAll": info("editor.action.replaceAll", "find"),
+  toggleFindCaseSensitive: info("toggleFindCaseSensitive", "find"),
+  toggleFindWholeWord: info("toggleFindWholeWord", "find"),
+  toggleFindRegex: info("toggleFindRegex", "find"),
+  togglePreserveCase: info("togglePreserveCase", "find"),
+  toggleFindInSelection: info("toggleFindInSelection", "find"),
+  closeFindWidget: info("closeFindWidget", "find"),
+  // Multi-cursor (m1-editing-essentials, THINK decision 5).
+  "editor.action.insertCursorAbove": info("editor.action.insertCursorAbove", "selection"),
+  "editor.action.insertCursorBelow": info("editor.action.insertCursorBelow", "selection"),
+  "editor.action.addSelectionToNextFindMatch": info(
+    "editor.action.addSelectionToNextFindMatch",
+    "selection",
+  ),
+  "editor.action.selectHighlights": info("editor.action.selectHighlights", "selection"),
 };

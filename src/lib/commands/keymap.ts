@@ -7,6 +7,8 @@ import DEFAULT_KEYMAP from "./keymap.json";
 export interface KeymapEntry {
   key: string;
   mac?: string;
+  /** Linux only, in place of `key` (VS Code's field; m1-editing-essentials). */
+  linux?: string;
   command: string;
 }
 
@@ -94,9 +96,15 @@ export function chordId(chord: Chord): string {
 }
 
 /** The bindings of `keymap` for macOS or for Windows and Linux. */
-export function bindingsFor(mac: boolean, keymap: readonly KeymapEntry[] = KEYMAP): Binding[] {
+export function bindingsFor(
+  mac: boolean,
+  keymap: readonly KeymapEntry[] = KEYMAP,
+  linux = false,
+): Binding[] {
   return keymap.map((entry) => ({
-    chord: parseChord(mac ? (entry.mac ?? entry.key) : entry.key),
+    chord: parseChord(
+      mac ? (entry.mac ?? entry.key) : linux ? (entry.linux ?? entry.key) : entry.key,
+    ),
     command: entry.command,
   }));
 }
@@ -127,7 +135,17 @@ export function commandForEvent(event: KeyInfo, bindings: readonly Binding[]): s
   return null;
 }
 
-function keyLabel(code: string): string {
+/** Arrow keys: "Up" on Windows and Linux, "↑" on macOS (m1-editing-essentials). */
+const ARROWS: Record<string, [string, string]> = {
+  ArrowUp: ["Up", "↑"],
+  ArrowDown: ["Down", "↓"],
+  ArrowLeft: ["Left", "←"],
+  ArrowRight: ["Right", "→"],
+};
+
+function keyLabel(code: string, mac = false): string {
+  const arrow = ARROWS[code];
+  if (arrow) return mac ? arrow[1] : arrow[0];
   if (code.startsWith("Key")) return code.slice(3);
   if (code.startsWith("Digit")) return code.slice(5);
   const named = Object.entries(NAMED).find(([name, value]) => value === code && name.length === 1);
@@ -136,7 +154,7 @@ function keyLabel(code: string): string {
 
 /** "Ctrl+Shift+P" on Windows and Linux, "⇧⌘P" on macOS (VS Code's order: ⌃⌥⇧⌘). */
 export function chordLabel(chord: Chord, mac: boolean): string {
-  const key = keyLabel(chord.code);
+  const key = keyLabel(chord.code, mac);
   if (mac) {
     return `${chord.ctrl ? "⌃" : ""}${chord.alt ? "⌥" : ""}${chord.shift ? "⇧" : ""}${chord.meta ? "⌘" : ""}${key}`;
   }

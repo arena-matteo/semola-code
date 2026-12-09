@@ -1,0 +1,20 @@
+{
+  "schema": 1,
+  "task_id": "m1-editing-essentials",
+  "plan_path": "WORKFLOW_HANDOFFS/m1-editing-essentials/plan.r3.approved.json",
+  "plan_sha256": "43343d691437f73c8f8ff3057934e0bc22382330f9a481fd1741c8bea049a050",
+  "step_id": "S5",
+  "criterion_ref": "AC4",
+  "command": "gh run list --branch feat/m1-editing-essentials --workflow CI --limit 1",
+  "cwd": ".",
+  "started_at": "2026-12-09T14:20:17Z",
+  "duration_seconds": 0.967,
+  "exit_code": 0,
+  "timed_out": false,
+  "output_tail": "completed\tfailure\tfeat: find and replace and multi-cursor (T18)\tCI\tfeat/m1-editing-essentials\tpull_request\t48322316615\t4s\t2026-12-09T14:18:51Z\n",
+  "output_sha256": "09eac063f01745d0031000e9e8744d8e4305f14bcabee3007ebda5af96efaf7e",
+  "match": {
+    "exit_code": 0
+  },
+  "match_result": true
+}
