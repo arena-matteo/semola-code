@@ -17,12 +17,16 @@ use std::path::{Component, Path, PathBuf};
 use std::sync::Mutex;
 use std::time::UNIX_EPOCH;
 
-/// Paths the commands may touch: the data dir and the files the user picked in an OS dialog
-/// during this session. Paths are compared in canonical form.
+/// Paths the commands may touch: the data dir, the files the user picked in an OS dialog (or
+/// named on the command line) during this session, and everything inside the root folders of
+/// the workspace (m1-explorer-multiroot). Paths are compared in canonical form, so `..` and
+/// symbolic links are resolved before the check: a link inside a root that points outside it
+/// is out of scope.
 #[derive(Debug)]
 pub struct Scope {
     data_dir: PathBuf,
     picked: Mutex<HashSet<PathBuf>>,
+    roots: Mutex<Vec<PathBuf>>,
 }
 
 /// Canonical form of `path`. A file that does not exist yet (a Save target) is its canonical
@@ -54,7 +58,60 @@ impl Scope {
         Scope {
             data_dir: fs::canonicalize(data_dir).unwrap_or_else(|_| data_dir.to_path_buf()),
             picked: Mutex::new(HashSet::new()),
+            roots: Mutex::new(Vec::new()),
         }
+    }
+
+    /// Adds a root folder the user chose (folder dialog, a workspace file they opened, the
+    /// command line); returns its canonical form. Not a folder: `InvalidName`.
+    pub fn add_root(&self, path: &Path) -> Result<PathBuf, IpcError> {
+        let path = canonical(path)?;
+        let meta = fs::metadata(&path).map_err(|e| IpcError::from_io(&e, &path))?;
+        if !meta.is_dir() {
+            return Err(IpcError::new(IpcErrorCode::InvalidName, "not a folder").with_path(&path));
+        }
+        let mut roots = self.roots.lock().unwrap_or_else(|e| e.into_inner());
+        if !roots.contains(&path) {
+            roots.push(path.clone());
+        }
+        Ok(path)
+    }
+
+    /// Removes a root folder; true when it was one. Files opened from it stay reachable.
+    pub fn remove_root(&self, path: &Path) -> bool {
+        let wanted = canonical(path).unwrap_or_else(|_| path.to_path_buf());
+        let mut roots = self.roots.lock().unwrap_or_else(|e| e.into_inner());
+        let before = roots.len();
+        roots.retain(|root| root != &wanted && root.as_path() != path);
+        roots.len() != before
+    }
+
+    /// Removes every root folder (Close Workspace).
+    pub fn clear_roots(&self) {
+        self.roots.lock().unwrap_or_else(|e| e.into_inner()).clear();
+    }
+
+    /// The root folders, in the order they were added.
+    pub fn roots(&self) -> Vec<PathBuf> {
+        self.roots.lock().unwrap_or_else(|e| e.into_inner()).clone()
+    }
+
+    /// Whether a canonical path is a root folder or inside one.
+    pub fn in_roots(&self, canonical: &Path) -> bool {
+        self.roots
+            .lock()
+            .unwrap_or_else(|e| e.into_inner())
+            .iter()
+            .any(|root| canonical.starts_with(root))
+    }
+
+    /// Keeps a file reachable on its own (a file opened from a root stays so after the root is
+    /// removed).
+    pub fn keep(&self, canonical: &Path) {
+        self.picked
+            .lock()
+            .unwrap_or_else(|e| e.into_inner())
+            .insert(canonical.to_path_buf());
     }
 
     /// Adds a path the user picked in an OS dialog; returns its canonical form.
@@ -70,13 +127,17 @@ impl Scope {
     /// The canonical path if it is in scope, else `OutOfScope`.
     pub fn check(&self, path: &Path) -> Result<PathBuf, IpcError> {
         let canonical = canonical(path)?;
-        let picked = self.picked.lock().unwrap_or_else(|e| e.into_inner());
-        if picked.contains(&canonical) || canonical.starts_with(&self.data_dir) {
+        let picked = self
+            .picked
+            .lock()
+            .unwrap_or_else(|e| e.into_inner())
+            .contains(&canonical);
+        if picked || canonical.starts_with(&self.data_dir) || self.in_roots(&canonical) {
             Ok(canonical)
         } else {
             Err(IpcError::new(
                 IpcErrorCode::OutOfScope,
-                "not a file picked in a dialog or inside the data directory",
+                "not a file picked in a dialog, inside a workspace folder or inside the data directory",
             )
             .with_path(path))
         }
@@ -184,6 +245,10 @@ pub fn read_file(
     let meta = fs::metadata(&path).map_err(|e| IpcError::from_io(&e, &path))?;
     if meta.is_dir() {
         return Err(IpcError::new(IpcErrorCode::Io, "is a directory").with_path(&path));
+    }
+    // Opened from a workspace folder: stays reachable if the folder is removed.
+    if scope.in_roots(&path) {
+        scope.keep(&path);
     }
     match limits.mode(meta.len()) {
         Mode::TooLarge => Ok(ReadResult::TooLarge(TooLarge {

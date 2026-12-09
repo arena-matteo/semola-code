@@ -11,6 +11,7 @@ pub mod logging;
 pub mod redact;
 pub mod retention;
 pub mod settings;
+pub mod workspace;
 
 use data_dir::Resolved;
 use ipc_error::IpcError;
@@ -38,6 +39,19 @@ pub struct AppState {
     pub large: large::Sessions,
     /// Files named on the command line, handed out once by `get_startup_files`.
     pub startup_files: std::sync::Mutex<Vec<String>>,
+    /// The workspace file and folders named on the command line, handed out once by
+    /// `get_startup_workspace` (m1-explorer-multiroot).
+    pub startup_workspace: std::sync::Mutex<Option<StartupWorkspace>>,
+}
+
+/// What the command line asked to open besides files: a workspace file (read, or the error
+/// reading it) and folders, already workspace folders.
+#[derive(Debug, Clone, PartialEq, Serialize, Default)]
+#[serde(rename_all = "camelCase")]
+pub struct StartupWorkspace {
+    pub workspace: Option<workspace::Workspace>,
+    pub error: Option<IpcError>,
+    pub folders: Vec<String>,
 }
 
 /// Payload of `get_app_info` (docs/ROADMAP.md §IPC contract), plus the data-dir warnings the
@@ -464,6 +478,134 @@ pub fn startup_files(scope: &files::Scope, files: Vec<std::path::PathBuf>) -> Ve
         .collect()
 }
 
+/// Opens the command line's workspace file and folders (THINK decision 5): the workspace's
+/// folders and the named folders become roots, the workspace file joins the scope.
+pub fn startup_workspace(
+    scope: &files::Scope,
+    paths: &workspace::StartupPaths,
+) -> StartupWorkspace {
+    let mut out = StartupWorkspace::default();
+    if let Some(file) = &paths.workspace {
+        match scope
+            .allow(file)
+            .and_then(|f| workspace::read_workspace(scope, &f))
+        {
+            Ok(ws) => {
+                log_workspace_open(&ws, "cli");
+                out.workspace = Some(ws);
+            }
+            Err(e) => out.error = Some(e),
+        }
+    }
+    for folder in &paths.folders {
+        if let Ok(root) = scope.add_root(folder) {
+            logging::log_event(
+                "explorer.root",
+                serde_json::json!({"action": "add", "path": root.display().to_string(), "source": "cli"}),
+            );
+            out.folders.push(root.display().to_string());
+        }
+    }
+    out
+}
+
+fn log_workspace_open(ws: &workspace::Workspace, source: &str) {
+    let settings = ws.settings.as_object().map_or(0, |m| m.len());
+    logging::log_event(
+        "workspace.open",
+        serde_json::json!({
+            "path": ws.path,
+            "folders": ws.folders.iter().filter(|f| f.exists).count(),
+            "missing": ws.folders.iter().filter(|f| !f.exists).count(),
+            "settings": settings,
+            "source": source,
+        }),
+    );
+}
+
+/// The command line's workspace and folders, once (later calls get an empty answer).
+#[tauri::command]
+fn get_startup_workspace(state: State<'_, AppState>) -> StartupWorkspace {
+    state
+        .startup_workspace
+        .lock()
+        .unwrap_or_else(|e| e.into_inner())
+        .take()
+        .unwrap_or_default()
+}
+
+/// One level of a workspace folder for the explorer (`explorer.list`).
+#[tauri::command]
+async fn list_dir(
+    state: State<'_, AppState>,
+    path: String,
+) -> Result<workspace::Listing, IpcError> {
+    let started = std::time::Instant::now();
+    let result = workspace::list_dir(&state.scope, std::path::Path::new(&path));
+    let mut fields = file_event_fields(&path, started, result.as_ref().err());
+    if let Ok(listing) = &result {
+        fields.insert("entries".into(), listing.entries.len().into());
+        fields.insert("skipped".into(), listing.skipped.into());
+    }
+    log_file_event("explorer.list", fields, result.is_err());
+    result
+}
+
+/// Opens a workspace file in scope (picked, or the open one again after an edit): its folders
+/// replace the current workspace folders (`workspace.open`).
+#[tauri::command]
+async fn open_workspace(
+    state: State<'_, AppState>,
+    path: String,
+    source: Option<String>,
+) -> Result<workspace::Workspace, IpcError> {
+    let file = state.scope.check(std::path::Path::new(&path))?;
+    // Read first, so a broken file leaves the current folders alone.
+    let text = std::fs::read_to_string(&file).map_err(|e| IpcError::from_io(&e, &file))?;
+    workspace::parse_workspace(&file, &text)?;
+    state.scope.clear_roots();
+    let ws = workspace::read_workspace(&state.scope, &file)?;
+    log_workspace_open(&ws, source.as_deref().unwrap_or("dialog"));
+    Ok(ws)
+}
+
+/// Writes a workspace file in scope; its folders must be the open ones (`workspace.save`).
+#[tauri::command]
+async fn save_workspace(
+    state: State<'_, AppState>,
+    path: String,
+    json: Value,
+) -> Result<(), IpcError> {
+    let started = std::time::Instant::now();
+    let result = workspace::write_workspace(&state.scope, std::path::Path::new(&path), &json);
+    let mut fields = file_event_fields(&path, started, result.as_ref().err());
+    let folders = json
+        .get("folders")
+        .and_then(Value::as_array)
+        .map_or(0, |f| f.len());
+    fields.insert("folders".into(), folders.into());
+    log_file_event("workspace.save", fields, result.is_err());
+    result
+}
+
+/// Removes a workspace folder from the scope (files opened from it stay reachable).
+#[tauri::command]
+fn remove_root(state: State<'_, AppState>, path: String) -> bool {
+    let removed = state.scope.remove_root(std::path::Path::new(&path));
+    logging::log_event(
+        "explorer.root",
+        serde_json::json!({"action": "remove", "path": path, "removed": removed}),
+    );
+    removed
+}
+
+/// Closes the workspace: no workspace folders any more.
+#[tauri::command]
+fn close_workspace(state: State<'_, AppState>) {
+    state.scope.clear_roots();
+    logging::log_event("workspace.close", Value::Null);
+}
+
 /// The encodings the user can pick (WHATWG names, common ones first; m1-encoding-eol).
 #[tauri::command]
 fn list_encodings() -> Vec<&'static str> {
@@ -594,10 +736,20 @@ pub fn run() {
             }
             let scope = files::Scope::new(&resolved.path);
             let cwd = std::env::current_dir().unwrap_or_default();
-            let named = startup_files(&scope, large::file_args(std::env::args_os(), &cwd));
-            if !named.is_empty() {
-                logging::log_event("app.args", serde_json::json!({ "files": named.len() }));
+            let paths =
+                workspace::sort_startup_paths(large::file_args(std::env::args_os(), &cwd));
+            let named = startup_files(&scope, paths.files.clone());
+            if !named.is_empty() || paths.workspace.is_some() || !paths.folders.is_empty() {
+                logging::log_event(
+                    "app.args",
+                    serde_json::json!({
+                        "files": named.len(),
+                        "folders": paths.folders.len(),
+                        "workspace": paths.workspace.is_some(),
+                    }),
+                );
             }
+            let opened = startup_workspace(&scope, &paths);
             app.manage(AppState {
                 data_dir: resolved,
                 log: log_config,
@@ -606,6 +758,7 @@ pub fn run() {
                 log_file,
                 large: large::Sessions::default(),
                 startup_files: std::sync::Mutex::new(named),
+                startup_workspace: std::sync::Mutex::new(Some(opened)),
             });
             match app.get_webview_window(MAIN_WINDOW) {
                 // Used by the launch smoke check (m0-tauri-scaffold S6) and later perf tooling.
@@ -627,7 +780,15 @@ pub fn run() {
             write_commit,
             write_abort,
             get_startup_files,
+            get_startup_workspace,
+            list_dir,
+            open_workspace,
+            save_workspace,
+            remove_root,
+            close_workspace,
             dialog::pick_open_file,
+            dialog::pick_folder,
+            dialog::pick_workspace_file,
             dialog::pick_save_file,
             dialog::confirm_save,
             dialog::set_dirty,
@@ -675,6 +836,40 @@ mod tests {
         )
         .unwrap_err();
         assert_eq!(err.code, ipc_error::IpcErrorCode::NotFound);
+    }
+
+    #[test]
+    fn startup_workspace_opens_the_workspace_file_and_the_folders() {
+        let data = data_dir::test_support::TempDir::new("startup-ws-data");
+        let user = data_dir::test_support::TempDir::new("startup-ws-user");
+        for dir in ["a", "b", "c"] {
+            std::fs::create_dir_all(user.path().join(dir)).unwrap();
+        }
+        std::fs::write(user.path().join("c/x.txt"), "x").unwrap();
+        let file = user.path().join("two.semola-workspace");
+        std::fs::write(
+            &file,
+            r#"{"folders": [{"path": "a"}, {"path": "b"}], "settings": {"k": 1}}"#,
+        )
+        .unwrap();
+        let scope = files::Scope::new(data.path());
+        let paths = workspace::sort_startup_paths(vec![file.clone(), user.path().join("c")]);
+        let opened = startup_workspace(&scope, &paths);
+        let ws = opened.workspace.unwrap();
+        assert_eq!(ws.folders.len(), 2);
+        assert_eq!(ws.settings, serde_json::json!({"k": 1}));
+        assert_eq!(opened.folders.len(), 1);
+        assert!(opened.error.is_none());
+        assert_eq!(scope.roots().len(), 3);
+        assert!(scope.check(&user.path().join("c/x.txt")).is_ok());
+        assert!(scope.check(&file).is_ok());
+        // A broken workspace file: the error is handed to the front end, no folders added.
+        std::fs::write(&file, "{").unwrap();
+        let scope = files::Scope::new(data.path());
+        let broken = startup_workspace(&scope, &paths);
+        assert!(broken.workspace.is_none());
+        assert_eq!(broken.error.unwrap().code, ipc_error::IpcErrorCode::Io);
+        assert_eq!(scope.roots().len(), 1);
     }
 
     /// The constants must match the window declared in tauri.conf.json.
