@@ -1,0 +1,159 @@
+{
+  "schema_version": "2.0",
+  "task_id": "m1-explorer-multiroot",
+  "handoff_id": "m1-explorer-multiroot.report.S4.r1",
+  "revision": 1,
+  "created_at": "2026-12-09T17:06:45Z",
+  "stage": "report",
+  "producer": "Executor",
+  "consumer": "User",
+  "predecessor": {
+    "path": "WORKFLOW_HANDOFFS/m1-explorer-multiroot/plan.r2.approved.json",
+    "handoff_id": "m1-explorer-multiroot.plan.r2.approved",
+    "revision": 2,
+    "sha256": "2f3142aadd9f1eb940f72bb7977ba9c40f5c2f6fc75790aedfb27ba9073e977a"
+  },
+  "intent": {
+    "objective": "Multi-root explorer: a lazily listed tree in the side bar with several root folders (add/remove), VS Code-style preview on click, every file shown (a setting hides hidden ones); roots enforced by the Rust path scope (no ../ or symlink escape); .semola-workspace files with folders and workspace-level settings, opened and saved; folders and workspace files on the command line; an automated script checks a two-root workspace.",
+    "task_class": "substantial"
+  },
+  "scope": {
+    "allowed_paths": [
+      "src-tauri/src",
+      "src-tauri/capabilities",
+      "src/lib",
+      "src/app",
+      "src/App.svelte",
+      "scripts/e2e",
+      ".github/workflows/ci.yml",
+      "README.md",
+      "CHANGELOG.md",
+      "WORKFLOW_HANDOFFS/m1-explorer-multiroot"
+    ],
+    "exclusions": [
+      "Create, rename, delete, move (T21+)",
+      "File watching and automatic refresh (T22)",
+      "Reopening the last workspace at start (T45 session restore)",
+      "Exclusion globs (owner: show everything)",
+      "Single instance (T56)",
+      "E2E test suite",
+      "Fixes to delivered work (change-assurance)"
+    ],
+    "constraints": [
+      "Rust is the authority on scope: any path outside the roots, the picked files and the data dir is rejected after canonicalisation",
+      "list_dir returns entries sorted folders first, case-insensitive",
+      "Owner decisions: VS Code click (preview, double click keeps), every file shown with explorer.showHiddenFiles (default true), workspace file with folders and settings, evidence also by an automated script",
+      "Workspace files written atomically",
+      "Verification commands are single exact commands",
+      "Every edited file must be inside the current step's paths",
+      "Plan <= 6 atomic steps, one Conventional Commit per step on branch feat/m1-explorer-multiroot, no-reply identity only, manual handoffs",
+      "Owner approves the exact plan revision with wf approve before any edit (HIGH: path-scope security and new IPC commands, file-system writes, more than 10 files)"
+    ]
+  },
+  "context": {
+    "facts": [],
+    "assumptions": [],
+    "blocking_unknowns": []
+  },
+  "artifacts": [
+    {
+      "id": "PLAN",
+      "path": "WORKFLOW_HANDOFFS/m1-explorer-multiroot/plan.r2.approved.json",
+      "purpose": "Approved plan executed by this report",
+      "sha256": "2f3142aadd9f1eb940f72bb7977ba9c40f5c2f6fc75790aedfb27ba9073e977a"
+    }
+  ],
+  "acceptance_criteria": [
+    {
+      "id": "AC1",
+      "condition": "Rust (THINK decisions 1-3, 5, 6): Scope with roots (add_root, remove_root), ../ and symlink escapes rejected; pick_folder; list_dir sorted folders first case-insensitive, hidden flag, symlink kinds, skipped entries; read_workspace (JSONC, relative paths, missing folders) and atomic write_workspace; command-line folders and workspace files; Rust tests; npm run verify passes.",
+      "verification": {
+        "kind": "command",
+        "instruction": "npm run verify",
+        "expected_result": "exit 0",
+        "match": {
+          "exit_code": 0
+        }
+      }
+    },
+    {
+      "id": "AC2",
+      "condition": "Front-end models (THINK decisions 3, 4, 6): workspace model (parse, serialize, unknown keys kept, settings to the workspace layer, reload on save), explorer tree model (lazy expand, flatten, keyboard, type-ahead, reveal), explorer.showHiddenFiles (EN/IT), commands Open Workspace, Save Workspace As, Add Folder, Remove Folder, Close Workspace; Vitest; npm run verify passes.",
+      "verification": {
+        "kind": "command",
+        "instruction": "npm run verify",
+        "expected_result": "exit 0",
+        "match": {
+          "exit_code": 0
+        }
+      }
+    },
+    {
+      "id": "AC3",
+      "condition": "Explorer view (THINK decision 4): tree in the side bar with windowed rows, click preview and double click keep, folders toggle, header actions, empty state, root context menu, ARIA tree keyboard; startup workspace, folders and files; log events; Vitest; npm run verify passes.",
+      "verification": {
+        "kind": "command",
+        "instruction": "npm run verify",
+        "expected_result": "exit 0",
+        "match": {
+          "exit_code": 0
+        }
+      }
+    },
+    {
+      "id": "AC4",
+      "condition": "scripts/e2e/explorer.py (THINK decision 7) with unit tests, run in CI after the debug build on Ubuntu; its result on the generated two-root fixture; the owner's real-app check with the saved workspace file compared by the agent and the log read; npm run verify passes.",
+      "verification": {
+        "kind": "command",
+        "instruction": "npm run verify",
+        "expected_result": "exit 0",
+        "match": {
+          "exit_code": 0
+        }
+      }
+    },
+    {
+      "id": "AC5",
+      "condition": "README and CHANGELOG document the explorer, workspace files, the setting and the command line; the PR's CI run is green before the squash merge, or the owner records an exception with local CI evidence while the Actions quota is used up.",
+      "verification": {
+        "kind": "command",
+        "instruction": "gh run list --branch feat/m1-explorer-multiroot --workflow CI --limit 1",
+        "expected_result": "the latest run is listed",
+        "match": {
+          "exit_code": 0
+        }
+      }
+    }
+  ],
+  "approval": {
+    "status": "pending",
+    "evidence": null
+  },
+  "payload": {
+    "plan_ref": "PLAN",
+    "step_id": "S4",
+    "status": "PASS",
+    "correction_cycles": 1,
+    "changed_paths": [
+      ".github/workflows/ci.yml",
+      "WORKFLOW_HANDOFFS/m1-explorer-multiroot/evidence/S4.AC4.r1.json",
+      "WORKFLOW_HANDOFFS/m1-explorer-multiroot/evidence/S4.e2e-explorer.txt",
+      "WORKFLOW_HANDOFFS/m1-explorer-multiroot/evidence/S4.owner-check.txt",
+      "scripts/e2e/explorer.py",
+      "scripts/e2e/test_explorer.py"
+    ],
+    "results": [
+      {
+        "criterion_ref": "AC4",
+        "status": "PASS",
+        "evidence": "exit_code=0; output_sha256=729cc806ac0188aa550173bee9bc3149c0ed7143f3c5fc8d747676fbcc5add3b; scripts/e2e/explorer.py (standard library, reuses scripts/release/smoke.py start/stop) builds rootA (sub/deep.txt, a.txt, Mixed.TXT, .hidden, link-in -> sub, escape -> ../outside), rootB/b.txt, outside/secret.txt and two.semola-workspace (rootA, rootB named Bee, missing gone; explorer.showHiddenFiles false), runs the app with the workspace and a file from each root, then with rootA alone, and checks app.args, workspace.open (cli, 2 folders, 1 missing, 1 setting), file.open ok in each root, explorer.root add cli, explorer.list of rootA (6 entries, 0 skipped). Debug build: 8 passed, 0 failed (evidence/S4.e2e-explorer.txt). scripts/e2e/test_explorer.py: 7 tests with a fake app, OK. CI verify job (Ubuntu only, after the debug build): installs xvfb, runs the e2e unit tests and xvfb-run -a scripts/e2e/explorer.py (timeout 5 min); actionlint clean. Not run on GitHub: Actions quota out until 1 Jan 2027 (local run recorded). Owner real-app check: 'tutto ok' (evidence/S4.owner-check.txt): previews and kept tabs, links, hidden toggle, Save Workspace As, Close and Open Workspace (2 folders, 0 missing), Remove Folder; the saved file holds only {\"path\": \"rootA\"}, relative, matching the log (workspace.save folders 1). Owner note: picking folders was awkward on KDE. Cause: tauri-plugin-dialog 2.9.0 default feature gtk3 (GTK file chooser on KDE; Gtk-CRITICAL / GLib-GIO-CRITICAL chooser warnings in stderr). The xdg-portal feature would give the native KDE dialog; owner decision: a separate task after T20, not in this plan.",
+        "evidence_ref": {
+          "path": "WORKFLOW_HANDOFFS/m1-explorer-multiroot/evidence/S4.AC4.r1.json",
+          "sha256": "239780f25e0865f27a800ad672e8014fc3ae0edcecc7424abdd81f3e97f2deb2"
+        }
+      }
+    ],
+    "next_step": "S5"
+  },
+  "next_action": "Human reviews the report; the next step starts only on an explicit go-ahead."
+}
