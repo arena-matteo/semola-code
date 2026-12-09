@@ -285,5 +285,10 @@
   "find.count": "{index} of {total}",
   "find.countNoCurrent": "? of {total}",
   "find.noResults": "No results",
-  "find.readOnly": "This file is read-only: Replace is not available."
+  "find.readOnly": "This file is read-only: Replace is not available.",
+  "command.category.selection": "Selection",
+  "command.editor.action.insertCursorAbove": "Add Cursor Above",
+  "command.editor.action.insertCursorBelow": "Add Cursor Below",
+  "command.editor.action.addSelectionToNextFindMatch": "Add Selection to Next Find Match",
+  "command.editor.action.selectHighlights": "Select All Occurrences of Find Match"
 }

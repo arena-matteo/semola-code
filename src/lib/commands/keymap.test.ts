@@ -87,7 +87,7 @@ describe("default keymap", () => {
 
   it("leaves CodeMirror's own keys to the editor, on Windows, Linux and macOS", () => {
     expect(editorConflicts(bindingsFor(false), EDITOR, false)).toEqual({});
-    expect(editorConflicts(bindingsFor(false), EDITOR, false, true)).toEqual({});
+    expect(editorConflicts(bindingsFor(false, KEYMAP, true), EDITOR, false, true)).toEqual({});
     expect(editorConflicts(bindingsFor(true), EDITOR, true)).toEqual({});
   });
 });

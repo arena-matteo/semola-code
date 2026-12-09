@@ -8,6 +8,7 @@ export const CATEGORIES = {
   editor: "command.category.editor",
   go: "command.category.go",
   find: "command.category.find",
+  selection: "command.category.selection",
 } as const;
 
 export interface CommandInfo {
@@ -62,6 +63,10 @@ export const COMMAND_IDS = [
   "togglePreserveCase",
   "toggleFindInSelection",
   "closeFindWidget",
+  "editor.action.insertCursorAbove",
+  "editor.action.insertCursorBelow",
+  "editor.action.addSelectionToNextFindMatch",
+  "editor.action.selectHighlights",
 ] as const;
 
 export type CommandId = (typeof COMMAND_IDS)[number];
@@ -117,4 +122,12 @@ export const COMMANDS: Record<CommandId, CommandInfo> = {
   togglePreserveCase: info("togglePreserveCase", "find"),
   toggleFindInSelection: info("toggleFindInSelection", "find"),
   closeFindWidget: info("closeFindWidget", "find"),
+  // Multi-cursor (m1-editing-essentials, THINK decision 5).
+  "editor.action.insertCursorAbove": info("editor.action.insertCursorAbove", "selection"),
+  "editor.action.insertCursorBelow": info("editor.action.insertCursorBelow", "selection"),
+  "editor.action.addSelectionToNextFindMatch": info(
+    "editor.action.addSelectionToNextFindMatch",
+    "selection",
+  ),
+  "editor.action.selectHighlights": info("editor.action.selectHighlights", "selection"),
 };

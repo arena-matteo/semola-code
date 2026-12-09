@@ -17,6 +17,20 @@
   { "key": "alt+r", "mac": "cmd+alt+r", "command": "toggleFindRegex" },
   { "key": "alt+p", "mac": "cmd+alt+p", "command": "togglePreserveCase" },
   { "key": "alt+l", "mac": "cmd+alt+l", "command": "toggleFindInSelection" },
+  {
+    "key": "ctrl+alt+up",
+    "linux": "shift+alt+up",
+    "mac": "cmd+alt+up",
+    "command": "editor.action.insertCursorAbove"
+  },
+  {
+    "key": "ctrl+alt+down",
+    "linux": "shift+alt+down",
+    "mac": "cmd+alt+down",
+    "command": "editor.action.insertCursorBelow"
+  },
+  { "key": "ctrl+d", "mac": "cmd+d", "command": "editor.action.addSelectionToNextFindMatch" },
+  { "key": "ctrl+shift+l", "mac": "cmd+shift+l", "command": "editor.action.selectHighlights" },
   { "key": "ctrl+shift+s", "mac": "cmd+shift+s", "command": "workbench.action.files.saveAs" },
   { "key": "ctrl+,", "mac": "cmd+,", "command": "workbench.action.openSettings" },
   { "key": "ctrl+w", "mac": "cmd+w", "command": "workbench.action.closeActiveEditor" },

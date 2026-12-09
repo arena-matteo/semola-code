@@ -26,6 +26,11 @@
   } from "../lib/statusbar/items";
   import { INDENT_SIZES, detectIndentation, type Indentation } from "../lib/editor/indentation";
   import { gotoPrompt, parseGotoLine } from "../lib/editor/goto";
+  import {
+    addSelectionToNextFindMatch,
+    insertCursor,
+    selectHighlights,
+  } from "../lib/editor/multicursor";
   import FindWidget from "./FindWidget.svelte";
   import {
     EMPTY_FIND,
@@ -138,7 +143,8 @@
   let container = $state<Container>({ ...UNBOUNDED });
 
   // Default keymap (m1-command-palette): shortcuts and their labels come from keymap.json.
-  const bindings = $derived(bindingsFor(mac));
+  // Linux has keys of its own (keymap.json `linux`, m1-editing-essentials).
+  const bindings = $derived(bindingsFor(mac, undefined, info?.os === "linux"));
   const keys = (id: CommandId) => commandLabel(id, bindings, mac) ?? "";
   const sidebarTitle = $derived(
     t("toggle.sidebar", { keys: keys("workbench.action.toggleSidebarVisibility") }),
@@ -517,6 +523,14 @@
   const FIND_LOG_MS = 800;
 
   const editorView = () => (editor ? editor.view() : null);
+
+  /** Runs an editor command on the active view and gives the editor the focus back. */
+  function withView(run: (view: EditorView) => boolean) {
+    const view = editorView();
+    if (!view) return;
+    run(view);
+    view.focus();
+  }
   const findReadOnly = () => documents.current()?.readOnly === true;
 
   function findConfig(view: EditorView): FindConfig {
@@ -919,6 +933,23 @@
       },
       toggleFindInSelection: { run: () => toggleFind("inSelection"), when: () => findOpen },
       closeFindWidget: { run: () => closeFind(), when: () => findOpen },
+      // Multi-cursor (m1-editing-essentials, THINK decision 5).
+      "editor.action.insertCursorAbove": {
+        run: () => withView((view) => insertCursor(view, false)),
+        when: () => editor !== null && documents.current() !== null,
+      },
+      "editor.action.insertCursorBelow": {
+        run: () => withView((view) => insertCursor(view, true)),
+        when: () => editor !== null && documents.current() !== null,
+      },
+      "editor.action.addSelectionToNextFindMatch": {
+        run: () => withView(addSelectionToNextFindMatch),
+        when: () => editor !== null && documents.current() !== null,
+      },
+      "editor.action.selectHighlights": {
+        run: () => withView(selectHighlights),
+        when: () => editor !== null && documents.current() !== null,
+      },
     };
     const stops = Object.entries(handlers).map(([id, handler]) =>
       commands.register({ id, ...COMMANDS[id as CommandId], ...handler }),
