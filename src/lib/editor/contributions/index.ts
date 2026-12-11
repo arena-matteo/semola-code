@@ -1,5 +1,5 @@
-// The editor module's contribution (A4): the texts its own files use, and since feature-views the
-// find widget's commands and keys with their texts.
+// The editor module's contribution (A4): the texts its own files use, and since feature-views its
+// views' (editor area, tab strip, find widget) commands, keys and texts.
 import type { Contribution } from "../../contributions";
 import type { CommandInfo } from "../../commands/catalog";
 import commands from "./commands.json";

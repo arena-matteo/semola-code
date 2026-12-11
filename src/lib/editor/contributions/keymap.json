@@ -43,5 +43,40 @@
     "key": "alt+l",
     "mac": "cmd+alt+l",
     "command": "toggleFindInSelection"
+  },
+  {
+    "key": "ctrl+w",
+    "mac": "cmd+w",
+    "command": "workbench.action.closeActiveEditor"
+  },
+  {
+    "key": "ctrl+pagedown",
+    "mac": "cmd+alt+right",
+    "command": "workbench.action.nextEditor"
+  },
+  {
+    "key": "ctrl+tab",
+    "mac": "ctrl+tab",
+    "command": "workbench.action.nextEditor"
+  },
+  {
+    "key": "ctrl+pageup",
+    "mac": "cmd+alt+left",
+    "command": "workbench.action.previousEditor"
+  },
+  {
+    "key": "ctrl+shift+tab",
+    "mac": "ctrl+shift+tab",
+    "command": "workbench.action.previousEditor"
+  },
+  {
+    "key": "ctrl+shift+pagedown",
+    "mac": "cmd+shift+pagedown",
+    "command": "workbench.action.moveEditorRight"
+  },
+  {
+    "key": "ctrl+shift+pageup",
+    "mac": "cmd+shift+pageup",
+    "command": "workbench.action.moveEditorLeft"
   }
 ]

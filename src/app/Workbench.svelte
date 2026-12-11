@@ -5,7 +5,7 @@
   import { t } from "../lib/i18n";
   import type { AppInfo } from "../lib/ipc/types";
   import ActivityBar from "./ActivityBar.svelte";
-  import EditorArea from "./EditorArea.svelte";
+  import EditorArea from "../lib/editor/EditorArea.svelte";
   import SettingsView from "./SettingsView.svelte";
   import CommandPalette from "./CommandPalette.svelte";
   import InputBox from "./InputBox.svelte";
@@ -76,7 +76,7 @@
   import { logContent, logEvent, type ContentKind } from "../lib/log";
   import { documents as appDocuments, type DocumentsStore } from "../lib/editor/documents";
   import { createEditBatcher, type Cursor } from "../lib/editor/editor";
-  import type { EditorApi } from "./CodeEditor.svelte";
+  import type { EditorApi } from "../lib/editor/CodeEditor.svelte";
   import type { ViewUpdate } from "@codemirror/view";
   import { isMacPlatform } from "./platform";
   import { afterNextPaint, reportReady } from "../lib/ready-events";
@@ -85,7 +85,7 @@
   import { createFileActions, fileCommands } from "./commands/files";
   import { preferenceCommands } from "./commands/preferences";
   import { createLogActions, logCommands } from "./commands/logs";
-  import { createTabActions, tabCommands } from "./commands/tabs";
+  import { createTabActions, tabCommands } from "../lib/editor/tab-commands";
   import { createEncodingActions, encodingCommands } from "./commands/encoding";
   import { createIndentationActions, indentationCommands } from "./commands/indentation";
   import { findCommands, type FindOption } from "../lib/editor/find-commands";

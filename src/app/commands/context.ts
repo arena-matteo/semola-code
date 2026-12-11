@@ -9,7 +9,7 @@ import type { ExplorerTree } from "../../lib/explorer/tree";
 import type { SettingsStore } from "../../lib/settings/store";
 import type { AppInfo, Encoding, LogInfo } from "../../lib/ipc/types";
 import type { LogFn } from "../layout/actions";
-import type { EditorApi } from "../CodeEditor.svelte";
+import type { EditorApi } from "../../lib/editor/CodeEditor.svelte";
 import type { QuickPickItem } from "../QuickPick.svelte";
 
 export type Handler = CommandHandler;

@@ -10,11 +10,11 @@
     type DocumentsState,
     type OpenDocument,
     type TabKey,
-  } from "../lib/editor/documents";
-  import type { Cursor } from "../lib/editor/editor";
-  import { t } from "../lib/i18n";
-  import { formatSize } from "../lib/editor/large";
-  import type { AppInfo } from "../lib/ipc/types";
+  } from "./documents";
+  import type { Cursor } from "./editor";
+  import { t } from "../i18n";
+  import { formatSize } from "./large";
+  import type { AppInfo } from "../ipc/types";
   import CodeEditor, { type EditorApi } from "./CodeEditor.svelte";
   import TabStrip from "./TabStrip.svelte";
 

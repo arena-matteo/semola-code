@@ -46,5 +46,37 @@
   "closeFindWidget": {
     "title": "command.closeFindWidget",
     "category": "command.category.find"
+  },
+  "workbench.action.closeActiveEditor": {
+    "title": "command.workbench.action.closeActiveEditor",
+    "category": "command.category.view"
+  },
+  "workbench.action.closeOtherEditors": {
+    "title": "command.workbench.action.closeOtherEditors",
+    "category": "command.category.view"
+  },
+  "workbench.action.closeAllEditors": {
+    "title": "command.workbench.action.closeAllEditors",
+    "category": "command.category.view"
+  },
+  "workbench.action.nextEditor": {
+    "title": "command.workbench.action.nextEditor",
+    "category": "command.category.view"
+  },
+  "workbench.action.previousEditor": {
+    "title": "command.workbench.action.previousEditor",
+    "category": "command.category.view"
+  },
+  "workbench.action.moveEditorLeft": {
+    "title": "command.workbench.action.moveEditorLeft",
+    "category": "command.category.view"
+  },
+  "workbench.action.moveEditorRight": {
+    "title": "command.workbench.action.moveEditorRight",
+    "category": "command.category.view"
+  },
+  "workbench.action.keepEditor": {
+    "title": "command.workbench.action.keepEditor",
+    "category": "command.category.view"
   }
 }
