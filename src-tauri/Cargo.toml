@@ -12,7 +12,7 @@ path = "src/lib.rs"
 
 # ADR-0002 (docs/ARCHITECTURE.md): the app is the workspace root; crates/ holds the layers below it.
 [workspace]
-members = ["crates/core", "crates/settings", "crates/log", "crates/files", "crates/workspace", "crates/dialogs"]
+members = ["crates/core", "crates/settings", "crates/log", "crates/files", "crates/workspace", "crates/dialogs", "crates/watch"]
 
 [build-dependencies]
 tauri-build = { version = "=2.8.0", features = [] }
