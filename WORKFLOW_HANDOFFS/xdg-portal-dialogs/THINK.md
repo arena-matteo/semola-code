@@ -20,6 +20,16 @@
 4. **Systems without a portal:** `rfd` falls back to `zenity` for the pickers. Without both, a picker returns nothing: the app logs the error (`rfd` already does) and the action is cancelled; README says so.
 5. **Checks:** unit tests (zenity lookup with a fake `PATH`, the asker switch, the component, the close event); the contract test covers `discard_and_close` and `nativeQuestions`; the explorer end-to-end check; and the **owner's check on KDE**: Open, Save As, Add Folder, Open Workspace and Save Workspace As show KDE's dialogs; the two questions with `zenity`, then without it (the app started with a `PATH` that lacks it) as in-app questions.
 
+## Revision 2 (owner's change after S2)
+
+6. **Ask to install zenity, at the first question.** The first time a question is needed (a tab or the window closed with changes) and the system cannot ask it natively, the app first shows its own install question (in-app, since the OS cannot ask):
+   - it says what zenity is for and shows the command for this system, from `/etc/os-release` (`ID`, `ID_LIKE`): Fedora and RHEL family `sudo dnf install zenity`, Debian and Ubuntu family `sudo apt install zenity`, openSUSE `sudo zypper install zenity`, Arch family `sudo pacman -S zenity`; otherwise a sentence asking to install the `zenity` package with the system's package manager. The app runs no command.
+   - **Copy** copies the command; **Check again** asks Rust again (`PATH` lookup): when zenity is now there, the pending question is asked natively, and every later one; **No** records the refusal: the setting `dialogs.zenity` becomes `"declined"` in the user's settings and the log gets `dialog.zenityPrompt {choice: "declined"}`; then the in-app question of decisions 3 runs; Esc or a click outside means "not now": the in-app question runs and the install question comes back at the next question.
+   - Every answer is logged (`dialog.zenityPrompt {choice: copied | checked | installed | declined | later}`).
+7. **Changing one's mind from the settings:** the setting `dialogs.zenity` (`"ask"`, default, or `"declined"`; application scope, user settings only) is in the Settings tab with the other settings. Set back to `"ask"`, the install question comes again at the next question; once zenity is installed, nothing is asked and the system's questions are used, whatever the setting.
+8. **Every system, when needed:** the flow depends only on "native questions available" and on the install hint. Windows and macOS always have native questions today, so nothing is shown there; a future missing dependency on any system gets the same flow by giving its own hint.
+9. **IPC:** a command `question_support` returns `{ native, installCommand }` (Rust looks again each time, so an install is seen without a restart); `AppInfo.nativeQuestions` stays the value at start.
+
 ## Risk
 
 HIGH: the dialog back end changes on Linux, the IPC contract changes (a field, an event, a command), and a window-close path is added.

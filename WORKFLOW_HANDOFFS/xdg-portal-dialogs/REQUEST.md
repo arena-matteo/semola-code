@@ -11,3 +11,12 @@ Owner's decision on the questions without zenity (2026-12-11), answering: with t
 > 1 e 2 (si consiglia zenity, se non c'e e l'utente non lo vuole installare si va di 1)
 
 Option 1 was: "at start on Linux, check whether zenity is there; if it is missing, the two questions appear as a window inside the app (same texts and buttons)". Option 2 was: "use the portal; if zenity is missing, say so in the log at start and document it as a Linux requirement".
+
+## Revision 2 (owner, 2026-12-11, after S2)
+
+> no voglio che quando zenity manca mi chiede di installarlo. se rispondo no tiene traccia della cosa in log e configurazioni. a quel punto parte quello che dici tu. l'utente puo` sempre cambiare idea e puo installare zenity dalle configurazioni per avere la finestra diversa. Grazie
+
+Answers to the follow-up questions:
+- What installing means: "Comando da copiare" (the app recognises the distribution and shows the right command with a Copy button; after installing, a Check again button switches to the system's questions without a restart; the app runs no command), with: "ma voglio che la cosa sia cosi anche per windows e macos".
+- When to ask: "Alla prima domanda" (the first time a question is needed, a tab or the window closed with changes).
+- On "also for Windows and macOS": "Stesso schema, se serve" (the same flow on every system whenever something is missing for the native questions; today nothing is missing on Windows and macOS, so nothing is shown there).
