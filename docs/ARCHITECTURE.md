@@ -89,8 +89,16 @@ The FE is split in three sub-layers, so FE teams also stay inside their own modu
   3. maps the result to `Result<T, IpcError>`;
   4. writes the activity-log event.
 - A command holds no logic of its own.
-- The TypeScript types and the client in `src/lib/ipc` are **generated** from the Rust types (task A2 picks the tool, `ts-rs` or `specta`). CI fails when the generated files are out of date.
-- A contract test calls every command with a fixture.
+- Since A2 the gateway is `src-tauri/src/gateway/`, one file per area (`app`, `settings`, `files`, `workspace`, `dialogs`, `logs`). `lib.rs` only declares the modules and starts the app. The macro `invoke_handler!` in `gateway/mod.rs` lists every command once, for the app and for the contract test.
+- The TypeScript types in `src/lib/ipc/generated/` are **generated** from the Rust types by `ts-rs`:
+  - `types.ts`: every type the commands exchange;
+  - `commands.ts`: every command with its argument object and result type, from the table in `gateway/bindings.rs`.
+
+  The `bindings` test fails when the files are out of date, so `npm run verify` and CI catch them. To rewrite them: `SEMOLA_BLESS_BINDINGS=1 cargo test --manifest-path src-tauri/Cargo.toml bindings`. `ts-rs` runs in test builds only (`semola-core` feature `bindings`, app dev-dependency).
+- The FE calls the gateway only through `call(name, args)` in `src/lib/ipc/call.ts`, typed by `commands.ts`: a wrong command name, argument or result type is a type error. The client functions in `src/lib/ipc` wrap it. Exception until A4: `src/lib/log.ts` still calls `log_content` directly, with its arguments typed by `commands.ts`.
+- The **contract test** (`gateway/contract.rs`) runs the commands on Tauri's mock runtime, through the real IPC layer:
+  - every command in the table is called by name with arguments shaped as the FE sends them, and its answer must parse as its result type or as an `IpcError`;
+  - the five commands that open an OS dialog are called with a wrong argument and must answer with an argument error, which proves they are registered under that name.
 
 ### lib-BE4FE
 
@@ -150,9 +158,10 @@ Rust: `src-tauri` is a Cargo workspace. The app crate (`src-tauri/src`) is its r
 
 | Module today | Layer | Target |
 | --- | --- | --- |
-| `lib.rs` (22 commands, setup, `StartupHandout`) | gateway | gateway module(s) (A2) |
-| `log_plugin.rs` (builds the `tauri-plugin-log` plugin) | gateway | gateway (A2) |
-| `dialog.rs` (6 commands + dialog logic + close guard) | gateway + BE4FE | commands → gateway, logic → `dialogs` (A2, A3) |
+| `lib.rs` (module list, setup) | gateway | done (A2) |
+| `gateway/` (28 commands, `invoke_handler!`, bindings and contract tests) | gateway | done (A2) |
+| `log_plugin.rs` (builds the `tauri-plugin-log` plugin) | gateway | gateway |
+| `dialog.rs` (dialog logic, close guard) | BE4FE | `dialogs` (A3) |
 | `files.rs` (read/write) | BE4FE | `files` (A3) |
 | `large.rs` | BE4FE | `files` (A3) |
 | `workspace.rs` | BE4FE | `workspace` (A3) |
