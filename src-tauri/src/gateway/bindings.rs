@@ -3,7 +3,7 @@
 //! and result types. The `bindings` test compares them with `src/lib/ipc/generated/` and fails
 //! when those files are stale; `SEMOLA_BLESS_BINDINGS=1` rewrites them. Test builds only.
 
-use crate::{dialog, workspace};
+use crate::dialog;
 use semola_core::{content, encoding, ipc_error};
 use std::path::PathBuf;
 use ts_rs::{Config, TS};
@@ -131,12 +131,12 @@ pub fn commands() -> Vec<Command> {
         cmd(
             "list_dir",
             vec![arg("path", s())],
-            ty::<workspace::Listing>(),
+            ty::<semola_workspace::Listing>(),
         ),
         cmd(
             "open_workspace",
             vec![arg("path", s()), opt("source", s())],
-            ty::<workspace::Workspace>(),
+            ty::<semola_workspace::Workspace>(),
         ),
         cmd(
             "save_workspace",
@@ -262,28 +262,28 @@ fn declarations(cfg: &Config) -> Vec<(String, String)> {
             <semola_logs::access::LogInfo as TS>::decl(cfg),
         ),
         (
-            <workspace::EntryKind as TS>::name(cfg),
-            <workspace::EntryKind as TS>::decl(cfg),
+            <semola_workspace::EntryKind as TS>::name(cfg),
+            <semola_workspace::EntryKind as TS>::decl(cfg),
         ),
         (
-            <workspace::LinkTarget as TS>::name(cfg),
-            <workspace::LinkTarget as TS>::decl(cfg),
+            <semola_workspace::LinkTarget as TS>::name(cfg),
+            <semola_workspace::LinkTarget as TS>::decl(cfg),
         ),
         (
-            <workspace::Entry as TS>::name(cfg),
-            <workspace::Entry as TS>::decl(cfg),
+            <semola_workspace::Entry as TS>::name(cfg),
+            <semola_workspace::Entry as TS>::decl(cfg),
         ),
         (
-            <workspace::Listing as TS>::name(cfg),
-            <workspace::Listing as TS>::decl(cfg),
+            <semola_workspace::Listing as TS>::name(cfg),
+            <semola_workspace::Listing as TS>::decl(cfg),
         ),
         (
-            <workspace::WorkspaceFolder as TS>::name(cfg),
-            <workspace::WorkspaceFolder as TS>::decl(cfg),
+            <semola_workspace::WorkspaceFolder as TS>::name(cfg),
+            <semola_workspace::WorkspaceFolder as TS>::decl(cfg),
         ),
         (
-            <workspace::Workspace as TS>::name(cfg),
-            <workspace::Workspace as TS>::decl(cfg),
+            <semola_workspace::Workspace as TS>::name(cfg),
+            <semola_workspace::Workspace as TS>::decl(cfg),
         ),
     ]
     .into_iter()

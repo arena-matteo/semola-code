@@ -8,7 +8,7 @@
 
 use super::app::StartupHandout;
 use super::bindings;
-use crate::{dialog, workspace};
+use crate::dialog;
 use semola_core::data_dir::test_support::TempDir;
 use semola_core::data_dir::{Resolved, Source};
 use semola_core::ipc_error::IpcErrorCode;
@@ -37,7 +37,7 @@ struct WireError {
 #[serde(deny_unknown_fields)]
 #[allow(dead_code)]
 struct WireStartupWorkspace {
-    workspace: Option<workspace::Workspace>,
+    workspace: Option<semola_workspace::Workspace>,
     error: Option<WireError>,
     folders: Vec<String>,
 }
@@ -224,11 +224,11 @@ fn contract_every_command_answers_with_its_declared_type() {
 
     h.file("root/sub/x.txt", "x");
     let ws = h.file("w.semola-workspace", r#"{"folders": [{"path": "root"}]}"#);
-    let opened: workspace::Workspace =
+    let opened: semola_workspace::Workspace =
         h.ok("open_workspace", json!({ "path": ws, "source": "dialog" }));
     assert_eq!(opened.folders.len(), 1);
     let root = opened.folders[0].path.clone();
-    let listing: workspace::Listing = h.ok("list_dir", json!({ "path": root }));
+    let listing: semola_workspace::Listing = h.ok("list_dir", json!({ "path": root }));
     assert_eq!(listing.entries.len(), 1);
     let () = h.ok(
         "save_workspace",

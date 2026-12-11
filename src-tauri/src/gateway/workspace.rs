@@ -1,6 +1,5 @@
 //! Workspace folders and files, and the explorer's listing.
 
-use crate::workspace;
 use semola_core::ipc_error::IpcError;
 use semola_core::{logging, Session};
 use serde_json::Value;
@@ -8,7 +7,7 @@ use tauri::State;
 
 use super::files::{file_event_fields, log_file_event};
 
-pub(crate) fn log_workspace_open(ws: &workspace::Workspace, source: &str) {
+pub(crate) fn log_workspace_open(ws: &semola_workspace::Workspace, source: &str) {
     let settings = ws.settings.as_object().map_or(0, |m| m.len());
     logging::log_event(
         "workspace.open",
@@ -27,9 +26,9 @@ pub(crate) fn log_workspace_open(ws: &workspace::Workspace, source: &str) {
 pub async fn list_dir(
     state: State<'_, Session>,
     path: String,
-) -> Result<workspace::Listing, IpcError> {
+) -> Result<semola_workspace::Listing, IpcError> {
     let started = std::time::Instant::now();
-    let result = workspace::list_dir(&state.scope, std::path::Path::new(&path));
+    let result = semola_workspace::list_dir(&state.scope, std::path::Path::new(&path));
     let mut fields = file_event_fields(&path, started, result.as_ref().err());
     if let Ok(listing) = &result {
         fields.insert("entries".into(), listing.entries.len().into());
@@ -46,13 +45,13 @@ pub async fn open_workspace(
     state: State<'_, Session>,
     path: String,
     source: Option<String>,
-) -> Result<workspace::Workspace, IpcError> {
+) -> Result<semola_workspace::Workspace, IpcError> {
     let file = state.scope.check(std::path::Path::new(&path))?;
     // Read first, so a broken file leaves the current folders alone.
     let text = std::fs::read_to_string(&file).map_err(|e| IpcError::from_io(&e, &file))?;
-    workspace::parse_workspace(&file, &text)?;
+    semola_workspace::parse_workspace(&file, &text)?;
     state.scope.clear_roots();
-    let ws = workspace::read_workspace(&state.scope, &file)?;
+    let ws = semola_workspace::read_workspace(&state.scope, &file)?;
     log_workspace_open(&ws, source.as_deref().unwrap_or("dialog"));
     Ok(ws)
 }
@@ -65,7 +64,8 @@ pub async fn save_workspace(
     json: Value,
 ) -> Result<(), IpcError> {
     let started = std::time::Instant::now();
-    let result = workspace::write_workspace(&state.scope, std::path::Path::new(&path), &json);
+    let result =
+        semola_workspace::write_workspace(&state.scope, std::path::Path::new(&path), &json);
     let mut fields = file_event_fields(&path, started, result.as_ref().err());
     let folders = json
         .get("folders")

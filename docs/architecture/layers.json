@@ -7,8 +7,7 @@
       "lib": "gateway",
       "dialog": "be4fe",
       "gateway": "gateway",
-      "log_plugin": "gateway",
-      "workspace": "be4fe"
+      "log_plugin": "gateway"
     },
     "ignore": [
       "main"
@@ -40,6 +39,10 @@
       },
       "semola_files": {
         "root": "src-tauri/crates/files/src",
+        "layer": "be4fe"
+      },
+      "semola_workspace": {
+        "root": "src-tauri/crates/workspace/src",
         "layer": "be4fe"
       }
     }

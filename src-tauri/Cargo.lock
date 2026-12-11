@@ -2985,6 +2985,7 @@ dependencies = [
  "semola-files",
  "semola-logs",
  "semola-settings",
+ "semola-workspace",
  "serde",
  "serde_json",
  "sha2",
@@ -3038,6 +3039,16 @@ version = "0.1.0-alpha.1"
 dependencies = [
  "semola-core",
  "serde_json",
+]
+
+[[package]]
+name = "semola-workspace"
+version = "0.1.0-alpha.1"
+dependencies = [
+ "semola-core",
+ "serde",
+ "serde_json",
+ "ts-rs",
 ]
 
 [[package]]

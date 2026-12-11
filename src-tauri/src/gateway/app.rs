@@ -1,6 +1,5 @@
 //! App information and the command line's files and workspace, handed out once.
 
-use crate::workspace;
 use semola_core::data_dir::Resolved;
 use semola_core::ipc_error::IpcError;
 use semola_core::scope::Scope;
@@ -22,7 +21,7 @@ pub struct StartupHandout {
 #[cfg_attr(test, derive(ts_rs::TS))]
 #[serde(rename_all = "camelCase")]
 pub struct StartupWorkspace {
-    pub workspace: Option<workspace::Workspace>,
+    pub workspace: Option<semola_workspace::Workspace>,
     pub error: Option<IpcError>,
     pub folders: Vec<String>,
 }
@@ -93,7 +92,7 @@ pub fn startup_workspace(
     if let Some(file) = &paths.workspace {
         match scope
             .allow(file)
-            .and_then(|f| workspace::read_workspace(scope, &f))
+            .and_then(|f| semola_workspace::read_workspace(scope, &f))
         {
             Ok(ws) => {
                 super::workspace::log_workspace_open(&ws, "cli");

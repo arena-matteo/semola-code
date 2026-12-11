@@ -16,8 +16,8 @@ pub use semola_core::startup::WORKSPACE_EXTENSION;
 
 /// What an entry is; a symbolic link is listed as such, with what it points to in `target`.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
-#[cfg_attr(test, derive(serde::Deserialize))]
-#[cfg_attr(test, derive(ts_rs::TS))]
+#[cfg_attr(feature = "bindings", derive(serde::Deserialize))]
+#[cfg_attr(feature = "bindings", derive(ts_rs::TS))]
 #[serde(rename_all = "camelCase")]
 pub enum EntryKind {
     File,
@@ -29,8 +29,8 @@ pub enum EntryKind {
 /// What a symbolic link points to: a file or folder inside the workspace folders, nothing, or
 /// something outside them (shown, never opened or expanded).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
-#[cfg_attr(test, derive(serde::Deserialize))]
-#[cfg_attr(test, derive(ts_rs::TS))]
+#[cfg_attr(feature = "bindings", derive(serde::Deserialize))]
+#[cfg_attr(feature = "bindings", derive(ts_rs::TS))]
 #[serde(rename_all = "camelCase")]
 pub enum LinkTarget {
     File,
@@ -40,9 +40,9 @@ pub enum LinkTarget {
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
-#[cfg_attr(test, derive(serde::Deserialize))]
-#[cfg_attr(test, derive(ts_rs::TS))]
-#[cfg_attr(test, ts(rename = "DirEntry"))]
+#[cfg_attr(feature = "bindings", derive(serde::Deserialize))]
+#[cfg_attr(feature = "bindings", derive(ts_rs::TS))]
+#[cfg_attr(feature = "bindings", ts(rename = "DirEntry"))]
 #[serde(rename_all = "camelCase")]
 pub struct Entry {
     pub name: String,
@@ -60,8 +60,8 @@ impl Entry {
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
-#[cfg_attr(test, derive(serde::Deserialize))]
-#[cfg_attr(test, derive(ts_rs::TS))]
+#[cfg_attr(feature = "bindings", derive(serde::Deserialize))]
+#[cfg_attr(feature = "bindings", derive(ts_rs::TS))]
 #[serde(rename_all = "camelCase")]
 pub struct Listing {
     pub path: String,
@@ -222,8 +222,8 @@ pub fn strip_jsonc(text: &str) -> String {
 /// A folder of a workspace file: its absolute path (canonical when it exists), the optional
 /// display name, and whether it exists as a folder.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
-#[cfg_attr(test, derive(serde::Deserialize))]
-#[cfg_attr(test, derive(ts_rs::TS))]
+#[cfg_attr(feature = "bindings", derive(serde::Deserialize))]
+#[cfg_attr(feature = "bindings", derive(ts_rs::TS))]
 #[serde(rename_all = "camelCase")]
 pub struct WorkspaceFolder {
     pub path: String,
@@ -234,16 +234,16 @@ pub struct WorkspaceFolder {
 /// A workspace file as read: the file, its folders, its `settings` (an object, or null when
 /// missing) and the whole object, whose other keys the front end keeps on save.
 #[derive(Debug, Clone, PartialEq, Serialize)]
-#[cfg_attr(test, derive(serde::Deserialize))]
-#[cfg_attr(test, derive(ts_rs::TS))]
-#[cfg_attr(test, ts(rename = "WorkspaceFile"))]
+#[cfg_attr(feature = "bindings", derive(serde::Deserialize))]
+#[cfg_attr(feature = "bindings", derive(ts_rs::TS))]
+#[cfg_attr(feature = "bindings", ts(rename = "WorkspaceFile"))]
 #[serde(rename_all = "camelCase")]
 pub struct Workspace {
     pub path: String,
     pub folders: Vec<WorkspaceFolder>,
-    #[cfg_attr(test, ts(type = "unknown"))]
+    #[cfg_attr(feature = "bindings", ts(type = "unknown"))]
     pub settings: Value,
-    #[cfg_attr(test, ts(type = "Record<string, unknown>"))]
+    #[cfg_attr(feature = "bindings", ts(type = "Record<string, unknown>"))]
     pub raw: Value,
 }
 

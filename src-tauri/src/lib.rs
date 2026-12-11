@@ -2,7 +2,6 @@ pub mod dialog;
 #[macro_use]
 pub mod gateway;
 pub mod log_plugin;
-pub mod workspace;
 
 use semola_core::data_dir::Resolved;
 use semola_core::{content, data_dir, logging, startup, Session};
