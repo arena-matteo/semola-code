@@ -19,7 +19,10 @@ stops it (scripts/release/smoke.py):
    a workspace), `workspace.open` from the command line with 2 folders, 1 missing and 1
    setting, and `file.open` ok for the file in each folder;
 2. `COMMAND --data-dir D2 rootA`: one folder opens expanded, so `explorer.list` of rootA with
-   every entry (hidden ones and links included: hiding is the view's job) and none skipped.
+   every entry (hidden ones and links included: hiding is the view's job) and none skipped;
+3. `COMMAND --data-dir D3 rootA rootA/a.txt rootA/Mixed.TXT` (m1-file-watching, THINK decision
+   6): once `watch.set` names the folder and both files, a.txt is changed on disk and Mixed.TXT
+   deleted: `doc.reload {reason: external, outcome: reloaded}` and `doc.deleted` follow.
 
 Each check is printed as PASS or FAIL; the exit code is 1 when any fails (3 when the app does not
 start or log in time). With --out the checks and the events are written as JSON. Standard
@@ -120,15 +123,23 @@ def events(log_dir: Path) -> list[tuple[str, dict]]:
     return out
 
 
-def run_app(command: list[str], args: list[str], data: Path, timeout: float, done) -> list[tuple[str, dict]]:
-    """Starts the app, waits until `done(events)` or the timeout, stops it; returns the events."""
+def run_app(
+    command: list[str], args: list[str], data: Path, timeout: float, done, steps=()
+) -> list[tuple[str, dict]]:
+    """Starts the app, waits until `done(events)` or the timeout, stops it; returns the events.
+    Each of `steps` is `(ready, act)`: in order, `act()` runs once `ready(events)` holds; `done`
+    counts only after the last."""
     proc = smoke.start([*command, "--data-dir", str(data), *args])
+    pending = list(steps)
     try:
         deadline = time.monotonic() + timeout
         seen: list[tuple[str, dict]] = []
         while time.monotonic() < deadline:
             seen = events(data / "logs")
-            if done(seen):
+            if pending and pending[0][0](seen):
+                pending.pop(0)[1]()
+                continue
+            if not pending and done(seen):
                 time.sleep(0.5)  # a moment for the events that follow
                 return events(data / "logs")
             if proc.poll() is not None:
@@ -182,6 +193,38 @@ def check_folder_run(seen: list[tuple[str, dict]], fx: dict) -> list[tuple[str, 
     ]
 
 
+def watching(seen: list[tuple[str, dict]]) -> bool:
+    """Both files open and Rust watching the folder and them."""
+    opened = sum(1 for e, f in seen if e == "file.open" and f.get("outcome") == "ok")
+    watched = any(e == "watch.set" and (f.get("roots"), f.get("files")) == (1, 2) for e, f in seen)
+    return opened >= 2 and watched
+
+
+def change_on_disk(fx: dict) -> None:
+    """Another program edits a.txt and deletes Mixed.TXT."""
+    fx["fileA"].write_text("alpha, changed outside\n", encoding="utf-8")
+    (fx["rootA"] / "Mixed.TXT").unlink()
+
+
+def watch_done(seen: list[tuple[str, dict]]) -> bool:
+    return first(seen, "doc.reload") is not None and first(seen, "doc.deleted") is not None
+
+
+def check_watch_run(seen: list[tuple[str, dict]]) -> list[tuple[str, bool, str]]:
+    ws = next((f for e, f in seen if e == "watch.set" and f.get("files") == 2), {})
+    reload = first(seen, "doc.reload") or {}
+    deleted = first(seen, "doc.deleted") or {}
+    change = first(seen, "watch.change") or {}
+    return [
+        ("watch.set: the folder and 2 open files, none ignored",
+         (ws.get("roots"), ws.get("files"), ws.get("ignored")) == (1, 2, 0), json.dumps(ws)),
+        ("watch.change after the edit outside", bool(change), json.dumps(change)),
+        ("doc.reload of the clean file changed outside",
+         (reload.get("reason"), reload.get("outcome")) == ("external", "reloaded"), json.dumps(reload)),
+        ("doc.deleted of the file deleted outside", deleted.get("dirty") is False, json.dumps(deleted)),
+    ]
+
+
 def run(command: list[str], timeout: float, base: Path) -> dict:
     fx = build_fixture(base)
     note(f"fixture in {base}")
@@ -200,12 +243,24 @@ def run(command: list[str], timeout: float, base: Path) -> dict:
         timeout,
         lambda seen: any(e == "explorer.list" for e, _ in seen),
     )
-    if not ws_seen or not folder_seen:
+    watch_seen = run_app(
+        command,
+        [str(fx["rootA"]), str(fx["fileA"]), str(fx["rootA"] / "Mixed.TXT")],
+        base / "data3",
+        timeout,
+        watch_done,
+        [(watching, lambda: change_on_disk(fx))],
+    )
+    if not ws_seen or not folder_seen or not watch_seen:
         raise RuntimeError("no log events: the app did not start or log in time")
-    checks = check_workspace_run(ws_seen, fx) + check_folder_run(folder_seen, fx)
+    checks = (
+        check_workspace_run(ws_seen, fx)
+        + check_folder_run(folder_seen, fx)
+        + check_watch_run(watch_seen)
+    )
     return {
         "checks": [{"check": c, "pass": ok, "detail": d} for c, ok, d in checks],
-        "events": {"workspace": ws_seen, "folder": folder_seen},
+        "events": {"workspace": ws_seen, "folder": folder_seen, "watch": watch_seen},
     }
 
 

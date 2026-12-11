@@ -15,7 +15,8 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import explorer  # noqa: E402
 
 # Stands in for the app: sorts its arguments like Rust (workspace file, folders, files) and logs
-# the events the real app logs; "wrong" miscounts, "silent" logs nothing, "crash" exits.
+# the events the real app logs; "wrong" miscounts, "silent" logs nothing, "crash" exits, "deaf"
+# never notices changes on disk.
 FAKE_APP = textwrap.dedent(
     """
     import json, os, pathlib, sys, time
@@ -48,6 +49,21 @@ FAKE_APP = textwrap.dedent(
             event("file.open", {"path": str(f), "outcome": "ok", "ms": 1})
         for f in folders:
             event("explorer.list", {"path": str(f), "entries": len(os.listdir(f)), "skipped": 0, "outcome": "ok"})
+        if folders and files:
+            event("watch.set", {"roots": len(folders), "files": len(files), "ignored": 0, "polled": 0, "exclude": []})
+            texts = {f: f.read_text() for f in files}
+            reloaded = deleted = False
+            while mode != "deaf" and not (reloaded and deleted):
+                for f in files:
+                    if not f.exists() and not deleted:
+                        event("watch.change", {"created": 0, "modified": 0, "removed": 1, "rescan": False})
+                        event("doc.deleted", {"dirty": False})
+                        deleted = True
+                    elif f.exists() and f.read_text() != texts[f] and not reloaded:
+                        event("watch.change", {"created": 0, "modified": 1, "removed": 0, "rescan": False})
+                        event("doc.reload", {"reason": "external", "outcome": "reloaded"})
+                        reloaded = True
+                time.sleep(0.05)
     time.sleep(60)
     """
 )
@@ -108,16 +124,30 @@ class RunTest(unittest.TestCase):
                 ["explorer.py", "--timeout", "20", "--out", str(out), "--", *self.command("ok")]
             )
             self.assertEqual(code, 0, text)
-            self.assertIn("8 passed, 0 failed", text)
+            self.assertIn("12 passed, 0 failed", text)
             result = json.loads(out.read_text())
             self.assertTrue(all(c["pass"] for c in result["checks"]))
-            self.assertIn("workspace", result["events"])
+            self.assertEqual(set(result["events"]), {"workspace", "folder", "watch"})
 
     def test_a_wrong_count_fails_that_check(self) -> None:
         code, text = self.run_main(["explorer.py", "--timeout", "20", "--", *self.command("wrong")])
         self.assertEqual(code, 1)
         self.assertIn("FAIL  workspace: 2 folders, 1 missing, 1 setting", text)
-        self.assertIn("7 passed, 1 failed", text)
+        self.assertIn("11 passed, 1 failed", text)
+
+    def test_changes_on_disk_not_noticed_fail_those_checks(self) -> None:
+        code, text = self.run_main(["explorer.py", "--timeout", "3", "--", *self.command("deaf")])
+        self.assertEqual(code, 1)
+        self.assertIn("PASS  watch.set: the folder and 2 open files, none ignored", text)
+        self.assertIn("FAIL  doc.reload of the clean file changed outside", text)
+        self.assertIn("FAIL  doc.deleted of the file deleted outside", text)
+        self.assertIn("9 passed, 3 failed", text)
+
+    def test_watching_waits_for_both_files_and_the_watched_set(self) -> None:
+        opened = [("file.open", {"outcome": "ok"})] * 2
+        self.assertFalse(explorer.watching(opened))
+        self.assertFalse(explorer.watching([*opened, ("watch.set", {"roots": 1, "files": 1})]))
+        self.assertTrue(explorer.watching([*opened, ("watch.set", {"roots": 1, "files": 2})]))
 
     def test_no_events_or_an_early_exit(self) -> None:
         code, text = self.run_main(["explorer.py", "--timeout", "1", "--", *self.command("silent")])
