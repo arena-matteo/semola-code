@@ -1,0 +1,20 @@
+{
+  "schema": 1,
+  "task_id": "m1-file-watching",
+  "plan_path": "WORKFLOW_HANDOFFS/m1-file-watching/plan.r4.approved.json",
+  "plan_sha256": "8a143331f5f679e6d6120eb7140a0bff17635180b7e3d42724e323e1875f4468",
+  "step_id": "S9",
+  "criterion_ref": "AC6",
+  "command": "gh run list --branch feat/m1-file-watching --workflow CI --limit 1",
+  "cwd": ".",
+  "started_at": "2026-12-11T20:36:23Z",
+  "duration_seconds": 0.861,
+  "exit_code": 0,
+  "timed_out": false,
+  "output_tail": "completed\tsuccess\tfeat(watch): file watching for the explorer and open documents (T22)\tCI\tfeat/m1-file-watching\tpull_request\t48869244284\t7m11s\t2026-12-11T20:28:58Z\n",
+  "output_sha256": "b807c49a8da3576aa382501d2514713c13e92e72801d75f1aa3ac9225beb8ddb",
+  "match": {
+    "exit_code": 0
+  },
+  "match_result": true
+}

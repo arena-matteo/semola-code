@@ -59,6 +59,9 @@
     }
     const saved = kept.get(document.id);
     kept.delete(document.id);
+    // Read again from disk (m1-file-watching): the cursor and scroll of the replaced state.
+    const before = !saved && document.replaces !== null ? kept.get(document.replaces) : undefined;
+    if (document.replaces !== null) kept.delete(document.replaces);
     const state =
       saved?.state ??
       createEditorState(
@@ -73,6 +76,7 @@
     if (view) view.setState(state);
     else view = new EditorView({ parent: host, state });
     if (saved) view.dispatch({ effects: saved.scroll });
+    if (before) keepCursor(view, before);
     loadedId = document.id;
     // A kept state may carry another document name or language in its label.
     if (saved) relocalize(view, label);
@@ -82,6 +86,20 @@
     }
     localizedFor = localeKey();
     oncursor(cursorOf(view.state));
+  }
+
+  /** Puts the cursor on the line and column it had, when that line still exists. */
+  function keepCursor(target: EditorView, before: Kept) {
+    const old = before.state;
+    const head = old.selection.main.head;
+    const line = old.doc.lineAt(head);
+    const text = target.state.doc;
+    if (line.number <= text.lines) {
+      const now = text.line(line.number);
+      const at = Math.min(now.from + (head - line.from), now.to);
+      target.dispatch({ selection: { anchor: at } });
+    }
+    target.dispatch({ effects: before.scroll });
   }
 
   onMount(() => {

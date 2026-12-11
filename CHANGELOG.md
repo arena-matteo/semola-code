@@ -111,6 +111,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - New File and New Folder in the explorer (m1-explorer-create): the name is typed in a row under the folder (header buttons, a folder's context menu, palette); any name, nested `x/y`; never over an existing path; a new file opens in a tab.
   - Name rules checked while typing (`src/lib/explorer/names.ts`) and by Rust (`semola_workspace::names`), tested on the same cases (`src/lib/explorer/name-cases.json`); names Windows does not allow are refused on Windows and warned about on Linux and macOS.
   - New command `create_entry` (`semola_workspace::create_entry`, inside the workspace folders only) and log event `explorer.create`.
+- File watching (m1-file-watching): changes made by other programs show up at once.
+  - The explorer lists a changed folder again.
+  - An open file without unsaved changes is read again, keeping the cursor line and column.
+  - A file with unsaved changes, or a large one, gets a bar above the editor, its buttons grouped at the right: Reload (the main action), or Keep mine (the next save writes over the disk).
+  - A deleted or renamed file's tab stays, its name struck through ("(deleted)" in the tooltip and for screen readers); saving creates the file again.
+  - The app's own saves are recognised and ignored.
+  - Setting `files.watcherExclude` (folder names, default `.git`, `node_modules`, `target`).
+  - New crate `semola-watch` (`notify` 9, `notify-debouncer-full` 0.8, 300 ms debounce; each folder watched alone on Linux, so excluded folders cost no inotify watch; polling every 2 s where native watching fails), command `set_watched`, event `files-changed`.
+  - Log events `watch.set`, `watch.change` (counts only), `watch.fallback`, `doc.reload`, `doc.externalChange` and `doc.deleted`; `scripts/e2e/explorer.py` checks a change and a deletion outside the app.
 - Desktop-portal dialogs on Linux (`tauri-plugin-dialog` with `xdg-portal`, issue #31): KDE and GNOME show their own Open, Save and folder dialogs.
   - The questions use `zenity`, recommended; `dialog.backend` is logged at start, with a warning when zenity is missing.
   - Without zenity, the first question offers to install it (the command for the distribution, Copy command, Check again, No); No sets the new setting `zenity.prompt` to `declined` and is logged; the questions are then asked inside the app (tab close and window close, the latter through the `close-requested` event and the `discard_and_close` command).

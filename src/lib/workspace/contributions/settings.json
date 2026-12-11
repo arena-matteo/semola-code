@@ -1,0 +1,12 @@
+{
+  "$comment": "The workspace module's settings (m1-file-watching); see src/app/contributions/workbench/settings.json for the fields.",
+  "settings": {
+    "files.watcherExclude": {
+      "type": "array",
+      "default": [".git", "node_modules", "target"],
+      "scope": "window",
+      "title": "settings.files.watcherExclude.title",
+      "description": "settings.files.watcherExclude"
+    }
+  }
+}

@@ -332,6 +332,14 @@ The **Explorer** view of the side bar (Ctrl/Cmd+Shift+E) shows the folders of th
   - Names Windows does not allow (`CON`, `PRN`, `AUX`, `NUL`, `COM1`–`COM9`, `LPT1`–`LPT9`, also with an extension; a name ending with a dot or space; `\ < > : " | ? *`) are refused on Windows; on Linux and macOS they are created with a warning that the file will not be usable on Windows.
   - Entries are created only inside the workspace folders, also through links.
 
+**Changes made outside the app** are followed at once: the workspace folders and the open files (also those outside the folders) are watched.
+
+- The explorer lists a changed folder again.
+- An open file with no unsaved changes is read again; the cursor stays on its line and column when the line still exists. Your own saves change nothing.
+- A file with unsaved changes gets a bar above the editor, its buttons together at the right: **Reload** (the main action) reads the disk and drops your changes; **Keep mine** keeps them, and the next save writes over the disk. A large file is never read again by itself: the bar offers Reload.
+- A deleted or renamed file's tab stays with its text and the name struck through (its tooltip adds "(deleted)"); the bar says so, with **Dismiss**. Saving creates the file again.
+- The setting `files.watcherExclude` lists folder names that are not watched (default `.git`, `node_modules`, `target`). Where the system cannot watch a folder (for example, the Linux watch limit), it is checked every 2 seconds instead.
+
 **Workspace files** (`.semola-workspace`, JSON with comments allowed, like VS Code's `.code-workspace`):
 
 ```json
@@ -346,7 +354,7 @@ The **Explorer** view of the side bar (Ctrl/Cmd+Shift+E) shows the folders of th
 - While a workspace file is open, adding or removing a folder saves it at once. A folder listed in the file that does not exist now is kept in it, dimmed in the explorer.
 - `settings` is the [workspace level](#settings) of the settings. Saving the open workspace file in the editor applies it again.
 
-**Log events.** `app.args {files, folders, workspace}`, `explorer.root {action, path, source}`, `explorer.list {path, entries, skipped, ms}`, `explorer.open {preview, outcome}`, `explorer.create {path, kind, outcome, folders, warnings, code}`, `workspace.open {path, folders, missing, settings, source}`, `workspace.save {folders}` and `workspace.close`.
+**Log events.** `app.args {files, folders, workspace}`, `explorer.root {action, path, source}`, `explorer.list {path, entries, skipped, ms}`, `explorer.open {preview, outcome}`, `explorer.create {path, kind, outcome, folders, warnings, code}`, `workspace.open {path, folders, missing, settings, source}`, `workspace.save {folders}`, `workspace.close`, `watch.set {roots, files, ignored, polled, exclude}`, `watch.change {created, modified, removed, rescan}`, `watch.fallback {path, error}`, `doc.reload {reason, outcome}`, `doc.externalChange {dirty, large, choice}` and `doc.deleted {dirty}`.
 
 ## Portable builds
 

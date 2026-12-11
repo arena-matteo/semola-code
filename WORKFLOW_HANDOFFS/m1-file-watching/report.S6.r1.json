@@ -1,0 +1,180 @@
+{
+  "schema_version": "2.0",
+  "task_id": "m1-file-watching",
+  "handoff_id": "m1-file-watching.report.S6.r1",
+  "revision": 1,
+  "created_at": "2026-12-11T20:04:25Z",
+  "stage": "report",
+  "producer": "Executor",
+  "consumer": "User",
+  "predecessor": {
+    "path": "WORKFLOW_HANDOFFS/m1-file-watching/plan.r2.approved.json",
+    "handoff_id": "m1-file-watching.plan.r2.approved",
+    "revision": 2,
+    "sha256": "0a0a0bdde4864c2000325c411e4db5eb8b7c93847e305e9c3a0061962687fc98"
+  },
+  "intent": {
+    "objective": "Watch the workspace folders (and open files outside them) with notify and a debouncer, excluding .git, node_modules and target by default (setting files.watcherExclude), with a poll fallback; the explorer follows changes; clean documents reload, dirty ones show a bar (Reload / Keep mine), deleted ones stay marked.",
+    "task_class": "substantial"
+  },
+  "scope": {
+    "allowed_paths": [
+      "src-tauri/Cargo.toml",
+      "src-tauri/Cargo.lock",
+      "src-tauri/crates",
+      "src-tauri/src",
+      "src",
+      "scripts/e2e",
+      "README.md",
+      "CHANGELOG.md",
+      "docs/ARCHITECTURE.md",
+      "docs/DEPENDENCIES.md",
+      "WORKFLOW_HANDOFFS/m1-file-watching"
+    ],
+    "exclusions": [
+      "Search index",
+      "Watching folders that are not workspace folders (other than open files' folders, non-recursively)",
+      "Glob patterns in files.watcherExclude (folder names only)"
+    ],
+    "constraints": [
+      "ADR-0002: the watcher in a new BE4FE crate semola-watch, the command and event in the gateway, the views in their features",
+      "New dependencies pinned with =: notify 9.0.0, notify-debouncer-full 0.8.0; docs/DEPENDENCIES.md updated",
+      "A dirty document is never replaced without the user's Reload",
+      "Verification commands are single exact commands",
+      "Every edited file must be inside the current step's paths",
+      "Merge only after green CI on the three systems and the owner's check",
+      "No-reply identity only"
+    ]
+  },
+  "context": {
+    "facts": [],
+    "assumptions": [],
+    "blocking_unknowns": []
+  },
+  "artifacts": [
+    {
+      "id": "PLAN",
+      "path": "WORKFLOW_HANDOFFS/m1-file-watching/plan.r2.approved.json",
+      "purpose": "Approved plan executed by this report",
+      "sha256": "0a0a0bdde4864c2000325c411e4db5eb8b7c93847e305e9c3a0061962687fc98"
+    }
+  ],
+  "acceptance_criteria": [
+    {
+      "id": "AC1",
+      "condition": "THINK 1: crate semola-watch (Watches::set with roots recursive and outside files non-recursive, 300 ms debounce, batches with created/modified/removed and rescan, folder-name exclusions, PollWatcher fallback) with temp-dir tests; dependencies pinned and listed in docs/DEPENDENCIES.md; npm run verify passes.",
+      "verification": {
+        "kind": "command",
+        "instruction": "npm run verify",
+        "expected_result": "exit 0",
+        "match": {
+          "exit_code": 0
+        }
+      }
+    },
+    {
+      "id": "AC2",
+      "condition": "THINK 2: command set_watched (scope-checked) and event files-changed in the gateway, logs watch.set / watch.change / watch.fallback, the setting files.watcherExclude, bindings and contract test; npm run verify passes.",
+      "verification": {
+        "kind": "command",
+        "instruction": "npm run verify",
+        "expected_result": "exit 0",
+        "match": {
+          "exit_code": 0
+        }
+      }
+    },
+    {
+      "id": "AC3",
+      "condition": "THINK 3: src/lib/ipc/watch.ts; the shell keeps the watched set in step with the folders, the open documents and the setting; the explorer lists changed folders again; tests; npm run verify passes.",
+      "verification": {
+        "kind": "command",
+        "instruction": "npm run verify",
+        "expected_result": "exit 0",
+        "match": {
+          "exit_code": 0
+        }
+      }
+    },
+    {
+      "id": "AC4",
+      "condition": "THINK 4, 5: documents reload when clean, show the bar when dirty or large (Reload / Keep mine), are marked deleted and recover when created again, ignore the app's own saves; the bar and the deleted tab in the editor area; texts; tests; npm run verify passes.",
+      "verification": {
+        "kind": "command",
+        "instruction": "npm run verify",
+        "expected_result": "exit 0",
+        "match": {
+          "exit_code": 0
+        }
+      }
+    },
+    {
+      "id": "AC5",
+      "condition": "THINK 6: scripts/e2e/explorer.py checks an external edit reloading a clean document and a deletion; README, ARCHITECTURE, CHANGELOG; npm run verify passes.",
+      "verification": {
+        "kind": "command",
+        "instruction": "npm run verify",
+        "expected_result": "exit 0",
+        "match": {
+          "exit_code": 0
+        }
+      }
+    },
+    {
+      "id": "AC7",
+      "condition": "THINK 7: changes reach the front end under the paths it holds (given or canonical): aliases from set_watched, expanded in the shell; Rust and front-end tests; the e2e through a symbolic link; npm run verify passes.",
+      "verification": {
+        "kind": "command",
+        "instruction": "npm run verify",
+        "expected_result": "exit 0",
+        "match": {
+          "exit_code": 0
+        }
+      }
+    },
+    {
+      "id": "AC6",
+      "condition": "THINK 6: the owner's check in the app recorded; PR into env/dev, CI green on Ubuntu, macOS and Windows, squash-merge.",
+      "verification": {
+        "kind": "command",
+        "instruction": "gh run list --branch feat/m1-file-watching --workflow CI --limit 1",
+        "expected_result": "the latest run is listed",
+        "match": {
+          "exit_code": 0
+        }
+      }
+    }
+  ],
+  "approval": {
+    "status": "pending",
+    "evidence": null
+  },
+  "payload": {
+    "plan_ref": "PLAN",
+    "step_id": "S6",
+    "status": "PASS",
+    "correction_cycles": 1,
+    "changed_paths": [
+      "scripts/e2e/explorer.py",
+      "scripts/e2e/test_explorer.py",
+      "src-tauri/crates/watch/src/lib.rs",
+      "src-tauri/src/gateway/watch.rs",
+      "src/app/watch.test.ts",
+      "src/app/watch.ts",
+      "src/lib/ipc/generated/types.ts"
+    ],
+    "results": [
+      {
+        "criterion_ref": "AC7",
+        "status": "PASS",
+        "evidence": "exit_code=0; output_sha256=d0f01154be0795ef1feb436b4b7fb690fd9f5184822c76382ffeb37841f4c5d9; semola-watch WatchSummary gains aliases: Vec<(String, String)> ([given, canonical]); gateway/watch.rs in_scope(&Scope, roots, files) -> InScope {roots, files, ignored, aliases}, an alias only where the canonical form differs; unit test (canonical paths: none; outside and missing: ignored; through a symbolic link on Unix: both pairs). Bindings regenerated; contract test unchanged and passing. src/app/watch.ts: withAliases(batch, aliases) adds each change under a canonical path under the given path too (longest prefix, the given path's separators, no duplicates); startWatchSync keeps the last answer's aliases. Tests: withAliases (prefixes, Windows \\\\?\\ form, a file alias, longest prefix, unchanged batch) and the sync applying aliases. scripts/e2e: the watch run goes through linkA -> rootA (watch_root; rootA where no link can be made) and its test. npm run verify exit 0 (619 front-end tests); real app e2e 12 passed (evidence/S6.e2e.r1.txt). Correction to THINK 7's evidence: the e2e passed through the link also before this step, because Rust already returns every path it gives the front end in canonical form (dialogs via Scope::allow, the command line, workspace files, list_dir, create_entry), so the front end holds canonical paths and the mismatch described does not occur today; the aliases are a guard for paths that reach set_watched in another form (empty otherwise, as in the e2e's watch.set).",
+        "evidence_ref": {
+          "path": "WORKFLOW_HANDOFFS/m1-file-watching/evidence/S6.AC7.r1.json",
+          "sha256": "c14759017510002408a78149328909bf3864b7609f5ef13449ebaee20e09af83"
+        }
+      }
+    ],
+    "next_step": "S7"
+  },
+  "next_action": "Human reviews the report; the next step starts only on an explicit go-ahead."
+}

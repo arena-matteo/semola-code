@@ -55,7 +55,7 @@ The CodeMirror packages bring these transitive packages, all MIT: `@codemirror/s
 
 ## Rust (`src-tauri`)
 
-`src-tauri` is a Cargo workspace (docs/ARCHITECTURE.md). The workspace crate `semola-core` (`src-tauri/crates/core`, the core layer) uses `serde`, `serde_json`, `log`, `regex`, `sha2`, `encoding_rs` and `chardetng` at the versions below, and no Tauri crate; the app depends on it by path. The BE4FE crates (`src-tauri/crates/`, A3) depend on `semola-core` and on these crates of the table, at the same versions: `semola-files` on `serde` and `encoding_rs`; `semola-workspace` on `serde` and `serde_json`; `semola-settings` on `serde_json`; `semola-dialogs` on `serde`, `serde_json`, `tauri` and `tauri-plugin-dialog`; `semola-logs` on `serde` and `serde_json`. Each has an optional `ts-rs` behind its `bindings` feature, which only the app's dev-dependencies enable. Their tests also use `serde_json` (`semola-files`) and `log` (`semola-logs`). The table lists the app's direct dependencies.
+`src-tauri` is a Cargo workspace (docs/ARCHITECTURE.md). The workspace crate `semola-core` (`src-tauri/crates/core`, the core layer) uses `serde`, `serde_json`, `log`, `regex`, `sha2`, `encoding_rs` and `chardetng` at the versions below, and no Tauri crate; the app depends on it by path. The BE4FE crates (`src-tauri/crates/`, A3) depend on `semola-core` and on these crates of the table, at the same versions: `semola-files` on `serde` and `encoding_rs`; `semola-workspace` on `serde` and `serde_json`; `semola-settings` on `serde_json`; `semola-dialogs` on `serde`, `serde_json`, `tauri` and `tauri-plugin-dialog`; `semola-logs` on `serde` and `serde_json`; `semola-watch` (m1-file-watching) on `serde`, `notify` and `notify-debouncer-full`, and on `semola-core` only in its tests. Each has an optional `ts-rs` behind its `bindings` feature, which only the app's dev-dependencies enable. Their tests also use `serde_json` (`semola-files`) and `log` (`semola-logs`). The table lists the app's direct dependencies.
 
 | Crate | Version | Kind | License | Purpose |
 | --- | --- | --- | --- | --- |
@@ -71,6 +71,8 @@ The CodeMirror packages bring these transitive packages, all MIT: `@codemirror/s
 | `tauri-plugin-opener` | 2.7.3 | normal | Apache-2.0 OR MIT | Opens `<data>/logs` in the OS file manager, from the `open_logs_folder` Rust command only (the web view has no opener permission) |
 | `encoding_rs` | 0.8.44 | normal | (Apache-2.0 OR MIT) AND BSD-3-Clause | Decoding and encoding of the WHATWG encodings (`semola-core` `encoding`, `semola-files`); the BSD-3-Clause part covers the WHATWG index data |
 | `chardetng` | 1.0.0 | normal | Apache-2.0 OR MIT | Guesses the encoding of files that are not UTF-8 |
+| `notify` | 9.0.0 | normal (`semola-watch`) | CC0-1.0 | File-system events: inotify on Linux, FSEvents on macOS, ReadDirectoryChanges on Windows, and `PollWatcher` as the fallback (m1-file-watching) |
+| `notify-debouncer-full` | 0.8.0 | normal (`semola-watch`) | MIT OR Apache-2.0 | Groups `notify`'s events into one batch per 300 ms and pairs renames; default features (`macos_fsevent`); used with `NoCache`, so no file-ID scan of the folders |
 | `tauri-build` | 2.8.0 | build | Apache-2.0 OR MIT | Build script: context, capabilities, icons |
 
 ## Python tooling (not shipped)

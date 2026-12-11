@@ -89,7 +89,8 @@ The FE is split in three sub-layers, so FE teams also stay inside their own modu
   3. maps the result to `Result<T, IpcError>`;
   4. writes the activity-log event.
 - A command holds no logic of its own.
-- Since A2 the gateway is `src-tauri/src/gateway/`, one file per area (`app`, `settings`, `files`, `workspace`, `dialogs`, `logs`). `lib.rs` only declares the modules and starts the app. The macro `invoke_handler!` in `gateway/mod.rs` lists every command once, for the app and for the contract test.
+- Since A2 the gateway is `src-tauri/src/gateway/`, one file per area (`app`, `settings`, `files`, `workspace`, `dialogs`, `logs`, and `watch` since m1-file-watching). `lib.rs` only declares the modules and starts the app. The macro `invoke_handler!` in `gateway/mod.rs` lists every command once, for the app and for the contract test.
+- The gateway also sends `files-changed` (m1-file-watching): `gateway::watch` keeps one `semola_watch::Watches` in the app state, sets it from `set_watched` (paths checked against the Session's scope) and emits each debounced batch.
 - Besides commands, the gateway owns the window events: `gateway::dialogs::on_window_event` asks `semola-dialogs` what a close does and, where the OS cannot ask (Linux without zenity), sends the event `close-requested` with the question's texts; the front end answers with `discard_and_close` or nothing.
 - The TypeScript types in `src/lib/ipc/generated/` are **generated** from the Rust types by `ts-rs`:
   - `types.ts`: every type the commands exchange;
@@ -112,13 +113,14 @@ The FE is split in three sub-layers, so FE teams also stay inside their own modu
   | `semola-settings` | `settings` | settings files |
   | `semola-dialogs` | `dialogs` | native dialogs (desktop portal on Linux), the save question, the close guard and its decision, which system can ask the questions (`questions`: zenity, install command) (with `tauri`, `tauri-plugin-dialog`) |
   | `semola-logs` | `log` | log access, retention (the folder is not `logs/`: `check:no-logs` refuses any tracked file under a `logs/` folder) |
+  | `semola-watch` | `watch` | file watching (`notify`, `notify-debouncer-full`): folders and single files, folder-name exclusions, a poll fallback; batches of created, modified and removed paths |
 
-  Later: `watch`, `pty`, `search`.
+  Later: `pty`, `search`.
 - **A BE4FE module never calls another BE4FE module.** When one needs another's work, it goes through the core:
   - **shared state** in the Session: for example, the scope of reachable paths;
   - **interfaces** (Rust traits) that the core defines and a module implements. The app wires the implementation at start, and the caller sees only the trait;
   - **events** the core publishes: for example, roots changed.
-- A BE4FE crate depends on `semola-core` and on external crates only, also in its tests. The compiler then enforces the rule: a module that imports another does not build. After A3 no BE4FE module needs another's work, so no trait or event exists yet; the next ones (`watch`, `pty`, `search`) add them to the core when they need them.
+- A BE4FE crate depends on `semola-core` and on external crates only, also in its tests. The compiler then enforces the rule: a module that imports another does not build. After A3 no BE4FE module needs another's work, so no trait or event exists yet; `semola-watch` needs none either (the scope check stays in the gateway); the next ones (`pty`, `search`) add them to the core when they need them.
 - The IPC types of a BE4FE crate derive `ts_rs::TS` and, for the contract test, `serde::Deserialize` under its `bindings` feature. Only the app's dev-dependencies enable it, so `ts-rs` is never in a release build.
 - Each crate's tests run alone: `cargo test -p semola-files` (and so on). They use the core's `Scope` and its `test-support` `TempDir`: the BE4FE functions take the parts of the Session they need, not the Session.
 
@@ -162,16 +164,17 @@ Rust: `src-tauri` is a Cargo workspace. The app crate (`src-tauri/src`) is its r
 | Module today | Layer | Target |
 | --- | --- | --- |
 | `lib.rs` (module list, setup) | gateway | done (A2) |
-| `gateway/` (28 commands at A2, 30 since xdg-portal-dialogs; `invoke_handler!`, bindings and contract tests) | gateway | done (A2) |
+| `gateway/` (28 commands at A2, 30 since xdg-portal-dialogs, 32 since m1-file-watching; `invoke_handler!`, bindings and contract tests) | gateway | done (A2) |
 | `log_plugin.rs` (builds the `tauri-plugin-log` plugin) | gateway | gateway |
 | `crates/dialogs` (`semola-dialogs`, former `dialog.rs`) | BE4FE | done (A3) |
 | `crates/files` (`semola-files`: former `files.rs`, `large.rs`) | BE4FE | done (A3) |
 | `crates/workspace` (`semola-workspace`, former `workspace.rs`) | BE4FE | done (A3) |
 | `crates/settings` (`semola-settings`, former `settings.rs`) | BE4FE | done (A3) |
 | `crates/log` (`semola-logs`: `access`, former `log_access.rs`; `retention`) | BE4FE | done (A3) |
+| `crates/watch` (`semola-watch`) | BE4FE | new (m1-file-watching) |
 | `semola-core`: `Session`, `scope`, `startup`, `data_dir`, `ipc_error`, `fsutil`, `encoding`, `redact`, `logging`, `content` | core | done (A1); no Tauri dependency |
 
-The FE matches the sub-layers above (A4). The shell's `src/app/startup.ts` brings the editor's documents and the workspace together at start, so no feature imports another; `src/lib/contributions` is a platform module.
+The FE matches the sub-layers above (A4). The shell's `src/app/startup.ts` brings the editor's documents and the workspace together at start, and `src/app/watch.ts` sends Rust the watched set (workspace folders, open files, exclusions) and hands each `files-changed` batch to the tree and the documents, so no feature imports another; `src/lib/contributions` is a platform module.
 
 ## Rules and the check
 
@@ -200,7 +203,7 @@ Since A4 the commands, default keys, settings and texts are **contributions**:
 - `src/lib/contributions` (platform) defines a contribution (`commands`, `keys`, `settings`, `messages` per locale) and `mergeContributions`. The merge fails on a module listed twice, on a command, setting or text declared by two modules, on a key bound to a command nobody declares, and on locales with different keys.
 - A module keeps its contribution in its own folder: `contributions/index.ts` with `commands.json`, `keymap.json`, `settings.json` and `locales/{en,it}.json` as needed. It holds what only that module's files use. Since feature-views:
   - `src/lib/editor/contributions`: the editor area, tab strip and find widget's commands (tabs, find), keys and texts;
-  - `src/lib/workspace/contributions`: the five workspace commands and the workspace dialogs' texts;
+  - `src/lib/workspace/contributions`: the five workspace commands, the setting `files.watcherExclude` and the workspace dialogs' and setting's texts;
   - `src/lib/explorer/contributions`: Refresh, Collapse All, New File, New Folder, the setting `explorer.showHiddenFiles` and the explorer's texts;
   - `src/lib/statusbar/contributions`: the status bar view's own texts;
   - the shell's `src/app/contributions/workbench`: everything else (layout, files, preferences, logs, encoding, indentation, selection and go-to, the palette, the settings editor, the questions, shared categories, and texts used by more than one module).

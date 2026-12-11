@@ -4,6 +4,9 @@
 
 export type {
   AppInfo,
+  Batch,
+  Change,
+  ChangeKind,
   Chunk,
   ContentKind,
   Created,
@@ -29,6 +32,7 @@ export type {
   StartupWorkspace,
   TooLarge,
   WorkspaceFile,
+  WatchSummary,
   WorkspaceFolder,
   WriteResult,
 } from "./generated/types";
