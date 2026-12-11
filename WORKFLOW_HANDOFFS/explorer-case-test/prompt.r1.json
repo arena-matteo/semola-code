@@ -1,0 +1,110 @@
+{
+  "schema_version": "2.0",
+  "task_id": "explorer-case-test",
+  "revision": 1,
+  "intent": {
+    "objective": "Make the T20 explorer test lists_folders_first_ignoring_case_with_hidden_flags pass on case-insensitive file systems (macOS, Windows): its fixture writes A.txt and a.txt, one file there; the test drops a.txt from the expected list when the folder holds none. Test-only change; merge into env/dev with green CI on all three systems.",
+    "task_class": "small_change"
+  },
+  "scope": {
+    "allowed_paths": [
+      "src-tauri/src/workspace.rs",
+      "WORKFLOW_HANDOFFS/explorer-case-test"
+    ],
+    "exclusions": [
+      "Product code changes",
+      "Other tests unless they fail on macOS or Windows for the same file-system reason (THINK contingency)",
+      "The arch-core-crate branch (it merges env/dev afterwards, in its own task)"
+    ],
+    "constraints": [
+      "Owner decision: separate fix task into env/dev (option 1)",
+      "Verification commands are single exact commands",
+      "Every edited file must be inside the current step's paths",
+      "Merge only after green CI",
+      "No force-push or history rewrite"
+    ]
+  },
+  "context": {
+    "facts": [
+      {
+        "id": "F1",
+        "statement": "The owner chose a separate fix task into env/dev.",
+        "source_ref": "A1",
+        "locator": "Request"
+      },
+      {
+        "id": "F2",
+        "statement": "CI run 48771623315 failed on macOS and Windows only in lists_folders_first_ignoring_case_with_hidden_flags; the listing lacks a.txt.",
+        "source_ref": "A2",
+        "locator": "Evidence"
+      },
+      {
+        "id": "F3",
+        "statement": "The test came with T20 (PR #30), merged with Linux-only local CI; it fails on env/dev too.",
+        "source_ref": "A2",
+        "locator": "Evidence"
+      }
+    ],
+    "assumptions": [
+      "U1: GitHub's macOS and Windows runners use case-insensitive file systems (APFS and NTFS defaults), as the failure shows."
+    ],
+    "blocking_unknowns": []
+  },
+  "artifacts": [
+    {
+      "id": "A1",
+      "path": "WORKFLOW_HANDOFFS/explorer-case-test/REQUEST.md",
+      "purpose": "Owner request, verbatim"
+    },
+    {
+      "id": "A2",
+      "path": "WORKFLOW_HANDOFFS/explorer-case-test/THINK.md",
+      "purpose": "Decision record"
+    }
+  ],
+  "acceptance_criteria": [
+    {
+      "id": "AC1",
+      "condition": "THINK decision 1: the test drops a.txt from the expected listing when the fixture folder holds no a.txt; npm run verify passes locally.",
+      "verification": {
+        "kind": "command",
+        "instruction": "npm run verify",
+        "expected_result": "exit 0",
+        "match": {
+          "exit_code": 0
+        }
+      }
+    },
+    {
+      "id": "AC2",
+      "condition": "THINK decision 3: PR into env/dev; CI green on Ubuntu, macOS and Windows; squash-merged.",
+      "verification": {
+        "kind": "command",
+        "instruction": "gh run list --branch test/explorer-case-test --workflow CI --limit 1",
+        "expected_result": "the latest run is listed",
+        "match": {
+          "exit_code": 0
+        }
+      }
+    }
+  ],
+  "approval": {
+    "status": "pending",
+    "evidence": null
+  },
+  "created_at": "2026-12-11T11:28:08Z",
+  "predecessor": {
+    "path": "WORKFLOW_HANDOFFS/explorer-case-test/brief.r1.json",
+    "handoff_id": "explorer-case-test.brief.r1",
+    "revision": 1
+  },
+  "handoff_id": "explorer-case-test.prompt.r1",
+  "stage": "prompt",
+  "producer": "Prompter",
+  "consumer": "Planner",
+  "payload": {
+    "implementation_prompt": "Apply THINK decision 1 to the test, run verify, PR into env/dev, CI on three systems, merge.",
+    "done_when": "AC1-AC2 PASS."
+  },
+  "next_action": "Planner writes the plan."
+}

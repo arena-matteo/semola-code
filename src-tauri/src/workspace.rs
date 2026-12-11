@@ -538,10 +538,18 @@ mod tests {
         }
         let scope = scope_with(&tmp, &["r"]);
         let listing = list_dir(&scope, &root).unwrap();
-        assert_eq!(
-            names(&listing),
-            [".git", "Alpha", "zeta", ".env", "A.txt", "a.txt", "b.txt", "Makefile"]
-        );
+        let mut expected = vec![
+            ".git", "Alpha", "zeta", ".env", "A.txt", "a.txt", "b.txt", "Makefile",
+        ];
+        // On a case-insensitive file system (macOS and Windows by default) writing a.txt opened
+        // A.txt: the folder holds one file, still named A.txt.
+        let has_lower = fs::read_dir(&root)
+            .unwrap()
+            .any(|e| e.unwrap().file_name() == "a.txt");
+        if !has_lower {
+            expected.retain(|n| *n != "a.txt");
+        }
+        assert_eq!(names(&listing), expected);
         let env = &listing.entries[3];
         assert_eq!(
             (env.kind, env.hidden, env.target),
