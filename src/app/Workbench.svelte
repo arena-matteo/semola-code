@@ -63,7 +63,7 @@
   import { explorerOptions, setShowHidden } from "../lib/explorer/options.svelte";
   import { workspace as appWorkspace, type WorkspaceStore } from "../lib/workspace/workspace";
   import Splitter from "./Splitter.svelte";
-  import StatusBar from "./StatusBar.svelte";
+  import StatusBar from "../lib/statusbar/StatusBar.svelte";
   import { UNBOUNDED, panelBounds, sidebarBounds, type Container } from "./layout/model";
   import { createLayoutActions, type LogFn } from "./layout/actions";
   import type { CommandId } from "../lib/commands/catalog";
