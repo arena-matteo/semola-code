@@ -1,0 +1,164 @@
+{
+  "schema_version": "2.0",
+  "task_id": "m1-file-watching",
+  "revision": 1,
+  "intent": {
+    "objective": "Watch the workspace folders (and open files outside them) with notify and a debouncer, excluding .git, node_modules and target by default (setting files.watcherExclude), with a poll fallback; the explorer follows changes; clean documents reload, dirty ones show a bar (Reload / Keep mine), deleted ones stay marked.",
+    "task_class": "substantial"
+  },
+  "scope": {
+    "allowed_paths": [
+      "src-tauri/Cargo.toml",
+      "src-tauri/Cargo.lock",
+      "src-tauri/crates",
+      "src-tauri/src",
+      "src",
+      "scripts/e2e",
+      "README.md",
+      "CHANGELOG.md",
+      "docs/ARCHITECTURE.md",
+      "docs/DEPENDENCIES.md",
+      "WORKFLOW_HANDOFFS/m1-file-watching"
+    ],
+    "exclusions": [
+      "Search index",
+      "Watching folders that are not workspace folders (other than open files' folders, non-recursively)",
+      "Glob patterns in files.watcherExclude (folder names only)"
+    ],
+    "constraints": [
+      "ADR-0002: the watcher in a new BE4FE crate semola-watch, the command and event in the gateway, the views in their features",
+      "New dependencies pinned with =: notify 9.0.0, notify-debouncer-full 0.8.0; docs/DEPENDENCIES.md updated",
+      "A dirty document is never replaced without the user's Reload",
+      "Verification commands are single exact commands",
+      "Every edited file must be inside the current step's paths",
+      "Merge only after green CI on the three systems and the owner's check",
+      "No-reply identity only"
+    ]
+  },
+  "context": {
+    "facts": [
+      {
+        "id": "F1",
+        "statement": "The owner chose a non-blocking bar for dirty documents changed on disk, a marked tab for deleted files, and watching open files outside the workspace folders too.",
+        "source_ref": "A1",
+        "locator": "Owner's decisions"
+      },
+      {
+        "id": "F2",
+        "statement": "Workspace folders and picked files are tracked by Scope in Rust; the front end knows the folders and the open documents; documents.reopen reads a document again in place.",
+        "source_ref": "A2",
+        "locator": "Evidence"
+      },
+      {
+        "id": "F3",
+        "statement": "notify 9.0.0 (CC0-1.0) and notify-debouncer-full 0.8.0 (MIT OR Apache-2.0) need Rust 1.91; the project uses 1.94.",
+        "source_ref": "A2",
+        "locator": "Evidence"
+      }
+    ],
+    "assumptions": [
+      "U1: the CI runners deliver native file events in temporary folders within a few seconds (tests wait up to 10 s; the poll fallback test does not depend on native events)."
+    ],
+    "blocking_unknowns": []
+  },
+  "artifacts": [
+    {
+      "id": "A1",
+      "path": "WORKFLOW_HANDOFFS/m1-file-watching/REQUEST.md",
+      "purpose": "Owner request and decisions"
+    },
+    {
+      "id": "A2",
+      "path": "WORKFLOW_HANDOFFS/m1-file-watching/THINK.md",
+      "purpose": "Decision record"
+    }
+  ],
+  "acceptance_criteria": [
+    {
+      "id": "AC1",
+      "condition": "THINK 1: crate semola-watch (Watches::set with roots recursive and outside files non-recursive, 300 ms debounce, batches with created/modified/removed and rescan, folder-name exclusions, PollWatcher fallback) with temp-dir tests; dependencies pinned and listed in docs/DEPENDENCIES.md; npm run verify passes.",
+      "verification": {
+        "kind": "command",
+        "instruction": "npm run verify",
+        "expected_result": "exit 0",
+        "match": {
+          "exit_code": 0
+        }
+      }
+    },
+    {
+      "id": "AC2",
+      "condition": "THINK 2: command set_watched (scope-checked) and event files-changed in the gateway, logs watch.set / watch.change / watch.fallback, the setting files.watcherExclude, bindings and contract test; npm run verify passes.",
+      "verification": {
+        "kind": "command",
+        "instruction": "npm run verify",
+        "expected_result": "exit 0",
+        "match": {
+          "exit_code": 0
+        }
+      }
+    },
+    {
+      "id": "AC3",
+      "condition": "THINK 3: src/lib/ipc/watch.ts; the shell keeps the watched set in step with the folders, the open documents and the setting; the explorer lists changed folders again; tests; npm run verify passes.",
+      "verification": {
+        "kind": "command",
+        "instruction": "npm run verify",
+        "expected_result": "exit 0",
+        "match": {
+          "exit_code": 0
+        }
+      }
+    },
+    {
+      "id": "AC4",
+      "condition": "THINK 4, 5: documents reload when clean, show the bar when dirty or large (Reload / Keep mine), are marked deleted and recover when created again, ignore the app's own saves; the bar and the deleted tab in the editor area; texts; tests; npm run verify passes.",
+      "verification": {
+        "kind": "command",
+        "instruction": "npm run verify",
+        "expected_result": "exit 0",
+        "match": {
+          "exit_code": 0
+        }
+      }
+    },
+    {
+      "id": "AC5",
+      "condition": "THINK 6: scripts/e2e/explorer.py checks an external edit reloading a clean document and a deletion; README, ARCHITECTURE, CHANGELOG; npm run verify passes.",
+      "verification": {
+        "kind": "command",
+        "instruction": "npm run verify",
+        "expected_result": "exit 0",
+        "match": {
+          "exit_code": 0
+        }
+      }
+    },
+    {
+      "id": "AC6",
+      "condition": "THINK 6: the owner's check in the app recorded; PR into env/dev, CI green on Ubuntu, macOS and Windows, squash-merge.",
+      "verification": {
+        "kind": "command",
+        "instruction": "gh run list --branch feat/m1-file-watching --workflow CI --limit 1",
+        "expected_result": "the latest run is listed",
+        "match": {
+          "exit_code": 0
+        }
+      }
+    }
+  ],
+  "approval": {
+    "status": "pending",
+    "evidence": null
+  },
+  "created_at": "2026-12-11T19:20:31Z",
+  "predecessor": null,
+  "handoff_id": "m1-file-watching.brief.r1",
+  "stage": "brief",
+  "producer": "Promptizer",
+  "consumer": "Prompter",
+  "payload": {
+    "summary": "T22 with the owner's three decisions."
+  },
+  "next_action": "Prompter writes the implementation prompt."
+}
