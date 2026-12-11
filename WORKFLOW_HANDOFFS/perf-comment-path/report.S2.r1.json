@@ -1,0 +1,101 @@
+{
+  "schema_version": "2.0",
+  "task_id": "perf-comment-path",
+  "handoff_id": "perf-comment-path.report.S2.r1",
+  "revision": 1,
+  "created_at": "2026-12-11T16:46:45Z",
+  "stage": "report",
+  "producer": "Executor",
+  "consumer": "User",
+  "predecessor": {
+    "path": "WORKFLOW_HANDOFFS/perf-comment-path/plan.r1.approved.json",
+    "handoff_id": "perf-comment-path.plan.r1.approved",
+    "revision": 1,
+    "sha256": "b67146afd1d78a90bd37da34f7a7cae7b0b871157cf926450895f21ea91a9563"
+  },
+  "intent": {
+    "objective": "Fix the stale path in scripts/perf/measure.py's docstring (src/app/ready-events.ts -> src/lib/ready-events.ts) left by feature-views.",
+    "task_class": "small_change"
+  },
+  "scope": {
+    "allowed_paths": [
+      "scripts/perf/measure.py",
+      "WORKFLOW_HANDOFFS/perf-comment-path"
+    ],
+    "exclusions": [
+      "Any code or behaviour change"
+    ],
+    "constraints": [
+      "Verification commands are single exact commands",
+      "Every edited file must be inside the current step's paths",
+      "Merge only after green CI on Ubuntu, macOS and Windows",
+      "No-reply identity only"
+    ]
+  },
+  "context": {
+    "facts": [],
+    "assumptions": [],
+    "blocking_unknowns": []
+  },
+  "artifacts": [
+    {
+      "id": "PLAN",
+      "path": "WORKFLOW_HANDOFFS/perf-comment-path/plan.r1.approved.json",
+      "purpose": "Approved plan executed by this report",
+      "sha256": "b67146afd1d78a90bd37da34f7a7cae7b0b871157cf926450895f21ea91a9563"
+    }
+  ],
+  "acceptance_criteria": [
+    {
+      "id": "AC1",
+      "condition": "THINK 1: the docstring names src/lib/ready-events.ts; npm run verify passes.",
+      "verification": {
+        "kind": "command",
+        "instruction": "npm run verify",
+        "expected_result": "exit 0",
+        "match": {
+          "exit_code": 0
+        }
+      }
+    },
+    {
+      "id": "AC2",
+      "condition": "THINK 2: PR into env/dev, CI green on Ubuntu, macOS and Windows, squash-merge.",
+      "verification": {
+        "kind": "command",
+        "instruction": "gh run list --branch fix/perf-comment-path --workflow CI --limit 1",
+        "expected_result": "the latest run is listed",
+        "match": {
+          "exit_code": 0
+        }
+      }
+    }
+  ],
+  "approval": {
+    "status": "pending",
+    "evidence": null
+  },
+  "payload": {
+    "plan_ref": "PLAN",
+    "step_id": "S2",
+    "status": "PASS",
+    "correction_cycles": 1,
+    "changed_paths": [
+      "WORKFLOW_HANDOFFS/perf-comment-path/evidence/S2.AC2.r1.json",
+      "WORKFLOW_HANDOFFS/perf-comment-path/evidence/S2.ci.txt"
+    ],
+    "results": [
+      {
+        "criterion_ref": "AC2",
+        "status": "PASS",
+        "evidence": "exit_code=0; output_sha256=4cdd4b538d8024ad43d9240042507c3289c5fca8a2b21eab416f7b9f4e5bd134; WORKFLOW_HANDOFFS/perf-comment-path/evidence/S2.ci.txt. PR #47 into env/dev: CI run 48826131224 success at 1812240 (verify on Ubuntu 22.04, macOS and Windows, msrv, actionlint, handoffs, changes; perf skipped on PRs). Squash-merge after this record (commit with [skip ci]). The first wf check call wrote no evidence (a transient failure of the gh call); the second wrote it.",
+        "evidence_ref": {
+          "path": "WORKFLOW_HANDOFFS/perf-comment-path/evidence/S2.AC2.r1.json",
+          "sha256": "3d6f64902b65280436f4a63a6926df343d949ed2b69f321e73ecb423efdc93e5"
+        }
+      }
+    ],
+    "next_step": null
+  },
+  "next_action": "Human reviews the report; the next step starts only on an explicit go-ahead."
+}

@@ -10,7 +10,7 @@ appended, so every run is a cold start with an empty workspace and one empty buf
 
 - cold start: from just before the spawn to the `at` field (epoch ms) of the app's ready event,
   `workbench.ready` by default (the first painted frame of the workbench; see
-  src/app/ready-events.ts). `--event editor.ready` times it to the first editor focus instead;
+  src/lib/ready-events.ts). `--event editor.ready` times it to the first editor focus instead;
 - idle RAM: S seconds (default 10) after the ready event, the sum of the resident memory (RSS;
   the working set on Windows) of the app and all its descendants. On macOS the WebKit
   processes are XPC services started by launchd, not descendants, so `com.apple.WebKit.*`
