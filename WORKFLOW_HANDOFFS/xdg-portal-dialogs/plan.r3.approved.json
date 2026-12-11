@@ -1,0 +1,371 @@
+{
+  "schema_version": "2.0",
+  "task_id": "xdg-portal-dialogs",
+  "revision": 3,
+  "intent": {
+    "objective": "Native file dialogs through the desktop portal on Linux (tauri-plugin-dialog xdg-portal), so KDE shows its own Open, Save and folder dialogs; when the system cannot ask the two questions natively (Linux without zenity), the app asks once at the first question whether to install zenity (command to copy, Check again), records a refusal in the log and the settings, and then asks the questions in the app; the setting lets the user change their mind; the same flow on any system that would need it.",
+    "task_class": "substantial"
+  },
+  "scope": {
+    "allowed_paths": [
+      "src-tauri/Cargo.toml",
+      "src-tauri/Cargo.lock",
+      "src-tauri/crates",
+      "src-tauri/src",
+      "src",
+      "docs/architecture",
+      "README.md",
+      "CHANGELOG.md",
+      "docs/DEPENDENCIES.md",
+      "docs/ARCHITECTURE.md",
+      "WORKFLOW_HANDOFFS/xdg-portal-dialogs"
+    ],
+    "exclusions": [
+      "Windows and macOS dialogs",
+      "Other dialog changes (texts, filters)",
+      "Moving views into feature folders (next task)"
+    ],
+    "constraints": [
+      "ADR-0002 is binding: events and commands in the gateway, the logic in semola-dialogs, the question component in the shell",
+      "The IPC contract changes only as THINK decision 3 says",
+      "Verification commands are single exact commands",
+      "Every edited file must be inside the current step's paths",
+      "Merge only after green CI and the owner's KDE check",
+      "No-reply identity only"
+    ]
+  },
+  "context": {
+    "facts": [
+      {
+        "id": "F1",
+        "statement": "The owner approved the task and chose: zenity recommended, in-app questions when it is missing.",
+        "source_ref": "A1",
+        "locator": "Request"
+      },
+      {
+        "id": "F2",
+        "statement": "With rfd's xdg-portal back end, pickers use the portal (zenity fallback) and message dialogs always use zenity, answering Cancel when it cannot run.",
+        "source_ref": "A2",
+        "locator": "Evidence"
+      },
+      {
+        "id": "F3",
+        "statement": "Both the app and semola-dialogs depend on tauri-plugin-dialog, whose default feature is gtk3.",
+        "source_ref": "A2",
+        "locator": "Evidence"
+      },
+      {
+        "id": "F4",
+        "statement": "The owner revised the requirement after S2: ask to install zenity at the first question (command to copy), record a refusal in log and settings, allow changing one's mind from the settings, same scheme on every system when needed.",
+        "source_ref": "A1",
+        "locator": "Revision 2"
+      },
+      {
+        "id": "F5",
+        "statement": "The owner asked for a setting name the Settings search does not confuse with others, after S3 found that \"log\" matches dialogs.zenity.",
+        "source_ref": "A1",
+        "locator": "Revision 3"
+      }
+    ],
+    "assumptions": [
+      "U1: the xdg-portal build needs no extra system package on the CI runners (checked by CI; contingency in THINK)."
+    ],
+    "blocking_unknowns": []
+  },
+  "artifacts": [
+    {
+      "id": "A1",
+      "path": "WORKFLOW_HANDOFFS/xdg-portal-dialogs/REQUEST.md",
+      "purpose": "Owner request and decisions (revision 2 appended)"
+    },
+    {
+      "id": "A2",
+      "path": "WORKFLOW_HANDOFFS/xdg-portal-dialogs/THINK.md",
+      "purpose": "Decision record"
+    }
+  ],
+  "acceptance_criteria": [
+    {
+      "id": "AC1",
+      "condition": "THINK 1, 2, 3 (field): xdg-portal feature in the app and semola-dialogs without gtk3; native_questions() with tests; dialog.backend logged at start (warning when zenity is missing); AppInfo.nativeQuestions in the generated bindings and the contract test; npm run verify passes.",
+      "verification": {
+        "kind": "command",
+        "instruction": "npm run verify",
+        "expected_result": "exit 0",
+        "match": {
+          "exit_code": 0
+        }
+      }
+    },
+    {
+      "id": "AC2",
+      "condition": "THINK 3 (tab close): src/lib/questions with askSave, used by documents.settle; QuestionDialog.svelte installed by the shell when nativeQuestions is false; tests; npm run verify passes.",
+      "verification": {
+        "kind": "command",
+        "instruction": "npm run verify",
+        "expected_result": "exit 0",
+        "match": {
+          "exit_code": 0
+        }
+      }
+    },
+    {
+      "id": "AC3",
+      "condition": "THINK 6, 7, 9 (support): semola_dialogs install hint from os-release (tests); command question_support {native, installCommand} through the gateway (bindings, contract test); setting dialogs.zenity (ask | declined, application scope) with its texts in the shell's contribution and the reference updated; npm run verify passes.",
+      "verification": {
+        "kind": "command",
+        "instruction": "npm run verify",
+        "expected_result": "exit 0",
+        "match": {
+          "exit_code": 0
+        }
+      }
+    },
+    {
+      "id": "AC4",
+      "condition": "THINK 6, 7, 8: the install question at the first question when not native and zenity.prompt is ask: command, Copy, Check again (native from then on when found), No (setting declined, logged, then the in-app question), Esc (in-app question now, asked again next time); declined skips it; front-end tests; npm run verify passes.",
+      "verification": {
+        "kind": "command",
+        "instruction": "npm run verify",
+        "expected_result": "exit 0",
+        "match": {
+          "exit_code": 0
+        }
+      }
+    },
+    {
+      "id": "AC5",
+      "condition": "THINK 3 (window close): close-requested event and discard_and_close command through the gateway, logic in semola-dialogs; the install question then the in-app Discard / Cancel question; contract and front-end tests; npm run verify passes.",
+      "verification": {
+        "kind": "command",
+        "instruction": "npm run verify",
+        "expected_result": "exit 0",
+        "match": {
+          "exit_code": 0
+        }
+      }
+    },
+    {
+      "id": "AC6",
+      "condition": "THINK 4, 5: debug build; explorer e2e; README (zenity, the install question and the setting, systems without a portal), DEPENDENCIES.md, ARCHITECTURE.md (event and command), CHANGELOG.md; the owner's KDE check recorded (with zenity; without it: install question, No, setting, Check again after installing); PR into env/dev, CI green on three systems, squash-merge.",
+      "verification": {
+        "kind": "command",
+        "instruction": "gh run list --branch feat/xdg-portal-dialogs --workflow CI --limit 1",
+        "expected_result": "the latest run is listed",
+        "match": {
+          "exit_code": 0
+        }
+      }
+    },
+    {
+      "id": "AC7",
+      "condition": "THINK 10: the setting is zenity.prompt (dialogs.zenity gone from src), with its texts and the reference fixtures; a test on the merged schema fails when a setting's prefix appears inside another setting's key; npm run verify passes.",
+      "verification": {
+        "kind": "command",
+        "instruction": "npm run verify",
+        "expected_result": "exit 0",
+        "match": {
+          "exit_code": 0
+        }
+      }
+    }
+  ],
+  "approval": {
+    "status": "approved",
+    "evidence": {
+      "source_ref": "wf approve WORKFLOW_HANDOFFS/xdg-portal-dialogs/plan.r3.json",
+      "statement": "Approvo xdg-portal-dialogs plan r3",
+      "approved_revision": 3,
+      "approved_sha256": "a8af48555c7c76bbf69b49aaa11d1018452ca080fb37ca9f182cb9ff7b290c42",
+      "approved_by": "semola",
+      "approved_at": "2026-12-11T15:13:51Z"
+    }
+  },
+  "created_at": "2026-12-11T15:13:51Z",
+  "predecessor": {
+    "path": "WORKFLOW_HANDOFFS/xdg-portal-dialogs/prompt.r1.json",
+    "handoff_id": "xdg-portal-dialogs.prompt.r1",
+    "revision": 1
+  },
+  "handoff_id": "xdg-portal-dialogs.plan.r3.approved",
+  "stage": "plan",
+  "producer": "Planner",
+  "consumer": "Executor",
+  "payload": {
+    "summary": "7 steps (revision 3, owner's change after S3: a search-unique setting name): portal feature, zenity detection and AppInfo field (S1, done); in-app save question for tabs (S2, done); install hint, question_support and the setting (S3, done); rename the setting zenity.prompt with a prefix-uniqueness test (S4); the install question at the first question, refusal recorded in log and settings (S5); in-app close question with an event and a command (S6); e2e, the owner's KDE check, docs, PR, CI, merge (S7). Risk HIGH: dialog back end on Linux, IPC contract, a window-close path. Rollback: revert the squash commit.",
+    "decision_record": "A2",
+    "risk": {
+      "level": "HIGH",
+      "triggers": [
+        "dialog back end changes on Linux",
+        "IPC contract change",
+        "window-close path"
+      ]
+    },
+    "steps": [
+      {
+        "id": "S1",
+        "action": "THINK 1, 2, 3: tauri-plugin-dialog default-features = false, features = [xdg-portal] in src-tauri/Cargo.toml and crates/dialogs; semola_dialogs::native_questions() (zenity on PATH on Linux) with tests on a fake PATH; dialog.backend at start and a warning when zenity is missing; AppInfo.nativeQuestions, bindings regenerated, contract test.",
+        "paths": [
+          "src-tauri/Cargo.toml",
+          "src-tauri/Cargo.lock",
+          "src-tauri/crates",
+          "src-tauri/src",
+          "src",
+          "docs/DEPENDENCIES.md"
+        ],
+        "depends_on": [],
+        "acceptance_refs": [
+          "AC1"
+        ],
+        "verification": {
+          "kind": "command",
+          "instruction": "npm run verify",
+          "expected_result": "exit 0",
+          "match": {
+            "exit_code": 0
+          }
+        }
+      },
+      {
+        "id": "S2",
+        "action": "THINK 3: src/lib/questions (platform: askSave, setSaveAsker; default confirm_save); documents.settle uses it; src/app/QuestionDialog.svelte (title, message, buttons, Esc = Cancel, focus back); the shell installs the in-app asker when nativeQuestions is false; tests.",
+        "paths": [
+          "src"
+        ],
+        "depends_on": [
+          "S1"
+        ],
+        "acceptance_refs": [
+          "AC2"
+        ],
+        "verification": {
+          "kind": "command",
+          "instruction": "npm run verify",
+          "expected_result": "exit 0",
+          "match": {
+            "exit_code": 0
+          }
+        }
+      },
+      {
+        "id": "S3",
+        "action": "THINK 6, 7, 9: semola_dialogs::questions install_command(os-release text) with tests (Fedora, RHEL-like, Debian, Ubuntu, openSUSE, Arch, unknown); command question_support {native, installCommand} in the gateway (bindings, contract test); setting dialogs.zenity (enum ask | declined, default ask, application scope) with en/it texts in src/app/contributions/workbench and the reference fixtures updated in the same change.",
+        "paths": [
+          "src-tauri/Cargo.toml",
+          "src-tauri/Cargo.lock",
+          "src-tauri/crates",
+          "src-tauri/src",
+          "src"
+        ],
+        "depends_on": [
+          "S2"
+        ],
+        "acceptance_refs": [
+          "AC3"
+        ],
+        "verification": {
+          "kind": "command",
+          "instruction": "npm run verify",
+          "expected_result": "exit 0",
+          "match": {
+            "exit_code": 0
+          }
+        }
+      },
+      {
+        "id": "S4",
+        "action": "THINK 10: rename the setting dialogs.zenity to zenity.prompt in src/app/contributions/workbench (settings.json, locales en/it) and the reference fixtures, and in the tests that list the settings (the \"log\" search no longer finds it); a test on the merged schema: no setting prefix (before the first dot) occurs inside another setting's key.",
+        "paths": [
+          "src"
+        ],
+        "depends_on": [
+          "S3"
+        ],
+        "acceptance_refs": [
+          "AC7"
+        ],
+        "verification": {
+          "kind": "command",
+          "instruction": "npm run verify",
+          "expected_result": "exit 0",
+          "match": {
+            "exit_code": 0
+          }
+        }
+      },
+      {
+        "id": "S5",
+        "action": "THINK 6-8: the shell's asker shows the install question first when question_support says not native and zenity.prompt is ask (once per run until answered): the command or the generic sentence, Copy, Check again (when native now: the OS's question for this and later questions, logged installed), No (zenity.prompt = declined in the user settings, dialog.zenityPrompt declined, then the in-app question), Esc (later); every answer logged; front-end tests.",
+        "paths": [
+          "src"
+        ],
+        "depends_on": [
+          "S4"
+        ],
+        "acceptance_refs": [
+          "AC4"
+        ],
+        "verification": {
+          "kind": "command",
+          "instruction": "npm run verify",
+          "expected_result": "exit 0",
+          "match": {
+            "exit_code": 0
+          }
+        }
+      },
+      {
+        "id": "S6",
+        "action": "THINK 3: on_window_event without native questions keeps the window open and the gateway emits close-requested with the prompt; command discard_and_close (gateway -> semola-dialogs: guard cleared, app.closeGuard logged, window closed); the shell runs the install question (as S4) then the in-app Discard / Cancel question; bindings, contract and front-end tests.",
+        "paths": [
+          "src-tauri/Cargo.toml",
+          "src-tauri/Cargo.lock",
+          "src-tauri/crates",
+          "src-tauri/src",
+          "src"
+        ],
+        "depends_on": [
+          "S5"
+        ],
+        "acceptance_refs": [
+          "AC5"
+        ],
+        "verification": {
+          "kind": "command",
+          "instruction": "npm run verify",
+          "expected_result": "exit 0",
+          "match": {
+            "exit_code": 0
+          }
+        }
+      },
+      {
+        "id": "S7",
+        "action": "THINK 4, 5, 8: debug build; scripts/e2e/explorer.py; the owner's KDE check (Open, Save As, Add Folder, Open Workspace, Save Workspace As; both questions with zenity; with a PATH without it: the install question, No and the setting, the in-app questions, then the setting back to ask and Check again with zenity reachable) recorded in evidence; README, DEPENDENCIES.md, ARCHITECTURE.md, CHANGELOG.md; PR into env/dev, CI green on Ubuntu, macOS and Windows, squash-merge.",
+        "paths": [
+          "README.md",
+          "CHANGELOG.md",
+          "docs/DEPENDENCIES.md",
+          "docs/ARCHITECTURE.md",
+          "WORKFLOW_HANDOFFS/xdg-portal-dialogs/evidence"
+        ],
+        "depends_on": [
+          "S6"
+        ],
+        "acceptance_refs": [
+          "AC6"
+        ],
+        "verification": {
+          "kind": "command",
+          "instruction": "gh run list --branch feat/xdg-portal-dialogs --workflow CI --limit 1",
+          "expected_result": "the latest run is listed",
+          "match": {
+            "exit_code": 0
+          }
+        }
+      }
+    ]
+  },
+  "next_action": "Owner reviews and approves the exact plan revision with wf approve."
+}
