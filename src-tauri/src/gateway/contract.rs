@@ -8,7 +8,7 @@
 
 use super::app::StartupHandout;
 use super::bindings;
-use crate::{dialog, files, large, workspace};
+use crate::{dialog, workspace};
 use semola_core::data_dir::test_support::TempDir;
 use semola_core::data_dir::{Resolved, Source};
 use semola_core::ipc_error::IpcErrorCode;
@@ -66,7 +66,7 @@ impl Harness {
         let app = mock_builder()
             .manage(session)
             .manage(dialog::Guard::default())
-            .manage(large::Sessions::default())
+            .manage(semola_files::large::Sessions::default())
             .manage(StartupHandout::default())
             .invoke_handler(invoke_handler!())
             .build(mock_context(noop_assets()))
@@ -176,14 +176,14 @@ fn contract_every_command_answers_with_its_declared_type() {
 
     let a = h.file("a.txt", "alpha\n");
     // `ReadResult` is untagged: each answer is parsed as the variant it must be.
-    let text: files::FileText = h.ok("read_file", json!({ "path": a }));
+    let text: semola_files::FileText = h.ok("read_file", json!({ "path": a }));
     assert_eq!(text.text, "alpha\n");
-    let open: large::LargeOpen = h.ok(
+    let open: semola_files::large::LargeOpen = h.ok(
         "read_file",
         json!({ "path": a, "encoding": "UTF-8", "limits": { "largeMb": 0, "maxMb": 10 } }),
     );
     assert!(open.large);
-    let chunk: large::Chunk = h.ok("read_file_chunk", json!({ "id": open.id }));
+    let chunk: semola_files::large::Chunk = h.ok("read_file_chunk", json!({ "id": open.id }));
     assert!(chunk.done);
     let () = h.ok("close_large_read", json!({ "id": open.id }));
     h.err(
@@ -194,7 +194,7 @@ fn contract_every_command_answers_with_its_declared_type() {
     );
 
     let b = h.file("b.txt", "");
-    let saved: files::WriteResult = h.ok(
+    let saved: semola_files::WriteResult = h.ok(
         "write_file",
         json!({ "path": b, "text": "beta\n", "encoding": "UTF-8", "bom": false, "eol": "lf" }),
     );
@@ -204,7 +204,7 @@ fn contract_every_command_answers_with_its_declared_type() {
         json!({ "path": b, "encoding": "UTF-8", "bom": false, "eol": "crlf" }),
     );
     let () = h.ok("write_chunk", json!({ "id": id, "text": "x\ny\n" }));
-    let committed: files::WriteResult = h.ok("write_commit", json!({ "id": id }));
+    let committed: semola_files::WriteResult = h.ok("write_commit", json!({ "id": id }));
     assert_eq!(committed.size, 6);
     let id: u64 = h.ok(
         "write_begin",

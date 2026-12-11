@@ -1,6 +1,5 @@
 //! Text files: whole reads and saves, and the chunked reads and saves of large files.
 
-use crate::{files, large};
 use semola_core::ipc_error::{self, IpcError};
 use semola_core::{content, encoding, logging, Session};
 use serde_json::Value;
@@ -44,13 +43,13 @@ pub(crate) fn log_file_event(name: &str, fields: serde_json::Map<String, Value>,
 #[tauri::command]
 pub async fn read_file(
     state: State<'_, Session>,
-    large: State<'_, large::Sessions>,
+    large: State<'_, semola_files::large::Sessions>,
     path: String,
     encoding: Option<String>,
-    limits: Option<large::Limits>,
-) -> Result<files::ReadResult, IpcError> {
+    limits: Option<semola_files::large::Limits>,
+) -> Result<semola_files::ReadResult, IpcError> {
     let started = std::time::Instant::now();
-    let result = files::read_file(
+    let result = semola_files::read_file(
         &state.scope,
         std::path::Path::new(&path),
         encoding.as_deref(),
@@ -59,7 +58,7 @@ pub async fn read_file(
     );
     let mut fields = file_event_fields(&path, started, result.as_ref().err());
     match &result {
-        Ok(files::ReadResult::Text(t)) => {
+        Ok(semola_files::ReadResult::Text(t)) => {
             fields.insert("size".into(), t.size.into());
             fields.insert(
                 "eol".into(),
@@ -72,7 +71,7 @@ pub async fn read_file(
             fields.insert("mixedEol".into(), t.mixed_eol.into());
             fields.insert("decodeErrors".into(), t.had_errors.into());
         }
-        Ok(files::ReadResult::Large(l)) => {
+        Ok(semola_files::ReadResult::Large(l)) => {
             fields.insert("mode".into(), "large".into());
             fields.insert("size".into(), l.size.into());
             fields.insert("bom".into(), l.had_bom.into());
@@ -80,7 +79,7 @@ pub async fn read_file(
             fields.insert("encoding".into(), l.encoding.into());
             fields.insert("forced".into(), encoding.is_some().into());
         }
-        Ok(files::ReadResult::TooLarge(t)) => {
+        Ok(semola_files::ReadResult::TooLarge(t)) => {
             fields.insert("size".into(), t.size.into());
             fields.insert("tooLarge".into(), true.into());
             fields.insert("limit".into(), t.limit.into());
@@ -88,7 +87,7 @@ pub async fn read_file(
         Err(_) => {}
     }
     log_file_event("file.open", fields, result.is_err());
-    if let Ok(files::ReadResult::Text(t)) = &result {
+    if let Ok(semola_files::ReadResult::Text(t)) = &result {
         if !t.is_binary {
             content::log_content(&state.log, content::ContentKind::File, &path, &t.text);
         }
@@ -104,10 +103,10 @@ pub async fn write_file(
     text: String,
     encoding: String,
     bom: bool,
-    eol: files::Eol,
-) -> Result<files::WriteResult, IpcError> {
+    eol: semola_files::Eol,
+) -> Result<semola_files::WriteResult, IpcError> {
     let started = std::time::Instant::now();
-    let result = files::write_file(
+    let result = semola_files::write_file(
         &state.scope,
         std::path::Path::new(&path),
         &text,
@@ -141,9 +140,9 @@ pub(crate) fn no_session(id: u64) -> IpcError {
 #[tauri::command]
 pub async fn read_file_chunk(
     state: State<'_, Session>,
-    large: State<'_, large::Sessions>,
+    large: State<'_, semola_files::large::Sessions>,
     id: u64,
-) -> Result<large::Chunk, IpcError> {
+) -> Result<semola_files::large::Chunk, IpcError> {
     let mut reader = large
         .reads
         .lock()
@@ -151,7 +150,7 @@ pub async fn read_file_chunk(
         .remove(&id)
         .ok_or_else(|| no_session(id))?;
     let chunk = reader
-        .next_chunk(large::CHUNK_BYTES)
+        .next_chunk(semola_files::large::CHUNK_BYTES)
         .map_err(|e| IpcError::from_io(&e, std::path::Path::new(&reader.source)))?;
     if reader.chunks == 1 {
         content::log_content(
@@ -173,7 +172,7 @@ pub async fn read_file_chunk(
 
 /// Drops an unfinished chunked read (the tab was closed while loading).
 #[tauri::command]
-pub fn close_large_read(large: State<'_, large::Sessions>, id: u64) {
+pub fn close_large_read(large: State<'_, semola_files::large::Sessions>, id: u64) {
     large
         .reads
         .lock()
@@ -185,20 +184,27 @@ pub fn close_large_read(large: State<'_, large::Sessions>, id: u64) {
 #[tauri::command]
 pub async fn write_begin(
     state: State<'_, Session>,
-    large: State<'_, large::Sessions>,
+    large: State<'_, semola_files::large::Sessions>,
     path: String,
     encoding: String,
     bom: bool,
-    eol: files::Eol,
+    eol: semola_files::Eol,
 ) -> Result<u64, IpcError> {
     let target = state.scope.check(std::path::Path::new(&path))?;
-    let encoding = files::encoding_for(&encoding, &target)?;
+    let encoding = semola_files::encoding_for(&encoding, &target)?;
     if target.is_dir() {
         return Err(IpcError::new(ipc_error::IpcErrorCode::Io, "is a directory").with_path(&target));
     }
     let id = large.next_id();
-    let writer = large::LargeWriter::begin(&target, encoding, bom, eol, &id.to_string(), &path)
-        .map_err(|e| IpcError::from_io(&e, &target))?;
+    let writer = semola_files::large::LargeWriter::begin(
+        &target,
+        encoding,
+        bom,
+        eol,
+        &id.to_string(),
+        &path,
+    )
+    .map_err(|e| IpcError::from_io(&e, &target))?;
     large
         .writes
         .lock()
@@ -208,7 +214,7 @@ pub async fn write_begin(
 }
 
 pub(crate) fn save_fields(
-    writer: &large::LargeWriter,
+    writer: &semola_files::large::LargeWriter,
     error: Option<&IpcError>,
 ) -> serde_json::Map<String, Value> {
     let mut fields = file_event_fields(&writer.source, writer.started, error);
@@ -223,11 +229,14 @@ pub(crate) fn save_fields(
     fields
 }
 
-pub(crate) fn write_error(writer: &large::LargeWriter, error: large::WriteError) -> IpcError {
+pub(crate) fn write_error(
+    writer: &semola_files::large::LargeWriter,
+    error: semola_files::large::WriteError,
+) -> IpcError {
     let path = std::path::Path::new(&writer.source);
     match error {
-        large::WriteError::Io(e) => IpcError::from_io(&e, path),
-        large::WriteError::Unmappable(u) => IpcError::new(
+        semola_files::large::WriteError::Io(e) => IpcError::from_io(&e, path),
+        semola_files::large::WriteError::Unmappable(u) => IpcError::new(
             ipc_error::IpcErrorCode::Encoding,
             format!("{u} in {}", writer.encoding.name()),
         )
@@ -240,7 +249,7 @@ pub(crate) fn write_error(writer: &large::LargeWriter, error: large::WriteError)
 #[tauri::command]
 pub async fn write_chunk(
     state: State<'_, Session>,
-    large: State<'_, large::Sessions>,
+    large: State<'_, semola_files::large::Sessions>,
     id: u64,
     text: String,
 ) -> Result<(), IpcError> {
@@ -274,9 +283,9 @@ pub async fn write_chunk(
 /// Finishes a chunked save: the temporary file replaces the target (`file.save` event).
 #[tauri::command]
 pub async fn write_commit(
-    large: State<'_, large::Sessions>,
+    large: State<'_, semola_files::large::Sessions>,
     id: u64,
-) -> Result<files::WriteResult, IpcError> {
+) -> Result<semola_files::WriteResult, IpcError> {
     let writer = large
         .writes
         .lock()
@@ -290,7 +299,7 @@ pub async fn write_commit(
     let encoding = writer.encoding;
     let result = match writer.commit() {
         Ok(size) => std::fs::metadata(&path)
-            .map(|meta| files::WriteResult {
+            .map(|meta| semola_files::WriteResult {
                 size,
                 mtime: meta
                     .modified()
@@ -299,8 +308,8 @@ pub async fn write_commit(
                     .map_or(0, |d| d.as_millis() as u64),
             })
             .map_err(|e| IpcError::from_io(&e, &path)),
-        Err(large::WriteError::Io(e)) => Err(IpcError::from_io(&e, &path)),
-        Err(large::WriteError::Unmappable(u)) => Err(IpcError::new(
+        Err(semola_files::large::WriteError::Io(e)) => Err(IpcError::from_io(&e, &path)),
+        Err(semola_files::large::WriteError::Unmappable(u)) => Err(IpcError::new(
             ipc_error::IpcErrorCode::Encoding,
             format!("{u} in {}", encoding.name()),
         )
@@ -317,7 +326,7 @@ pub async fn write_commit(
 
 /// Drops an unfinished chunked save; the target stays as it was.
 #[tauri::command]
-pub fn write_abort(large: State<'_, large::Sessions>, id: u64) {
+pub fn write_abort(large: State<'_, semola_files::large::Sessions>, id: u64) {
     large
         .writes
         .lock()

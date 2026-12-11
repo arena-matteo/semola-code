@@ -6,9 +6,7 @@
     "modules": {
       "lib": "gateway",
       "dialog": "be4fe",
-      "files": "be4fe",
       "gateway": "gateway",
-      "large": "be4fe",
       "log_plugin": "gateway",
       "workspace": "be4fe"
     },
@@ -38,6 +36,10 @@
       },
       "semola_logs": {
         "root": "src-tauri/crates/log/src",
+        "layer": "be4fe"
+      },
+      "semola_files": {
+        "root": "src-tauri/crates/files/src",
         "layer": "be4fe"
       }
     }

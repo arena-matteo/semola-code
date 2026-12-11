@@ -262,8 +262,8 @@ pub fn on_window_event<R: Runtime>(window: &tauri::Window<R>, event: &tauri::Win
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::files;
     use semola_core::data_dir::test_support::TempDir;
+    use semola_files as files;
 
     #[test]
     fn dialog_guard_blocks_close_only_with_unsaved_changes() {

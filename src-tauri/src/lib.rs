@@ -1,8 +1,6 @@
 pub mod dialog;
-pub mod files;
 #[macro_use]
 pub mod gateway;
-pub mod large;
 pub mod log_plugin;
 pub mod workspace;
 
@@ -141,7 +139,7 @@ pub fn run() {
             let opened = gateway::app::startup_workspace(scope, paths);
             app.manage(session);
             app.manage(dialog::Guard::default());
-            app.manage(large::Sessions::default());
+            app.manage(semola_files::large::Sessions::default());
             app.manage(gateway::app::StartupHandout {
                 files: std::sync::Mutex::new(named),
                 workspace: std::sync::Mutex::new(Some(opened)),
