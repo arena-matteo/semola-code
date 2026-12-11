@@ -1,0 +1,129 @@
+{
+  "schema_version": "2.0",
+  "task_id": "arch-module-boundaries",
+  "handoff_id": "arch-module-boundaries.report.S3.r1",
+  "revision": 1,
+  "created_at": "2026-12-11T10:13:49Z",
+  "stage": "report",
+  "producer": "Executor",
+  "consumer": "User",
+  "predecessor": {
+    "path": "WORKFLOW_HANDOFFS/arch-module-boundaries/plan.r1.approved.json",
+    "handoff_id": "arch-module-boundaries.plan.r1.approved",
+    "revision": 1,
+    "sha256": "54a40303ab9285c1dbabc96797b1ef97279d9b8a70518093e00f161895a10dd2"
+  },
+  "intent": {
+    "objective": "Module architecture decided by the owner: FE (shell, features, platform) -> gateway (Tauri commands, generated TS client) -> lib-BE4FE (modules that never call each other) -> core (shared Session and primitives); ADR-0002 and docs/ARCHITECTURE.md, ROADMAP refactor tasks A1-A4, and an automatic layer check in npm run verify with a shrinking baseline of today's violations.",
+    "task_class": "substantial"
+  },
+  "scope": {
+    "allowed_paths": [
+      "docs/ARCHITECTURE.md",
+      "docs/ROADMAP.md",
+      "project-context.md",
+      "docs/architecture",
+      "scripts/arch",
+      "package.json",
+      "README.md",
+      "CHANGELOG.md",
+      "WORKFLOW_HANDOFFS/arch-module-boundaries"
+    ],
+    "exclusions": [
+      "Moving any application code (refactor tasks A1-A4)",
+      "Generated IPC bindings and the contract test (A2)",
+      "Cargo workspace and crates (A1, A3)",
+      "FE contributions and splitting shared files (A4)",
+      "Native file dialogs (xdg-portal)",
+      "CODEOWNERS (when a second person joins)",
+      "Fixes to delivered work (change-assurance)"
+    ],
+    "constraints": [
+      "Owner decisions: layers FE -> gateway -> lib-BE4FE -> core; BE4FE modules communicate only through the core; Session contents as proposed",
+      "The layer check uses only Node's standard library and runs on Windows, macOS and Linux",
+      "A baseline entry may only be removed, never added to hide a parser error",
+      "Verification commands are single exact commands",
+      "Every edited file must be inside the current step's paths",
+      "Plan <= 6 atomic steps, one Conventional Commit per step on branch chore/arch-module-boundaries from env/dev, PR into env/dev, no-reply identity only, manual handoffs",
+      "Owner approves the exact plan revision with wf approve before any edit (MEDIUM: binding rules, new check in npm run verify)"
+    ]
+  },
+  "context": {
+    "facts": [],
+    "assumptions": [],
+    "blocking_unknowns": []
+  },
+  "artifacts": [
+    {
+      "id": "PLAN",
+      "path": "WORKFLOW_HANDOFFS/arch-module-boundaries/plan.r1.approved.json",
+      "purpose": "Approved plan executed by this report",
+      "sha256": "54a40303ab9285c1dbabc96797b1ef97279d9b8a70518093e00f161895a10dd2"
+    }
+  ],
+  "acceptance_criteria": [
+    {
+      "id": "AC1",
+      "condition": "THINK decisions 1, 2, 4-6: docs/ARCHITECTURE.md (ADR-0002 and the reference: layers, module map today and target, rules, Session, communication through the core, IPC contract, test levels, ownership); ROADMAP §Module boundaries replaced by a pointer, decision D15, section Architecture refactor with task requests A1-A4; project-context.md architecture rule; Prettier clean.",
+      "verification": {
+        "kind": "command",
+        "instruction": "npx prettier --check docs/ARCHITECTURE.md docs/ROADMAP.md project-context.md",
+        "expected_result": "exit 0",
+        "match": {
+          "exit_code": 0
+        }
+      }
+    },
+    {
+      "id": "AC2",
+      "condition": "THINK decision 3: docs/architecture/layers.json and baseline.json (7 entries, each naming its refactor task); scripts/arch/check-layers.mjs fails on a new violation and on a stale baseline entry; unit tests with node --test; npm run check:layers in npm run verify; npm run verify passes.",
+      "verification": {
+        "kind": "command",
+        "instruction": "npm run verify",
+        "expected_result": "exit 0",
+        "match": {
+          "exit_code": 0
+        }
+      }
+    },
+    {
+      "id": "AC3",
+      "condition": "README and CHANGELOG mention the architecture and the check; the PR into env/dev is merged after green CI, or the owner records an exception with local CI evidence while the Actions quota is used up.",
+      "verification": {
+        "kind": "command",
+        "instruction": "gh run list --branch chore/arch-module-boundaries --workflow CI --limit 1",
+        "expected_result": "the latest run is listed",
+        "match": {
+          "exit_code": 0
+        }
+      }
+    }
+  ],
+  "approval": {
+    "status": "pending",
+    "evidence": null
+  },
+  "payload": {
+    "plan_ref": "PLAN",
+    "step_id": "S3",
+    "status": "BLOCKED",
+    "correction_cycles": 0,
+    "changed_paths": [
+      "CHANGELOG.md",
+      "README.md"
+    ],
+    "results": [
+      {
+        "criterion_ref": "AC3",
+        "status": "BLOCKED",
+        "evidence": "exit_code=0; output_sha256=11b68b2389ae4da89d073a5e04d23a5dcab8e5ecff7e4a24bf8c7bc0fa00015d; WORKFLOW_HANDOFFS/arch-module-boundaries/evidence/local-ci.txt. README (ADR-0002 link, check:layers in the gates and the single gates, a 'Module layers' paragraph) and CHANGELOG (Added) in d6e90a4; PR #34 into env/dev. CI run 48761048256 on d6e90a4: every job failed with steps=0 (Actions quota used up until 2027-01-01), so AC3's green-CI condition cannot be met. Every CI job reproduced locally on d6e90a4, all exit 0: actionlint, changes, scripts/ci unittest, agent-workflow tests, certify_change tests, validate changed handoffs, perf scripts unittest, npm ci, npm run verify (check:layers 60 dependencies / 8 known / 0 new / 0 stale, test:arch 8 pass, 563 Vitest, Rust tests), tauri debug build, e2e scripts unittest, explorer end-to-end check, msrv cargo +1.94.0 check. The squash merge into env/dev proceeds as an owner exception, as for T11-T20 and env-dev-branching. changed_paths are the files of d6e90a4, committed before `wf report`. Next: A1 arch-core-crate (ROADMAP Architecture refactor).",
+        "evidence_ref": {
+          "path": "WORKFLOW_HANDOFFS/arch-module-boundaries/evidence/S3.AC3.r1.json",
+          "sha256": "4c83b91f9d66e4b6b26d9431a001ed8b471bf9aaa4c51a2939964d8eb645eb94"
+        }
+      }
+    ],
+    "next_step": null
+  },
+  "next_action": "Human reviews the report; the next step starts only on an explicit go-ahead."
+}

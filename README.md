@@ -14,6 +14,7 @@ with the next roadmap tasks. Portable builds for Windows, macOS and Linux are pr
 - Knowledge base: [docs/KNOWLEDGE_BASE.md](docs/KNOWLEDGE_BASE.md)
 - Feature specification: [docs/FEATURES.md](docs/FEATURES.md)
 - Stack decision (ADR-0001): [docs/STACK_DECISION.md](docs/STACK_DECISION.md)
+- Module architecture (ADR-0002): [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)
 - Roadmap: [docs/ROADMAP.md](docs/ROADMAP.md)
 - Dependencies and licenses: [docs/DEPENDENCIES.md](docs/DEPENDENCIES.md)
 - Performance budgets and baselines: [docs/PERFORMANCE.md](docs/PERFORMANCE.md)
@@ -32,7 +33,7 @@ Prerequisites: Node.js ≥ 22.22.2, Rust ≥ 1.94, and the
 ```sh
 npm ci              # install the exact locked front-end dependencies
 npm run tauri dev   # run the app with hot reload
-npm run verify      # every quality gate: lint, format, types, Vitest, cargo fmt, clippy, cargo test
+npm run verify      # every quality gate: module layers, lint, format, types, Vitest, cargo fmt, clippy, cargo test
 npm run build       # build the front end into dist/
 ```
 
@@ -40,8 +41,10 @@ npm run build       # build the front end into dist/
 
 `python3 scripts/e2e/explorer.py -- src-tauri/target/debug/semola-code` checks the explorer end to end on a generated fixture (two folders, hidden files, links, a workspace file) by reading the app's log; CI runs it on Ubuntu under Xvfb.
 
-Single gates: `npm run lint`, `npm run format:check`, `npm run typecheck`,
+Single gates: `npm run check:layers`, `npm run lint`, `npm run format:check`, `npm run typecheck`,
 `npm run test -- --run`, `cargo test --manifest-path src-tauri/Cargo.toml`.
+
+**Module layers.** The code is split into four layers, FE → gateway → lib-BE4FE → core, described in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md). `npm run check:layers` reads the Rust and front-end imports and fails on a dependency the layers do not allow (`docs/architecture/layers.json`), unless `docs/architecture/baseline.json` lists it. That list holds today's known violations; it may only shrink, as the refactor tasks A1–A4 remove them. A new module must be given a layer in `layers.json`, or the check fails. Its tests: `npm run test:arch`.
 
 ## Continuous integration
 

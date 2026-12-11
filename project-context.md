@@ -22,6 +22,13 @@ belong in `agents/`, `instructions/` and `skills/`.
 - One Executor invocation runs one approved atomic step and its check.
 - Application stack (proposed in ADR-0001, confirmed by M0): Tauri 2 (Rust backend) + TypeScript
   (Svelte) UI + CodeMirror 6 + xterm.js + portable-pty.
+- **Module architecture** (ADR-0002, [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), since
+  `arch-module-boundaries`): layers FE (shell → features → platform) → gateway → lib-BE4FE → core, dependencies
+  only downwards; a feature never imports another feature; BE4FE modules never call each other and communicate
+  only through the core (Session state, core traits, core events); only `src/lib/ipc` talks to the back end.
+  `npm run check:layers` (in `npm run verify`) enforces it against `docs/architecture/layers.json`; the baseline
+  `docs/architecture/baseline.json` may only shrink. Changes to the core, the IPC contract, `layers.json` or the
+  baseline need the owner's approval in a plan.
 - **Commands** (since `m1-command-palette`): every user action registers a command
   (`src/lib/commands/`: id in VS Code style, title and category as i18n keys in
   `catalog.ts`, handler and `when` in the component that owns the action). Its default key, if any,

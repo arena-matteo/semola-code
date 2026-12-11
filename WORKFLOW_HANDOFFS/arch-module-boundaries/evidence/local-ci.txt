@@ -1,0 +1,131 @@
+Local reproduction of every CI job (GitHub Actions quota used up until 2027-01-01; run 48761048256 on d6e90a4: every job failed with steps=0), 2026-12-11T10:12Z, commit d6e90a4, Linux 7.3.8-300.fc45.x86_64
+
+=== actionlint
+exit 0
+
+=== changes (files beyond records and docs; code=true when > 0)
+package.json
+scripts/arch/check-layers.mjs
+scripts/arch/check-layers.test.mjs
+3
+exit 0
+
+=== scripts/ci unittest
+.......
+----------------------------------------------------------------------
+Ran 7 tests in 0.247s
+
+OK
+exit 0
+
+=== agent-workflow tests
+....................................................................................................................................................................................................................sss.............................................................................................ssss.............................................................sss...........sssssssss.......................s..........................................................................................................................................................................................................................................................................
+----------------------------------------------------------------------
+Ran 686 tests in 13.945s
+
+OK (skipped=20)
+exit 0
+
+=== certify_change tests
+...........................
+----------------------------------------------------------------------
+Ran 27 tests in 0.110s
+
+OK
+exit 0
+
+=== validate changed handoffs
+range: 464b268cf1526d3e12023d653f7f82a7d244c0fe...d6e90a40d04a1ffddd5972efd8fea4e9e6edd6bd
+skip (not a handoff) WORKFLOW_HANDOFFS/arch-module-boundaries/evidence/S1.AC1.r1.json
+skip (not a handoff) WORKFLOW_HANDOFFS/arch-module-boundaries/evidence/S2.AC2.r1.json
+PASS skills/agent-workflow/handoff.example.json
+PASS WORKFLOW_HANDOFFS/arch-module-boundaries/brief.r1.json
+PASS WORKFLOW_HANDOFFS/arch-module-boundaries/plan.r1.approved.json
+PASS WORKFLOW_HANDOFFS/arch-module-boundaries/plan.r1.json
+PASS WORKFLOW_HANDOFFS/arch-module-boundaries/prompt.r1.json
+PASS WORKFLOW_HANDOFFS/arch-module-boundaries/report.S1.r1.json
+PASS WORKFLOW_HANDOFFS/arch-module-boundaries/report.S2.r1.json
+6 changed handoff(s) validated, 2 skipped: all PASS
+exit 0
+
+=== perf scripts unittest (perf job)
+perf: editor.ready after 1263 ms; idle 0 s
+perf: reading memory of 2 processes
+.perf: workbench.ready after 127 ms; idle 0 s
+perf: reading memory of 2 processes
+.perf: run 1/1
+perf: workbench.ready after 161 ms; idle 0 s
+perf: reading memory of 2 processes
+.....
+----------------------------------------------------------------------
+Ran 28 tests in 16.127s
+
+OK
+exit 0
+
+=== npm ci
+
+added 216 packages, and audited 217 packages in 4s
+
+65 packages are looking for funding
+  run `npm fund` for details
+
+found 0 vulnerabilities
+exit 0
+
+=== npm run verify
+test files::tests::files_permission_errors_map_and_keep_the_old_file ... ok
+test ipc_error::tests::ipc_error_maps_io_kinds ... ok
+test ipc_error::tests::ipc_error_serializes_in_camel_case_and_omits_missing_path ... ok
+test large::tests::large_read_binary_forced_and_errors ... ok
+test log_access::tests::open_folder_reports_a_missing_folder_and_opener_errors ... ok
+test retention::tests::retention_missing_log_folder_is_not_an_error ... ok
+test settings::tests::settings_invalid_json_is_an_error_and_the_file_is_untouched ... ok
+test tests::startup_lines_name_the_data_dir_kind_and_warnings ... ok
+test workspace::tests::unreadable_folders_report_an_error ... ok
+test result: ok. 108 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.68s
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+exit 0
+
+=== tauri debug build
+dist/assets/index-YH5_ZGZi.css   18.84 kB │ gzip:   3.68 kB
+dist/assets/index-CWh4VhYc.js   514.62 kB │ gzip: 166.74 kB
+
+[plugin builtin:vite-reporter] 
+(!) Some chunks are larger than 500 kB after minification. Consider:
+- Using dynamic import() to code-split the application
+- Use build.rolldownOptions.output.codeSplitting to improve chunking: https://rolldown.rs/reference/OutputOptions.codeSplitting
+- Adjust chunk size limit for this warning via build.chunkSizeWarningLimit.
+✓ built in 1.13s
+   Compiling semola-code v0.1.0-alpha.1 (<repo>/src-tauri)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 2.23s
+       Built application at: <repo>/src-tauri/target/debug/semola-code
+exit 0
+
+=== e2e scripts unittest (verify job, Linux)
+.......
+----------------------------------------------------------------------
+Ran 7 tests in 9.876s
+
+OK
+exit 0
+
+=== explorer end-to-end check (verify job, Linux)
+e2e: fixture in <tmp>
+PASS  app.args: 2 files and a workspace  ({"files": 2, "folders": 0, "workspace": true})
+PASS  workspace.open from the command line  ({"folders": 2, "missing": 1, "path": "<tmp>", "settings": 1, "source": "cli"})
+PASS  workspace: 2 folders, 1 missing, 1 setting  ({"folders": 2, "missing": 1, "path": "<tmp>", "settings": 1, "source": "cli"})
+PASS  file.open ok in rootA  (2 file.open)
+PASS  file.open ok in rootB  (2 file.open)
+PASS  explorer.root added from the command line  ({"action": "add", "path": "<tmp>", "source": "cli"})
+PASS  explorer.list of rootA ok  ({"entries": 6, "ms": 0, "outcome": "ok", "path": "<tmp>", "skipped": 0})
+PASS  rootA lists 6 entries, none skipped  ({"entries": 6, "ms": 0, "outcome": "ok", "path": "<tmp>", "skipped": 0})
+explorer e2e: 8 passed, 0 failed
+exit 0
+
+=== msrv cargo +1.94.0 check
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.27s
+exit 0
+
+=== perf (linux) job: runs on pushes to main and manual runs only; no app change in this task

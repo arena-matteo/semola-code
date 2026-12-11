@@ -108,6 +108,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - Setting `explorer.showHiddenFiles` (default `true`).
   - The command line also takes folders and a workspace file.
   - `scripts/e2e/explorer.py`, an end-to-end check run in CI on Ubuntu under Xvfb.
+- Module architecture (ADR-0002, `docs/ARCHITECTURE.md`): layers FE → gateway → lib-BE4FE → core, decided by the owner, and `npm run check:layers` in `npm run verify`, with a baseline of today's violations that may only shrink; refactor tasks A1–A4 in the roadmap.
 
 ### Changed
 

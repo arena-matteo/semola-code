@@ -1,0 +1,130 @@
+{
+  "schema_version": "2.0",
+  "task_id": "arch-module-boundaries",
+  "handoff_id": "arch-module-boundaries.report.S1.r1",
+  "revision": 1,
+  "created_at": "2026-12-11T09:34:02Z",
+  "stage": "report",
+  "producer": "Executor",
+  "consumer": "User",
+  "predecessor": {
+    "path": "WORKFLOW_HANDOFFS/arch-module-boundaries/plan.r1.approved.json",
+    "handoff_id": "arch-module-boundaries.plan.r1.approved",
+    "revision": 1,
+    "sha256": "54a40303ab9285c1dbabc96797b1ef97279d9b8a70518093e00f161895a10dd2"
+  },
+  "intent": {
+    "objective": "Module architecture decided by the owner: FE (shell, features, platform) -> gateway (Tauri commands, generated TS client) -> lib-BE4FE (modules that never call each other) -> core (shared Session and primitives); ADR-0002 and docs/ARCHITECTURE.md, ROADMAP refactor tasks A1-A4, and an automatic layer check in npm run verify with a shrinking baseline of today's violations.",
+    "task_class": "substantial"
+  },
+  "scope": {
+    "allowed_paths": [
+      "docs/ARCHITECTURE.md",
+      "docs/ROADMAP.md",
+      "project-context.md",
+      "docs/architecture",
+      "scripts/arch",
+      "package.json",
+      "README.md",
+      "CHANGELOG.md",
+      "WORKFLOW_HANDOFFS/arch-module-boundaries"
+    ],
+    "exclusions": [
+      "Moving any application code (refactor tasks A1-A4)",
+      "Generated IPC bindings and the contract test (A2)",
+      "Cargo workspace and crates (A1, A3)",
+      "FE contributions and splitting shared files (A4)",
+      "Native file dialogs (xdg-portal)",
+      "CODEOWNERS (when a second person joins)",
+      "Fixes to delivered work (change-assurance)"
+    ],
+    "constraints": [
+      "Owner decisions: layers FE -> gateway -> lib-BE4FE -> core; BE4FE modules communicate only through the core; Session contents as proposed",
+      "The layer check uses only Node's standard library and runs on Windows, macOS and Linux",
+      "A baseline entry may only be removed, never added to hide a parser error",
+      "Verification commands are single exact commands",
+      "Every edited file must be inside the current step's paths",
+      "Plan <= 6 atomic steps, one Conventional Commit per step on branch chore/arch-module-boundaries from env/dev, PR into env/dev, no-reply identity only, manual handoffs",
+      "Owner approves the exact plan revision with wf approve before any edit (MEDIUM: binding rules, new check in npm run verify)"
+    ]
+  },
+  "context": {
+    "facts": [],
+    "assumptions": [],
+    "blocking_unknowns": []
+  },
+  "artifacts": [
+    {
+      "id": "PLAN",
+      "path": "WORKFLOW_HANDOFFS/arch-module-boundaries/plan.r1.approved.json",
+      "purpose": "Approved plan executed by this report",
+      "sha256": "54a40303ab9285c1dbabc96797b1ef97279d9b8a70518093e00f161895a10dd2"
+    }
+  ],
+  "acceptance_criteria": [
+    {
+      "id": "AC1",
+      "condition": "THINK decisions 1, 2, 4-6: docs/ARCHITECTURE.md (ADR-0002 and the reference: layers, module map today and target, rules, Session, communication through the core, IPC contract, test levels, ownership); ROADMAP §Module boundaries replaced by a pointer, decision D15, section Architecture refactor with task requests A1-A4; project-context.md architecture rule; Prettier clean.",
+      "verification": {
+        "kind": "command",
+        "instruction": "npx prettier --check docs/ARCHITECTURE.md docs/ROADMAP.md project-context.md",
+        "expected_result": "exit 0",
+        "match": {
+          "exit_code": 0
+        }
+      }
+    },
+    {
+      "id": "AC2",
+      "condition": "THINK decision 3: docs/architecture/layers.json and baseline.json (7 entries, each naming its refactor task); scripts/arch/check-layers.mjs fails on a new violation and on a stale baseline entry; unit tests with node --test; npm run check:layers in npm run verify; npm run verify passes.",
+      "verification": {
+        "kind": "command",
+        "instruction": "npm run verify",
+        "expected_result": "exit 0",
+        "match": {
+          "exit_code": 0
+        }
+      }
+    },
+    {
+      "id": "AC3",
+      "condition": "README and CHANGELOG mention the architecture and the check; the PR into env/dev is merged after green CI, or the owner records an exception with local CI evidence while the Actions quota is used up.",
+      "verification": {
+        "kind": "command",
+        "instruction": "gh run list --branch chore/arch-module-boundaries --workflow CI --limit 1",
+        "expected_result": "the latest run is listed",
+        "match": {
+          "exit_code": 0
+        }
+      }
+    }
+  ],
+  "approval": {
+    "status": "pending",
+    "evidence": null
+  },
+  "payload": {
+    "plan_ref": "PLAN",
+    "step_id": "S1",
+    "status": "PASS",
+    "correction_cycles": 0,
+    "changed_paths": [
+      "docs/ARCHITECTURE.md",
+      "docs/ROADMAP.md",
+      "project-context.md"
+    ],
+    "results": [
+      {
+        "criterion_ref": "AC1",
+        "status": "PASS",
+        "evidence": "exit_code=0; output_sha256=17aa973d3f004560237d9a95171210b0671deff23d61628eecf7322ff5938f20; Prettier clean. docs/ARCHITECTURE.md (new): ADR-0002 (status, context with the measured hubs and 7 violations, decision with the owner's three answers, consequences); layer diagram; FE sub-layers table (shell, feature, platform, allowed imports; only src/lib/ipc imports Tauri back-end packages; tests may cross); gateway (no logic, generated client, stale check, contract test); lib-BE4FE (planned crates; never call each other: Session state, core traits wired at start, core events; compiler-enforced once crates exist); core (Session + primitives, events to the FE); Session table (field, content, where it is today) and what stays in modules (editor buffers in the FE, module resources); Rust module map today -> target with the refactor task; rules and the check, baseline rules and the 7 entries with the task that removes each; shared files and contributions (A4); test levels table; ownership and approvals. docs/ROADMAP.md: §Module boundaries replaced by a pointer (the three general rules kept), decision D15, section 'Architecture refactor' with task requests A1 arch-core-crate, A2 arch-gateway, A3 arch-be4fe-crates, A4 arch-fe-contributions before T21 (branches chore/<slug> from env/dev). project-context.md: binding 'Module architecture' rule with check:layers and the approval rule. The check itself and layers.json come in S2.",
+        "evidence_ref": {
+          "path": "WORKFLOW_HANDOFFS/arch-module-boundaries/evidence/S1.AC1.r1.json",
+          "sha256": "1dde875ea04836e6a7d44a708326d662cd716ea90fe458284187c159498c8665"
+        }
+      }
+    ],
+    "next_step": "S2"
+  },
+  "next_action": "Human reviews the report; the next step starts only on an explicit go-ahead."
+}

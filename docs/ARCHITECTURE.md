@@ -1,0 +1,225 @@
+# Architecture
+
+This document describes how Semola Code is split into modules, which way the dependencies may go, and how modules talk to each other. The goal is that a person or a team can own a module, change it inside its own boundary, and rely on contract, integration and non-regression tests for the rest.
+
+The rules are binding for every task (`project-context.md`). `npm run check:layers` checks them in `npm run verify`.
+
+## ADR-0002: module architecture
+
+- **Status:** accepted by the owner on 2026-12-11 (task `arch-module-boundaries`).
+- **Previous:** ADR-0001 is the stack decision ([STACK_DECISION.md](STACK_DECISION.md)).
+
+### Context
+
+- Until T20 the code grew as layers for one developer. The front end had domain folders and one IPC wrapper layer. The back end was one Rust crate with 15 modules.
+- Two files gathered most changes: `src/app/Workbench.svelte` (1378 lines, 51 imports) and `src-tauri/src/lib.rs` (929 lines, 22 of the 28 commands). Four shared files are touched by almost every feature: the command catalog, the keymap, the settings schema and the EN/IT locales.
+- Nothing checked the module boundaries. On 2026-12-11, 7 of the 60 dependencies between modules broke the layers decided below.
+- The owner wants teams to work on confined modules and to test only integration and non-regression between them.
+
+### Decision
+
+The owner decided four layers, with dependencies only downwards:
+
+```text
+FE  ──►  gateway  ──►  lib-BE4FE  ──►  core
+```
+
+1. **FE**: the web view (Svelte and TypeScript).
+2. **Gateway**: the module that talks with the FE. It holds the Rust Tauri commands and events, and its TypeScript client is generated.
+3. **lib-BE4FE**: the back-end modules that serve the FE. They never call each other.
+4. **Core**: shares the session data with every module, and holds the common primitives.
+
+The owner's three answers:
+- the gateway is the Rust side of the Tauri commands, with a generated TS client;
+- "i moduli BE4FE comunicano solo attraverso i core dei vari moduli": through the core's state and interfaces, never directly;
+- the Session holds what is listed in [Session](#session).
+
+### Consequences
+
+- Every new feature is a vertical slice: an FE feature module, its commands in the gateway and its BE4FE module. Each part depends only on the layer below.
+- The core and the IPC contract are shared, so changing them needs the owner's approval.
+- Today's code does not follow the rules yet. Four refactor tasks (A1–A4 in [ROADMAP.md](ROADMAP.md#architecture-refactor)) move it there step by step. Meanwhile a baseline lists the known violations, and the check refuses any new one.
+- The cost is more crates, more interfaces and generated bindings. What it buys:
+  - parallel work without editing the same files;
+  - modules that can be tested alone;
+  - one place for session state.
+
+## Layers
+
+```text
+┌─────────────────────────────────────────────────────────────────┐
+│ FE (web view)                                                   │
+│   shell     src/app, App.svelte, main.ts — the host             │
+│   features  lib/editor, lib/explorer, lib/workspace, …          │
+│   platform  lib/ipc (client), lib/commands, lib/settings,       │
+│             lib/i18n, log.ts, app-info.ts                       │
+└──────────────┬──────────────────────────────────────────────────┘
+               │ only through lib/ipc (the generated client)
+┌──────────────▼──────────────────────────────────────────────────┐
+│ gateway (Rust)    #[tauri::command]s and events; no logic        │
+└──────────────┬──────────────────────────────────────────────────┘
+┌──────────────▼──────────────────────────────────────────────────┐
+│ lib-BE4FE (Rust)  files · workspace · settings · dialogs · logs │
+│                   one crate each; never call each other         │
+└──────────────┬──────────────────────────────────────────────────┘
+┌──────────────▼──────────────────────────────────────────────────┐
+│ core (Rust)       Session + primitives; events to the FE        │
+└─────────────────────────────────────────────────────────────────┘
+```
+
+### FE
+
+The FE is split in three sub-layers, so FE teams also stay inside their own module:
+
+| Sub-layer | What | May import |
+| --- | --- | --- |
+| **shell** | `src/app`, `src/App.svelte`, `src/main.ts`: layout, focus, and the host that mounts features and wires their contributions | features, platform, shell |
+| **feature** | `src/lib/editor`, `src/lib/explorer`, `src/lib/workspace`, `src/lib/statusbar`; later the terminal, search, outline… | platform, and its own files only |
+| **platform** | `src/lib/ipc` (the gateway client), `src/lib/commands` (registry), `src/lib/settings` (store), `src/lib/i18n`, `src/lib/log.ts`, `src/lib/app-info.ts` | platform |
+
+- A feature never imports another feature. Features cooperate through the platform: command ids, settings keys, store events, and the shell's contribution points.
+- Only `src/lib/ipc` imports the Tauri back-end packages (`@tauri-apps/api/core`, `@tauri-apps/api/event`, `@tauri-apps/plugin-*`). Tests may use `@tauri-apps/api/mocks`.
+- Tests (`*.test.ts`) may cross modules: integration tests mount the shell with several features.
+
+### Gateway
+
+- Every `#[tauri::command]` and every event sent to the FE lives in the gateway. A command:
+  1. checks and converts its arguments;
+  2. calls one BE4FE module;
+  3. maps the result to `Result<T, IpcError>`;
+  4. writes the activity-log event.
+- A command holds no logic of its own.
+- The TypeScript types and the client in `src/lib/ipc` are **generated** from the Rust types (task A2 picks the tool, `ts-rs` or `specta`). CI fails when the generated files are out of date.
+- A contract test calls every command with a fixture.
+
+### lib-BE4FE
+
+- One crate per capability. Today's plan:
+
+  | Crate | Capability |
+  | --- | --- |
+  | `files` | read and write, encodings, large files |
+  | `workspace` | listing, workspace files |
+  | `settings` | settings files |
+  | `dialogs` | native dialogs |
+  | `logs` | log access, retention |
+
+  Later: `watch`, `pty`, `search`.
+- **A BE4FE module never calls another BE4FE module.** When one needs another's work, it goes through the core:
+  - **shared state** in the Session: for example, the scope of reachable paths;
+  - **interfaces** (Rust traits) that the core defines and a module implements. The app wires the implementation at start, and the caller sees only the trait;
+  - **events** the core publishes: for example, roots changed.
+- A BE4FE crate depends on `semola-core` and on external crates only. The compiler then enforces the rule: a module that imports another does not build.
+
+### Core
+
+The `semola-core` crate holds two things.
+
+1. The **Session**: the shared state of one app run. It is described in [Session](#session).
+2. The **primitives** every module may use:
+   - `IpcError`;
+   - path canonicalisation and the scope check;
+   - atomic file writes (`fsutil`);
+   - text encodings (`encoding`, stateless);
+   - redaction;
+   - logging and the content API;
+   - the data-dir resolution.
+
+The core publishes Session changes as events, which the gateway forwards to the FE. The FE keeps a copy and never owns session state.
+
+## Session
+
+| Field | Content | Today |
+| --- | --- | --- |
+| data dir | resolved data directory, portable or not, warnings | `AppState.data_dir` |
+| scope | picked files, workspace roots, data dir; the authority on what may be read or written | `files::Scope` |
+| workspace | the open workspace file and its folders | front-end store and `Scope` roots |
+| settings | resolved settings (user and workspace levels) | front-end store |
+| log context | launch id, log file, content-capture config | `AppState.log`, `log_file` |
+| startup | files, folders and workspace named on the command line | `AppState.startup_*` |
+
+The following stay in the module that owns them:
+- **editor buffers**: the text, undo history and selections stay in the FE (CodeMirror), for speed;
+- **resources**: large-file read and write sessions, the close guard, and later PTYs and watchers. Each BE4FE module keeps its own and registers it with the Session only when another module must see it.
+
+## Module map
+
+Rust (`src-tauri/src`), today → target:
+
+| Module today | Layer | Target |
+| --- | --- | --- |
+| `lib.rs` (`AppState`, 22 commands, setup) | gateway | gateway module(s); `AppState` → `core::Session` (A1, A2) |
+| `dialog.rs` (6 commands + dialog logic + close guard) | gateway + BE4FE | commands → gateway, logic → `dialogs` (A2, A3) |
+| `files.rs` (`Scope`, read/write) | BE4FE | `Scope`, `canonical` → core (A1); the rest → `files` (A3) |
+| `large.rs` | BE4FE | `files` (A3) |
+| `workspace.rs` | BE4FE | `workspace` (A3) |
+| `settings.rs` | BE4FE | `settings` (A3) |
+| `log_access.rs`, `retention.rs` | BE4FE | `logs` (A3) |
+| `data_dir.rs`, `ipc_error.rs`, `fsutil.rs`, `encoding.rs`, `redact.rs`, `logging.rs`, `content.rs` | core | `semola-core` (A1) |
+
+The FE today matches the sub-layers above, except for the baseline entries below.
+
+## Rules and the check
+
+- `docs/architecture/layers.json` maps every module to its layer and lists the allowed directions:
+  - gateway → BE4FE, core;
+  - BE4FE → core;
+  - core → core;
+  - shell → feature, platform, shell;
+  - feature → platform;
+  - platform → platform.
+- `npm run check:layers` (`scripts/arch/check-layers.mjs`) reads two kinds of dependency:
+  - Rust `crate::…` uses outside `#[cfg(test)]` blocks;
+  - FE imports outside `*.test.ts`.
+
+  It fails on any violation.
+- **Baseline** (`docs/architecture/baseline.json`): the violations known on 2026-12-11, each with the task that removes it. A listed violation does not fail the check. A listed violation that no longer occurs **does** fail it, so the entry is removed in the same change. The baseline only shrinks: adding an entry needs the owner's approval in a plan.
+
+Baseline on 2026-12-11:
+
+| Violation | Removed by |
+| --- | --- |
+| Rust `dialog → files` | A3 |
+| Rust `dialog → workspace` | A3 |
+| Rust `dialog → lib` (`AppState`) | A1, A2 |
+| Rust `files → large` | A3 (both in `files`) |
+| Rust `workspace → files` (`Scope`, `canonical`) | A1 |
+| FE `lib/editor → lib/workspace` | A4 |
+| FE `lib/log.ts → @tauri-apps/*` | A4 (log client in `lib/ipc`) |
+
+## Shared files and contributions
+
+Today every feature edits these shared files:
+- `src/lib/commands/catalog.ts` and `keymap.json`;
+- `src/lib/settings/schema.json`;
+- `src/lib/i18n/locales/{en,it}.json`;
+- `src/app/Workbench.svelte`.
+
+Task A4 turns them into **contributions**. Each feature module declares its own commands, keys, settings, texts and views in its folder and registers them with the shell. Build-time or start-up code merges them, and tests check that ids and keys stay unique. Two teams then never edit the same file for two features.
+
+## Tests
+
+| Level | What | Where it runs |
+| --- | --- | --- |
+| unit | inside one module: core; each BE4FE crate with a fake Session and fake traits; each FE module with a fake IPC client | every pull request (`npm run verify`) |
+| contract | the generated bindings are current; every gateway command called with a fixture | every pull request |
+| integration | the mounted workbench with several features (Vitest), commands through the registry | every pull request |
+| non-regression and end to end | scripts that start the real app and read its log (`scripts/e2e`), performance checks (`scripts/perf`) | pull requests into `env/dev`; before promotion to `main` |
+
+A module's owner runs its unit tests. The integration and non-regression levels belong to `env/dev` (SYST TEST), and a promotion to `main` (PROD) needs them green.
+
+## Ownership and approvals
+
+| Area | Changes need |
+| --- | --- |
+| a feature, BE4FE module or its gateway commands | the module owner; today the owner of the repository |
+| `semola-core`, the IPC contract, `docs/architecture/layers.json`, `baseline.json`, this document | the repository owner's approval in an approved plan |
+| `.githooks/`, `skills/`, `agents/`, `instructions/` | as before: the owner's approval in a plan that names them |
+
+A `CODEOWNERS` file maps modules to people once a second person joins. On GitHub Free it requests reviews but cannot require them.
+
+## Related
+
+- IPC contract and error codes: [ROADMAP.md §Frontend ↔ native IPC contract](ROADMAP.md#frontend--native-ipc-contract).
+- Branches: `main` = PROD, `env/dev` = SYST TEST ([CONTRIBUTING.md](../CONTRIBUTING.md#branches)).
+- Decision record: `WORKFLOW_HANDOFFS/arch-module-boundaries/THINK.md`.
