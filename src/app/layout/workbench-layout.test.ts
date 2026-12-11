@@ -10,6 +10,7 @@ const portable: AppInfo = {
   dataDir: "/opt/semola/data",
   dataDirIsPortable: true,
   dataDirWarnings: [],
+  nativeQuestions: true,
 };
 
 let app: Record<string, unknown> | null = null;
@@ -162,6 +163,7 @@ describe("workbench layout", () => {
       dataDir: "/home/u/.config/semola-code",
       dataDirIsPortable: false,
       dataDirWarnings: ["Not portable: settings are stored in /home/u/.config/semola-code"],
+      nativeQuestions: true,
     });
     expect(q("main .data-dir")?.textContent).toBe("Data directory: /home/u/.config/semola-code");
     expect(q('main [role="status"]')?.textContent).toContain("Not portable: settings");

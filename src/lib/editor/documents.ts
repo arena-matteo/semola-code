@@ -34,6 +34,7 @@ import type {
   SavePrompt,
 } from "../ipc/types";
 import { logEvent } from "../log";
+import { askSave } from "../ipc/questions";
 import {
   DEFAULT_INDENTATION,
   detectIndentation,
@@ -632,9 +633,9 @@ export function createDocumentsStore(): DocumentsStore {
   /** Asks Save / Don't Save / Cancel for a dirty document; true when it may go on. */
   async function settle(doc: OpenDocument, event: string): Promise<boolean> {
     if (!doc.dirty) return true;
-    const choice: SaveChoice = await files
-      .confirmSave(savePrompt(doc.name))
-      .catch((): SaveChoice => "cancel");
+    const choice: SaveChoice = await askSave(savePrompt(doc.name)).catch(
+      (): SaveChoice => "cancel",
+    );
     void logEvent(event, { choice });
     if (choice === "cancel") return false;
     if (choice === "save") {

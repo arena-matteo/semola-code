@@ -1,0 +1,9 @@
+PR #43 checks at head 811de5c (run 48814565320, conclusion success):
+verify (macos-latest)	pass	5m52s
+verify (ubuntu-22.04)	pass	3m11s
+verify (windows-latest)	pass	6m9s
+changes	pending	6s
+actionlint	pass	5s
+handoffs	pass	24s
+msrv	pass	1m47s
+perf (linux)	skipping	0

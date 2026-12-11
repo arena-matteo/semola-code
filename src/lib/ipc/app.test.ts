@@ -10,6 +10,7 @@ const info: AppInfo = {
   dataDir: "/opt/semola/data",
   dataDirIsPortable: true,
   dataDirWarnings: [],
+  nativeQuestions: true,
 };
 
 afterEach(() => clearMocks());

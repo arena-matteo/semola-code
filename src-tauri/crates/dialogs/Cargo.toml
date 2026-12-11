@@ -20,8 +20,10 @@ bindings = ["dep:ts-rs", "semola-core/bindings"]
 semola-core = { path = "../core" }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
+log = "=0.4.35"
 tauri = { version = "=2.13.0", features = [] }
-tauri-plugin-dialog = "=2.9.0"
+# The desktop portal on Linux, not GTK (xdg-portal-dialogs): KDE shows its own dialogs.
+tauri-plugin-dialog = { version = "=2.9.0", default-features = false, features = ["xdg-portal"] }
 ts-rs = { version = "=12.0.1", optional = true }
 
 [dev-dependencies]

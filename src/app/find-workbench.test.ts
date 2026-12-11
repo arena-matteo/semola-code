@@ -25,6 +25,7 @@ const info: AppInfo = {
   dataDir: "/opt/semola/data",
   dataDirIsPortable: true,
   dataDirWarnings: [],
+  nativeQuestions: true,
 };
 
 const TEXT = "name = one\nName = two\nNAME = three\nother line\n";

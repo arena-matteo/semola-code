@@ -23,6 +23,7 @@ const info: AppInfo = {
   dataDir: "/opt/semola/data",
   dataDirIsPortable: true,
   dataDirWarnings: [],
+  nativeQuestions: true,
 };
 
 const fixture: ReadResult = {
@@ -51,7 +52,7 @@ function render(mac = false) {
   readResult = () => fixture;
   mockIPC((cmd, payload) => {
     const args = (payload ?? {}) as Record<string, unknown>;
-    if (cmd === "plugin:log|log") return null;
+    if (cmd === "plugin:log|log" || cmd.startsWith("plugin:event|")) return null;
     // Asked once by the workbench at start (m1-log-access).
     if (cmd === "get_log_info")
       return {

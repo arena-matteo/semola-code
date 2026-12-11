@@ -192,6 +192,7 @@ describe("command palette in the workbench", () => {
     dataDir: "/opt/semola/data",
     dataDirIsPortable: true,
     dataDirWarnings: [],
+    nativeQuestions: true,
   };
   let store: LayoutStore;
   let registry: CommandRegistry;

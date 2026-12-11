@@ -167,6 +167,12 @@ pub fn commands() -> Vec<Command> {
             ty::<semola_dialogs::SaveChoice>(),
         ),
         cmd(
+            "question_support",
+            vec![],
+            ty::<semola_dialogs::questions::QuestionSupport>(),
+        ),
+        cmd("discard_and_close", vec![], VOID),
+        cmd(
             "set_dirty",
             vec![
                 arg("dirty", ty::<bool>()),
@@ -255,6 +261,10 @@ fn declarations(cfg: &Config) -> Vec<(String, String)> {
         (
             <semola_dialogs::SaveChoice as TS>::name(cfg),
             <semola_dialogs::SaveChoice as TS>::decl(cfg),
+        ),
+        (
+            <semola_dialogs::questions::QuestionSupport as TS>::name(cfg),
+            <semola_dialogs::questions::QuestionSupport as TS>::decl(cfg),
         ),
         (
             <semola_logs::access::LogInfo as TS>::name(cfg),
@@ -402,6 +412,6 @@ mod tests {
         unique.sort();
         unique.dedup();
         assert_eq!(unique.len(), names.len());
-        assert_eq!(names.len(), 28);
+        assert_eq!(names.len(), 30);
     }
 }

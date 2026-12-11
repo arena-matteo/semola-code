@@ -30,6 +30,8 @@ macro_rules! invoke_handler {
             crate::gateway::dialogs::pick_workspace_file,
             crate::gateway::dialogs::pick_save_file,
             crate::gateway::dialogs::confirm_save,
+            crate::gateway::dialogs::question_support,
+            crate::gateway::dialogs::discard_and_close,
             crate::gateway::dialogs::set_dirty,
             crate::gateway::logs::log_content,
             crate::gateway::logs::get_log_info,

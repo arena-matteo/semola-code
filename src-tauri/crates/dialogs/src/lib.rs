@@ -5,6 +5,8 @@
 //! the path the user picks is added to the session [`Scope`], which is what lets `read_file`
 //! and `write_file` reach it. The UI passes the dialog texts, so they go through `t()`.
 
+pub mod questions;
+
 use semola_core::ipc_error::{IpcError, IpcErrorCode};
 use semola_core::logging;
 use semola_core::scope::Scope;
@@ -17,8 +19,9 @@ use tauri_plugin_dialog::{
     DialogExt, MessageDialogButtons, MessageDialogKind, MessageDialogResult,
 };
 
-/// Texts of the window-close question ("discard unsaved changes?"); two buttons.
-#[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
+/// Texts of the window-close question ("discard unsaved changes?"); two buttons. Sent back to the
+/// front end with `close-requested` when it asks the question itself.
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize, Serialize)]
 #[cfg_attr(feature = "bindings", derive(ts_rs::TS))]
 #[cfg_attr(feature = "bindings", ts(rename = "DiscardPrompt"))]
 #[serde(rename_all = "camelCase")]
@@ -232,19 +235,40 @@ pub fn close_choice(discard: bool) -> serde_json::Value {
     serde_json::json!({ "choice": if discard { "discard" } else { "cancel" } })
 }
 
+/// What a window close does: close, ask the OS's question, or let the front end ask it.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum CloseAction {
+    Close,
+    AskNative(Prompt),
+    AskInApp(Prompt),
+}
+
+/// The close decision from the guard's question (`None`: no unsaved changes) and whether the OS
+/// can ask (xdg-portal-dialogs: Linux without zenity cannot).
+pub fn close_action(prompt: Option<Prompt>, native: bool) -> CloseAction {
+    match prompt {
+        None => CloseAction::Close,
+        Some(prompt) if native => CloseAction::AskNative(prompt),
+        Some(prompt) => CloseAction::AskInApp(prompt),
+    }
+}
+
 /// Window close with unsaved changes: keeps the window open and asks; "Discard" closes it.
-pub fn on_window_event<R: Runtime>(window: &tauri::Window<R>, event: &tauri::WindowEvent) {
-    let tauri::WindowEvent::CloseRequested { api, .. } = event else {
-        return;
-    };
-    let Some(guard) = window.try_state::<Guard>() else {
-        return;
-    };
-    let Some(prompt) = guard.close_prompt() else {
-        return;
-    };
-    let Some(webview) = window.get_webview_window(window.label()) else {
-        return;
+/// Returns the question when the front end must ask it (the gateway sends `close-requested`).
+pub fn on_close_requested<R: Runtime>(
+    window: &tauri::Window<R>,
+    api: &tauri::CloseRequestApi,
+) -> Option<(WebviewWindow<R>, Prompt)> {
+    let guard = window.try_state::<Guard>()?;
+    let webview = window.get_webview_window(window.label())?;
+    let action = close_action(guard.close_prompt(), questions::native_questions());
+    let prompt = match action {
+        CloseAction::Close => return None,
+        CloseAction::AskInApp(prompt) => {
+            api.prevent_close();
+            return Some((webview, prompt));
+        }
+        CloseAction::AskNative(prompt) => prompt,
     };
     api.prevent_close();
     let target = webview.clone();
@@ -257,12 +281,52 @@ pub fn on_window_event<R: Runtime>(window: &tauri::Window<R>, event: &tauri::Win
             let _ = target.destroy();
         }
     });
+    None
+}
+
+/// "Discard" in the front end's close question: clears the guard, logs it, closes the window.
+pub fn discard_and_close<R: Runtime>(window: &WebviewWindow<R>) -> Result<(), IpcError> {
+    if let Some(guard) = window.try_state::<Guard>() {
+        guard.set(false, None);
+    }
+    logging::log_event(
+        "app.closeGuard",
+        serde_json::json!({ "choice": "discard", "question": "inApp" }),
+    );
+    window
+        .destroy()
+        .map_err(|e| IpcError::new(IpcErrorCode::Io, e.to_string()))
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
     use semola_core::data_dir::test_support::TempDir;
+
+    #[test]
+    fn dialog_close_asks_natively_or_in_the_app_only_with_unsaved_changes() {
+        let prompt = Prompt::default();
+        assert_eq!(close_action(None, true), CloseAction::Close);
+        assert_eq!(close_action(None, false), CloseAction::Close);
+        assert_eq!(
+            close_action(Some(prompt.clone()), true),
+            CloseAction::AskNative(prompt.clone())
+        );
+        assert_eq!(
+            close_action(Some(prompt.clone()), false),
+            CloseAction::AskInApp(prompt.clone())
+        );
+        // The front end gets the texts in camelCase, as it sent them.
+        assert_eq!(
+            serde_json::to_value(&prompt).unwrap(),
+            serde_json::json!({
+                "title": "Unsaved changes",
+                "message": "Discard the unsaved changes?",
+                "discard": "Discard",
+                "cancel": "Cancel"
+            })
+        );
+    }
 
     #[test]
     fn dialog_guard_blocks_close_only_with_unsaved_changes() {

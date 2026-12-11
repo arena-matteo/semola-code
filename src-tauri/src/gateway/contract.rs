@@ -247,6 +247,11 @@ fn contract_every_command_answers_with_its_declared_type() {
         json!({ "dirty": true, "prompt": { "title": "t", "message": "m", "discard": "d", "cancel": "c" } }),
     );
     let () = h.ok("set_dirty", json!({ "dirty": false }));
+    let support: semola_dialogs::questions::QuestionSupport = h.ok("question_support", json!({}));
+    assert_eq!(
+        support.native,
+        semola_dialogs::questions::native_questions()
+    );
     let () = h.ok(
         "log_content",
         json!({ "kind": "file", "source": "a.txt", "text": "alpha" }),
@@ -263,6 +268,8 @@ fn contract_every_command_answers_with_its_declared_type() {
     h.registered("pick_folder", json!({ "title": 5 }));
     h.registered("pick_workspace_file", json!({}));
     h.registered("confirm_save", json!({}));
+    // Last: it closes the test window.
+    let () = h.ok("discard_and_close", json!({}));
 
     // Every command of the table was called, and nothing else.
     let listed: BTreeSet<&'static str> = bindings::commands().iter().map(|c| c.name).collect();
