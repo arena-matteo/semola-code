@@ -1,0 +1,12 @@
+PR #48 CI run 48848860625 at e0c7c76: verify (windows-latest) failed; macOS, Ubuntu, msrv, actionlint, handoffs, changes passed.
+2026-12-11T18:41:56.4777832Z test create::tests::create_refuses_bad_names_and_warns_on_windows_names ... ok
+2026-12-11T18:41:56.4789760Z test create::tests::create_accepts_dotfiles_no_extension_and_several_dots ... ok
+2026-12-11T18:41:56.4798463Z test create::tests::create_never_overwrites_a_file_or_a_folder ... FAILED
+2026-12-11T18:41:56.4809118Z test create::tests::create_makes_the_missing_folders_of_a_nested_name ... ok
+2026-12-11T18:41:56.4849548Z test create::tests::create_stays_inside_the_workspace_folders ... ok
+2026-12-11T18:41:56.5248982Z ---- create::tests::create_never_overwrites_a_file_or_a_folder stdout ----
+2026-12-11T18:41:56.5249920Z thread 'create::tests::create_never_overwrites_a_file_or_a_folder' (9096) panicked at crates\workspace\src\create.rs:178:13:
+2026-12-11T18:41:56.5250950Z   left: PermissionDenied
+2026-12-11T18:41:56.5251236Z  right: Exists
+2026-12-11T18:41:56.5252510Z     create::tests::create_never_overwrites_a_file_or_a_folder
+2026-12-11T18:41:56.5253624Z test result: FAILED. 14 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.06s

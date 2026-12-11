@@ -28,3 +28,9 @@ HIGH (file-system writes): new entries in the user's folders. Guards: one author
 The owner's check (evidence/S5.owner-check-r1.txt) passed for every name, but two messages under the row were cut with an ellipsis in a narrow side bar ("“esiste.txt” already exists here: choo…", "Not usable on Windows: “aux.txt” is a na…"), readable only in the tooltip; the error line also took the explorer's banner style, since both use the class `error`.
 
 6. **Messages wrap.** Each message under the row wraps onto as many lines as it needs; the rows after the name row move down by its measured height (one line per message where nothing can be measured, as in tests). The message lines get their own classes (`msg-error`, `msg-warning`), so no other explorer style applies.
+
+## Revision 3 (2026-12-11, after the CI of PR #48)
+
+The owner's re-check passed (evidence/S6.owner-check.txt) and the docs were written, but `verify (windows-latest)` failed (evidence/S6.ci-windows-r1.txt): on Windows, `create_new` on a path where a **folder** exists fails with `PermissionDenied` (ERROR_ACCESS_DENIED), not `AlreadyExists`. Nothing is overwritten, but the user would read "permission denied" instead of "already exists".
+
+7. **An existing path is `Exists` on every system.** When creating the last segment fails, and something is at that path (`symlink_metadata` succeeds, so a dangling link counts), the error is `Exists`; any other failure keeps its own code. The same applies to a folder on the way that cannot be created. The existing test (a file over a folder) then passes on Windows; a test with a read-only parent on Unix keeps `PermissionDenied` when nothing is there.
