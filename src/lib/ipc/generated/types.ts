@@ -80,6 +80,16 @@ level: string,
  */
 captureContent: boolean, };
 
+export type QuestionSupport = { 
+/**
+ * The OS can show the questions.
+ */
+native: boolean, 
+/**
+ * When not native: the command that installs what is missing, if the system is known.
+ */
+installCommand: string | null, };
+
 export type ReadResult = FileText | LargeOpen | TooLarge;
 
 export type SaveChoice = "save" | "discard" | "cancel";

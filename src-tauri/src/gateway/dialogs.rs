@@ -71,6 +71,13 @@ pub async fn confirm_save<R: Runtime>(window: WebviewWindow<R>, prompt: SaveProm
     dialog::confirm_save(&window, prompt)
 }
 
+/// Whether the OS can ask the questions now, and what to install when it cannot
+/// (xdg-portal-dialogs): looked up on each call, so an install is seen without a restart.
+#[tauri::command]
+pub fn question_support() -> dialog::questions::QuestionSupport {
+    dialog::questions::question_support()
+}
+
 /// The UI reports unsaved changes (and the texts of the close question).
 #[tauri::command]
 pub fn set_dirty(guard: State<'_, Guard>, dirty: bool, prompt: Option<Prompt>) {

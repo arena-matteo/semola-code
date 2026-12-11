@@ -230,7 +230,7 @@ describe("log access in the workbench", () => {
     const rows = [...document.querySelectorAll<HTMLElement>("[data-key]")].map(
       (r) => r.dataset.key,
     );
-    expect(rows).toEqual(["log.captureContent", "log.level"]);
+    expect(rows).toEqual(["log.captureContent", "log.level", "dialogs.zenity"]); // "dialogs"
     // The gear keeps the user's own search.
     const search = q<HTMLInputElement>("input[type=search]")!;
     search.value = "scheme";
