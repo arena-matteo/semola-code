@@ -66,7 +66,9 @@
       "lib/i18n": "platform",
       "lib/ipc": "platform",
       "lib/log.ts": "platform",
-      "lib/app-info.ts": "platform"
+      "lib/app-info.ts": "platform",
+      "lib/ready-events.ts": "platform",
+      "lib/ui": "platform"
     },
     "ignore": [
       "vite-env.d.ts"

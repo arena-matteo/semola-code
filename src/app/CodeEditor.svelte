@@ -11,7 +11,7 @@
   import { gotoOffset, type GotoTarget } from "../lib/editor/goto";
   import { applyIndentation, indentationOf, sameIndentation } from "../lib/editor/indentation";
   import { getLocale } from "../lib/i18n";
-  import { reportReady } from "./ready-events";
+  import { reportReady } from "../lib/ready-events";
 
   export interface EditorApi {
     getText(): string;

@@ -9,7 +9,7 @@
   import { treeKey, typeAhead } from "../lib/explorer/tree";
   import type { WorkspaceStore } from "../lib/workspace/workspace";
   import { lastSegment } from "../lib/workspace/workspace";
-  import TabMenu, { type MenuItem } from "./TabMenu.svelte";
+  import ContextMenu, { type MenuItem } from "../lib/ui/ContextMenu.svelte";
 
   interface Props {
     workspace: WorkspaceStore;
@@ -286,7 +286,7 @@
   {/if}
 </div>
 {#if menu}
-  <TabMenu
+  <ContextMenu
     label={t("explorer.menuLabel", { name: menu.row.name })}
     items={menuItems(menu.row)}
     x={menu.x}

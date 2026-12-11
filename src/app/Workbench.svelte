@@ -79,7 +79,7 @@
   import type { EditorApi } from "./CodeEditor.svelte";
   import type { ViewUpdate } from "@codemirror/view";
   import { isMacPlatform } from "./platform";
-  import { afterNextPaint, reportReady } from "./ready-events";
+  import { afterNextPaint, reportReady } from "../lib/ready-events";
   import { registerHandlers, type WorkbenchContext } from "./commands/context";
   import { SHOW_COMMANDS, layoutCommands } from "./commands/layout";
   import { createFileActions, fileCommands } from "./commands/files";
