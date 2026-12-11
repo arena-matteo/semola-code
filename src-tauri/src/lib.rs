@@ -1,5 +1,6 @@
 pub mod dialog;
 pub mod files;
+#[macro_use]
 pub mod gateway;
 pub mod large;
 pub mod log_access;
@@ -155,36 +156,7 @@ pub fn run() {
             }
             Ok(())
         })
-        .invoke_handler(tauri::generate_handler![
-            gateway::app::get_app_info,
-            gateway::settings::read_settings,
-            gateway::settings::write_settings,
-            gateway::files::read_file,
-            gateway::files::read_file_chunk,
-            gateway::files::close_large_read,
-            gateway::files::write_file,
-            gateway::files::write_begin,
-            gateway::files::write_chunk,
-            gateway::files::write_commit,
-            gateway::files::write_abort,
-            gateway::app::get_startup_files,
-            gateway::app::get_startup_workspace,
-            gateway::workspace::list_dir,
-            gateway::workspace::open_workspace,
-            gateway::workspace::save_workspace,
-            gateway::workspace::remove_root,
-            gateway::workspace::close_workspace,
-            gateway::dialogs::pick_open_file,
-            gateway::dialogs::pick_folder,
-            gateway::dialogs::pick_workspace_file,
-            gateway::dialogs::pick_save_file,
-            gateway::dialogs::confirm_save,
-            gateway::dialogs::set_dirty,
-            gateway::logs::log_content,
-            gateway::logs::get_log_info,
-            gateway::files::list_encodings,
-            gateway::logs::open_logs_folder
-        ])
+        .invoke_handler(invoke_handler!())
         .build(tauri::generate_context!())
         .expect("error while building Semola Code")
         .run(|_app, event| {

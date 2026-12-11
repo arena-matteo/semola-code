@@ -4,12 +4,12 @@
 use crate::dialog::{self, Guard, Prompt, SaveChoice, SavePrompt};
 use semola_core::ipc_error::IpcError;
 use semola_core::{logging, Session};
-use tauri::{State, WebviewWindow};
+use tauri::{Runtime, State, WebviewWindow};
 
 /// Shows the Open dialog; returns the picked file, now in scope, or null if cancelled.
 #[tauri::command]
-pub async fn pick_open_file(
-    window: WebviewWindow,
+pub async fn pick_open_file<R: Runtime>(
+    window: WebviewWindow<R>,
     state: State<'_, Session>,
     title: Option<String>,
 ) -> Result<Option<String>, IpcError> {
@@ -18,8 +18,8 @@ pub async fn pick_open_file(
 
 /// Shows the Save dialog; returns the chosen file, now in scope, or null if cancelled.
 #[tauri::command]
-pub async fn pick_save_file(
-    window: WebviewWindow,
+pub async fn pick_save_file<R: Runtime>(
+    window: WebviewWindow<R>,
     state: State<'_, Session>,
     title: Option<String>,
     suggested_name: Option<String>,
@@ -30,8 +30,8 @@ pub async fn pick_save_file(
 /// Shows the folder dialog; the picked folder becomes a workspace folder (`explorer.root`) and
 /// is returned canonical, or null if cancelled.
 #[tauri::command]
-pub async fn pick_folder(
-    window: WebviewWindow,
+pub async fn pick_folder<R: Runtime>(
+    window: WebviewWindow<R>,
     state: State<'_, Session>,
     title: Option<String>,
 ) -> Result<Option<String>, IpcError> {
@@ -47,8 +47,8 @@ pub async fn pick_folder(
 
 /// Shows the Open or Save dialog for a workspace file; the file joins the scope.
 #[tauri::command]
-pub async fn pick_workspace_file(
-    window: WebviewWindow,
+pub async fn pick_workspace_file<R: Runtime>(
+    window: WebviewWindow<R>,
     state: State<'_, Session>,
     save: bool,
     title: Option<String>,
@@ -67,7 +67,7 @@ pub async fn pick_workspace_file(
 
 /// Asks whether to save a document's changes before its tab closes: Save, Don't Save or Cancel.
 #[tauri::command]
-pub async fn confirm_save(window: WebviewWindow, prompt: SavePrompt) -> SaveChoice {
+pub async fn confirm_save<R: Runtime>(window: WebviewWindow<R>, prompt: SavePrompt) -> SaveChoice {
     dialog::confirm_save(&window, prompt)
 }
 

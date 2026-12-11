@@ -16,6 +16,7 @@ pub use semola_core::startup::WORKSPACE_EXTENSION;
 
 /// What an entry is; a symbolic link is listed as such, with what it points to in `target`.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+#[cfg_attr(test, derive(serde::Deserialize))]
 #[cfg_attr(test, derive(ts_rs::TS))]
 #[serde(rename_all = "camelCase")]
 pub enum EntryKind {
@@ -28,6 +29,7 @@ pub enum EntryKind {
 /// What a symbolic link points to: a file or folder inside the workspace folders, nothing, or
 /// something outside them (shown, never opened or expanded).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+#[cfg_attr(test, derive(serde::Deserialize))]
 #[cfg_attr(test, derive(ts_rs::TS))]
 #[serde(rename_all = "camelCase")]
 pub enum LinkTarget {
@@ -38,6 +40,7 @@ pub enum LinkTarget {
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[cfg_attr(test, derive(serde::Deserialize))]
 #[cfg_attr(test, derive(ts_rs::TS))]
 #[cfg_attr(test, ts(rename = "DirEntry"))]
 #[serde(rename_all = "camelCase")]
@@ -57,6 +60,7 @@ impl Entry {
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[cfg_attr(test, derive(serde::Deserialize))]
 #[cfg_attr(test, derive(ts_rs::TS))]
 #[serde(rename_all = "camelCase")]
 pub struct Listing {
@@ -218,6 +222,7 @@ pub fn strip_jsonc(text: &str) -> String {
 /// A folder of a workspace file: its absolute path (canonical when it exists), the optional
 /// display name, and whether it exists as a folder.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[cfg_attr(test, derive(serde::Deserialize))]
 #[cfg_attr(test, derive(ts_rs::TS))]
 #[serde(rename_all = "camelCase")]
 pub struct WorkspaceFolder {
@@ -229,6 +234,7 @@ pub struct WorkspaceFolder {
 /// A workspace file as read: the file, its folders, its `settings` (an object, or null when
 /// missing) and the whole object, whose other keys the front end keeps on save.
 #[derive(Debug, Clone, PartialEq, Serialize)]
+#[cfg_attr(test, derive(serde::Deserialize))]
 #[cfg_attr(test, derive(ts_rs::TS))]
 #[cfg_attr(test, ts(rename = "WorkspaceFile"))]
 #[serde(rename_all = "camelCase")]

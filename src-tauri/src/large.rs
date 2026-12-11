@@ -67,6 +67,7 @@ impl Limits {
 
 /// `read_file` result for a large file: read it with `read_file_chunk(id)`.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[cfg_attr(test, derive(serde::Deserialize))]
 #[cfg_attr(test, derive(ts_rs::TS))]
 #[serde(rename_all = "camelCase")]
 pub struct LargeOpen {
@@ -81,6 +82,7 @@ pub struct LargeOpen {
 
 /// `read_file` result above the maximum size: nothing was read.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[cfg_attr(test, derive(serde::Deserialize))]
 #[cfg_attr(test, derive(ts_rs::TS))]
 #[serde(rename_all = "camelCase")]
 pub struct TooLarge {
@@ -94,6 +96,7 @@ pub struct TooLarge {
 /// One chunk of a large file, with LF line breaks. The last one (`done`) carries the file's
 /// line breaks and whether bytes were replaced.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[cfg_attr(test, derive(serde::Deserialize))]
 #[cfg_attr(test, derive(ts_rs::TS))]
 #[serde(rename_all = "camelCase")]
 pub struct Chunk {

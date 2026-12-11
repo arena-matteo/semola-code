@@ -30,6 +30,7 @@ pub struct StartupWorkspace {
 /// Payload of `get_app_info` (docs/ROADMAP.md §IPC contract), plus the data-dir warnings the
 /// UI shows until the status bar exists.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[cfg_attr(test, derive(serde::Deserialize))]
 #[cfg_attr(test, derive(ts_rs::TS))]
 #[serde(rename_all = "camelCase")]
 pub struct AppInfo {
@@ -52,7 +53,10 @@ pub fn app_info(version: &str, os: &str, data_dir: &Resolved) -> AppInfo {
 }
 
 #[tauri::command]
-pub fn get_app_info(app: tauri::AppHandle, state: State<'_, Session>) -> AppInfo {
+pub fn get_app_info<R: tauri::Runtime>(
+    app: tauri::AppHandle<R>,
+    state: State<'_, Session>,
+) -> AppInfo {
     app_info(
         &app.package_info().version.to_string(),
         std::env::consts::OS,

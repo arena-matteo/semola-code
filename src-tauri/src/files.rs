@@ -18,6 +18,7 @@ use std::time::UNIX_EPOCH;
 /// Text of a file. `isBinary` files (NUL in the first 8 KB) come as lossy UTF-8, shown
 /// read-only.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[cfg_attr(test, derive(serde::Deserialize))]
 #[cfg_attr(test, derive(ts_rs::TS))]
 #[serde(rename_all = "camelCase")]
 pub struct FileText {
@@ -49,6 +50,7 @@ pub enum ReadResult {
 
 /// Result of `write_file`: bytes written and modification time (ms since the Unix epoch).
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[cfg_attr(test, derive(serde::Deserialize))]
 #[cfg_attr(test, derive(ts_rs::TS))]
 #[serde(rename_all = "camelCase")]
 pub struct WriteResult {

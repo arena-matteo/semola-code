@@ -13,7 +13,10 @@ pub fn get_log_info(state: State<'_, Session>) -> log_access::LogInfo {
 
 /// Opens `<data>/logs` in the OS file manager (no arguments: the path is fixed here).
 #[tauri::command]
-pub fn open_logs_folder(app: tauri::AppHandle, state: State<'_, Session>) -> Result<(), IpcError> {
+pub fn open_logs_folder<R: tauri::Runtime>(
+    app: tauri::AppHandle<R>,
+    state: State<'_, Session>,
+) -> Result<(), IpcError> {
     use tauri_plugin_opener::OpenerExt;
     let result = log_access::open_folder(&state.data_dir.path, |folder| {
         app.opener()
