@@ -34,7 +34,7 @@
     type StatusBarItems,
   } from "../lib/statusbar/items";
   import { gotoPrompt, parseGotoLine } from "../lib/editor/goto";
-  import FindWidget from "./FindWidget.svelte";
+  import FindWidget from "../lib/editor/FindWidget.svelte";
   import {
     EMPTY_FIND,
     MATCH_CAP,
@@ -88,7 +88,7 @@
   import { createTabActions, tabCommands } from "./commands/tabs";
   import { createEncodingActions, encodingCommands } from "./commands/encoding";
   import { createIndentationActions, indentationCommands } from "./commands/indentation";
-  import { findCommands, type FindOption } from "./commands/find";
+  import { findCommands, type FindOption } from "../lib/editor/find-commands";
   import { selectionCommands } from "./commands/selection";
   import { createExplorerActions, explorerCommands } from "./commands/explorer";
 

@@ -1,0 +1,50 @@
+{
+  "actions.find": {
+    "title": "command.actions.find",
+    "category": "command.category.find"
+  },
+  "editor.action.startFindReplaceAction": {
+    "title": "command.editor.action.startFindReplaceAction",
+    "category": "command.category.find"
+  },
+  "editor.action.nextMatchFindAction": {
+    "title": "command.editor.action.nextMatchFindAction",
+    "category": "command.category.find"
+  },
+  "editor.action.previousMatchFindAction": {
+    "title": "command.editor.action.previousMatchFindAction",
+    "category": "command.category.find"
+  },
+  "editor.action.replaceOne": {
+    "title": "command.editor.action.replaceOne",
+    "category": "command.category.find"
+  },
+  "editor.action.replaceAll": {
+    "title": "command.editor.action.replaceAll",
+    "category": "command.category.find"
+  },
+  "toggleFindCaseSensitive": {
+    "title": "command.toggleFindCaseSensitive",
+    "category": "command.category.find"
+  },
+  "toggleFindWholeWord": {
+    "title": "command.toggleFindWholeWord",
+    "category": "command.category.find"
+  },
+  "toggleFindRegex": {
+    "title": "command.toggleFindRegex",
+    "category": "command.category.find"
+  },
+  "togglePreserveCase": {
+    "title": "command.togglePreserveCase",
+    "category": "command.category.find"
+  },
+  "toggleFindInSelection": {
+    "title": "command.toggleFindInSelection",
+    "category": "command.category.find"
+  },
+  "closeFindWidget": {
+    "title": "command.closeFindWidget",
+    "category": "command.category.find"
+  }
+}

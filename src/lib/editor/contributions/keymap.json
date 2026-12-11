@@ -1,0 +1,47 @@
+[
+  {
+    "key": "ctrl+f",
+    "mac": "cmd+f",
+    "command": "actions.find"
+  },
+  {
+    "key": "ctrl+h",
+    "mac": "cmd+alt+f",
+    "command": "editor.action.startFindReplaceAction"
+  },
+  {
+    "key": "f3",
+    "mac": "cmd+g",
+    "command": "editor.action.nextMatchFindAction"
+  },
+  {
+    "key": "shift+f3",
+    "mac": "cmd+shift+g",
+    "command": "editor.action.previousMatchFindAction"
+  },
+  {
+    "key": "alt+c",
+    "mac": "cmd+alt+c",
+    "command": "toggleFindCaseSensitive"
+  },
+  {
+    "key": "alt+w",
+    "mac": "cmd+alt+w",
+    "command": "toggleFindWholeWord"
+  },
+  {
+    "key": "alt+r",
+    "mac": "cmd+alt+r",
+    "command": "toggleFindRegex"
+  },
+  {
+    "key": "alt+p",
+    "mac": "cmd+alt+p",
+    "command": "togglePreserveCase"
+  },
+  {
+    "key": "alt+l",
+    "mac": "cmd+alt+l",
+    "command": "toggleFindInSelection"
+  }
+]

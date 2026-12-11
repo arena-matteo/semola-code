@@ -1,7 +1,7 @@
 // The workbench's command handlers, one module per area (A4, THINK decision 5). Each module takes
 // the workbench context and returns its handlers; Workbench.svelte builds the context once and
 // registers them all.
-import type { CommandRegistry, CommandSource } from "../../lib/commands/registry";
+import type { CommandHandler, CommandHandlers, CommandRegistry } from "../../lib/commands/registry";
 import { COMMAND_IDS, COMMANDS } from "../../lib/commands/catalog";
 import type { DocumentsStore } from "../../lib/editor/documents";
 import type { WorkspaceStore } from "../../lib/workspace/workspace";
@@ -12,12 +12,9 @@ import type { LogFn } from "../layout/actions";
 import type { EditorApi } from "../CodeEditor.svelte";
 import type { QuickPickItem } from "../QuickPick.svelte";
 
-export interface Handler {
-  run: (source: CommandSource) => unknown;
-  when?: () => boolean;
-}
+export type Handler = CommandHandler;
 
-export type Handlers = Record<string, Handler>;
+export type Handlers = CommandHandlers;
 
 /** What the handlers need from the workbench; getters read its current state. */
 export interface WorkbenchContext {
