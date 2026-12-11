@@ -1,0 +1,15 @@
+CI run 48771623315 on PR #36 (head 11074e9):
+run: failure
+actionlint: success
+handoffs: success
+msrv: success
+changes: success
+perf (linux): skipped
+verify (ubuntu-22.04): success
+verify (macos-latest): failure
+verify (windows-latest): failure
+
+Both failures are the same test, workspace::tests::lists_folders_first_ignoring_case_with_hidden_flags (src-tauri/src/workspace.rs, added by T20, PR #30, merged with Linux-only local CI while the Actions quota was used up):
+  expected [".git", "Alpha", "zeta", ".env", "A.txt", "a.txt", "b.txt", "Makefile"]
+  listed   [".git", "Alpha", "zeta", ".env", "A.txt", "b.txt", "Makefile"]
+The fixture creates A.txt and a.txt; on case-insensitive file systems (macOS APFS, Windows NTFS defaults) they are one file. The test is unchanged by A1 (git diff origin/env/dev shows no change to it) and fails on env/dev too; the code under test is right. A1's own changes pass on all three systems up to this test: on macOS 56 of the 57 app tests pass, only this one fails; on Windows likewise only this one fails.
