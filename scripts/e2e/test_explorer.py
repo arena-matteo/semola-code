@@ -143,6 +143,15 @@ class RunTest(unittest.TestCase):
         self.assertIn("FAIL  doc.deleted of the file deleted outside", text)
         self.assertIn("9 passed, 3 failed", text)
 
+    def test_watch_root_is_a_link_to_root_a_where_one_can_be_made(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            fx = explorer.build_fixture(Path(tmp))
+            root = explorer.watch_root(Path(tmp), fx)
+            self.assertEqual(root.resolve(), fx["rootA"].resolve())
+            if root.is_symlink():
+                self.assertEqual(root.name, "linkA")
+                self.assertTrue((root / "a.txt").is_file())
+
     def test_watching_waits_for_both_files_and_the_watched_set(self) -> None:
         opened = [("file.open", {"outcome": "ok"})] * 2
         self.assertFalse(explorer.watching(opened))

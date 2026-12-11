@@ -122,7 +122,12 @@ export type TooLarge = { tooLarge: true, size: number,
  */
 limit: number, };
 
-export type WatchSummary = { roots: number, files: number, ignored: number, polled: number, };
+export type WatchSummary = { roots: number, files: number, ignored: number, polled: number, 
+/**
+ * `[given, canonical]` for each accepted path whose canonical form differs: batches carry
+ * the canonical form, the front end holds the given one (m1-file-watching, THINK 7).
+ */
+aliases: Array<[string, string]>, };
 
 export type WorkspaceFile = { path: string, folders: Array<WorkspaceFolder>, settings: unknown, raw: Record<string, unknown>, };
 

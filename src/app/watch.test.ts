@@ -7,6 +7,7 @@ import {
   setWatchExclude,
   startWatchSync,
   watchExclude,
+  withAliases,
 } from "./watch";
 import { createExplorerTree } from "../lib/explorer/tree";
 import type { Batch, DirEntry, Listing } from "../lib/ipc/types";
@@ -31,6 +32,58 @@ describe("watchExclude", () => {
     expect(watchExclude([])).toEqual([]);
     expect(folderOf("/w/a/b.txt")).toBe("/w/a");
     expect(folderOf("C:\\w\\b.txt")).toBe("C:\\w");
+  });
+});
+
+describe("withAliases", () => {
+  const batch = (...paths: string[]): Batch => ({
+    changes: paths.map((path) => ({ path, kind: "modified" })),
+    rescan: false,
+  });
+  it("adds each change under a canonical path under the given path too", () => {
+    const aliases: [string, string][] = [
+      ["/home/u/link", "/data/real"],
+      ["/home/u/link/sub", "/data/other"],
+      ["C:\\w", "\\\\?\\C:\\w"],
+      ["/home/u/f.txt", "/data/files/f.txt"],
+    ];
+    expect(
+      withAliases(
+        batch(
+          "/data/real/a.txt",
+          "/data/real",
+          "/data/other/b.txt",
+          "/data/realm/c.txt",
+          "\\\\?\\C:\\w\\x.txt",
+          "/data/files/f.txt",
+          "/elsewhere/d.txt",
+        ),
+        aliases,
+      ).changes.map((c) => c.path),
+    ).toEqual([
+      "/data/real/a.txt",
+      "/data/real",
+      "/data/other/b.txt",
+      "/data/realm/c.txt",
+      "\\\\?\\C:\\w\\x.txt",
+      "/data/files/f.txt",
+      "/elsewhere/d.txt",
+      "/home/u/link/a.txt",
+      "/home/u/link",
+      "/home/u/link/sub/b.txt",
+      "C:\\w\\x.txt",
+      "/home/u/f.txt",
+    ]);
+    const same = batch("/a/b");
+    expect(withAliases(same, [])).toBe(same);
+    expect(withAliases(same, aliases)).toBe(same);
+    // The longest canonical prefix wins.
+    expect(
+      withAliases(batch("/data/real/in/x"), [
+        ["/g1", "/data/real"],
+        ["/g2", "/data/real/in"],
+      ]).changes.map((c) => c.path),
+    ).toEqual(["/data/real/in/x", "/g2/x"]);
   });
 });
 
@@ -92,11 +145,12 @@ describe("startWatchSync", () => {
     const sent: [string[], string[], string[]][] = [];
     let handler: ((b: Batch) => void) | null = null;
     const batches: Batch[] = [];
+    let aliases: [string, string][] = [];
     const stop = startWatchSync(
       { workspace, documents, tree, onBatch: (b) => batches.push(b) },
       (roots, files, exclude) => {
         sent.push([roots, files, exclude]);
-        return Promise.resolve({ roots: 0, files: 0, ignored: 0, polled: 0 });
+        return Promise.resolve({ roots: 0, files: 0, ignored: 0, polled: 0, aliases });
       },
       (h) => {
         handler = h;
@@ -128,9 +182,19 @@ describe("startWatchSync", () => {
     const batch: Batch = { changes: [{ path: "/w/a.txt", kind: "modified" }], rescan: false };
     handler!(batch);
     expect(batches).toEqual([batch]);
+    // The answer's aliases apply to the batches that follow.
+    aliases = [["/w", "/real/w"]];
+    documents.set(docsState(["/w/a.txt"]));
+    await Promise.resolve();
+    await Promise.resolve();
+    handler!({ changes: [{ path: "/real/w/a.txt", kind: "removed" }], rescan: false });
+    expect(batches.at(-1)!.changes).toEqual([
+      { path: "/real/w/a.txt", kind: "removed" },
+      { path: "/w/a.txt", kind: "removed" },
+    ]);
     stop();
     expect(handler).toBeNull();
     setWatchExclude(["dist"]);
-    expect(sent).toHaveLength(4);
+    expect(sent).toHaveLength(5);
   });
 });

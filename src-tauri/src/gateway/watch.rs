@@ -3,6 +3,7 @@
 //! changes goes to the window as the [`FILES_CHANGED`] event.
 
 use semola_core::ipc_error::IpcError;
+use semola_core::scope::Scope;
 use semola_core::{logging, Session};
 use semola_watch::{Batch, ChangeKind, Options, WatchSummary, Watches};
 use std::path::{Path, PathBuf};
@@ -29,30 +30,44 @@ fn log_batch(batch: &Batch) {
     );
 }
 
-/// The workspace folders among `roots` and the files in scope among `files` (canonical), and
-/// how many were neither.
-fn in_scope(
-    session: &Session,
-    roots: &[String],
-    files: &[String],
-) -> (Vec<PathBuf>, Vec<PathBuf>, usize) {
-    let workspace = session.scope.roots();
-    let mut ignored = 0;
-    let mut ok_roots = Vec::new();
+/// What `set_watched` accepted: the workspace folders among the roots and the files in scope
+/// (canonical), how many paths were neither, and `[given, canonical]` where the two differ.
+#[derive(Debug, Default, PartialEq, Eq)]
+struct InScope {
+    roots: Vec<PathBuf>,
+    files: Vec<PathBuf>,
+    ignored: usize,
+    aliases: Vec<(String, String)>,
+}
+
+fn in_scope(scope: &Scope, roots: &[String], files: &[String]) -> InScope {
+    let workspace = scope.roots();
+    let mut out = InScope::default();
+    let accept = |given: &str, canonical: &Path, aliases: &mut Vec<(String, String)>| {
+        let shown = canonical.display().to_string();
+        if shown != given {
+            aliases.push((given.to_string(), shown));
+        }
+    };
     for root in roots {
-        match session.scope.check(Path::new(root)) {
-            Ok(p) if workspace.contains(&p) => ok_roots.push(p),
-            _ => ignored += 1,
+        match scope.check(Path::new(root)) {
+            Ok(p) if workspace.contains(&p) => {
+                accept(root, &p, &mut out.aliases);
+                out.roots.push(p);
+            }
+            _ => out.ignored += 1,
         }
     }
-    let mut ok_files = Vec::new();
     for file in files {
-        match session.scope.check(Path::new(file)) {
-            Ok(p) if p.is_file() => ok_files.push(p),
-            _ => ignored += 1,
+        match scope.check(Path::new(file)) {
+            Ok(p) if p.is_file() => {
+                accept(file, &p, &mut out.aliases);
+                out.files.push(p);
+            }
+            _ => out.ignored += 1,
         }
     }
-    (ok_roots, ok_files, ignored)
+    out
 }
 
 /// Watches these workspace folders (with their subfolders) and open files (alone), without the
@@ -66,7 +81,12 @@ pub fn set_watched<R: Runtime>(
     files: Vec<String>,
     exclude: Vec<String>,
 ) -> Result<WatchSummary, IpcError> {
-    let (roots, files, ignored) = in_scope(&session, &roots, &files);
+    let InScope {
+        roots,
+        files,
+        ignored,
+        aliases,
+    } = in_scope(&session.scope, &roots, &files);
     let mut guard = watch.0.lock().unwrap_or_else(|e| e.into_inner());
     let watches = guard.get_or_insert_with(|| {
         Watches::new(Options::default(), move |batch| {
@@ -95,6 +115,7 @@ pub fn set_watched<R: Runtime>(
         files: files.len(),
         ignored,
         polled: report.polled.len(),
+        aliases,
     };
     logging::log_event(
         "watch.set",
@@ -107,4 +128,52 @@ pub fn set_watched<R: Runtime>(
         }),
     );
     Ok(summary)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use semola_core::data_dir::test_support::TempDir;
+    use std::fs;
+
+    #[test]
+    fn accepted_paths_whose_canonical_form_differs_get_an_alias() {
+        let tmp = TempDir::new("gw-watch-alias");
+        let base = fs::canonicalize(tmp.path()).unwrap();
+        let root = base.join("root");
+        fs::create_dir_all(&root).unwrap();
+        fs::write(root.join("a.txt"), "a").unwrap();
+        let scope = Scope::new(&base.join("data"));
+        scope.add_root(&root).unwrap();
+        let s = |p: &Path| p.display().to_string();
+        // Paths already canonical: no alias.
+        let plain = in_scope(&scope, &[s(&root)], &[s(&root.join("a.txt"))]);
+        assert_eq!(
+            (plain.roots.len(), plain.files.len(), plain.ignored),
+            (1, 1, 0)
+        );
+        assert!(plain.aliases.is_empty());
+        // Outside the workspace and missing: ignored, no alias.
+        let other = in_scope(&scope, &[s(&base)], &[s(&root.join("missing.txt"))]);
+        assert_eq!(
+            (other.roots.len(), other.files.len(), other.ignored),
+            (0, 0, 2)
+        );
+        assert!(other.aliases.is_empty());
+        // Through a symbolic link: the given path and its canonical form.
+        #[cfg(unix)]
+        {
+            let link = base.join("link");
+            std::os::unix::fs::symlink(&root, &link).unwrap();
+            let via = in_scope(&scope, &[s(&link)], &[s(&link.join("a.txt"))]);
+            assert_eq!((via.roots.len(), via.files.len(), via.ignored), (1, 1, 0));
+            assert_eq!(
+                via.aliases,
+                vec![
+                    (s(&link), s(&root)),
+                    (s(&link.join("a.txt")), s(&root.join("a.txt"))),
+                ]
+            );
+        }
+    }
 }

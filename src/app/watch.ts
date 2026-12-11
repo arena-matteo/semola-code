@@ -39,6 +39,37 @@ export function folderOf(path: string): string {
   return at > 0 ? path.slice(0, at) : path;
 }
 
+/**
+ * The batch with each change under a canonical path also under the path the front end gave
+ * (THINK 7): `aliases` are `[given, canonical]` pairs; the longest canonical prefix wins.
+ */
+export function withAliases(batch: Batch, aliases: readonly (readonly [string, string])[]): Batch {
+  if (aliases.length === 0) return batch;
+  const seen = new Set(batch.changes.map((c) => `${c.kind}\u0000${c.path}`));
+  const extra: Batch["changes"] = [];
+  for (const change of batch.changes) {
+    let best: readonly [string, string] | null = null;
+    for (const pair of aliases) {
+      const canonical = pair[1];
+      const under =
+        change.path === canonical ||
+        (change.path.startsWith(canonical) && /^[\\/]/.test(change.path.slice(canonical.length)));
+      if (under && (!best || canonical.length > best[1].length)) best = pair;
+    }
+    if (!best) continue;
+    const [given, canonical] = best;
+    let rest = change.path.slice(canonical.length);
+    if (given.includes("\\") && !given.includes("/")) rest = rest.replace(/\//g, "\\");
+    else if (given.includes("/") && !given.includes("\\")) rest = rest.replace(/\\/g, "/");
+    const path = given + rest;
+    const key = `${change.kind}\u0000${path}`;
+    if (seen.has(key)) continue;
+    seen.add(key);
+    extra.push({ path, kind: change.kind });
+  }
+  return extra.length === 0 ? batch : { ...batch, changes: [...batch.changes, ...extra] };
+}
+
 /** Lists again each listed folder of the tree that holds a changed path; all on a rescan. */
 export async function refreshTree(tree: ExplorerTree, batch: Batch): Promise<void> {
   if (batch.rescan) {
@@ -72,11 +103,17 @@ export function startWatchSync(
   let roots: string[] = [];
   let files: string[] = [];
   let sent = "";
+  /** The last answer's `[given, canonical]` pairs. */
+  let aliases: [string, string][] = [];
   function sync() {
     const key = JSON.stringify([roots, files, exclude]);
     if (key === sent) return;
     sent = key;
-    setWatched(roots, files, exclude).catch(() => undefined);
+    setWatched(roots, files, exclude)
+      .then((summary) => {
+        if (sent === key) aliases = summary.aliases ?? [];
+      })
+      .catch(() => undefined);
   }
   const stopWorkspace = ctx.workspace.subscribe((state) => {
     roots = state.folders.filter((f) => f.exists).map((f) => f.path);
@@ -90,7 +127,8 @@ export function startWatchSync(
   excludeListeners.add(sync);
   let stopListening: (() => void) | null = null;
   let gone = false;
-  onFilesChanged((batch) => {
+  onFilesChanged((raw) => {
+    const batch = withAliases(raw, aliases);
     void refreshTree(ctx.tree, batch);
     ctx.onBatch?.(batch);
   })

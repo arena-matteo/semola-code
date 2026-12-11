@@ -20,9 +20,11 @@ stops it (scripts/release/smoke.py):
    setting, and `file.open` ok for the file in each folder;
 2. `COMMAND --data-dir D2 rootA`: one folder opens expanded, so `explorer.list` of rootA with
    every entry (hidden ones and links included: hiding is the view's job) and none skipped;
-3. `COMMAND --data-dir D3 rootA rootA/a.txt rootA/Mixed.TXT` (m1-file-watching, THINK decision
-   6): once `watch.set` names the folder and both files, a.txt is changed on disk and Mixed.TXT
-   deleted: `doc.reload {reason: external, outcome: reloaded}` and `doc.deleted` follow.
+3. `COMMAND --data-dir D3 linkA linkA/a.txt linkA/Mixed.TXT` (m1-file-watching, THINK decisions
+   6 and 7), where `linkA` is a symbolic link to rootA (rootA itself where no link can be made):
+   the paths go through a link on the way to the watcher; once `watch.set` names the folder and both
+   files, a.txt is changed on disk and Mixed.TXT deleted: `doc.reload {reason: external,
+   outcome: reloaded}` and `doc.deleted` follow.
 
 Each check is printed as PASS or FAIL; the exit code is 1 when any fails (3 when the app does not
 start or log in time). With --out the checks and the events are written as JSON. Standard
@@ -225,6 +227,17 @@ def check_watch_run(seen: list[tuple[str, dict]]) -> list[tuple[str, bool, str]]
     ]
 
 
+def watch_root(base: Path, fx: dict) -> Path:
+    """rootA through a symbolic link (THINK 7), or rootA where no link can be made."""
+    link = base / "linkA"
+    try:
+        os.symlink(fx["rootA"], link, target_is_directory=True)
+        return link
+    except (OSError, NotImplementedError):
+        note("symbolic link linkA not made on this system: the watch run uses rootA")
+        return fx["rootA"]
+
+
 def run(command: list[str], timeout: float, base: Path) -> dict:
     fx = build_fixture(base)
     note(f"fixture in {base}")
@@ -243,9 +256,10 @@ def run(command: list[str], timeout: float, base: Path) -> dict:
         timeout,
         lambda seen: any(e == "explorer.list" for e, _ in seen),
     )
+    watched = watch_root(base, fx)
     watch_seen = run_app(
         command,
-        [str(fx["rootA"]), str(fx["fileA"]), str(fx["rootA"] / "Mixed.TXT")],
+        [str(watched), str(watched / "a.txt"), str(watched / "Mixed.TXT")],
         base / "data3",
         timeout,
         watch_done,

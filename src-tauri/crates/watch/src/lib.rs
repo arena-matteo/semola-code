@@ -63,6 +63,9 @@ pub struct WatchSummary {
     pub files: usize,
     pub ignored: usize,
     pub polled: usize,
+    /// `[given, canonical]` for each accepted path whose canonical form differs: batches carry
+    /// the canonical form, the front end holds the given one (m1-file-watching, THINK 7).
+    pub aliases: Vec<(String, String)>,
 }
 
 /// What [`Watches::set`] did: the folders polled instead of watched, and why.
