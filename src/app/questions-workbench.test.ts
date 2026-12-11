@@ -1,5 +1,6 @@
 // The in-app Save / Don't Save / Cancel question (xdg-portal-dialogs S2): used when the OS cannot
-// ask it (AppInfo.nativeQuestions false, Linux without zenity), never otherwise.
+// ask it (AppInfo.nativeQuestions false, Linux without zenity), never otherwise; and the install
+// question for zenity before it (S5) while the setting zenity.prompt is "ask".
 import { afterEach, beforeAll, describe, expect, it } from "vitest";
 import { flushSync, mount, unmount } from "svelte";
 import { clearMocks, mockIPC } from "@tauri-apps/api/mocks";
@@ -8,6 +9,8 @@ import Workbench from "./Workbench.svelte";
 import { createLayoutStore } from "./layout/store";
 import { createDocumentsStore, type DocumentsStore } from "../lib/editor/documents";
 import { createCommandRegistry } from "../lib/commands/registry";
+import { createSettingsStore } from "../lib/settings/store";
+import type { QuestionSupport } from "../lib/ipc/types";
 import type { AppInfo } from "../lib/ipc/types";
 
 beforeAll(() => {
@@ -29,9 +32,16 @@ let app: Record<string, unknown> | null = null;
 let target: HTMLElement;
 let calls: string[];
 let docs: DocumentsStore;
+let support: QuestionSupport[];
+let written: Record<string, unknown>[];
+let logged: [string, unknown][];
 
-async function render(nativeQuestions: boolean) {
+/** `prompt` is the user's zenity.prompt; "declined" keeps the install question away. */
+async function render(nativeQuestions: boolean, prompt = "declined", supports?: QuestionSupport[]) {
   calls = [];
+  support = supports ?? [{ native: false, installCommand: "sudo dnf install zenity" }];
+  written = [];
+  logged = [];
   mockIPC((cmd, payload) => {
     const args = (payload ?? {}) as Record<string, unknown>;
     if (cmd === "plugin:log|log" || cmd === "get_log_info") return null;
@@ -54,11 +64,20 @@ async function render(nativeQuestions: boolean) {
         return "cancel";
       case "set_dirty":
         return null;
+      case "question_support":
+        return support.length > 1 ? support.shift() : support[0];
       default:
         throw new Error(`unexpected ${cmd}`);
     }
   });
   docs = createDocumentsStore();
+  const settings = createSettingsStore({
+    read: async () => ({ "zenity.prompt": prompt }),
+    write: async (json) => {
+      written.push(json);
+    },
+  });
+  await settings.load();
   target = document.createElement("div");
   document.body.appendChild(target);
   app = mount(Workbench, {
@@ -67,7 +86,10 @@ async function render(nativeQuestions: boolean) {
       info: info(nativeQuestions),
       error: null,
       store: createLayoutStore(),
-      log: () => undefined,
+      settings,
+      log: (name: string, fields?: unknown) => {
+        logged.push([name, fields]);
+      },
       mac: false,
       documents: docs,
       content: () => undefined,
@@ -165,5 +187,86 @@ describe("the in-app save question", () => {
     expect(dialog()).toBeNull();
     expect(calls).toContain("confirm_save");
     expect(tabCount()).toBe(1);
+  });
+});
+
+const install = () => document.querySelector<HTMLElement>('[aria-labelledby="zenity-title"]');
+const action = (name: string) =>
+  install()!.querySelector<HTMLButtonElement>(`button[data-action="${name}"]`)!;
+const zenityLogs = () =>
+  logged.filter(([name]) => name === "dialog.zenityPrompt").map(([, f]) => f);
+
+describe("the install question for zenity", () => {
+  it("comes first while the setting is ask, with the command; No saves declined", async () => {
+    await render(false, "ask");
+    closeA();
+    await settle();
+    expect(install()).not.toBeNull();
+    expect(dialog()).toBe(install()); // the only alertdialog for now
+    expect(install()!.querySelector("code")!.textContent).toBe("sudo dnf install zenity");
+    expect(document.activeElement).toBe(action("copy"));
+    action("decline").click();
+    await settle();
+    expect(install()).toBeNull();
+    expect(written).toEqual([{ "zenity.prompt": "declined" }]);
+    expect(zenityLogs()).toEqual([{ choice: "declined" }]);
+    // Then the in-app save question.
+    expect(dialog()!.querySelector("#question-title")!.textContent).toBe("Unsaved changes");
+    button("cancel").click();
+    await settle();
+    // Declined: the next close asks only the save question.
+    closeA();
+    await settle();
+    expect(install()).toBeNull();
+    expect(dialog()).not.toBeNull();
+  });
+
+  it("Esc means later: the save question now, the install question again next time", async () => {
+    await render(false, "ask");
+    closeA();
+    await settle();
+    install()!.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
+    await settle();
+    expect(written).toEqual([]);
+    expect(zenityLogs()).toEqual([{ choice: "later" }]);
+    expect(dialog()!.querySelector("#question-title")!.textContent).toBe("Unsaved changes");
+    button("cancel").click();
+    await settle();
+    closeA();
+    await settle();
+    expect(install()).not.toBeNull();
+  });
+
+  it("Check again: still missing says so; found uses the OS's question", async () => {
+    await render(false, "ask", [
+      { native: false, installCommand: null },
+      { native: false, installCommand: null },
+      { native: true, installCommand: null },
+    ]);
+    closeA();
+    await settle();
+    expect(install()!.querySelector("code")).toBeNull();
+    expect(install()!.textContent).toContain("package manager");
+    expect(install()!.querySelector('button[data-action="copy"]')).toBeNull();
+    action("check").click();
+    await settle();
+    expect(install()!.querySelector('[role="status"]')!.textContent).toBe(
+      "zenity is not installed yet.",
+    );
+    action("check").click();
+    await settle();
+    expect(install()).toBeNull();
+    expect(dialog()).toBeNull();
+    expect(calls).toContain("confirm_save");
+    expect(zenityLogs()).toEqual([{ choice: "checked" }, { choice: "installed" }]);
+    expect(written).toEqual([]);
+  });
+
+  it("is not shown when the OS can ask", async () => {
+    await render(true, "ask");
+    closeA();
+    await settle();
+    expect(install()).toBeNull();
+    expect(calls).not.toContain("question_support");
   });
 });
