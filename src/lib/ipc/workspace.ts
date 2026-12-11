@@ -2,11 +2,20 @@
 // become reachable only through Rust: the folder dialog, a workspace file the user opened, or
 // the command line.
 import { call } from "./call";
-import type { Listing, StartupWorkspace, WorkspaceFile } from "./types";
+import type { Created, Listing, NewEntryKind, StartupWorkspace, WorkspaceFile } from "./types";
 
 /** One level of a workspace folder, folders first. */
 export function listDir(path: string): Promise<Listing> {
   return call("list_dir", { path });
+}
+
+/**
+ * Creates a file (empty) or folder named `name` in `parent`, a folder of the workspace; `x/y`
+ * creates the missing folder `x` too. Never over an existing path: `Exists`; a refused name is
+ * `InvalidName` with the `NameIssue` as the message (m1-explorer-create).
+ */
+export function createEntry(parent: string, name: string, kind: NewEntryKind): Promise<Created> {
+  return call("create_entry", { parent, name, kind });
 }
 
 /** The folder dialog; the picked folder is now a workspace folder. Null when cancelled. */

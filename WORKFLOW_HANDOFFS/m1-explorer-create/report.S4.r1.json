@@ -1,0 +1,159 @@
+{
+  "schema_version": "2.0",
+  "task_id": "m1-explorer-create",
+  "handoff_id": "m1-explorer-create.report.S4.r1",
+  "revision": 1,
+  "created_at": "2026-12-11T17:59:30Z",
+  "stage": "report",
+  "producer": "Executor",
+  "consumer": "User",
+  "predecessor": {
+    "path": "WORKFLOW_HANDOFFS/m1-explorer-create/plan.r1.approved.json",
+    "handoff_id": "m1-explorer-create.plan.r1.approved",
+    "revision": 1,
+    "sha256": "51bb43cfb6d14b7d6b573cf27898284f0ef764c8698f3a9145a8a65974b3cfe3"
+  },
+  "intent": {
+    "objective": "New File and New Folder in the explorer (editable row in the tree, context menu, title-bar buttons, commands) accepting any name including dotfiles, no extension and nested x/y; name rules shared by TypeScript (instant) and Rust (authoritative), Windows-reserved names refused on Windows and warned on Linux and macOS; never overwrite; a new file opens in a tab.",
+    "task_class": "substantial"
+  },
+  "scope": {
+    "allowed_paths": [
+      "src-tauri/crates",
+      "src-tauri/src",
+      "src",
+      "README.md",
+      "CHANGELOG.md",
+      "docs/ARCHITECTURE.md",
+      "WORKFLOW_HANDOFFS/m1-explorer-create"
+    ],
+    "exclusions": [
+      "Rename, delete, move",
+      "File watching (T22)",
+      "Templates or initial content for new files"
+    ],
+    "constraints": [
+      "ADR-0002: the logic in semola-workspace, the command in the gateway, the view in the explorer feature",
+      "Never overwrite or delete an existing path",
+      "Name rules: one fixture for the Rust and TypeScript tests",
+      "Verification commands are single exact commands",
+      "Every edited file must be inside the current step's paths",
+      "Merge only after green CI on the three systems and the owner's check",
+      "No-reply identity only"
+    ]
+  },
+  "context": {
+    "facts": [],
+    "assumptions": [],
+    "blocking_unknowns": []
+  },
+  "artifacts": [
+    {
+      "id": "PLAN",
+      "path": "WORKFLOW_HANDOFFS/m1-explorer-create/plan.r1.approved.json",
+      "purpose": "Approved plan executed by this report",
+      "sha256": "51bb43cfb6d14b7d6b573cf27898284f0ef764c8698f3a9145a8a65974b3cfe3"
+    }
+  ],
+  "acceptance_criteria": [
+    {
+      "id": "AC1",
+      "condition": "THINK 1: semola_workspace::names::check_name with the shared fixture src/lib/explorer/name-cases.json (Windows errors, Linux/macOS warnings, always-refused cases, accepted names); Rust tests; npm run verify passes.",
+      "verification": {
+        "kind": "command",
+        "instruction": "npm run verify",
+        "expected_result": "exit 0",
+        "match": {
+          "exit_code": 0
+        }
+      }
+    },
+    {
+      "id": "AC2",
+      "condition": "THINK 2: create_entry (never overwrites, nested folders, scope and root checks, no symlink escape) and the gateway command create_entry with bindings, contract test and the explorer.create log event; npm run verify passes.",
+      "verification": {
+        "kind": "command",
+        "instruction": "npm run verify",
+        "expected_result": "exit 0",
+        "match": {
+          "exit_code": 0
+        }
+      }
+    },
+    {
+      "id": "AC3",
+      "condition": "THINK 1: src/lib/explorer/names.ts with the same rules, tested against the same fixture; the IPC client createEntry; npm run verify passes.",
+      "verification": {
+        "kind": "command",
+        "instruction": "npm run verify",
+        "expected_result": "exit 0",
+        "match": {
+          "exit_code": 0
+        }
+      }
+    },
+    {
+      "id": "AC4",
+      "condition": "THINK 3, 4: the editable row, the commands explorer.newFile and explorer.newFolder, the title-bar buttons and the folder context menu; after creating, refresh, select and open; front-end tests; npm run verify passes.",
+      "verification": {
+        "kind": "command",
+        "instruction": "npm run verify",
+        "expected_result": "exit 0",
+        "match": {
+          "exit_code": 0
+        }
+      }
+    },
+    {
+      "id": "AC5",
+      "condition": "THINK 5: the owner's check in the app recorded; README, ARCHITECTURE, CHANGELOG; PR into env/dev, CI green on Ubuntu, macOS and Windows, squash-merge.",
+      "verification": {
+        "kind": "command",
+        "instruction": "gh run list --branch feat/m1-explorer-create --workflow CI --limit 1",
+        "expected_result": "the latest run is listed",
+        "match": {
+          "exit_code": 0
+        }
+      }
+    }
+  ],
+  "approval": {
+    "status": "pending",
+    "evidence": null
+  },
+  "payload": {
+    "plan_ref": "PLAN",
+    "step_id": "S4",
+    "status": "PASS",
+    "correction_cycles": 1,
+    "changed_paths": [
+      "src/app/Workbench.svelte",
+      "src/app/commands/explorer.ts",
+      "src/app/contributions/reference/commands.json",
+      "src/app/contributions/reference/en.json",
+      "src/app/contributions/reference/it.json",
+      "src/app/explorer-workbench.test.ts",
+      "src/lib/explorer/Explorer.svelte",
+      "src/lib/explorer/commands.ts",
+      "src/lib/explorer/contributions/commands.json",
+      "src/lib/explorer/contributions/locales/en.json",
+      "src/lib/explorer/contributions/locales/it.json",
+      "src/lib/explorer/create.test.ts",
+      "src/lib/explorer/create.ts",
+      "src/lib/ipc/workspace.ts"
+    ],
+    "results": [
+      {
+        "criterion_ref": "AC4",
+        "status": "PASS",
+        "evidence": "exit_code=0; output_sha256=733546d43eda2a3ca7cd3d0218114616ebae68a970e6e5eeab87fe811bb4244b; src/lib/explorer/create.ts: createExplorerCreation(tree) (start: the selected folder, the selected file's folder or the only root, expanded and selected; submit: the instant check, then createEntry, then refresh the folder, expand the folders on the way and reveal the entry; Rust's refusal returned as text and the row kept), describeName / describeCreateError. Explorer.svelte: the editable row right under its folder (rows after it move down by the row and one line per message), error and warning lines, Enter creates, Esc / blur / Enter on an empty name cancel, the tree's keys do not apply while typing, a new file opens kept (editor focused), a folder is selected; title-bar buttons New File / New Folder; New File / New Folder first in every reachable folder's context menu. Commands explorer.newFile and explorer.newFolder (category File, enabled with a workspace folder) in the explorer contribution; the shell shows the explorer, then starts the row, or says 'Select a folder in the Explorer first.' with several folders and no selection. 18 texts per language (explorer contribution and the reference catalogs). Tests: create.test.ts (3), explorer-workbench.test.ts (5 new, the root menu test updated for the two new items). npm run verify exit 0 (606 front-end tests).",
+        "evidence_ref": {
+          "path": "WORKFLOW_HANDOFFS/m1-explorer-create/evidence/S4.AC4.r1.json",
+          "sha256": "76d3178413a2552573a9cdff28f3dcf58b20b37d355cc1e4fa1b51a7cdb62137"
+        }
+      }
+    ],
+    "next_step": "S5"
+  },
+  "next_action": "Human reviews the report; the next step starts only on an explicit go-ahead."
+}

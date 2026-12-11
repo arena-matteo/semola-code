@@ -1,0 +1,303 @@
+{
+  "schema_version": "2.0",
+  "task_id": "m1-explorer-create",
+  "revision": 2,
+  "intent": {
+    "objective": "New File and New Folder in the explorer (editable row in the tree, context menu, title-bar buttons, commands) accepting any name including dotfiles, no extension and nested x/y; name rules shared by TypeScript (instant) and Rust (authoritative), Windows-reserved names refused on Windows and warned on Linux and macOS; never overwrite; a new file opens in a tab.",
+    "task_class": "substantial"
+  },
+  "scope": {
+    "allowed_paths": [
+      "src-tauri/crates",
+      "src-tauri/src",
+      "src",
+      "README.md",
+      "CHANGELOG.md",
+      "docs/ARCHITECTURE.md",
+      "WORKFLOW_HANDOFFS/m1-explorer-create"
+    ],
+    "exclusions": [
+      "Rename, delete, move",
+      "File watching (T22)",
+      "Templates or initial content for new files"
+    ],
+    "constraints": [
+      "ADR-0002: the logic in semola-workspace, the command in the gateway, the view in the explorer feature",
+      "Never overwrite or delete an existing path",
+      "Name rules: one fixture for the Rust and TypeScript tests",
+      "Verification commands are single exact commands",
+      "Every edited file must be inside the current step's paths",
+      "Merge only after green CI on the three systems and the owner's check",
+      "No-reply identity only"
+    ]
+  },
+  "context": {
+    "facts": [
+      {
+        "id": "F1",
+        "statement": "The owner chose an editable row in the tree and, for Windows-reserved names on Linux and macOS, a warning instead of a refusal.",
+        "source_ref": "A1",
+        "locator": "Owner's decisions"
+      },
+      {
+        "id": "F2",
+        "statement": "list_dir already restricts the explorer to workspace folders through Scope::check and in_roots; no command writes into a workspace folder yet.",
+        "source_ref": "A2",
+        "locator": "Evidence"
+      },
+      {
+        "id": "F3",
+        "statement": "A Rust test already reads a front-end JSON file with include_str!.",
+        "source_ref": "A2",
+        "locator": "Evidence"
+      }
+    ],
+    "assumptions": [
+      "U1: macOS and Linux CI runners allow creating symlinks in a temporary folder (the escape test is cfg(unix))."
+    ],
+    "blocking_unknowns": []
+  },
+  "artifacts": [
+    {
+      "id": "A1",
+      "path": "WORKFLOW_HANDOFFS/m1-explorer-create/REQUEST.md",
+      "purpose": "Owner request and decisions"
+    },
+    {
+      "id": "A2",
+      "path": "WORKFLOW_HANDOFFS/m1-explorer-create/THINK.md",
+      "purpose": "Decision record"
+    }
+  ],
+  "acceptance_criteria": [
+    {
+      "id": "AC1",
+      "condition": "THINK 1: semola_workspace::names::check_name with the shared fixture src/lib/explorer/name-cases.json (Windows errors, Linux/macOS warnings, always-refused cases, accepted names); Rust tests; npm run verify passes.",
+      "verification": {
+        "kind": "command",
+        "instruction": "npm run verify",
+        "expected_result": "exit 0",
+        "match": {
+          "exit_code": 0
+        }
+      }
+    },
+    {
+      "id": "AC2",
+      "condition": "THINK 2: create_entry (never overwrites, nested folders, scope and root checks, no symlink escape) and the gateway command create_entry with bindings, contract test and the explorer.create log event; npm run verify passes.",
+      "verification": {
+        "kind": "command",
+        "instruction": "npm run verify",
+        "expected_result": "exit 0",
+        "match": {
+          "exit_code": 0
+        }
+      }
+    },
+    {
+      "id": "AC3",
+      "condition": "THINK 1: src/lib/explorer/names.ts with the same rules, tested against the same fixture; the IPC client createEntry; npm run verify passes.",
+      "verification": {
+        "kind": "command",
+        "instruction": "npm run verify",
+        "expected_result": "exit 0",
+        "match": {
+          "exit_code": 0
+        }
+      }
+    },
+    {
+      "id": "AC4",
+      "condition": "THINK 3, 4: the editable row, the commands explorer.newFile and explorer.newFolder, the title-bar buttons and the folder context menu; after creating, refresh, select and open; front-end tests; npm run verify passes.",
+      "verification": {
+        "kind": "command",
+        "instruction": "npm run verify",
+        "expected_result": "exit 0",
+        "match": {
+          "exit_code": 0
+        }
+      }
+    },
+    {
+      "id": "AC6",
+      "condition": "THINK 6: the messages under the name row wrap (no ellipsis) with their own classes; the rows after it move down by the measured height; front-end tests; npm run verify passes.",
+      "verification": {
+        "kind": "command",
+        "instruction": "npm run verify",
+        "expected_result": "exit 0",
+        "match": {
+          "exit_code": 0
+        }
+      }
+    },
+    {
+      "id": "AC5",
+      "condition": "THINK 5, 6: the owner's check in the app recorded (the r1 check plus the long messages read in full); README, ARCHITECTURE, CHANGELOG; PR into env/dev, CI green on Ubuntu, macOS and Windows, squash-merge.",
+      "verification": {
+        "kind": "command",
+        "instruction": "gh run list --branch feat/m1-explorer-create --workflow CI --limit 1",
+        "expected_result": "the latest run is listed",
+        "match": {
+          "exit_code": 0
+        }
+      }
+    }
+  ],
+  "approval": {
+    "status": "pending",
+    "evidence": null
+  },
+  "created_at": "2026-12-11T18:11:36Z",
+  "predecessor": {
+    "path": "WORKFLOW_HANDOFFS/m1-explorer-create/prompt.r1.json",
+    "handoff_id": "m1-explorer-create.prompt.r1",
+    "revision": 1
+  },
+  "handoff_id": "m1-explorer-create.plan.r2",
+  "stage": "plan",
+  "producer": "Planner",
+  "consumer": "Executor",
+  "payload": {
+    "summary": "6 steps (revision 2, owner's feedback after S4: long messages under the name row were cut): name rules in Rust with a shared fixture (S1, done); create_entry and its command (S2, done); the same rules in TypeScript and the IPC client (S3, done); the editable row, commands, buttons and menu (S4, done); the messages wrap with their own style (S5); the owner's check, docs, PR, CI, merge (S6). Risk HIGH: file-system writes. Rollback: revert the squash commit.",
+    "decision_record": "A2",
+    "risk": {
+      "level": "HIGH",
+      "triggers": [
+        "file-system writes"
+      ]
+    },
+    "steps": [
+      {
+        "id": "S1",
+        "action": "THINK 1: src-tauri/crates/workspace/src/names.rs (check_name(name, os) -> Result<Vec<NameWarning>, NameError>, segments, Windows rules as errors on windows and warnings elsewhere); the fixture src/lib/explorer/name-cases.json read by its tests with include_str!.",
+        "paths": [
+          "src-tauri/crates",
+          "src"
+        ],
+        "depends_on": [],
+        "acceptance_refs": [
+          "AC1"
+        ],
+        "verification": {
+          "kind": "command",
+          "instruction": "npm run verify",
+          "expected_result": "exit 0",
+          "match": {
+            "exit_code": 0
+          }
+        }
+      },
+      {
+        "id": "S2",
+        "action": "THINK 2: semola_workspace::create_entry(scope, parent, name, kind) -> {path, warnings}: parent in a workspace folder, check_name for this OS, intermediate folders one by one with a root check after each, create_new / create_dir, the new file allowed in the scope; tests (existing file and folder unchanged, x/y, .env.local, Makefile, a.b.c.yaml, out of scope, .., symlink escape on unix). Gateway command create_entry (bindings regenerated, contract test, explorer.create event).",
+        "paths": [
+          "src-tauri/crates",
+          "src-tauri/src",
+          "src"
+        ],
+        "depends_on": [
+          "S1"
+        ],
+        "acceptance_refs": [
+          "AC2"
+        ],
+        "verification": {
+          "kind": "command",
+          "instruction": "npm run verify",
+          "expected_result": "exit 0",
+          "match": {
+            "exit_code": 0
+          }
+        }
+      },
+      {
+        "id": "S3",
+        "action": "THINK 1: src/lib/explorer/names.ts (checkName(name, os) with the same results), tests over name-cases.json; createEntry in src/lib/ipc/workspace.ts with a test.",
+        "paths": [
+          "src"
+        ],
+        "depends_on": [
+          "S2"
+        ],
+        "acceptance_refs": [
+          "AC3"
+        ],
+        "verification": {
+          "kind": "command",
+          "instruction": "npm run verify",
+          "expected_result": "exit 0",
+          "match": {
+            "exit_code": 0
+          }
+        }
+      },
+      {
+        "id": "S4",
+        "action": "THINK 3, 4: the editable row in Explorer.svelte (target folder, expand, instant error and warning, Enter, Esc and blur, Rust error kept), commands explorer.newFile and explorer.newFolder in the explorer contribution (en, it texts) with their handlers, title-bar buttons, New File / New Folder on folder rows' context menu; after creating: refresh the folder, select the entry, open a file in a kept tab; front-end tests.",
+        "paths": [
+          "src"
+        ],
+        "depends_on": [
+          "S3"
+        ],
+        "acceptance_refs": [
+          "AC4"
+        ],
+        "verification": {
+          "kind": "command",
+          "instruction": "npm run verify",
+          "expected_result": "exit 0",
+          "match": {
+            "exit_code": 0
+          }
+        }
+      },
+      {
+        "id": "S5",
+        "action": "THINK 6: in src/lib/explorer/Explorer.svelte the message lines wrap and use the classes msg-error / msg-warning; the rows after the name row move down by the messages' measured height (one row per message when it measures 0); tests in src/app/explorer-workbench.test.ts.",
+        "paths": [
+          "src"
+        ],
+        "depends_on": [
+          "S4"
+        ],
+        "acceptance_refs": [
+          "AC6"
+        ],
+        "verification": {
+          "kind": "command",
+          "instruction": "npm run verify",
+          "expected_result": "exit 0",
+          "match": {
+            "exit_code": 0
+          }
+        }
+      },
+      {
+        "id": "S6",
+        "action": "THINK 5, 6: debug build; the owner's check: the r1 check is in evidence/S5.owner-check-r1.txt, the owner re-checks the long messages (an existing name, aux.txt) in a narrow side bar; README, docs/ARCHITECTURE.md, CHANGELOG.md; PR into env/dev, CI green on Ubuntu, macOS and Windows, squash-merge.",
+        "paths": [
+          "README.md",
+          "CHANGELOG.md",
+          "docs/ARCHITECTURE.md",
+          "WORKFLOW_HANDOFFS/m1-explorer-create/evidence"
+        ],
+        "depends_on": [
+          "S5"
+        ],
+        "acceptance_refs": [
+          "AC5"
+        ],
+        "verification": {
+          "kind": "command",
+          "instruction": "gh run list --branch feat/m1-explorer-create --workflow CI --limit 1",
+          "expected_result": "the latest run is listed",
+          "match": {
+            "exit_code": 0
+          }
+        }
+      }
+    ]
+  },
+  "next_action": "Owner reviews and approves the exact plan revision with wf approve."
+}

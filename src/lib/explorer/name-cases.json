@@ -1,0 +1,200 @@
+{
+  "$comment": "Names for New File / New Folder (m1-explorer-create THINK 1). Each case: the expected result on Windows and on Unix (Linux, macOS): ok, warn:<issues> (comma-separated, in order) or error:<first issue>. Read by src-tauri/crates/workspace/src/names.rs and src/lib/explorer/names.test.ts.",
+  "cases": [
+    {
+      "name": ".env.local",
+      "windows": "ok",
+      "unix": "ok"
+    },
+    {
+      "name": "Makefile",
+      "windows": "ok",
+      "unix": "ok"
+    },
+    {
+      "name": "a.b.c.yaml",
+      "windows": "ok",
+      "unix": "ok"
+    },
+    {
+      "name": "x/y",
+      "windows": "ok",
+      "unix": "ok"
+    },
+    {
+      "name": "notes 2026.txt",
+      "windows": "ok",
+      "unix": "ok"
+    },
+    {
+      "name": "perché.md",
+      "windows": "ok",
+      "unix": "ok"
+    },
+    {
+      "name": ".gitignore",
+      "windows": "ok",
+      "unix": "ok"
+    },
+    {
+      "name": "a..b",
+      "windows": "ok",
+      "unix": "ok"
+    },
+    {
+      "name": "...hidden",
+      "windows": "ok",
+      "unix": "ok"
+    },
+    {
+      "name": " leading space",
+      "windows": "ok",
+      "unix": "ok"
+    },
+    {
+      "name": "dir/sub/file.ts",
+      "windows": "ok",
+      "unix": "ok"
+    },
+    {
+      "name": "console.log",
+      "windows": "ok",
+      "unix": "ok"
+    },
+    {
+      "name": "auxiliary.txt",
+      "windows": "ok",
+      "unix": "ok"
+    },
+    {
+      "name": "com10",
+      "windows": "ok",
+      "unix": "ok"
+    },
+    {
+      "name": "nul_file",
+      "windows": "ok",
+      "unix": "ok"
+    },
+    {
+      "name": "",
+      "windows": "error:empty",
+      "unix": "error:empty"
+    },
+    {
+      "name": "/abs",
+      "windows": "error:absolute",
+      "unix": "error:absolute"
+    },
+    {
+      "name": "\\abs",
+      "windows": "error:absolute",
+      "unix": "warn:invalidChar"
+    },
+    {
+      "name": "a//b",
+      "windows": "error:emptySegment",
+      "unix": "error:emptySegment"
+    },
+    {
+      "name": "x/",
+      "windows": "error:emptySegment",
+      "unix": "error:emptySegment"
+    },
+    {
+      "name": ".",
+      "windows": "error:dotSegment",
+      "unix": "error:dotSegment"
+    },
+    {
+      "name": "..",
+      "windows": "error:dotSegment",
+      "unix": "error:dotSegment"
+    },
+    {
+      "name": "a/../b",
+      "windows": "error:dotSegment",
+      "unix": "error:dotSegment"
+    },
+    {
+      "name": "a\u0000b",
+      "windows": "error:control",
+      "unix": "error:control"
+    },
+    {
+      "name": "tab\there",
+      "windows": "error:control",
+      "unix": "error:control"
+    },
+    {
+      "name": "aux.txt",
+      "windows": "error:reserved",
+      "unix": "warn:reserved"
+    },
+    {
+      "name": "CON",
+      "windows": "error:reserved",
+      "unix": "warn:reserved"
+    },
+    {
+      "name": "Lpt9.log",
+      "windows": "error:reserved",
+      "unix": "warn:reserved"
+    },
+    {
+      "name": "nul.tar.gz",
+      "windows": "error:reserved",
+      "unix": "warn:reserved"
+    },
+    {
+      "name": "x/com1",
+      "windows": "error:reserved",
+      "unix": "warn:reserved"
+    },
+    {
+      "name": "name.",
+      "windows": "error:trailingDotOrSpace",
+      "unix": "warn:trailingDotOrSpace"
+    },
+    {
+      "name": "name ",
+      "windows": "error:trailingDotOrSpace",
+      "unix": "warn:trailingDotOrSpace"
+    },
+    {
+      "name": "a:b",
+      "windows": "error:invalidChar",
+      "unix": "warn:invalidChar"
+    },
+    {
+      "name": "what?.md",
+      "windows": "error:invalidChar",
+      "unix": "warn:invalidChar"
+    },
+    {
+      "name": "a*b",
+      "windows": "error:invalidChar",
+      "unix": "warn:invalidChar"
+    },
+    {
+      "name": "x\\y",
+      "windows": "ok",
+      "unix": "warn:invalidChar"
+    },
+    {
+      "name": "x\\..\\y",
+      "windows": "error:dotSegment",
+      "unix": "warn:invalidChar"
+    },
+    {
+      "name": "aux .",
+      "windows": "error:reserved",
+      "unix": "warn:reserved,trailingDotOrSpace"
+    },
+    {
+      "name": "con/b|c",
+      "windows": "error:reserved",
+      "unix": "warn:reserved,invalidChar"
+    }
+  ]
+}

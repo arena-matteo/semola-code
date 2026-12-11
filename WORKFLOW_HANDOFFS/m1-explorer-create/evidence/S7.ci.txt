@@ -1,0 +1,16 @@
+PR #48 checks at head 7e90e20 (run 48853471380, after the plan r3 S6 fix):
+actionlint	pass	7s
+changes	pass	6s
+handoffs	pass	27s
+msrv	pass	51s
+perf (linux)	skipping	0
+verify (macos-latest)	pass	1m51s
+verify (ubuntu-22.04)	pass	2m35s
+verify (windows-latest)	pass	6m36s
+
+windows: test create::tests::create_refuses_bad_names_and_warns_on_windows_names ... ok
+windows: test create::tests::create_accepts_dotfiles_no_extension_and_several_dots ... ok
+windows: test create::tests::create_makes_the_missing_folders_of_a_nested_name ... ok
+windows: test create::tests::create_never_overwrites_a_file_or_a_folder ... ok
+windows: test create::tests::create_reports_exists_for_whatever_is_at_the_path_on_every_system ... ok
+windows: test create::tests::create_stays_inside_the_workspace_folders ... ok

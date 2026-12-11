@@ -2,16 +2,20 @@
   // The explorer (m1-explorer-multiroot, THINK decision 4): the workspace's folders as an ARIA
   // tree, listed lazily by Rust. Only the rows in view are in the DOM (fixed row height), so a
   // folder with tens of thousands of entries stays smooth. A click previews a file, a double
-  // click or Enter opens it to stay; folders toggle. The roots have a context menu.
+  // click or Enter opens it to stay; folders toggle. Folders have a context menu. New File / New
+  // Folder type the name in a row inside the folder (m1-explorer-create, THINK decision 3).
   import { tick } from "svelte";
   import { t } from "../i18n";
   import type { ExplorerTree, ExplorerWorkspace, Row } from "./tree";
   import { baseName, treeKey, typeAhead } from "./tree";
   import ContextMenu, { type MenuItem } from "../ui/ContextMenu.svelte";
+  import type { ExplorerCreation } from "./create";
+  import { describeName } from "./create";
 
   interface Props {
     workspace: ExplorerWorkspace;
     tree: ExplorerTree;
+    creation: ExplorerCreation;
     showHidden: boolean;
     /** Opens a file: as a preview, or to stay (and focus the editor). */
     onopen: (path: string, preview: boolean) => void;
@@ -22,11 +26,13 @@
         | "saveWorkspaceAs"
         | "refresh"
         | "collapseAll"
-        | "removeFolder",
+        | "removeFolder"
+        | "newFile"
+        | "newFolder",
       path?: string,
     ) => void;
   }
-  let { workspace, tree, showHidden, onopen, oncommand }: Props = $props();
+  let { workspace, tree, creation, showHidden, onopen, oncommand }: Props = $props();
 
   const ROW_HEIGHT = 22;
   const OVERSCAN = 10;
@@ -48,6 +54,101 @@
     Math.min(rows.length, Math.ceil((scrollTop + viewHeight) / ROW_HEIGHT) + OVERSCAN),
   );
   const shown = $derived(rows.slice(first, last).map((row, i) => ({ row, at: first + i })));
+
+  // The row where a new entry's name is typed, right under its folder; the rows after it move
+  // down by its height: the name row and the messages, which wrap (r2, THINK 6).
+  const draft = $derived($creation);
+  let draftName = $state("");
+  let draftRustError = $state<string | null>(null);
+  let draftBusy = false;
+  const draftAt = $derived(draft ? rows.findIndex((r) => r.path === draft.parent) + 1 : -1);
+  const draftDepth = $derived(draftAt > 0 ? rows[draftAt - 1]!.depth + 1 : 0);
+  const typedName = $derived(describeName(draftName));
+  const draftMessages = $derived(
+    draftRustError
+      ? [{ text: draftRustError, error: true }]
+      : typedName.error
+        ? [{ text: typedName.error, error: true }]
+        : typedName.warnings.map((text) => ({ text, error: false })),
+  );
+  let draftMessagesEl = $state<HTMLDivElement | null>(null);
+  let messagesHeight = $state(0);
+  // The messages' height as laid out; one row per message where nothing is measured (tests).
+  const draftShift = $derived(
+    draftAt > 0
+      ? ROW_HEIGHT + (messagesHeight > 0 ? messagesHeight : draftMessages.length * ROW_HEIGHT)
+      : 0,
+  );
+  const topOf = (at: number) => at * ROW_HEIGHT + (draftAt > 0 && at >= draftAt ? draftShift : 0);
+
+  $effect(() => {
+    const el = draftMessagesEl;
+    void draftMessages;
+    if (!el) {
+      messagesHeight = 0;
+      return;
+    }
+    const measure = () => (messagesHeight = draftMessages.length > 0 ? el.offsetHeight : 0);
+    measure();
+    const observer = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(measure);
+    observer?.observe(el);
+    return () => observer?.disconnect();
+  });
+
+  $effect(() => {
+    // A new row starts empty.
+    void draft;
+    draftName = "";
+    draftRustError = null;
+  });
+
+  /** Focuses the name field when it appears, and brings it into view. */
+  function focusOnMount(input: HTMLInputElement) {
+    input.focus();
+    input.scrollIntoView?.({ block: "nearest" });
+  }
+
+  async function submitDraft() {
+    if (!draft || draftBusy) return;
+    if (draftName === "") {
+      creation.cancel();
+      await tick();
+      list?.focus();
+      return;
+    }
+    if (typedName.error) return;
+    const kind = draft.kind;
+    draftBusy = true;
+    const result = await creation.submit(draftName);
+    draftBusy = false;
+    if ("error" in result) {
+      draftRustError = result.error || null;
+      return;
+    }
+    await tick();
+    const index = rows.findIndex((r) => r.path === $tree.selected);
+    scrollToIndex(index);
+    if (kind === "file" && index >= 0) onopen(result.created.path, false);
+    else list?.focus();
+  }
+
+  function cancelDraft() {
+    if (draftBusy) return;
+    creation.cancel();
+  }
+
+  function ondraftkeydown(event: KeyboardEvent) {
+    // The tree's keys (arrows, type-ahead) do not apply while typing a name.
+    event.stopPropagation();
+    if (event.key === "Enter") {
+      event.preventDefault();
+      void submitDraft();
+    } else if (event.key === "Escape") {
+      event.preventDefault();
+      cancelDraft();
+      void tick().then(() => list?.focus());
+    }
+  }
 
   // The height in view, without bind:clientHeight (ResizeObserver is optional here).
   $effect(() => {
@@ -72,7 +173,7 @@
   /** Scrolls so the row at `index` is in view. */
   function scrollToIndex(index: number) {
     if (!list || index < 0) return;
-    const top = index * ROW_HEIGHT;
+    const top = topOf(index);
     if (top < list.scrollTop) list.scrollTop = top;
     else if (top + ROW_HEIGHT > list.scrollTop + viewHeight) {
       list.scrollTop = top + ROW_HEIGHT - viewHeight;
@@ -136,6 +237,20 @@
 
   function menuItems(row: Row): MenuItem[] {
     const items: MenuItem[] = [];
+    if ((row.expandable || row.isRoot) && !row.unreachable) {
+      items.push(
+        {
+          id: "newFile",
+          label: t("explorer.newFile"),
+          run: () => oncommand("newFile", row.path),
+        },
+        {
+          id: "newFolder",
+          label: t("explorer.newFolder"),
+          run: () => oncommand("newFolder", row.path),
+        },
+      );
+    }
     if (row.expandable || row.isRoot) {
       items.push({
         id: "refresh",
@@ -191,6 +306,28 @@
       {#if ws.folders.length > 0}
         <button
           type="button"
+          title={t("explorer.newFile")}
+          aria-label={t("explorer.newFile")}
+          onclick={() => oncommand("newFile")}
+        >
+          <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true">
+            <path d="M4 1.5h5l3 3V14.5H4z M9 1.5v3h3" fill="none" stroke="currentColor" />
+            <path d="M8 7.5v5M5.5 10h5" stroke="currentColor" />
+          </svg>
+        </button>
+        <button
+          type="button"
+          title={t("explorer.newFolder")}
+          aria-label={t("explorer.newFolder")}
+          onclick={() => oncommand("newFolder")}
+        >
+          <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true">
+            <path d="M1.5 3.5h5l1.5 1.5h6.5v8.5h-13z" fill="none" stroke="currentColor" />
+            <path d="M8 6.5v5M5.5 9h5" stroke="currentColor" />
+          </svg>
+        </button>
+        <button
+          type="button"
           title={t("explorer.refresh")}
           aria-label={t("explorer.refresh")}
           onclick={() => oncommand("refresh")}
@@ -240,7 +377,51 @@
       onscroll={() => (scrollTop = list?.scrollTop ?? 0)}
       {onkeydown}
     >
-      <div class="rows" style:height="{rows.length * ROW_HEIGHT}px">
+      <div class="rows" style:height="{rows.length * ROW_HEIGHT + draftShift}px">
+        {#if draft && draftAt > 0}
+          {#key draft}
+            <div
+              class="draft"
+              style:top="{draftAt * ROW_HEIGHT}px"
+              style:padding-left="{8 + draftDepth * 12}px"
+              role="none"
+            >
+              <span class="twisty" aria-hidden="true">{draft.kind === "folder" ? "›" : ""}</span>
+              <input
+                type="text"
+                class:invalid={draftMessages.some((m) => m.error)}
+                aria-label={t(
+                  draft.kind === "file"
+                    ? "explorer.create.fileLabel"
+                    : "explorer.create.folderLabel",
+                )}
+                aria-invalid={draftMessages.some((m) => m.error)}
+                aria-describedby="explorer-draft-messages"
+                spellcheck="false"
+                autocomplete="off"
+                bind:value={draftName}
+                oninput={() => (draftRustError = null)}
+                onkeydown={ondraftkeydown}
+                onblur={cancelDraft}
+                use:focusOnMount
+              />
+            </div>
+            <div
+              id="explorer-draft-messages"
+              class="draft-messages"
+              style:top="{(draftAt + 1) * ROW_HEIGHT}px"
+              style:padding-left="{20 + draftDepth * 12}px"
+              aria-live="polite"
+              bind:this={draftMessagesEl}
+            >
+              {#each draftMessages as message (message.text)}
+                <div class:msg-error={message.error} class:msg-warning={!message.error}>
+                  {message.text}
+                </div>
+              {/each}
+            </div>
+          {/key}
+        {/if}
         {#each shown as { row, at } (row.path)}
           <!-- svelte-ignore a11y_click_events_have_key_events (the tree handles the keys) -->
           <div
@@ -265,7 +446,7 @@
               : row.path}
             data-path={row.path}
             data-kind={row.kind}
-            style:top="{at * ROW_HEIGHT}px"
+            style:top="{topOf(at)}px"
             style:padding-left="{8 + row.depth * 12}px"
             onclick={() => onclick(row)}
             ondblclick={() => ondblclick(row)}
@@ -422,6 +603,50 @@
   }
   .link {
     opacity: 0.7;
+  }
+  .draft {
+    position: absolute;
+    left: 0;
+    right: 0;
+    height: 22px;
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    padding-right: 8px;
+  }
+  .draft input {
+    flex: 1;
+    min-width: 0;
+    height: 18px;
+    padding: 0 4px;
+    border: 1px solid var(--wb-focus, #0a84ff);
+    border-radius: 2px;
+    background: var(--wb-input-bg, transparent);
+    color: inherit;
+    font: inherit;
+    outline: none;
+  }
+  .draft input.invalid {
+    border-color: var(--wb-error, #d33);
+  }
+  .draft-messages {
+    position: absolute;
+    left: 0;
+    right: 0;
+    padding-right: 8px;
+    font-size: 11px;
+  }
+  .draft-messages div {
+    padding: 3px 0;
+    line-height: 16px;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+  .msg-error {
+    color: var(--wb-error, #d33);
+  }
+  .msg-warning {
+    color: var(--wb-warning, #b8860b);
   }
   .row-error {
     overflow: hidden;

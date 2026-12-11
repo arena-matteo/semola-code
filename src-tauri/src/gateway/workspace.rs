@@ -38,6 +38,43 @@ pub async fn list_dir(
     result
 }
 
+/// Creates a file or folder (one or more name segments) in a folder of the workspace, never over
+/// an existing path (`explorer.create`).
+#[tauri::command]
+pub async fn create_entry(
+    state: State<'_, Session>,
+    parent: String,
+    name: String,
+    kind: semola_workspace::NewEntryKind,
+) -> Result<semola_workspace::Created, IpcError> {
+    let started = std::time::Instant::now();
+    let result =
+        semola_workspace::create_entry(&state.scope, std::path::Path::new(&parent), &name, kind);
+    let path = match &result {
+        Ok(made) => made.path.clone(),
+        Err(_) => std::path::Path::new(&parent)
+            .join(&name)
+            .display()
+            .to_string(),
+    };
+    let mut fields = file_event_fields(&path, started, result.as_ref().err());
+    fields.insert(
+        "kind".into(),
+        serde_json::to_value(kind).unwrap_or_default(),
+    );
+    if let Ok(made) = &result {
+        fields.insert("folders".into(), made.folders.len().into());
+        let warnings: Vec<Value> = made
+            .warnings
+            .iter()
+            .map(|w| serde_json::to_value(w.issue).unwrap_or_default())
+            .collect();
+        fields.insert("warnings".into(), warnings.into());
+    }
+    log_file_event("explorer.create", fields, result.is_err());
+    result
+}
+
 /// Opens a workspace file in scope (picked, or the open one again after an edit): its folders
 /// replace the current workspace folders (`workspace.open`).
 #[tauri::command]

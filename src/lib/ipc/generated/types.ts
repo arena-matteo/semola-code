@@ -16,6 +16,12 @@ bytesRead: number, size: number, eol: Eol | null, mixedEol: boolean | null, hadE
 
 export type ContentKind = "file" | "edit" | "clipboard" | "env" | "settings";
 
+export type Created = { path: string, 
+/**
+ * The folders created on the way (`x` for `x/y`), outermost first.
+ */
+folders: Array<string>, warnings: Array<NameProblem>, };
+
 export type DirEntry = { name: string, path: string, kind: EntryKind, target: LinkTarget | null, hidden: boolean, };
 
 export type DiscardPrompt = { title: string, message: string, discard: string, cancel: string, };
@@ -79,6 +85,12 @@ level: string,
  * Whether content capture is on for this run (the setting applies at the next start).
  */
 captureContent: boolean, };
+
+export type NameIssue = "empty" | "emptySegment" | "dotSegment" | "absolute" | "control" | "tooLong" | "reserved" | "trailingDotOrSpace" | "invalidChar";
+
+export type NameProblem = { issue: NameIssue, segment: string, };
+
+export type NewEntryKind = "file" | "folder";
 
 export type QuestionSupport = { 
 /**
