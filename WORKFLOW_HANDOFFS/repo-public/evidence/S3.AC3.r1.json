@@ -1,0 +1,20 @@
+{
+  "schema": 1,
+  "task_id": "repo-public",
+  "plan_path": "WORKFLOW_HANDOFFS/repo-public/plan.r1.approved.json",
+  "plan_sha256": "88d2dfe20a66afc831993e9f3935aeb0e5a25a3657d21da30bd28676ab4b1b9e",
+  "step_id": "S3",
+  "criterion_ref": "AC3",
+  "command": "gh run list --branch chore/repo-public --workflow CI --limit 1",
+  "cwd": ".",
+  "started_at": "2026-12-11T10:56:24Z",
+  "duration_seconds": 1.29,
+  "exit_code": 0,
+  "timed_out": false,
+  "output_tail": "completed\tsuccess\tchore: public, read-only repository\tCI\tchore/repo-public\tpull_request\t48765457836\t5m15s\t2026-12-11T10:37:46Z\n",
+  "output_sha256": "990e65f5b94edd8be690d47709fbcf62da0f449a4a06dc07541aa74009332f99",
+  "match": {
+    "exit_code": 0
+  },
+  "match_result": true
+}

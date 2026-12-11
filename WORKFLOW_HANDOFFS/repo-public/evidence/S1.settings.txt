@@ -1,0 +1,30 @@
+Repository settings read back after S1, 2026-12-11T10:32Z
+
+$ gh api repos/arena-matteo/semola-code  (visibility and features)
+{"allow_forking":true,"archived":false,"default_branch":"env/dev","has_issues":true,"has_wiki":false,"visibility":"public"}
+
+$ gh api repos/arena-matteo/semola-code/collaborators
+["arena-matteo"]
+
+$ gh api repos/arena-matteo/semola-code/interaction-limits
+{"expires_at":null,"limit":null,"origin":null}
+(empty: the limit set right after the visibility change did not stay; set again below)
+
+$ gh api repos/arena-matteo/semola-code/branches/main/protection
+{"allow_deletions":false,"allow_force_pushes":false,"enforce_admins":false,"pull_request_required":true,"required_approvals":0,"required_status_checks":null}
+
+$ gh api repos/arena-matteo/semola-code/branches/env%2Fdev/protection
+{"allow_deletions":false,"allow_force_pushes":false,"enforce_admins":false,"pull_request_required":true,"required_approvals":0,"required_status_checks":null}
+
+$ gh api repos/arena-matteo/semola-code/actions/permissions/fork-pr-contributor-approval
+{"approval_policy":"all_external_contributors"}
+$ gh api repos/arena-matteo/semola-code/actions/permissions/workflow
+{"default_workflow_permissions":"read","can_approve_pull_request_reviews":false}
+$ gh api repos/arena-matteo/semola-code  (security_and_analysis)
+{"push_protection":"enabled","secret_scanning":"enabled"}
+
+Note: the first PUT of the env/dev protection, right after the visibility change, answered 403 'Repository has been locked.'; the retry about 20 s later succeeded.
+
+$ gh api -X PUT repos/arena-matteo/semola-code/interaction-limits -f limit=collaborators_only -f expiry=six_months   (again)
+$ gh api repos/arena-matteo/semola-code/interaction-limits   (read back 10 s later)
+{"expires_at":"2027-06-11T09:32:54Z","limit":"collaborators_only","origin":"repository"}
