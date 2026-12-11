@@ -1,0 +1,9 @@
+Owner's re-check after plan r2 S5 (debug app, Linux, KDE), 2026-12-11, folder <tmp>/prova-t21, narrow side bar.
+Checked: New File 'esiste.txt' -> the 'already exists' message read in full (wraps, no ellipsis, no banner style); 'aux.md' -> the Windows warning read in full, rows below not overlapped; Esc closes.
+Owner: "funziona tutto, procedi".
+
+explorer.create events from the log:
+explorer.create {"code":"Exists","error":"File exists (os error 17)","kind":"file","ms":0,"outcome":"error","path":"<tmp>/prova-t21/esiste.txt"}
+esiste.txt after the check: non toccare
+
+The first check (r1, every name) is in S5.owner-check-r1.txt.

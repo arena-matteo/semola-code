@@ -1,0 +1,231 @@
+{
+  "checks": [
+    {
+      "check": "app.args: 2 files and a workspace",
+      "pass": true,
+      "detail": "{\"files\": 2, \"folders\": 0, \"workspace\": true}"
+    },
+    {
+      "check": "workspace.open from the command line",
+      "pass": true,
+      "detail": "{\"folders\": 2, \"missing\": 1, \"path\": \"<tmp>/semola-e2e-w1t81tbb/two.semola-workspace\", \"settings\": 1, \"source\": \"cli\"}"
+    },
+    {
+      "check": "workspace: 2 folders, 1 missing, 1 setting",
+      "pass": true,
+      "detail": "{\"folders\": 2, \"missing\": 1, \"path\": \"<tmp>/semola-e2e-w1t81tbb/two.semola-workspace\", \"settings\": 1, \"source\": \"cli\"}"
+    },
+    {
+      "check": "file.open ok in rootA",
+      "pass": true,
+      "detail": "2 file.open"
+    },
+    {
+      "check": "file.open ok in rootB",
+      "pass": true,
+      "detail": "2 file.open"
+    },
+    {
+      "check": "explorer.root added from the command line",
+      "pass": true,
+      "detail": "{\"action\": \"add\", \"path\": \"<tmp>/semola-e2e-w1t81tbb/rootA\", \"source\": \"cli\"}"
+    },
+    {
+      "check": "explorer.list of rootA ok",
+      "pass": true,
+      "detail": "{\"entries\": 6, \"ms\": 0, \"outcome\": \"ok\", \"path\": \"<tmp>/semola-e2e-w1t81tbb/rootA\", \"skipped\": 0}"
+    },
+    {
+      "check": "rootA lists 6 entries, none skipped",
+      "pass": true,
+      "detail": "{\"entries\": 6, \"ms\": 0, \"outcome\": \"ok\", \"path\": \"<tmp>/semola-e2e-w1t81tbb/rootA\", \"skipped\": 0}"
+    }
+  ],
+  "events": {
+    "workspace": [
+      [
+        "app.start",
+        {
+          "arch": "x86_64",
+          "captureContent": true,
+          "dataDir": "<tmp>/semola-e2e-w1t81tbb/data1",
+          "dataDirWarnings": [],
+          "launch": "6b1c3aec-32d19",
+          "logLevel": "info",
+          "os": "linux",
+          "pid": 208153,
+          "portable": true,
+          "version": "0.1.0-alpha.1"
+        }
+      ],
+      [
+        "dialog.backend",
+        {
+          "fileChooser": "portal",
+          "questions": "zenity"
+        }
+      ],
+      [
+        "app.args",
+        {
+          "files": 2,
+          "folders": 0,
+          "workspace": true
+        }
+      ],
+      [
+        "workspace.open",
+        {
+          "folders": 2,
+          "missing": 1,
+          "path": "<tmp>/semola-e2e-w1t81tbb/two.semola-workspace",
+          "settings": 1,
+          "source": "cli"
+        }
+      ],
+      [
+        "ui.colorScheme",
+        {
+          "scheme": "light",
+          "source": "system"
+        }
+      ],
+      [
+        "ui.locale",
+        {
+          "locale": "en",
+          "source": "system"
+        }
+      ],
+      [
+        "settings.read",
+        {
+          "file": "settings.json"
+        }
+      ],
+      [
+        "workbench.ready",
+        {
+          "at": 1797012205793,
+          "sinceNavigation": 1104
+        }
+      ],
+      [
+        "file.open",
+        {
+          "binary": false,
+          "bom": false,
+          "decodeErrors": false,
+          "encoding": "UTF-8",
+          "eol": "lf",
+          "forced": false,
+          "mixedEol": false,
+          "ms": 0,
+          "outcome": "ok",
+          "path": "<tmp>/semola-e2e-w1t81tbb/rootA/a.txt",
+          "size": 6
+        }
+      ],
+      [
+        "editor.ready",
+        {
+          "at": 1797012205899,
+          "sinceNavigation": 1210
+        }
+      ],
+      [
+        "file.open",
+        {
+          "binary": false,
+          "bom": false,
+          "decodeErrors": false,
+          "encoding": "UTF-8",
+          "eol": "lf",
+          "forced": false,
+          "mixedEol": false,
+          "ms": 0,
+          "outcome": "ok",
+          "path": "<tmp>/semola-e2e-w1t81tbb/rootB/b.txt",
+          "size": 6
+        }
+      ]
+    ],
+    "folder": [
+      [
+        "app.start",
+        {
+          "arch": "x86_64",
+          "captureContent": true,
+          "dataDir": "<tmp>/semola-e2e-w1t81tbb/data2",
+          "dataDirWarnings": [],
+          "launch": "6b1c3aef-32d79",
+          "logLevel": "info",
+          "os": "linux",
+          "pid": 208249,
+          "portable": true,
+          "version": "0.1.0-alpha.1"
+        }
+      ],
+      [
+        "dialog.backend",
+        {
+          "fileChooser": "portal",
+          "questions": "zenity"
+        }
+      ],
+      [
+        "app.args",
+        {
+          "files": 0,
+          "folders": 1,
+          "workspace": false
+        }
+      ],
+      [
+        "explorer.root",
+        {
+          "action": "add",
+          "path": "<tmp>/semola-e2e-w1t81tbb/rootA",
+          "source": "cli"
+        }
+      ],
+      [
+        "ui.colorScheme",
+        {
+          "scheme": "light",
+          "source": "system"
+        }
+      ],
+      [
+        "ui.locale",
+        {
+          "locale": "en",
+          "source": "system"
+        }
+      ],
+      [
+        "settings.read",
+        {
+          "file": "settings.json"
+        }
+      ],
+      [
+        "workbench.ready",
+        {
+          "at": 1797012207917,
+          "sinceNavigation": 297
+        }
+      ],
+      [
+        "explorer.list",
+        {
+          "entries": 6,
+          "ms": 0,
+          "outcome": "ok",
+          "path": "<tmp>/semola-e2e-w1t81tbb/rootA",
+          "skipped": 0
+        }
+      ]
+    ]
+  }
+}

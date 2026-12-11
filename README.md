@@ -168,6 +168,8 @@ Every action of the workbench is a command with an id, as in VS Code (for exampl
 | File: Open Workspace… | — | — |
 | File: Save Workspace As… | — | — |
 | File: Close Workspace | — | — |
+| File: New File… | — | — |
+| File: New Folder… | — | — |
 | View: Refresh Explorer | — | — |
 | View: Collapse Folders in Explorer | — | — |
 
@@ -323,7 +325,12 @@ The **Explorer** view of the side bar (Ctrl/Cmd+Shift+E) shows the folders of th
 - **Opening files.** A click opens a file in a **preview tab** and a double click keeps it open, like Enter; a click on a folder expands or collapses it. The active tab's file is selected in the tree when its folder is listed.
 - **Links.** A symbolic link inside the workspace folders opens like its target. One that leads outside them, or to nothing, is dimmed with a tooltip and never opened. A folder that no longer exists stays dimmed too.
 - **Keyboard** (an accessible tree): Up and Down, Right (expand, then first child), Left (collapse, then parent), Home and End, Enter (open and keep), Space (preview), and typing a name's first letters.
-- **Context menu** (right click, Shift+F10 or the Menu key) on a folder: Refresh; on a workspace folder also **Remove Folder from Workspace**.
+- **Context menu** (right click, Shift+F10 or the Menu key) on a folder: New File…, New Folder…, Refresh; on a workspace folder also **Remove Folder from Workspace**.
+- **New File and New Folder** (the header's buttons, a folder's context menu, or the palette) open a row under the folder where you type the name: the selected folder, the selected file's folder, or the only workspace folder. Enter creates, Esc or clicking elsewhere cancels. Any name works, also `.env.local`, `Makefile`, `a.b.c.yaml`; `x/y` creates the missing folder `x` too. A new file opens in a tab.
+  - An existing file or folder is never replaced: the row stays open with "already exists".
+  - Names that cannot work are refused while you type (empty, `.` or `..`, a leading `/`, control characters, more than 255 bytes).
+  - Names Windows does not allow (`CON`, `PRN`, `AUX`, `NUL`, `COM1`–`COM9`, `LPT1`–`LPT9`, also with an extension; a name ending with a dot or space; `\ < > : " | ? *`) are refused on Windows; on Linux and macOS they are created with a warning that the file will not be usable on Windows.
+  - Entries are created only inside the workspace folders, also through links.
 
 **Workspace files** (`.semola-workspace`, JSON with comments allowed, like VS Code's `.code-workspace`):
 
@@ -339,7 +346,7 @@ The **Explorer** view of the side bar (Ctrl/Cmd+Shift+E) shows the folders of th
 - While a workspace file is open, adding or removing a folder saves it at once. A folder listed in the file that does not exist now is kept in it, dimmed in the explorer.
 - `settings` is the [workspace level](#settings) of the settings. Saving the open workspace file in the editor applies it again.
 
-**Log events.** `app.args {files, folders, workspace}`, `explorer.root {action, path, source}`, `explorer.list {path, entries, skipped, ms}`, `explorer.open {preview, outcome}`, `workspace.open {path, folders, missing, settings, source}`, `workspace.save {folders}` and `workspace.close`.
+**Log events.** `app.args {files, folders, workspace}`, `explorer.root {action, path, source}`, `explorer.list {path, entries, skipped, ms}`, `explorer.open {preview, outcome}`, `explorer.create {path, kind, outcome, folders, warnings, code}`, `workspace.open {path, folders, missing, settings, source}`, `workspace.save {folders}` and `workspace.close`.
 
 ## Portable builds
 
