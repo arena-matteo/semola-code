@@ -3,7 +3,6 @@
 //! and result types. The `bindings` test compares them with `src/lib/ipc/generated/` and fails
 //! when those files are stale; `SEMOLA_BLESS_BINDINGS=1` rewrites them. Test builds only.
 
-use crate::dialog;
 use semola_core::{content, encoding, ipc_error};
 use std::path::PathBuf;
 use ts_rs::{Config, TS};
@@ -164,14 +163,14 @@ pub fn commands() -> Vec<Command> {
         ),
         cmd(
             "confirm_save",
-            vec![arg("prompt", ty::<dialog::SavePrompt>())],
-            ty::<dialog::SaveChoice>(),
+            vec![arg("prompt", ty::<semola_dialogs::SavePrompt>())],
+            ty::<semola_dialogs::SaveChoice>(),
         ),
         cmd(
             "set_dirty",
             vec![
                 arg("dirty", ty::<bool>()),
-                opt("prompt", ty::<dialog::Prompt>()),
+                opt("prompt", ty::<semola_dialogs::Prompt>()),
             ],
             VOID,
         ),
@@ -246,16 +245,16 @@ fn declarations(cfg: &Config) -> Vec<(String, String)> {
             <semola_files::large::Chunk as TS>::decl(cfg),
         ),
         (
-            <dialog::Prompt as TS>::name(cfg),
-            <dialog::Prompt as TS>::decl(cfg),
+            <semola_dialogs::Prompt as TS>::name(cfg),
+            <semola_dialogs::Prompt as TS>::decl(cfg),
         ),
         (
-            <dialog::SavePrompt as TS>::name(cfg),
-            <dialog::SavePrompt as TS>::decl(cfg),
+            <semola_dialogs::SavePrompt as TS>::name(cfg),
+            <semola_dialogs::SavePrompt as TS>::decl(cfg),
         ),
         (
-            <dialog::SaveChoice as TS>::name(cfg),
-            <dialog::SaveChoice as TS>::decl(cfg),
+            <semola_dialogs::SaveChoice as TS>::name(cfg),
+            <semola_dialogs::SaveChoice as TS>::decl(cfg),
         ),
         (
             <semola_logs::access::LogInfo as TS>::name(cfg),

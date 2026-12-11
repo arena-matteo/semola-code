@@ -8,7 +8,6 @@
 
 use super::app::StartupHandout;
 use super::bindings;
-use crate::dialog;
 use semola_core::data_dir::test_support::TempDir;
 use semola_core::data_dir::{Resolved, Source};
 use semola_core::ipc_error::IpcErrorCode;
@@ -65,7 +64,7 @@ impl Harness {
         );
         let app = mock_builder()
             .manage(session)
-            .manage(dialog::Guard::default())
+            .manage(semola_dialogs::Guard::default())
             .manage(semola_files::large::Sessions::default())
             .manage(StartupHandout::default())
             .invoke_handler(invoke_handler!())
@@ -283,14 +282,14 @@ fn contract_an_unknown_command_is_not_an_argument_error() {
 /// The dialog types the commands read: shaped as the front end sends them.
 #[test]
 fn contract_prompts_deserialize_from_the_front_end_shape() {
-    let p: dialog::Prompt = serde_json::from_value(
+    let p: semola_dialogs::Prompt = serde_json::from_value(
         json!({ "title": "t", "message": "m", "discard": "d", "cancel": "c" }),
     )
     .unwrap();
     assert_eq!(p.cancel, "c");
-    let _: dialog::SavePrompt = serde_json::from_value(
+    let _: semola_dialogs::SavePrompt = serde_json::from_value(
         json!({ "title": "t", "message": "m", "save": "s", "discard": "d", "cancel": "c" }),
     )
     .unwrap();
-    let _: dialog::SaveChoice = serde_json::from_value(json!("discard")).unwrap();
+    let _: semola_dialogs::SaveChoice = serde_json::from_value(json!("discard")).unwrap();
 }

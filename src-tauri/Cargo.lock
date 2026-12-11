@@ -2982,6 +2982,7 @@ dependencies = [
  "log",
  "regex",
  "semola-core",
+ "semola-dialogs",
  "semola-files",
  "semola-logs",
  "semola-settings",
@@ -3008,6 +3009,18 @@ dependencies = [
  "serde",
  "serde_json",
  "sha2",
+ "ts-rs",
+]
+
+[[package]]
+name = "semola-dialogs"
+version = "0.1.0-alpha.1"
+dependencies = [
+ "semola-core",
+ "serde",
+ "serde_json",
+ "tauri",
+ "tauri-plugin-dialog",
  "ts-rs",
 ]
 

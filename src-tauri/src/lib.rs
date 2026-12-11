@@ -1,4 +1,3 @@
-pub mod dialog;
 #[macro_use]
 pub mod gateway;
 pub mod log_plugin;
@@ -58,7 +57,7 @@ pub fn run() {
         // Used from Rust only (open_logs_folder); the capabilities give the web page no opener
         // permission (log_access tests).
         .plugin(tauri_plugin_opener::init())
-        .on_window_event(dialog::on_window_event)
+        .on_window_event(semola_dialogs::on_window_event)
         .setup(|app| {
             // Resolved before the window is used, so commands always find the state.
             let resolved = data_dir::resolve_from_env(app.path().config_dir().ok())?;
@@ -137,7 +136,7 @@ pub fn run() {
             }
             let opened = gateway::app::startup_workspace(scope, paths);
             app.manage(session);
-            app.manage(dialog::Guard::default());
+            app.manage(semola_dialogs::Guard::default());
             app.manage(semola_files::large::Sessions::default());
             app.manage(gateway::app::StartupHandout {
                 files: std::sync::Mutex::new(named),
