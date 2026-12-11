@@ -1,0 +1,20 @@
+{
+  "schema": 1,
+  "task_id": "env-dev-branching",
+  "plan_path": "WORKFLOW_HANDOFFS/env-dev-branching/plan.r1.approved.json",
+  "plan_sha256": "cfc571817177937b4043554dd2133a68eb5f788fabb01678c5498d01bed35398",
+  "step_id": "S2",
+  "criterion_ref": "AC2",
+  "command": "bash WORKFLOW_HANDOFFS/env-dev-branching/checks/test_prepush_guard.sh .githooks/pre-push",
+  "cwd": ".",
+  "started_at": "2026-12-11T09:04:51Z",
+  "duration_seconds": 0.256,
+  "exit_code": 0,
+  "timed_out": false,
+  "output_tail": "ok    ACCEPT  A feature branch, no-reply commit \nok    REJECT  B fast-forward of main without the override :: pre-push: direct push to 'main' refused: it changes only through a pull request.\nok    REJECT  C fast-forward of env/dev without the override :: pre-push: direct push to 'env/dev' refused: it changes only through a pull request.\nok    REJECT  D deleting env/dev without the override :: pre-push: direct push to 'env/dev' refused: it changes only through a pull request.\nok    ACCEPT  E fast-forward of main with the override \nok    ACCEPT  F fast-forward of env/dev with the override \nok    ACCEPT  G another branch under env/ is not guarded \nok    REJECT  H non-fast-forward of main with the override (forced) :: pre-push: push to 'main' refused: not a fast-forward (history rewrite).\nok    REJECT  I non-fast-forward of env/dev with the override (forced) :: pre-push: push to 'env/dev' refused: not a fast-forward (history rewrite).\nok    REJECT  J feature branch, commit by someone@example.com :: pre-push: commit 37a7bf1ff3ac on refs/heads/bad uses a non-noreply email: <someone@example.com>\nok    REJECT  K fast-forward of main with the override, commit by someone@example.com :: pre-push: commit 37a7bf1ff3ac on refs/heads/bad uses a non-noreply email: <someone@example.com>\nok    ACCEPT  L creating env/dev from main with the override \nok    REJECT  M creating env/dev without the override :: pre-push: direct push to 'env/dev' refused: it changes only through a pull request.\nprepush guard: all cases as expected\n",
+  "output_sha256": "89cf78eb01a3e45df5ed5ceea22b753b0d3015abf3135cd0c30dd6e044ac2d60",
+  "match": {
+    "exit_code": 0
+  },
+  "match_result": true
+}

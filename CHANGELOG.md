@@ -111,6 +111,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- Branching: `main` is PROD and `env/dev` SYST TEST, the default branch. Task branches start from `env/dev` and are squash-merged into it; a merge-commit pull request promotes `env/dev` to `main`. CI runs on both branches (perf on `main` only), and `.githooks/pre-push` refuses direct pushes to them.
 - Files above 10 MB are no longer refused: up to 256 MB (a setting) they open, above 20 MB in large-file mode.
 - Files in encodings other than UTF-8 open instead of showing an error. Binary files open read-only instead of not opening.
 - Keys, to match VS Code: Go to Line is Ctrl+G on macOS too (Cmd+G is Find Next); Select Line moves from Alt+L to Ctrl/Cmd+L (Alt+L is Find in Selection); on Linux, Copy Line Up/Down moves to Ctrl+Shift+Alt+Up/Down (Shift+Alt+Up/Down add cursors).

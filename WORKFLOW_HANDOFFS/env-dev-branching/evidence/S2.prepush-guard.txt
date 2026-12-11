@@ -1,0 +1,14 @@
+ok    ACCEPT  A feature branch, no-reply commit 
+ok    REJECT  B fast-forward of main without the override :: pre-push: direct push to 'main' refused: it changes only through a pull request.
+ok    REJECT  C fast-forward of env/dev without the override :: pre-push: direct push to 'env/dev' refused: it changes only through a pull request.
+ok    REJECT  D deleting env/dev without the override :: pre-push: direct push to 'env/dev' refused: it changes only through a pull request.
+ok    ACCEPT  E fast-forward of main with the override 
+ok    ACCEPT  F fast-forward of env/dev with the override 
+ok    ACCEPT  G another branch under env/ is not guarded 
+ok    REJECT  H non-fast-forward of main with the override (forced) :: pre-push: push to 'main' refused: not a fast-forward (history rewrite).
+ok    REJECT  I non-fast-forward of env/dev with the override (forced) :: pre-push: push to 'env/dev' refused: not a fast-forward (history rewrite).
+ok    REJECT  J feature branch, commit by someone@example.com :: pre-push: commit 37a7bf1ff3ac on refs/heads/bad uses a non-noreply email: <someone@example.com>
+ok    REJECT  K fast-forward of main with the override, commit by someone@example.com :: pre-push: commit 37a7bf1ff3ac on refs/heads/bad uses a non-noreply email: <someone@example.com>
+ok    ACCEPT  L creating env/dev from main with the override 
+ok    REJECT  M creating env/dev without the override :: pre-push: direct push to 'env/dev' refused: it changes only through a pull request.
+prepush guard: all cases as expected

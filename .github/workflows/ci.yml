@@ -1,14 +1,15 @@
 # Continuous integration (m0-ci-pipeline, WORKFLOW_HANDOFFS/m0-ci-pipeline/THINK.md).
-# Pull requests and manual runs: all three OS. Pushes to main and record/docs-only pull
-# requests: Linux only (owner decisions, Actions minutes on a private repository).
+# Pull requests and manual runs: all three OS. Pushes to main or env/dev and record/docs-only
+# pull requests: Linux only (owner decisions, Actions minutes on a private repository).
+# Branches (env-dev-branching): main = PROD, env/dev = SYST TEST; task branches start from env/dev.
 # Third-party actions are pinned by commit SHA.
 name: CI
 
 on:
   pull_request:
-    branches: [main]
+    branches: [main, env/dev]
   push:
-    branches: [main]
+    branches: [main, env/dev]
   workflow_dispatch:
 
 permissions:
@@ -142,7 +143,8 @@ jobs:
   # tar.gz binary under Xvfb. Warn mode: over-budget values are warnings only.
   perf:
     name: perf (linux)
-    if: github.event_name != 'pull_request'
+    # PROD measurements: pushes to main and manual runs, not env/dev.
+    if: github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && github.ref == 'refs/heads/main')
     runs-on: ubuntu-22.04
     timeout-minutes: 45
     steps:

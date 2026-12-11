@@ -1,0 +1,20 @@
+{
+  "schema": 1,
+  "task_id": "env-dev-branching",
+  "plan_path": "WORKFLOW_HANDOFFS/env-dev-branching/plan.r1.approved.json",
+  "plan_sha256": "cfc571817177937b4043554dd2133a68eb5f788fabb01678c5498d01bed35398",
+  "step_id": "S1",
+  "criterion_ref": "AC1",
+  "command": "podman run --rm --security-opt label=disable -v \"$PWD:/repo\" -w /repo docker.io/rhysd/actionlint@sha256:9d36088643581e728c969f35141f88139fec77280b2be23c1f66f8e40e1025e7",
+  "cwd": ".",
+  "started_at": "2026-12-11T09:03:30Z",
+  "duration_seconds": 1.401,
+  "exit_code": 0,
+  "timed_out": false,
+  "output_tail": "",
+  "output_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "match": {
+    "exit_code": 0
+  },
+  "match_result": true
+}
