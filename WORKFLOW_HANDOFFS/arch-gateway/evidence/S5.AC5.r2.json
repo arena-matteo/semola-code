@@ -1,0 +1,20 @@
+{
+  "schema": 1,
+  "task_id": "arch-gateway",
+  "plan_path": "WORKFLOW_HANDOFFS/arch-gateway/plan.r2.approved.json",
+  "plan_sha256": "9b091f7e3591031490bc72759a0101b3a48147bfb6405d3190559d3d46f7140c",
+  "step_id": "S5",
+  "criterion_ref": "AC5",
+  "command": "gh run list --branch chore/arch-gateway --workflow CI --limit 1",
+  "cwd": ".",
+  "started_at": "2026-12-11T12:52:43Z",
+  "duration_seconds": 0.915,
+  "exit_code": 0,
+  "timed_out": false,
+  "output_tail": "completed\tsuccess\trefactor: gateway module, generated IPC types and contract test (A2)\tCI\tchore/arch-gateway\tpull_request\t48785388892\t6m46s\t2026-12-11T12:45:37Z\n",
+  "output_sha256": "fc667054e98b646d9547a527d1e9b58263733c492c63b4854a12684453a5553e",
+  "match": {
+    "exit_code": 0
+  },
+  "match_result": true
+}
