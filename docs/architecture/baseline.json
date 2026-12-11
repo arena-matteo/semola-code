@@ -1,13 +1,21 @@
 {
   "$comment": "Layer violations known on 2026-12-11 (arch-module-boundaries). The list may only shrink: remove an entry in the change that fixes it; adding one needs the owner's approval in a plan.",
   "violations": [
-    { "edge": "rust dialog -> files", "removed_by": "A3 arch-be4fe-crates" },
-    { "edge": "rust dialog -> lib", "removed_by": "A1 arch-core-crate, A2 arch-gateway" },
-    { "edge": "rust dialog -> workspace", "removed_by": "A3 arch-be4fe-crates" },
-    { "edge": "rust files -> large", "removed_by": "A3 arch-be4fe-crates" },
-    { "edge": "rust workspace -> files", "removed_by": "A1 arch-core-crate" },
-    { "edge": "fe lib/editor -> lib/workspace", "removed_by": "A4 arch-fe-contributions" },
-    { "edge": "fe lib/log.ts -> @tauri-apps/api/core", "removed_by": "A4 arch-fe-contributions" },
-    { "edge": "fe lib/log.ts -> @tauri-apps/plugin-log", "removed_by": "A4 arch-fe-contributions" }
+    {
+      "edge": "rust files -> large",
+      "removed_by": "A3 arch-be4fe-crates"
+    },
+    {
+      "edge": "fe lib/editor -> lib/workspace",
+      "removed_by": "A4 arch-fe-contributions"
+    },
+    {
+      "edge": "fe lib/log.ts -> @tauri-apps/api/core",
+      "removed_by": "A4 arch-fe-contributions"
+    },
+    {
+      "edge": "fe lib/log.ts -> @tauri-apps/plugin-log",
+      "removed_by": "A4 arch-fe-contributions"
+    }
   ]
 }

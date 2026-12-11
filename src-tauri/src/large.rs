@@ -5,18 +5,16 @@
 //! (a character cut between chunks is carried over) and its line breaks become LF (a CR at the
 //! end of a chunk is carried over), counting each kind. Saving such a document goes the other
 //! way, chunk by chunk, into a temporary file renamed over the target at the end. Above the
-//! maximum size the file is not read at all. Files named on the command line are opened at
-//! start.
+//! maximum size the file is not read at all.
 
 use encoding_rs::{CoderResult, Decoder, Encoder, EncoderResult, Encoding, UTF_16BE, UTF_16LE};
 use semola_core::encoding::{self, Eol, EolInfo, Unmappable};
 use semola_core::fsutil::AtomicFile;
 use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
-use std::ffi::OsString;
 use std::fs::File;
 use std::io::{self, Read, Seek, SeekFrom};
-use std::path::{Path, PathBuf};
+use std::path::Path;
 use std::sync::Mutex;
 use std::time::Instant;
 
@@ -436,42 +434,6 @@ impl Sessions {
     }
 }
 
-/// The files named on the command line: every argument that is not an option or an option's
-/// value (`--data-dir`, `--log-level`), relative ones joined to `cwd`. After `--` every
-/// argument is a file. The program itself (the first argument) is skipped.
-pub fn file_args<I: IntoIterator<Item = OsString>>(args: I, cwd: &Path) -> Vec<PathBuf> {
-    const WITH_VALUE: [&str; 2] = [
-        semola_core::data_dir::CLI_OPTION,
-        semola_core::content::LEVEL_CLI_OPTION,
-    ];
-    let mut files = Vec::new();
-    let mut args = args.into_iter().skip(1);
-    let mut options = true;
-    while let Some(arg) = args.next() {
-        let text = arg.to_string_lossy();
-        if options && text == "--" {
-            options = false;
-            continue;
-        }
-        if options && text.starts_with('-') {
-            if WITH_VALUE.contains(&text.as_ref()) {
-                args.next();
-            }
-            continue;
-        }
-        if text.is_empty() {
-            continue;
-        }
-        let path = PathBuf::from(&arg);
-        files.push(if path.is_absolute() {
-            path
-        } else {
-            cwd.join(path)
-        });
-    }
-    files
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -690,35 +652,5 @@ mod tests {
         }
         assert_eq!(fs::read(&path).unwrap(), b"old");
         assert_eq!(fs::read_dir(tmp.path()).unwrap().count(), 1);
-    }
-
-    #[test]
-    fn large_file_args_skip_options_and_values() {
-        let cwd = Path::new("/work");
-        let args = |v: &[&str]| v.iter().map(OsString::from).collect::<Vec<_>>();
-        assert_eq!(
-            file_args(
-                args(&[
-                    "app",
-                    "--data-dir",
-                    "/d",
-                    "a.txt",
-                    "--log-level=debug",
-                    "/abs/b.txt",
-                    "-psn_0_1",
-                    "--log-level",
-                    "warn",
-                    "--",
-                    "-dash.txt"
-                ]),
-                cwd
-            ),
-            vec![
-                PathBuf::from("/work/a.txt"),
-                PathBuf::from("/abs/b.txt"),
-                PathBuf::from("/work/-dash.txt")
-            ]
-        );
-        assert!(file_args(args(&["app"]), cwd).is_empty());
     }
 }

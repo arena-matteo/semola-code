@@ -9,7 +9,8 @@ pub mod workspace;
 
 use semola_core::data_dir::Resolved;
 use semola_core::ipc_error::IpcError;
-use semola_core::{content, data_dir, encoding, ipc_error, logging};
+use semola_core::scope::Scope;
+use semola_core::{content, data_dir, encoding, ipc_error, logging, startup, Session};
 use serde::Serialize;
 use serde_json::Value;
 use tauri::{Manager, State};
@@ -20,23 +21,12 @@ pub const APP_TITLE: &str = "Semola Code";
 /// Label of the main window declared in tauri.conf.json.
 pub const MAIN_WINDOW: &str = "main";
 
-/// State shared by the IPC commands.
-pub struct AppState {
-    pub data_dir: Resolved,
-    pub log: content::LogConfig,
-    /// Paths `read_file`/`write_file` may touch.
-    pub scope: files::Scope,
-    /// Unsaved changes reported by the UI, checked when the window closes.
-    pub guard: dialog::Guard,
-    /// The file this launch's activity log writes (None when the log could not start).
-    pub log_file: Option<std::path::PathBuf>,
-    /// Chunked reads and saves of large files (m1-large-file-mode).
-    pub large: large::Sessions,
-    /// Files named on the command line, handed out once by `get_startup_files`.
-    pub startup_files: std::sync::Mutex<Vec<String>>,
-    /// The workspace file and folders named on the command line, handed out once by
-    /// `get_startup_workspace` (m1-explorer-multiroot).
-    pub startup_workspace: std::sync::Mutex<Option<StartupWorkspace>>,
+/// The command line's files and workspace, handed out once to the front end (module resource;
+/// the paths themselves stay in the [`Session`]).
+#[derive(Default)]
+pub struct StartupHandout {
+    pub files: std::sync::Mutex<Vec<String>>,
+    pub workspace: std::sync::Mutex<Option<StartupWorkspace>>,
 }
 
 /// What the command line asked to open besides files: a workspace file (read, or the error
@@ -93,7 +83,7 @@ pub fn startup_lines(data_dir: &Resolved) -> Vec<String> {
 }
 
 #[tauri::command]
-fn get_app_info(app: tauri::AppHandle, state: State<'_, AppState>) -> AppInfo {
+fn get_app_info(app: tauri::AppHandle, state: State<'_, Session>) -> AppInfo {
     app_info(
         &app.package_info().version.to_string(),
         std::env::consts::OS,
@@ -102,7 +92,7 @@ fn get_app_info(app: tauri::AppHandle, state: State<'_, AppState>) -> AppInfo {
 }
 
 /// Logs the outcome of a settings command, and the content on success.
-fn log_settings_event(state: &AppState, name: &str, file: &str, result: Result<&Value, &IpcError>) {
+fn log_settings_event(state: &Session, name: &str, file: &str, result: Result<&Value, &IpcError>) {
     match result {
         Ok(json) => {
             logging::log_event(name, serde_json::json!({ "file": file }));
@@ -118,14 +108,14 @@ fn log_settings_event(state: &AppState, name: &str, file: &str, result: Result<&
 }
 
 #[tauri::command]
-fn read_settings(state: State<'_, AppState>, file: String) -> Result<Value, IpcError> {
+fn read_settings(state: State<'_, Session>, file: String) -> Result<Value, IpcError> {
     let result = settings::read_settings(&state.data_dir.path, &file);
     log_settings_event(&state, "settings.read", &file, result.as_ref());
     result
 }
 
 #[tauri::command]
-fn write_settings(state: State<'_, AppState>, file: String, json: Value) -> Result<(), IpcError> {
+fn write_settings(state: State<'_, Session>, file: String, json: Value) -> Result<(), IpcError> {
     let result = settings::write_settings(&state.data_dir.path, &file, &json);
     log_settings_event(
         &state,
@@ -173,7 +163,8 @@ fn log_file_event(name: &str, fields: serde_json::Map<String, Value>, failed: bo
 /// maximum nothing is read (m1-large-file-mode).
 #[tauri::command]
 async fn read_file(
-    state: State<'_, AppState>,
+    state: State<'_, Session>,
+    large: State<'_, large::Sessions>,
     path: String,
     encoding: Option<String>,
     limits: Option<large::Limits>,
@@ -184,7 +175,7 @@ async fn read_file(
         std::path::Path::new(&path),
         encoding.as_deref(),
         limits.unwrap_or_default(),
-        &state.large,
+        &large,
     );
     let mut fields = file_event_fields(&path, started, result.as_ref().err());
     match &result {
@@ -228,7 +219,7 @@ async fn read_file(
 /// Saves editor text atomically (`file.save` event; the text goes to the content API).
 #[tauri::command]
 async fn write_file(
-    state: State<'_, AppState>,
+    state: State<'_, Session>,
     path: String,
     text: String,
     encoding: String,
@@ -268,9 +259,12 @@ fn no_session(id: u64) -> IpcError {
 /// The next chunk of a large file opened by `read_file`; the session ends with the last one.
 /// Only the first chunk goes to the content API (its 1 MB cap applies).
 #[tauri::command]
-async fn read_file_chunk(state: State<'_, AppState>, id: u64) -> Result<large::Chunk, IpcError> {
-    let mut reader = state
-        .large
+async fn read_file_chunk(
+    state: State<'_, Session>,
+    large: State<'_, large::Sessions>,
+    id: u64,
+) -> Result<large::Chunk, IpcError> {
+    let mut reader = large
         .reads
         .lock()
         .unwrap_or_else(|e| e.into_inner())
@@ -288,8 +282,7 @@ async fn read_file_chunk(state: State<'_, AppState>, id: u64) -> Result<large::C
         );
     }
     if !chunk.done {
-        state
-            .large
+        large
             .reads
             .lock()
             .unwrap_or_else(|e| e.into_inner())
@@ -300,9 +293,8 @@ async fn read_file_chunk(state: State<'_, AppState>, id: u64) -> Result<large::C
 
 /// Drops an unfinished chunked read (the tab was closed while loading).
 #[tauri::command]
-fn close_large_read(state: State<'_, AppState>, id: u64) {
-    state
-        .large
+fn close_large_read(large: State<'_, large::Sessions>, id: u64) {
+    large
         .reads
         .lock()
         .unwrap_or_else(|e| e.into_inner())
@@ -312,7 +304,8 @@ fn close_large_read(state: State<'_, AppState>, id: u64) {
 /// Starts a chunked save of a large document into a temporary file beside `path`.
 #[tauri::command]
 async fn write_begin(
-    state: State<'_, AppState>,
+    state: State<'_, Session>,
+    large: State<'_, large::Sessions>,
     path: String,
     encoding: String,
     bom: bool,
@@ -323,11 +316,10 @@ async fn write_begin(
     if target.is_dir() {
         return Err(IpcError::new(ipc_error::IpcErrorCode::Io, "is a directory").with_path(&target));
     }
-    let id = state.large.next_id();
+    let id = large.next_id();
     let writer = large::LargeWriter::begin(&target, encoding, bom, eol, &id.to_string(), &path)
         .map_err(|e| IpcError::from_io(&e, &target))?;
-    state
-        .large
+    large
         .writes
         .lock()
         .unwrap_or_else(|e| e.into_inner())
@@ -366,9 +358,13 @@ fn write_error(writer: &large::LargeWriter, error: large::WriteError) -> IpcErro
 /// Writes one chunk of LF text. On an error the save is dropped (the file stays as it was) and
 /// `file.save` is logged as failed. Only the first chunk goes to the content API.
 #[tauri::command]
-async fn write_chunk(state: State<'_, AppState>, id: u64, text: String) -> Result<(), IpcError> {
-    let mut writer = state
-        .large
+async fn write_chunk(
+    state: State<'_, Session>,
+    large: State<'_, large::Sessions>,
+    id: u64,
+    text: String,
+) -> Result<(), IpcError> {
+    let mut writer = large
         .writes
         .lock()
         .unwrap_or_else(|e| e.into_inner())
@@ -387,8 +383,7 @@ async fn write_chunk(state: State<'_, AppState>, id: u64, text: String) -> Resul
             &text,
         );
     }
-    state
-        .large
+    large
         .writes
         .lock()
         .unwrap_or_else(|e| e.into_inner())
@@ -398,9 +393,11 @@ async fn write_chunk(state: State<'_, AppState>, id: u64, text: String) -> Resul
 
 /// Finishes a chunked save: the temporary file replaces the target (`file.save` event).
 #[tauri::command]
-async fn write_commit(state: State<'_, AppState>, id: u64) -> Result<files::WriteResult, IpcError> {
-    let writer = state
-        .large
+async fn write_commit(
+    large: State<'_, large::Sessions>,
+    id: u64,
+) -> Result<files::WriteResult, IpcError> {
+    let writer = large
         .writes
         .lock()
         .unwrap_or_else(|e| e.into_inner())
@@ -440,9 +437,8 @@ async fn write_commit(state: State<'_, AppState>, id: u64) -> Result<files::Writ
 
 /// Drops an unfinished chunked save; the target stays as it was.
 #[tauri::command]
-fn write_abort(state: State<'_, AppState>, id: u64) {
-    state
-        .large
+fn write_abort(large: State<'_, large::Sessions>, id: u64) {
+    large
         .writes
         .lock()
         .unwrap_or_else(|e| e.into_inner())
@@ -451,19 +447,14 @@ fn write_abort(state: State<'_, AppState>, id: u64) {
 
 /// The files named on the command line, once (later calls get none).
 #[tauri::command]
-fn get_startup_files(state: State<'_, AppState>) -> Vec<String> {
-    std::mem::take(
-        &mut *state
-            .startup_files
-            .lock()
-            .unwrap_or_else(|e| e.into_inner()),
-    )
+fn get_startup_files(handout: State<'_, StartupHandout>) -> Vec<String> {
+    std::mem::take(&mut *handout.files.lock().unwrap_or_else(|e| e.into_inner()))
 }
 
 /// Puts the files named on the command line into the scope (the user named them, as with the
 /// Open dialog) and returns their paths for the front end. A path that cannot be made canonical
 /// is returned as given, so opening it shows the usual error.
-pub fn startup_files(scope: &files::Scope, files: Vec<std::path::PathBuf>) -> Vec<String> {
+pub fn startup_files(scope: &Scope, files: Vec<std::path::PathBuf>) -> Vec<String> {
     files
         .into_iter()
         .map(|file| match scope.allow(&file) {
@@ -475,10 +466,7 @@ pub fn startup_files(scope: &files::Scope, files: Vec<std::path::PathBuf>) -> Ve
 
 /// Opens the command line's workspace file and folders (THINK decision 5): the workspace's
 /// folders and the named folders become roots, the workspace file joins the scope.
-pub fn startup_workspace(
-    scope: &files::Scope,
-    paths: &workspace::StartupPaths,
-) -> StartupWorkspace {
+pub fn startup_workspace(scope: &files::Scope, paths: &startup::StartupPaths) -> StartupWorkspace {
     let mut out = StartupWorkspace::default();
     if let Some(file) = &paths.workspace {
         match scope
@@ -520,9 +508,9 @@ fn log_workspace_open(ws: &workspace::Workspace, source: &str) {
 
 /// The command line's workspace and folders, once (later calls get an empty answer).
 #[tauri::command]
-fn get_startup_workspace(state: State<'_, AppState>) -> StartupWorkspace {
-    state
-        .startup_workspace
+fn get_startup_workspace(handout: State<'_, StartupHandout>) -> StartupWorkspace {
+    handout
+        .workspace
         .lock()
         .unwrap_or_else(|e| e.into_inner())
         .take()
@@ -531,10 +519,7 @@ fn get_startup_workspace(state: State<'_, AppState>) -> StartupWorkspace {
 
 /// One level of a workspace folder for the explorer (`explorer.list`).
 #[tauri::command]
-async fn list_dir(
-    state: State<'_, AppState>,
-    path: String,
-) -> Result<workspace::Listing, IpcError> {
+async fn list_dir(state: State<'_, Session>, path: String) -> Result<workspace::Listing, IpcError> {
     let started = std::time::Instant::now();
     let result = workspace::list_dir(&state.scope, std::path::Path::new(&path));
     let mut fields = file_event_fields(&path, started, result.as_ref().err());
@@ -550,7 +535,7 @@ async fn list_dir(
 /// replace the current workspace folders (`workspace.open`).
 #[tauri::command]
 async fn open_workspace(
-    state: State<'_, AppState>,
+    state: State<'_, Session>,
     path: String,
     source: Option<String>,
 ) -> Result<workspace::Workspace, IpcError> {
@@ -567,7 +552,7 @@ async fn open_workspace(
 /// Writes a workspace file in scope; its folders must be the open ones (`workspace.save`).
 #[tauri::command]
 async fn save_workspace(
-    state: State<'_, AppState>,
+    state: State<'_, Session>,
     path: String,
     json: Value,
 ) -> Result<(), IpcError> {
@@ -585,7 +570,7 @@ async fn save_workspace(
 
 /// Removes a workspace folder from the scope (files opened from it stay reachable).
 #[tauri::command]
-fn remove_root(state: State<'_, AppState>, path: String) -> bool {
+fn remove_root(state: State<'_, Session>, path: String) -> bool {
     let removed = state.scope.remove_root(std::path::Path::new(&path));
     logging::log_event(
         "explorer.root",
@@ -596,7 +581,7 @@ fn remove_root(state: State<'_, AppState>, path: String) -> bool {
 
 /// Closes the workspace: no workspace folders any more.
 #[tauri::command]
-fn close_workspace(state: State<'_, AppState>) {
+fn close_workspace(state: State<'_, Session>) {
     state.scope.clear_roots();
     logging::log_event("workspace.close", Value::Null);
 }
@@ -609,13 +594,13 @@ fn list_encodings() -> Vec<&'static str> {
 
 /// Where the logs are, this launch's file and the log settings in effect (m1-log-access).
 #[tauri::command]
-fn get_log_info(state: State<'_, AppState>) -> log_access::LogInfo {
+fn get_log_info(state: State<'_, Session>) -> log_access::LogInfo {
     log_access::log_info(&state.data_dir.path, state.log_file.as_deref(), &state.log)
 }
 
 /// Opens `<data>/logs` in the OS file manager (no arguments: the path is fixed here).
 #[tauri::command]
-fn open_logs_folder(app: tauri::AppHandle, state: State<'_, AppState>) -> Result<(), IpcError> {
+fn open_logs_folder(app: tauri::AppHandle, state: State<'_, Session>) -> Result<(), IpcError> {
     use tauri_plugin_opener::OpenerExt;
     let result = log_access::open_folder(&state.data_dir.path, |folder| {
         app.opener()
@@ -635,7 +620,7 @@ fn open_logs_folder(app: tauri::AppHandle, state: State<'_, AppState>) -> Result
 /// Content captured by the front end (file text, edits, clipboard); redacted and capped here.
 #[tauri::command]
 fn log_content(
-    state: State<'_, AppState>,
+    state: State<'_, Session>,
     kind: content::ContentKind,
     source: String,
     text: String,
@@ -675,16 +660,16 @@ pub fn run() {
                 println!("{line}");
             }
             let log_config = startup_log_config(&resolved.path);
-            let session = logging::Session::new(
+            let launch = logging::Session::new(
                 &resolved.path,
                 std::time::SystemTime::now(),
                 std::process::id(),
             );
             let mut log_file = None;
-            match app.handle().plugin(log_plugin::plugin(&session, log_config.level)) {
+            match app.handle().plugin(log_plugin::plugin(&launch, log_config.level)) {
                 Ok(()) => {
-                    log_file = Some(session.file_path());
-                    println!("semola: log file {}", session.file_path().display());
+                    log_file = Some(launch.file_path());
+                    println!("semola: log file {}", launch.file_path().display());
                     logging::install_panic_hook();
                     logging::log_event(
                         "app.start",
@@ -693,7 +678,7 @@ pub fn run() {
                             "os": std::env::consts::OS,
                             "arch": std::env::consts::ARCH,
                             "pid": std::process::id(),
-                            "launch": session.id,
+                            "launch": launch.id,
                             "dataDir": resolved.path.display().to_string(),
                             "portable": resolved.is_portable(),
                             "dataDirWarnings": resolved.warnings,
@@ -706,8 +691,8 @@ pub fn run() {
                     }
                     content::log_environment(&log_config);
                     let cleanup = retention::clean(
-                        &session.dir,
-                        &session.id,
+                        &launch.dir,
+                        &launch.id,
                         std::time::SystemTime::now(),
                         retention::DEFAULT_LIMITS,
                     );
@@ -729,11 +714,11 @@ pub fn run() {
                 }
                 Err(e) => eprintln!("semola: warning: activity log disabled: {e}"),
             }
-            let scope = files::Scope::new(&resolved.path);
             let cwd = std::env::current_dir().unwrap_or_default();
-            let paths =
-                workspace::sort_startup_paths(large::file_args(std::env::args_os(), &cwd));
-            let named = startup_files(&scope, paths.files.clone());
+            let paths = startup::sort_startup_paths(startup::file_args(std::env::args_os(), &cwd));
+            let session = Session::new(resolved, log_config, log_file, paths);
+            let (scope, paths) = (&session.scope, &session.startup);
+            let named = startup_files(scope, paths.files.clone());
             if !named.is_empty() || paths.workspace.is_some() || !paths.folders.is_empty() {
                 logging::log_event(
                     "app.args",
@@ -744,16 +729,13 @@ pub fn run() {
                     }),
                 );
             }
-            let opened = startup_workspace(&scope, &paths);
-            app.manage(AppState {
-                data_dir: resolved,
-                log: log_config,
-                scope,
-                guard: dialog::Guard::default(),
-                log_file,
-                large: large::Sessions::default(),
-                startup_files: std::sync::Mutex::new(named),
-                startup_workspace: std::sync::Mutex::new(Some(opened)),
+            let opened = startup_workspace(scope, paths);
+            app.manage(session);
+            app.manage(dialog::Guard::default());
+            app.manage(large::Sessions::default());
+            app.manage(StartupHandout {
+                files: std::sync::Mutex::new(named),
+                workspace: std::sync::Mutex::new(Some(opened)),
             });
             match app.get_webview_window(MAIN_WINDOW) {
                 // Used by the launch smoke check (m0-tauri-scaffold S6) and later perf tooling.
@@ -812,7 +794,7 @@ mod tests {
     fn startup_files_enter_the_scope_and_missing_ones_are_kept() {
         let data = data_dir::test_support::TempDir::new("startup-data");
         let user = data_dir::test_support::TempDir::new("startup-user");
-        let scope = files::Scope::new(data.path());
+        let scope = Scope::new(data.path());
         let file = user.path().join("named.txt");
         std::fs::write(&file, "hi").unwrap();
         let missing = user.path().join("gone.txt");
@@ -847,8 +829,8 @@ mod tests {
             r#"{"folders": [{"path": "a"}, {"path": "b"}], "settings": {"k": 1}}"#,
         )
         .unwrap();
-        let scope = files::Scope::new(data.path());
-        let paths = workspace::sort_startup_paths(vec![file.clone(), user.path().join("c")]);
+        let scope = Scope::new(data.path());
+        let paths = startup::sort_startup_paths(vec![file.clone(), user.path().join("c")]);
         let opened = startup_workspace(&scope, &paths);
         let ws = opened.workspace.unwrap();
         assert_eq!(ws.folders.len(), 2);
@@ -860,7 +842,7 @@ mod tests {
         assert!(scope.check(&file).is_ok());
         // A broken workspace file: the error is handed to the front end, no folders added.
         std::fs::write(&file, "{").unwrap();
-        let scope = files::Scope::new(data.path());
+        let scope = Scope::new(data.path());
         let broken = startup_workspace(&scope, &paths);
         assert!(broken.workspace.is_none());
         assert_eq!(broken.error.unwrap().code, ipc_error::IpcErrorCode::Io);
