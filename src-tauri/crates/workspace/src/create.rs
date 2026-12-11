@@ -30,6 +30,22 @@ pub struct Created {
     pub warnings: Vec<NameProblem>,
 }
 
+/// Something (a file, a folder, a link, even a broken one) is at `path`.
+fn taken(path: &Path) -> bool {
+    fs::symlink_metadata(path).is_ok()
+}
+
+/// A failed create as an IPC error: `Exists` whenever something is at the path, whatever the
+/// system says (Windows answers `PermissionDenied` for a file over a folder), else the error's
+/// own code (plan r3, THINK 7).
+fn create_error(error: &std::io::Error, path: &Path) -> IpcError {
+    if taken(path) {
+        IpcError::new(IpcErrorCode::Exists, error.to_string()).with_path(path)
+    } else {
+        IpcError::from_io(error, path)
+    }
+}
+
 fn out_of_scope(path: &Path) -> IpcError {
     IpcError::new(IpcErrorCode::OutOfScope, "not inside a workspace folder").with_path(path)
 }
@@ -81,8 +97,9 @@ pub fn create_entry_on(
         let next = dir.join(segment);
         match fs::create_dir(&next) {
             Ok(()) => made.push(next.display().to_string()),
-            Err(e) if e.kind() == std::io::ErrorKind::AlreadyExists => {}
-            Err(e) => return Err(IpcError::from_io(&e, &next)),
+            // Something is there already: a folder is used, anything else is refused below.
+            Err(e) if e.kind() == std::io::ErrorKind::AlreadyExists || taken(&next) => {}
+            Err(e) => return Err(create_error(&e, &next)),
         }
         // A link may lead out of the workspace folder: follow it, then check again.
         dir = canonical(&next)?;
@@ -104,7 +121,7 @@ pub fn create_entry_on(
             .map(drop),
         NewEntryKind::Folder => fs::create_dir(&target),
     };
-    result.map_err(|e| IpcError::from_io(&e, &target))?;
+    result.map_err(|e| create_error(&e, &target))?;
     Ok(Created {
         path: target.display().to_string(),
         folders: made,
@@ -185,6 +202,47 @@ mod tests {
             fs::read_to_string(root.join("dir/inner.txt")).unwrap(),
             "inner"
         );
+    }
+
+    #[test]
+    fn create_reports_exists_for_whatever_is_at_the_path_on_every_system() {
+        let (_tmp, scope, root) = setup();
+        fs::create_dir(root.join("folder")).unwrap();
+        fs::write(root.join("file"), "f").unwrap();
+        // Windows answers PermissionDenied for a file over a folder: still Exists.
+        let err = create(&scope, &root, "folder", NewEntryKind::File).unwrap_err();
+        assert_eq!(err.code, IpcErrorCode::Exists);
+        assert_eq!(
+            err.path.as_deref(),
+            Some(root.join("folder").display().to_string().as_str())
+        );
+        let err = create(&scope, &root, "file", NewEntryKind::Folder).unwrap_err();
+        assert_eq!(err.code, IpcErrorCode::Exists);
+        let err = create(&scope, &root, "file/inner", NewEntryKind::Folder).unwrap_err();
+        assert_eq!(err.code, IpcErrorCode::Exists);
+        assert!(root.join("folder").is_dir());
+        assert_eq!(fs::read_to_string(root.join("file")).unwrap(), "f");
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn create_keeps_permission_denied_when_nothing_is_there() {
+        use std::os::unix::fs::PermissionsExt;
+        let (_tmp, scope, root) = setup();
+        let locked = root.join("locked");
+        fs::create_dir(&locked).unwrap();
+        fs::set_permissions(&locked, fs::Permissions::from_mode(0o555)).unwrap();
+        // Root ignores the mode: nothing to check then.
+        let probe = locked.join("probe");
+        if fs::write(&probe, "").is_ok() {
+            fs::remove_file(&probe).unwrap();
+        } else {
+            for (name, kind) in [("f.txt", NewEntryKind::File), ("d/e", NewEntryKind::Folder)] {
+                let err = create(&scope, &locked, name, kind).unwrap_err();
+                assert_eq!(err.code, IpcErrorCode::PermissionDenied, "{name}");
+            }
+        }
+        fs::set_permissions(&locked, fs::Permissions::from_mode(0o755)).unwrap();
     }
 
     #[test]
