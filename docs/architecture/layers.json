@@ -7,12 +7,13 @@
       "lib": "gateway",
       "dialog": "be4fe",
       "files": "be4fe",
+      "gateway": "gateway",
       "large": "be4fe",
-      "workspace": "be4fe",
-      "settings": "be4fe",
       "log_access": "be4fe",
+      "log_plugin": "gateway",
       "retention": "be4fe",
-      "log_plugin": "gateway"
+      "settings": "be4fe",
+      "workspace": "be4fe"
     },
     "ignore": [
       "main"

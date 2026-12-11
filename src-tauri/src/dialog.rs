@@ -8,12 +8,11 @@
 use semola_core::ipc_error::{IpcError, IpcErrorCode};
 use semola_core::logging;
 use semola_core::scope::Scope;
-use semola_core::Session;
 use serde::{Deserialize, Serialize};
 use std::path::PathBuf;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Mutex;
-use tauri::{Manager, Runtime, State, WebviewWindow};
+use tauri::{Manager, Runtime, WebviewWindow};
 use tauri_plugin_dialog::{
     DialogExt, MessageDialogButtons, MessageDialogKind, MessageDialogResult,
 };
@@ -115,75 +114,64 @@ fn picked_path(picked: Option<tauri_plugin_dialog::FilePath>) -> Result<Option<P
         .transpose()
 }
 
-/// Shows the Open dialog; returns the picked file, now in scope, or null if cancelled.
-#[tauri::command]
-pub async fn pick_open_file(
-    window: WebviewWindow,
-    state: State<'_, Session>,
+/// Shows the Open dialog; returns the picked file, now in scope, or None if cancelled.
+pub fn pick_open_file<R: Runtime>(
+    window: &WebviewWindow<R>,
+    scope: &Scope,
     title: Option<String>,
 ) -> Result<Option<String>, IpcError> {
-    let mut dialog = window.dialog().file().set_parent(&window);
+    let mut dialog = window.dialog().file().set_parent(window);
     if let Some(title) = title {
         dialog = dialog.set_title(title);
     }
-    register_pick(&state.scope, picked_path(dialog.blocking_pick_file())?)
+    register_pick(scope, picked_path(dialog.blocking_pick_file())?)
 }
 
-/// Shows the Save dialog; returns the chosen file, now in scope, or null if cancelled.
-#[tauri::command]
-pub async fn pick_save_file(
-    window: WebviewWindow,
-    state: State<'_, Session>,
+/// Shows the Save dialog; returns the chosen file, now in scope, or None if cancelled.
+pub fn pick_save_file<R: Runtime>(
+    window: &WebviewWindow<R>,
+    scope: &Scope,
     title: Option<String>,
     suggested_name: Option<String>,
 ) -> Result<Option<String>, IpcError> {
-    let mut dialog = window.dialog().file().set_parent(&window);
+    let mut dialog = window.dialog().file().set_parent(window);
     if let Some(title) = title {
         dialog = dialog.set_title(title);
     }
     if let Some(name) = suggested_name {
         dialog = dialog.set_file_name(name);
     }
-    register_pick(&state.scope, picked_path(dialog.blocking_save_file())?)
+    register_pick(scope, picked_path(dialog.blocking_save_file())?)
 }
 
 /// Shows the folder dialog; the picked folder becomes a workspace folder (root) and is
-/// returned canonical, or null if cancelled (m1-explorer-multiroot).
-#[tauri::command]
-pub async fn pick_folder(
-    window: WebviewWindow,
-    state: State<'_, Session>,
+/// returned canonical, or None if cancelled (m1-explorer-multiroot).
+pub fn pick_folder<R: Runtime>(
+    window: &WebviewWindow<R>,
+    scope: &Scope,
     title: Option<String>,
-) -> Result<Option<String>, IpcError> {
-    let mut dialog = window.dialog().file().set_parent(&window);
+) -> Result<Option<PathBuf>, IpcError> {
+    let mut dialog = window.dialog().file().set_parent(window);
     if let Some(title) = title {
         dialog = dialog.set_title(title);
     }
     match picked_path(dialog.blocking_pick_folder())? {
         None => Ok(None),
-        Some(path) => {
-            let root = state.scope.add_root(&path)?;
-            semola_core::logging::log_event(
-                "explorer.root",
-                serde_json::json!({"action": "add", "path": root.display().to_string(), "source": "dialog"}),
-            );
-            Ok(Some(root.display().to_string()))
-        }
+        Some(path) => Ok(Some(scope.add_root(&path)?)),
     }
 }
 
 /// Shows the Open or Save dialog for a workspace file (`.semola-workspace`); the file joins the
 /// scope. `save` picks a target, else an existing file.
-#[tauri::command]
-pub async fn pick_workspace_file(
-    window: WebviewWindow,
-    state: State<'_, Session>,
+pub fn pick_workspace_file<R: Runtime>(
+    window: &WebviewWindow<R>,
+    scope: &Scope,
     save: bool,
     title: Option<String>,
     filter_name: Option<String>,
     suggested_name: Option<String>,
 ) -> Result<Option<String>, IpcError> {
-    let mut dialog = window.dialog().file().set_parent(&window).add_filter(
+    let mut dialog = window.dialog().file().set_parent(window).add_filter(
         filter_name.unwrap_or_else(|| "Semola Code workspace".into()),
         &[semola_core::startup::WORKSPACE_EXTENSION],
     );
@@ -198,7 +186,7 @@ pub async fn pick_workspace_file(
     } else {
         dialog.blocking_pick_file()
     };
-    register_pick(&state.scope, picked_path(picked)?)
+    register_pick(scope, picked_path(picked)?)
 }
 
 fn ask<R: Runtime>(
@@ -218,8 +206,7 @@ fn ask<R: Runtime>(
 }
 
 /// Asks whether to save a document's changes before its tab closes: Save, Don't Save or Cancel.
-#[tauri::command]
-pub async fn confirm_save(window: WebviewWindow, prompt: SavePrompt) -> SaveChoice {
+pub fn confirm_save<R: Runtime>(window: &WebviewWindow<R>, prompt: SavePrompt) -> SaveChoice {
     let result = window
         .dialog()
         .message(prompt.message.clone())
@@ -230,15 +217,9 @@ pub async fn confirm_save(window: WebviewWindow, prompt: SavePrompt) -> SaveChoi
             prompt.discard.clone(),
             prompt.cancel.clone(),
         ))
-        .parent(&window)
+        .parent(window)
         .blocking_show_with_result();
     save_choice(&result, &prompt)
-}
-
-/// The UI reports unsaved changes (and the texts of the close question).
-#[tauri::command]
-pub fn set_dirty(guard: State<'_, Guard>, dirty: bool, prompt: Option<Prompt>) {
-    guard.set(dirty, prompt);
 }
 
 /// Field of the `app.closeGuard` event.
