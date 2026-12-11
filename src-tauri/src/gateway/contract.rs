@@ -188,7 +188,8 @@ fn contract_every_command_answers_with_its_declared_type() {
     let () = h.ok("close_large_read", json!({ "id": open.id }));
     h.err(
         "read_file",
-        json!({ "path": "/no/such/semola/file" }),
+        // Absolute on every system, inside the data directory: in scope, but missing.
+        json!({ "path": h.data.join("missing.txt") }),
         IpcErrorCode::NotFound,
     );
 
