@@ -356,5 +356,11 @@
   "explorer.name.invalidChar": "“{segment}” contiene un carattere che Windows non accetta (\\ < > : \" | ? *).",
   "explorer.name.windowsOnly": "Non utilizzabile su Windows: {why}",
   "settings.files.watcherExclude.title": "Cartelle non osservate",
-  "settings.files.watcherExclude": "Nomi delle cartelle di cui non si seguono le modifiche fatte fuori dall'app (Esplora e i file aperti non si aggiornano per quelle), per esempio .git, node_modules e target. Una cartella con uno di questi nomi viene saltata ovunque in una cartella del workspace. Si può impostare anche in un file workspace."
+  "settings.files.watcherExclude": "Nomi delle cartelle di cui non si seguono le modifiche fatte fuori dall'app (Esplora e i file aperti non si aggiornano per quelle), per esempio .git, node_modules e target. Una cartella con uno di questi nomi viene saltata ovunque in una cartella del workspace. Si può impostare anche in un file workspace.",
+  "editor.deleted": "eliminato",
+  "disk.changed": "“{name}” è stato modificato su disco.",
+  "disk.changedDirty": "“{name}” è stato modificato su disco e hai modifiche non salvate. Ricarica le scarta; Mantieni le mie le conserva, e salvando sovrascrivi il disco.",
+  "disk.deleted": "“{name}” è stato eliminato dal disco. Il testo resta qui; salvando il file viene ricreato.",
+  "disk.reload": "Ricarica",
+  "disk.keep": "Mantieni le mie"
 }

@@ -122,5 +122,11 @@
   "command.workbench.action.previousEditor": "Open Previous Editor",
   "command.workbench.action.moveEditorLeft": "Move Editor Left",
   "command.workbench.action.moveEditorRight": "Move Editor Right",
-  "command.workbench.action.keepEditor": "Keep Editor Open"
+  "command.workbench.action.keepEditor": "Keep Editor Open",
+  "editor.deleted": "deleted",
+  "disk.changed": "“{name}” was changed on disk.",
+  "disk.changedDirty": "“{name}” was changed on disk, and you have unsaved changes. Reload drops them; Keep mine keeps them, and saving writes over the disk.",
+  "disk.deleted": "“{name}” was deleted on disk. Its text stays here; saving creates the file again.",
+  "disk.reload": "Reload",
+  "disk.keep": "Keep mine"
 }

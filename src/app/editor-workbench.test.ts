@@ -255,3 +255,66 @@ describe("editor in the workbench", () => {
     expect(calls).toEqual([]);
   });
 });
+
+describe("changes on disk in the workbench (m1-file-watching)", () => {
+  const text = (t: string): ReadResult => ({
+    ...fixture,
+    text: t,
+    hadBom: false,
+    eol: "lf",
+    size: t.length,
+  });
+  const bar = () => q('[data-notice^="disk-"]');
+  const tab = () => q(".tab")!;
+
+  it("a clean document is read again with its cursor; a dirty one gets the bar", async () => {
+    render();
+    readResult = () => text("one\ntwo\nthree\n");
+    await openFixture();
+    view().dispatch({ selection: { anchor: 6 } }); // line 2, column 3
+    readResult = () => text("one\ntwX\nthree\nfour\n");
+    await docs.filesChanged([{ path: pickedPath, kind: "modified" }]);
+    await settle();
+    expect(view().state.doc.toString()).toBe("one\ntwX\nthree\nfour\n");
+    expect(view().state.selection.main.head).toBe(6);
+    expect(bar()).toBeNull();
+    // Dirty: the bar, with Reload and Keep mine.
+    view().dispatch({ changes: { from: 0, insert: "mine " } });
+    await settle();
+    readResult = () => text("theirs\n");
+    await docs.filesChanged([{ path: pickedPath, kind: "modified" }]);
+    await settle();
+    expect(bar()!.dataset.notice).toBe("disk-changed");
+    expect(bar()!.textContent).toContain("“notes.txt” was changed on disk, and you have unsaved");
+    q(".banner.disk .keep")!.click();
+    await settle();
+    expect(bar()).toBeNull();
+    expect(view().state.doc.toString()).toContain("mine one");
+    readResult = () => text("theirs 2\n");
+    await docs.filesChanged([{ path: pickedPath, kind: "modified" }]);
+    await settle();
+    q(".banner.disk .reload")!.click();
+    await settle();
+    expect(view().state.doc.toString()).toBe("theirs 2\n");
+    expect(bar()).toBeNull();
+    expect(tab().classList.contains("dirty")).toBe(false);
+  });
+
+  it("a deleted file's tab is struck through and stays; Dismiss hides the bar", async () => {
+    render();
+    setCurrentLocale("it");
+    readResult = () => text("one\n");
+    await openFixture();
+    await docs.filesChanged([{ path: pickedPath, kind: "removed" }]);
+    await settle();
+    expect(tab().classList.contains("deleted")).toBe(true);
+    expect(tab().textContent).toContain("(eliminato)");
+    expect(bar()!.textContent).toContain("“notes.txt” è stato eliminato dal disco.");
+    expect(bar()!.querySelector("button")!.textContent!.trim()).toBe("Chiudi");
+    q(".banner.disk .keep")!.click();
+    await settle();
+    expect(bar()).toBeNull();
+    expect(tab().classList.contains("deleted")).toBe(true);
+    expect(view().state.doc.toString()).toBe("one\n");
+  });
+});

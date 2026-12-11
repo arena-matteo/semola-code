@@ -34,6 +34,9 @@
     oncloseothers?: (key: TabKey) => void;
     oncloseall?: () => void;
     onmove?: (key: TabKey, index: number) => void;
+    /** The disk bar's Reload, and its Keep mine or Dismiss (m1-file-watching). */
+    onreload?: (id: number) => void;
+    onkeep?: (id: number) => void;
     /** Content of the Settings tab (m1-settings-ui). */
     settingsPanel?: Snippet;
     /** The find box, over the document's editor (m1-editing-essentials). */
@@ -55,6 +58,8 @@
     oncloseothers = () => undefined,
     oncloseall = () => undefined,
     onmove = () => undefined,
+    onreload = () => undefined,
+    onkeep = () => undefined,
     settingsPanel,
     findBox,
   }: Props = $props();
@@ -62,7 +67,10 @@
   const documents = $derived(
     docs.tabs.flatMap((tab) => (tab.kind === "document" ? [tab.doc] : [])),
   );
-  const openIds = $derived(documents.map((doc) => doc.id));
+  // A document read again from disk keeps the replaced state until the editor shows it.
+  const openIds = $derived(
+    documents.flatMap((doc) => (doc.replaces === null ? [doc.id] : [doc.id, doc.replaces])),
+  );
   // The document in the editor: the active one, else the one shown last (while a special
   // tab is active the editor stays mounted, hidden, with its states).
   let lastShown = $state<number | null>(null);
@@ -131,6 +139,28 @@
       aria-labelledby={`editor-tab-${shown.id}`}
       hidden={docs.current === null}
     >
+      {#if shown.disk && shown.diskBar}
+        <!-- The file changed or was deleted on disk (m1-file-watching, THINK decision 5). -->
+        <div class="banner disk" role="status" data-notice={`disk-${shown.disk}`}>
+          <span>
+            {shown.disk === "deleted"
+              ? t("disk.deleted", { name: shown.name })
+              : t(shown.dirty ? "disk.changedDirty" : "disk.changed", { name: shown.name })}
+          </span>
+          {#if shown.disk === "changed"}
+            <button type="button" class="reload" onclick={() => onreload(shown.id)}>
+              {t("disk.reload")}
+            </button>
+            <button type="button" class="keep" onclick={() => onkeep(shown.id)}>
+              {t("disk.keep")}
+            </button>
+          {:else}
+            <button type="button" class="keep" onclick={() => onkeep(shown.id)}>
+              {t("editor.dismiss")}
+            </button>
+          {/if}
+        </div>
+      {/if}
       {#if shown.readOnly}
         <div class="banner read-only" role="status" data-notice="read-only">
           <span>{noticeMessage({ kind: "binary", name: shown.name })}</span>

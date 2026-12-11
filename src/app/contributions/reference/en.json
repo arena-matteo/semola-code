@@ -356,5 +356,11 @@
   "explorer.name.invalidChar": "“{segment}” contains a character Windows does not allow (\\ < > : \" | ? *).",
   "explorer.name.windowsOnly": "Not usable on Windows: {why}",
   "settings.files.watcherExclude.title": "Folders not watched",
-  "settings.files.watcherExclude": "Names of folders whose changes made outside the app are not followed (the explorer and open files are not refreshed for them), for example .git, node_modules and target. A folder with one of these names is skipped anywhere in a workspace folder. Can also be set in a workspace file."
+  "settings.files.watcherExclude": "Names of folders whose changes made outside the app are not followed (the explorer and open files are not refreshed for them), for example .git, node_modules and target. A folder with one of these names is skipped anywhere in a workspace folder. Can also be set in a workspace file.",
+  "editor.deleted": "deleted",
+  "disk.changed": "“{name}” was changed on disk.",
+  "disk.changedDirty": "“{name}” was changed on disk, and you have unsaved changes. Reload drops them; Keep mine keeps them, and saving writes over the disk.",
+  "disk.deleted": "“{name}” was deleted on disk. Its text stays here; saving creates the file again.",
+  "disk.reload": "Reload",
+  "disk.keep": "Keep mine"
 }

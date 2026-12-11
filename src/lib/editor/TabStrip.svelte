@@ -207,10 +207,12 @@
   {#each tabs as tab (tab.key)}
     {@const selected = tab.key === active}
     {@const dirty = tab.kind === "document" && tab.doc.dirty}
+    {@const deleted = tab.kind === "document" && tab.doc.disk === "deleted"}
     <div
       class="tab"
       class:selected
       class:dirty
+      class:deleted
       class:preview={tab.kind === "document" && tab.doc.preview}
       class:dragging={drag?.moving && drag.key === tab.key}
       class:drop-before={dropBefore === tab.key}
@@ -236,7 +238,9 @@
         onauxclick={(event) => onauxclick(event, tab.key)}
         onmousedown={(event) => event.button === 1 && event.preventDefault()}
       >
-        <span class="name">{nameOf(tab)}</span>{#if dirty}<span class="visually-hidden">
+        <span class="name">{nameOf(tab)}</span>{#if deleted}<span class="deleted-label">
+            ({t("editor.deleted")})
+          </span>{/if}{#if dirty}<span class="visually-hidden">
             ({t("editor.dirty")})
           </span>{/if}
       </button>
@@ -310,6 +314,14 @@
   }
   .preview .name {
     font-style: italic;
+  }
+  /* The file is gone from disk (m1-file-watching); the tab and its text stay. */
+  .deleted .name {
+    text-decoration: line-through;
+  }
+  .deleted-label {
+    margin-left: 4px;
+    opacity: 0.75;
   }
   .close {
     width: 22px;

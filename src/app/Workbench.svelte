@@ -902,7 +902,12 @@
     // File watching (m1-file-watching): Rust watches the open folders and files.
     const stopExclude = settings?.onChange(WATCH_EXCLUDE_SETTING, setWatchExclude);
     if (settings) setWatchExclude(settings.get(WATCH_EXCLUDE_SETTING));
-    const stopWatch = startWatchSync({ workspace, documents, tree });
+    const stopWatch = startWatchSync({
+      workspace,
+      documents,
+      tree,
+      onBatch: (batch) => documents.filesChanged(batch.changes, batch.rescan),
+    });
     return () => {
       stopWorkspace();
       stopHidden?.();
@@ -973,6 +978,8 @@
         oncloseothers={(key) => void closeOthers(key)}
         oncloseall={() => void closeAll()}
         onmove={(key, index) => documents.move(key, index)}
+        onreload={(id) => void documents.reload(id)}
+        onkeep={(id) => documents.keepMine(id)}
       >
         {#snippet findBox()}
           {#if findOpen && docs.current}
