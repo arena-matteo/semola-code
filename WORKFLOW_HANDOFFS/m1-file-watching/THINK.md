@@ -40,3 +40,10 @@ Evidence: `set_watched` passes the paths through `Scope::check`, which canonical
 7. **Changes reach the front end in both forms.** `set_watched` answers, besides the counts, `aliases`: for each accepted root and file whose canonical form differs from the path given, the pair `[given, canonical]`. The shell (`src/app/watch.ts`) keeps the aliases of its last set and, for each change under a canonical path, adds the same change under the given path (the longest matching prefix, with the given path's separators); the tree and the documents then match whichever form they hold. Nothing changes where the forms are equal (no alias is sent).
    - Tests: Rust (a root reached through a symbolic link yields an alias; an equal path none), the shell (a change under the canonical root reaches a document opened under the given path; a change outside the aliases passes as it is).
    - `scripts/e2e/explorer.py`: the watch run opens the folder and its files through a symbolic link to rootA (where one can be made), so the e2e fails without this decision.
+
+## Revision 3 (2026-12-11, the owner's check in S7)
+
+The owner's check passed for every case (clean reload with the cursor kept, Keep mine, Reload, deletion and Save, a new file, `git checkout` both ways, `node_modules` ignored), with two remarks on the look:
+
+8. **The disk bar's buttons.** The bar spreads its children (`justify-content: space-between`), so with two buttons Reload sits in the middle and Keep mine at the right edge. The buttons go in one group at the right (8 px apart, never wrapped); the message takes the rest of the width and wraps; on a narrow window the group moves under the message. Reload, the main action, has the accent style.
+9. **No "(deleted)" on the tab.** The struck-through name is enough on screen (owner's decision); "(deleted)" stays for screen readers only (visually hidden, like "unsaved changes"), and the tab's tooltip says it too.

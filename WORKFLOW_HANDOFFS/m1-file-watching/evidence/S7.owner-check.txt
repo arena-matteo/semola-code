@@ -1,0 +1,18 @@
+m1-file-watching: owner's check in the app (2026-12-11, Linux KDE, debug build f2c1dde with Vite)
+Test folder: <tmp>/prova-watch, a git repository (branches main and altro) with node_modules.
+Changes made from a terminal; events from the app's log (data dir src-tauri/target/debug/data, not committed).
+
+1. note.txt open, clean, cursor on line 3; `echo cinque >> note.txt`:
+   watch.change {"created":0,"modified":1,"removed":0,"rescan":false}; doc.reload {"reason":"external","outcome":"reloaded"}.
+   Owner: text updated, cursor still on line 3 (yes).
+2. bozza.txt dirty; external write: doc.externalChange {"dirty":true}; the bar shown.
+   Keep mine: doc.externalChange {"choice":"keep"}. Written again: the bar again;
+   Reload: doc.reload {"reason":"user","outcome":"reopened","dirty":true}; the same text written again: watch.change only (no bar, no reload).
+3. elimina.txt open; `rm`: watch.change removed 1; the explorer 6 -> 5 entries; doc.deleted {"dirty":false}.
+   Ctrl+S created it again (explorer back to 6). Second run: owner saw the tab struck through with "(deleted)" and the bar with Dismiss.
+4. `touch nuovo.txt`: watch.change created 1; the explorer 6 -> 7 entries.
+5. src/main.ts open; `git checkout altro`: watch.change {"created":2,...}; src listed with 2 entries; doc.reload external.
+   `git checkout main`: watch.change {"created":1,"removed":1}; src back to 1 entry; doc.reload external. No event for .git.
+6. `echo x >> node_modules/pkg/index.js`: no event (excluded).
+
+Owner's remarks (revision 3): the disk bar's buttons layout (two buttons spread across the bar) and no visible "(deleted)" on the tab.
