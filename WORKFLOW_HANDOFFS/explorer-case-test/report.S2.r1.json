@@ -1,0 +1,104 @@
+{
+  "schema_version": "2.0",
+  "task_id": "explorer-case-test",
+  "handoff_id": "explorer-case-test.report.S2.r1",
+  "revision": 1,
+  "created_at": "2026-12-11T11:47:40Z",
+  "stage": "report",
+  "producer": "Executor",
+  "consumer": "User",
+  "predecessor": {
+    "path": "WORKFLOW_HANDOFFS/explorer-case-test/plan.r1.approved.json",
+    "handoff_id": "explorer-case-test.plan.r1.approved",
+    "revision": 1,
+    "sha256": "a5fd6ff2b1991b12819fb104bcb182075209cae582d3ee7060017385f9dfcae0"
+  },
+  "intent": {
+    "objective": "Make the T20 explorer test lists_folders_first_ignoring_case_with_hidden_flags pass on case-insensitive file systems (macOS, Windows): its fixture writes A.txt and a.txt, one file there; the test drops a.txt from the expected list when the folder holds none. Test-only change; merge into env/dev with green CI on all three systems.",
+    "task_class": "small_change"
+  },
+  "scope": {
+    "allowed_paths": [
+      "src-tauri/src/workspace.rs",
+      "WORKFLOW_HANDOFFS/explorer-case-test"
+    ],
+    "exclusions": [
+      "Product code changes",
+      "Other tests unless they fail on macOS or Windows for the same file-system reason (THINK contingency)",
+      "The arch-core-crate branch (it merges env/dev afterwards, in its own task)"
+    ],
+    "constraints": [
+      "Owner decision: separate fix task into env/dev (option 1)",
+      "Verification commands are single exact commands",
+      "Every edited file must be inside the current step's paths",
+      "Merge only after green CI",
+      "No force-push or history rewrite"
+    ]
+  },
+  "context": {
+    "facts": [],
+    "assumptions": [],
+    "blocking_unknowns": []
+  },
+  "artifacts": [
+    {
+      "id": "PLAN",
+      "path": "WORKFLOW_HANDOFFS/explorer-case-test/plan.r1.approved.json",
+      "purpose": "Approved plan executed by this report",
+      "sha256": "a5fd6ff2b1991b12819fb104bcb182075209cae582d3ee7060017385f9dfcae0"
+    }
+  ],
+  "acceptance_criteria": [
+    {
+      "id": "AC1",
+      "condition": "THINK decision 1: the test drops a.txt from the expected listing when the fixture folder holds no a.txt; npm run verify passes locally.",
+      "verification": {
+        "kind": "command",
+        "instruction": "npm run verify",
+        "expected_result": "exit 0",
+        "match": {
+          "exit_code": 0
+        }
+      }
+    },
+    {
+      "id": "AC2",
+      "condition": "THINK decision 3: PR into env/dev; CI green on Ubuntu, macOS and Windows; squash-merged.",
+      "verification": {
+        "kind": "command",
+        "instruction": "gh run list --branch test/explorer-case-test --workflow CI --limit 1",
+        "expected_result": "the latest run is listed",
+        "match": {
+          "exit_code": 0
+        }
+      }
+    }
+  ],
+  "approval": {
+    "status": "pending",
+    "evidence": null
+  },
+  "payload": {
+    "plan_ref": "PLAN",
+    "step_id": "S2",
+    "status": "PASS",
+    "correction_cycles": 0,
+    "changed_paths": [
+      "WORKFLOW_HANDOFFS/explorer-case-test/evidence/S2.AC2.r1.json",
+      "WORKFLOW_HANDOFFS/explorer-case-test/evidence/S2.ci.txt"
+    ],
+    "results": [
+      {
+        "criterion_ref": "AC2",
+        "status": "PASS",
+        "evidence": "exit_code=0; output_sha256=aed10f84c2acc6fd564ed59e0bd26057a48b3d489b30d77e4d9d8b5b108f9fd4; WORKFLOW_HANDOFFS/explorer-case-test/evidence/S2.ci.txt: PR #37 into env/dev, CI run 48775257290 green: verify on Ubuntu, macOS and Windows, msrv, actionlint, handoffs; the fixed test passes on all three. Squash-merge into env/dev follows the green run.",
+        "evidence_ref": {
+          "path": "WORKFLOW_HANDOFFS/explorer-case-test/evidence/S2.AC2.r1.json",
+          "sha256": "9c924c3ead1cda605627a01e201de6e4ed2f591ee075a95aeaf10a97deb07765"
+        }
+      }
+    ],
+    "next_step": null
+  },
+  "next_action": "Human reviews the report; the next step starts only on an explicit go-ahead."
+}
