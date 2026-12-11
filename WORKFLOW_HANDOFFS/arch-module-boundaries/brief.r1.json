@@ -1,0 +1,131 @@
+{
+  "schema_version": "2.0",
+  "task_id": "arch-module-boundaries",
+  "revision": 1,
+  "intent": {
+    "objective": "Module architecture decided by the owner: FE (shell, features, platform) -> gateway (Tauri commands, generated TS client) -> lib-BE4FE (modules that never call each other) -> core (shared Session and primitives); ADR-0002 and docs/ARCHITECTURE.md, ROADMAP refactor tasks A1-A4, and an automatic layer check in npm run verify with a shrinking baseline of today's violations.",
+    "task_class": "substantial"
+  },
+  "scope": {
+    "allowed_paths": [
+      "docs/ARCHITECTURE.md",
+      "docs/ROADMAP.md",
+      "project-context.md",
+      "docs/architecture",
+      "scripts/arch",
+      "package.json",
+      "README.md",
+      "CHANGELOG.md",
+      "WORKFLOW_HANDOFFS/arch-module-boundaries"
+    ],
+    "exclusions": [
+      "Moving any application code (refactor tasks A1-A4)",
+      "Generated IPC bindings and the contract test (A2)",
+      "Cargo workspace and crates (A1, A3)",
+      "FE contributions and splitting shared files (A4)",
+      "Native file dialogs (xdg-portal)",
+      "CODEOWNERS (when a second person joins)",
+      "Fixes to delivered work (change-assurance)"
+    ],
+    "constraints": [
+      "Owner decisions: layers FE -> gateway -> lib-BE4FE -> core; BE4FE modules communicate only through the core; Session contents as proposed",
+      "The layer check uses only Node's standard library and runs on Windows, macOS and Linux",
+      "A baseline entry may only be removed, never added to hide a parser error",
+      "Verification commands are single exact commands",
+      "Every edited file must be inside the current step's paths",
+      "Plan <= 6 atomic steps, one Conventional Commit per step on branch chore/arch-module-boundaries from env/dev, PR into env/dev, no-reply identity only, manual handoffs",
+      "Owner approves the exact plan revision with wf approve before any edit (MEDIUM: binding rules, new check in npm run verify)"
+    ]
+  },
+  "context": {
+    "facts": [
+      {
+        "id": "F1",
+        "statement": "The owner decided the four layers, that BE4FE modules communicate only through the core, and the Session contents.",
+        "source_ref": "A1",
+        "locator": "Owner answers"
+      },
+      {
+        "id": "F2",
+        "statement": "Today one Rust crate with gateway commands in lib.rs and dialog.rs, Scope in files.rs; FE shell, features and platform under src; 7 module edges break the layers.",
+        "source_ref": "A2",
+        "locator": "Evidence"
+      },
+      {
+        "id": "F3",
+        "statement": "ROADMAP §Module boundaries is out of date; no architecture document; no import-boundary check.",
+        "source_ref": "A2",
+        "locator": "Evidence"
+      }
+    ],
+    "assumptions": [
+      "U1: reading `crate::` paths outside #[cfg(test)] blocks and relative imports outside *.test.ts finds every module dependency in today's code (the prototype found 60 edges).",
+      "U2: node --test is available with Node 22 on every CI runner."
+    ],
+    "blocking_unknowns": []
+  },
+  "artifacts": [
+    {
+      "id": "A1",
+      "path": "WORKFLOW_HANDOFFS/arch-module-boundaries/REQUEST.md",
+      "purpose": "Owner request and answers, verbatim"
+    },
+    {
+      "id": "A2",
+      "path": "WORKFLOW_HANDOFFS/arch-module-boundaries/THINK.md",
+      "purpose": "Decision record: evidence, decisions, deviations, risk, rollback, contingencies"
+    }
+  ],
+  "acceptance_criteria": [
+    {
+      "id": "AC1",
+      "condition": "THINK decisions 1, 2, 4-6: docs/ARCHITECTURE.md (ADR-0002 and the reference: layers, module map today and target, rules, Session, communication through the core, IPC contract, test levels, ownership); ROADMAP §Module boundaries replaced by a pointer, decision D15, section Architecture refactor with task requests A1-A4; project-context.md architecture rule; Prettier clean.",
+      "verification": {
+        "kind": "command",
+        "instruction": "npx prettier --check docs/ARCHITECTURE.md docs/ROADMAP.md project-context.md",
+        "expected_result": "exit 0",
+        "match": {
+          "exit_code": 0
+        }
+      }
+    },
+    {
+      "id": "AC2",
+      "condition": "THINK decision 3: docs/architecture/layers.json and baseline.json (7 entries, each naming its refactor task); scripts/arch/check-layers.mjs fails on a new violation and on a stale baseline entry; unit tests with node --test; npm run check:layers in npm run verify; npm run verify passes.",
+      "verification": {
+        "kind": "command",
+        "instruction": "npm run verify",
+        "expected_result": "exit 0",
+        "match": {
+          "exit_code": 0
+        }
+      }
+    },
+    {
+      "id": "AC3",
+      "condition": "README and CHANGELOG mention the architecture and the check; the PR into env/dev is merged after green CI, or the owner records an exception with local CI evidence while the Actions quota is used up.",
+      "verification": {
+        "kind": "command",
+        "instruction": "gh run list --branch chore/arch-module-boundaries --workflow CI --limit 1",
+        "expected_result": "the latest run is listed",
+        "match": {
+          "exit_code": 0
+        }
+      }
+    }
+  ],
+  "approval": {
+    "status": "pending",
+    "evidence": null
+  },
+  "created_at": "2026-12-11T09:17:46Z",
+  "predecessor": null,
+  "handoff_id": "arch-module-boundaries.brief.r1",
+  "stage": "brief",
+  "producer": "Promptizer",
+  "consumer": "Prompter",
+  "payload": {
+    "summary": "Owner-decided module architecture: documents, refactor plan and an automatic layer check."
+  },
+  "next_action": "Prompter writes the implementation prompt."
+}
