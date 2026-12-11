@@ -10,6 +10,9 @@
   import CommandPalette from "./CommandPalette.svelte";
   import InputBox from "./InputBox.svelte";
   import QuickPick, { type QuickPickItem } from "./QuickPick.svelte";
+  import QuestionDialog, { type QuestionButton } from "./QuestionDialog.svelte";
+  import { setSaveAsker } from "../lib/ipc/questions";
+  import type { SaveChoice } from "../lib/ipc/types";
   import { encodingStatus } from "../lib/editor/encodings";
   import { listEncodings } from "../lib/ipc/files";
   import {
@@ -300,6 +303,57 @@
     pickFocus?.focus();
     pickFocus = null;
   }
+
+  // Questions inside the app (xdg-portal-dialogs, THINK decision 3): where the OS cannot ask them
+  // (Linux without zenity, AppInfo.nativeQuestions false), Save / Don't Save / Cancel is asked
+  // here, with the texts the OS's question would show. The focus goes back when it is answered.
+  let question = $state<{
+    title: string;
+    message: string;
+    buttons: QuestionButton[];
+    cancelId: string;
+    onanswer: (id: string) => void;
+  } | null>(null);
+
+  function askInApp(
+    title: string,
+    message: string,
+    buttons: QuestionButton[],
+    cancelId: string,
+  ): Promise<string> {
+    const focus = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    return new Promise((resolve) => {
+      question = {
+        title,
+        message,
+        buttons,
+        cancelId,
+        onanswer: (id) => {
+          question = null;
+          focus?.focus();
+          resolve(id);
+        },
+      };
+    });
+  }
+
+  $effect(() => {
+    if (!info || info.nativeQuestions) return;
+    setSaveAsker(
+      (prompt) =>
+        askInApp(
+          prompt.title,
+          prompt.message,
+          [
+            { id: "save", label: prompt.save },
+            { id: "discard", label: prompt.discard },
+            { id: "cancel", label: prompt.cancel },
+          ],
+          "cancel",
+        ) as Promise<SaveChoice>,
+    );
+    return () => setSaveAsker(null);
+  });
 
   // Go to Line/Column (m1-status-bar, THINK decision 4): the InputBox, kept open on bad input.
   let gotoOpen = $state(false);
@@ -924,6 +978,15 @@
       maxLength={MAX_MARKER_LENGTH}
       onsubmit={addMarker}
       oncancel={closeMarker}
+    />
+  {/if}
+  {#if question}
+    <QuestionDialog
+      title={question.title}
+      message={question.message}
+      buttons={question.buttons}
+      cancelId={question.cancelId}
+      onanswer={question.onanswer}
     />
   {/if}
   {#if pick}
