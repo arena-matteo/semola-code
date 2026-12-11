@@ -32,7 +32,8 @@ chardetng = "=1.0.0"
 semola-core = { path = "crates/core" }
 
 [dev-dependencies]
-semola-core = { path = "crates/core", features = ["test-support"] }
+semola-core = { path = "crates/core", features = ["test-support", "bindings"] }
+ts-rs = "=12.0.1"
 
 [profile.release]
 codegen-units = 1

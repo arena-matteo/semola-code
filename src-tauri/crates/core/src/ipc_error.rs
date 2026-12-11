@@ -6,6 +6,7 @@ use std::path::Path;
 
 /// Error category; the UI maps each code to a translated message.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+#[cfg_attr(feature = "bindings", derive(ts_rs::TS))]
 pub enum IpcErrorCode {
     NotFound,
     PermissionDenied,
@@ -20,10 +21,12 @@ pub enum IpcErrorCode {
 
 /// `{ code, message, path? }`, serialized in camelCase for the front end.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[cfg_attr(feature = "bindings", derive(ts_rs::TS))]
 #[serde(rename_all = "camelCase")]
 pub struct IpcError {
     pub code: IpcErrorCode,
     pub message: String,
+    #[cfg_attr(feature = "bindings", ts(optional))]
     #[serde(skip_serializing_if = "Option::is_none")]
     pub path: Option<String>,
 }

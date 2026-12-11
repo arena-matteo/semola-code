@@ -3,6 +3,8 @@
 //! to `Result<T, IpcError>` and writes the activity-log event. No logic of its own.
 
 pub mod app;
+#[cfg(test)]
+pub mod bindings;
 pub mod dialogs;
 pub mod files;
 pub mod logs;

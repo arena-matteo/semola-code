@@ -5,6 +5,7 @@ package-lock.json
 src-tauri/target/
 src-tauri/gen/
 src-tauri/icons/
+src/lib/ipc/generated/
 .venv/
 
 # Not front-end sources: workflow template, docs and audit trail keep their own formatting

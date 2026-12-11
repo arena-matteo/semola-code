@@ -19,6 +19,7 @@ pub struct StartupHandout {
 /// What the command line asked to open besides files: a workspace file (read, or the error
 /// reading it) and folders, already workspace folders.
 #[derive(Debug, Clone, PartialEq, Serialize, Default)]
+#[cfg_attr(test, derive(ts_rs::TS))]
 #[serde(rename_all = "camelCase")]
 pub struct StartupWorkspace {
     pub workspace: Option<workspace::Workspace>,
@@ -29,6 +30,7 @@ pub struct StartupWorkspace {
 /// Payload of `get_app_info` (docs/ROADMAP.md §IPC contract), plus the data-dir warnings the
 /// UI shows until the status bar exists.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[cfg_attr(test, derive(ts_rs::TS))]
 #[serde(rename_all = "camelCase")]
 pub struct AppInfo {
     pub version: String,

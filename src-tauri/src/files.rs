@@ -18,6 +18,7 @@ use std::time::UNIX_EPOCH;
 /// Text of a file. `isBinary` files (NUL in the first 8 KB) come as lossy UTF-8, shown
 /// read-only.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[cfg_attr(test, derive(ts_rs::TS))]
 #[serde(rename_all = "camelCase")]
 pub struct FileText {
     /// With the file's own line breaks.
@@ -38,6 +39,7 @@ pub struct FileText {
 /// The whole text, a large file to read in chunks, or a file above the maximum size
 /// (m1-large-file-mode).
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[cfg_attr(test, derive(ts_rs::TS))]
 #[serde(untagged)]
 pub enum ReadResult {
     Text(FileText),
@@ -47,6 +49,7 @@ pub enum ReadResult {
 
 /// Result of `write_file`: bytes written and modification time (ms since the Unix epoch).
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[cfg_attr(test, derive(ts_rs::TS))]
 #[serde(rename_all = "camelCase")]
 pub struct WriteResult {
     pub size: u64,

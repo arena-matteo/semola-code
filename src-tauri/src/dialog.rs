@@ -19,6 +19,8 @@ use tauri_plugin_dialog::{
 
 /// Texts of the window-close question ("discard unsaved changes?"); two buttons.
 #[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
+#[cfg_attr(test, derive(ts_rs::TS))]
+#[cfg_attr(test, ts(rename = "DiscardPrompt"))]
 #[serde(rename_all = "camelCase")]
 pub struct Prompt {
     pub title: String,
@@ -42,6 +44,7 @@ impl Default for Prompt {
 /// Texts of the "save changes before closing?" question asked when a tab is closed
 /// (m1-tabs-documents).
 #[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
+#[cfg_attr(test, derive(ts_rs::TS))]
 #[serde(rename_all = "camelCase")]
 pub struct SavePrompt {
     pub title: String,
@@ -53,6 +56,7 @@ pub struct SavePrompt {
 
 /// Answer to a [`SavePrompt`].
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+#[cfg_attr(test, derive(ts_rs::TS))]
 #[serde(rename_all = "lowercase")]
 pub enum SaveChoice {
     Save,

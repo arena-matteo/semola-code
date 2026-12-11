@@ -14,6 +14,7 @@ pub const SNIFF_BYTES: usize = 8 * 1024;
 
 /// Line-break style of a document.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(feature = "bindings", derive(ts_rs::TS))]
 #[serde(rename_all = "lowercase")]
 pub enum Eol {
     Lf,

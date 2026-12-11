@@ -29,6 +29,7 @@ pub const SAMPLE_BYTES: usize = MIB as usize;
 
 /// The two size settings, in MB (from the front end; THINK decision 1).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
+#[cfg_attr(test, derive(ts_rs::TS))]
 #[serde(rename_all = "camelCase")]
 pub struct Limits {
     pub large_mb: u64,
@@ -66,8 +67,10 @@ impl Limits {
 
 /// `read_file` result for a large file: read it with `read_file_chunk(id)`.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[cfg_attr(test, derive(ts_rs::TS))]
 #[serde(rename_all = "camelCase")]
 pub struct LargeOpen {
+    #[cfg_attr(test, ts(type = "true"))]
     pub large: bool,
     pub id: u64,
     pub size: u64,
@@ -78,8 +81,10 @@ pub struct LargeOpen {
 
 /// `read_file` result above the maximum size: nothing was read.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[cfg_attr(test, derive(ts_rs::TS))]
 #[serde(rename_all = "camelCase")]
 pub struct TooLarge {
+    #[cfg_attr(test, ts(type = "true"))]
     pub too_large: bool,
     pub size: u64,
     /// The maximum, in bytes.
@@ -89,6 +94,7 @@ pub struct TooLarge {
 /// One chunk of a large file, with LF line breaks. The last one (`done`) carries the file's
 /// line breaks and whether bytes were replaced.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[cfg_attr(test, derive(ts_rs::TS))]
 #[serde(rename_all = "camelCase")]
 pub struct Chunk {
     pub text: String,
