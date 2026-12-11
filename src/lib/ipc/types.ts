@@ -18,6 +18,7 @@ export type {
   LinkTarget,
   Listing,
   LogInfo,
+  QuestionSupport,
   ReadResult,
   SaveChoice,
   SavePrompt,

@@ -1,0 +1,20 @@
+{
+  "schema": 1,
+  "task_id": "xdg-portal-dialogs",
+  "plan_path": "WORKFLOW_HANDOFFS/xdg-portal-dialogs/plan.r3.approved.json",
+  "plan_sha256": "280505bb661f035f73cea22c54f4843a43c444142bb3eb23cda36dadbc2ceafe",
+  "step_id": "S7",
+  "criterion_ref": "AC6",
+  "command": "gh run list --branch feat/xdg-portal-dialogs --workflow CI --limit 1",
+  "cwd": ".",
+  "started_at": "2026-12-11T15:43:30Z",
+  "duration_seconds": 0.943,
+  "exit_code": 0,
+  "timed_out": false,
+  "output_tail": "completed\tsuccess\tfeat(dialogs): desktop-portal dialogs on Linux, zenity offer, in-app questions\tCI\tfeat/xdg-portal-dialogs\tpull_request\t48814565320\t6m21s\t2026-12-11T15:31:47Z\n",
+  "output_sha256": "f1f974064dffcdc8d7aac32844a4b82fffd79847a6d03d07a31e104ded53ceef",
+  "match": {
+    "exit_code": 0
+  },
+  "match_result": true
+}

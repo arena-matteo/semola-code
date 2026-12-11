@@ -24,6 +24,7 @@ const info: AppInfo = {
   dataDir: "/opt/semola/data",
   dataDirIsPortable: true,
   dataDirWarnings: [],
+  nativeQuestions: true,
 };
 const SIZE = 30 * 1024 * 1024;
 

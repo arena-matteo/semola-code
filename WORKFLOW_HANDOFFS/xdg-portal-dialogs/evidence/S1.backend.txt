@@ -1,0 +1,6 @@
+Real start of the debug build (this branch, S1), Rust start events only (no front end needed):
+a) normal PATH (zenity installed):
+   INFO  [semola] dialog.backend {"fileChooser":"portal","questions":"zenity"}
+b) PATH = an empty folder (no zenity):
+   INFO  [semola] dialog.backend {"fileChooser":"portal","questions":"inApp"}
+   WARN  [semola] dialog.zenityMissing {"effect":"the save and close questions are shown inside the app","package":"zenity"}

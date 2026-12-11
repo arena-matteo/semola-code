@@ -1,0 +1,141 @@
+{
+  "schema_version": "2.0",
+  "task_id": "xdg-portal-dialogs",
+  "handoff_id": "xdg-portal-dialogs.report.S2.r1",
+  "revision": 1,
+  "created_at": "2026-12-11T14:54:23Z",
+  "stage": "report",
+  "producer": "Executor",
+  "consumer": "User",
+  "predecessor": {
+    "path": "WORKFLOW_HANDOFFS/xdg-portal-dialogs/plan.r1.approved.json",
+    "handoff_id": "xdg-portal-dialogs.plan.r1.approved",
+    "revision": 1,
+    "sha256": "a9c49695b56077e394f4218c8c9eeb0e66b2bdd82e9ebfbb3e870715344020b2"
+  },
+  "intent": {
+    "objective": "Native file dialogs through the desktop portal on Linux (tauri-plugin-dialog xdg-portal), so KDE shows its own Open, Save and folder dialogs; zenity recommended for the two questions, and in-app questions when it is missing; no change on Windows and macOS.",
+    "task_class": "substantial"
+  },
+  "scope": {
+    "allowed_paths": [
+      "src-tauri/Cargo.toml",
+      "src-tauri/Cargo.lock",
+      "src-tauri/crates",
+      "src-tauri/src",
+      "src",
+      "README.md",
+      "CHANGELOG.md",
+      "docs/DEPENDENCIES.md",
+      "docs/ARCHITECTURE.md",
+      "WORKFLOW_HANDOFFS/xdg-portal-dialogs"
+    ],
+    "exclusions": [
+      "Windows and macOS dialogs",
+      "Other dialog changes (texts, filters)",
+      "Moving views into feature folders (next task)"
+    ],
+    "constraints": [
+      "ADR-0002 is binding: events and commands in the gateway, the logic in semola-dialogs, the question component in the shell",
+      "The IPC contract changes only as THINK decision 3 says",
+      "Verification commands are single exact commands",
+      "Every edited file must be inside the current step's paths",
+      "Merge only after green CI and the owner's KDE check",
+      "No-reply identity only"
+    ]
+  },
+  "context": {
+    "facts": [],
+    "assumptions": [],
+    "blocking_unknowns": []
+  },
+  "artifacts": [
+    {
+      "id": "PLAN",
+      "path": "WORKFLOW_HANDOFFS/xdg-portal-dialogs/plan.r1.approved.json",
+      "purpose": "Approved plan executed by this report",
+      "sha256": "a9c49695b56077e394f4218c8c9eeb0e66b2bdd82e9ebfbb3e870715344020b2"
+    }
+  ],
+  "acceptance_criteria": [
+    {
+      "id": "AC1",
+      "condition": "THINK 1, 2, 3 (field): xdg-portal feature in the app and semola-dialogs without gtk3; native_questions() with tests; dialog.backend logged at start (warning when zenity is missing); AppInfo.nativeQuestions in the generated bindings and the contract test; npm run verify passes.",
+      "verification": {
+        "kind": "command",
+        "instruction": "npm run verify",
+        "expected_result": "exit 0",
+        "match": {
+          "exit_code": 0
+        }
+      }
+    },
+    {
+      "id": "AC2",
+      "condition": "THINK 3 (tab close): src/lib/questions with askSave, used by documents.settle; QuestionDialog.svelte installed by the shell when nativeQuestions is false; tests; npm run verify passes.",
+      "verification": {
+        "kind": "command",
+        "instruction": "npm run verify",
+        "expected_result": "exit 0",
+        "match": {
+          "exit_code": 0
+        }
+      }
+    },
+    {
+      "id": "AC3",
+      "condition": "THINK 3 (window close): close-requested event and discard_and_close command through the gateway, logic in semola-dialogs; the in-app Discard / Cancel question; contract and front-end tests; npm run verify passes.",
+      "verification": {
+        "kind": "command",
+        "instruction": "npm run verify",
+        "expected_result": "exit 0",
+        "match": {
+          "exit_code": 0
+        }
+      }
+    },
+    {
+      "id": "AC4",
+      "condition": "THINK 4, 5: debug build; explorer e2e; README (zenity, systems without a portal), DEPENDENCIES.md, ARCHITECTURE.md (event and command), CHANGELOG.md; the owner's KDE check recorded; PR into env/dev, CI green on three systems, squash-merge.",
+      "verification": {
+        "kind": "command",
+        "instruction": "gh run list --branch feat/xdg-portal-dialogs --workflow CI --limit 1",
+        "expected_result": "the latest run is listed",
+        "match": {
+          "exit_code": 0
+        }
+      }
+    }
+  ],
+  "approval": {
+    "status": "pending",
+    "evidence": null
+  },
+  "payload": {
+    "plan_ref": "PLAN",
+    "step_id": "S2",
+    "status": "PASS",
+    "correction_cycles": 3,
+    "changed_paths": [
+      "src/app/QuestionDialog.svelte",
+      "src/app/Workbench.svelte",
+      "src/app/questions-workbench.test.ts",
+      "src/lib/editor/documents.ts",
+      "src/lib/ipc/questions.test.ts",
+      "src/lib/ipc/questions.ts"
+    ],
+    "results": [
+      {
+        "criterion_ref": "AC2",
+        "status": "PASS",
+        "evidence": "exit_code=0; output_sha256=d50c5fc49a828ef3b0769444750e20f0c8cdf51366c477eac4e73c900c02b556; npm run verify passes: check:layers 57 / 0 known / 0 new / 0 stale; Vitest 578 (572 + 2 in src/lib/ipc/questions.test.ts + 4 in src/app/questions-workbench.test.ts). Deviation from the step text: the contribution point is src/lib/ipc/questions.ts (askSave, setSaveAsker), not a new src/lib/questions module, because a new module needs a layer in docs/architecture/layers.json, which is outside S2's paths (src only); lib/ipc is an existing platform module and askSave wraps its confirm_save. documents.settle calls askSave (feature -> platform). src/app/QuestionDialog.svelte (shell): role alertdialog, aria-modal, labelled by the title and described by the message; the first button has the focus; Tab and Shift+Tab stay inside; Esc or a click outside answers cancelId; workbench colour tokens (--wb-*). Workbench.svelte: askInApp(title, message, buttons, cancelId) returns the answer and gives the focus back; an effect installs the in-app save asker when info.nativeQuestions is false and removes it on cleanup. Tests: by default askSave calls confirm_save; an installed asker replaces it and null restores it; in the mounted workbench with nativeQuestions false, closing a changed tab shows the question with the OS's texts and buttons (save, discard, cancel; focus on save; no confirm_save call), Don't Save closes without writing, Esc keeps the tab, Save writes and closes, Tab cycles inside; with nativeQuestions true confirm_save is called and no in-app question appears. Correction cycles: the svelte a11y warning (alertdialog needs tabindex -> tabindex -1), the layers.json scope (module moved into lib/ipc), then an unused svelte-ignore comment (eslint).",
+        "evidence_ref": {
+          "path": "WORKFLOW_HANDOFFS/xdg-portal-dialogs/evidence/S2.AC2.r1.json",
+          "sha256": "e434e6327401c498363b913653ba0f3b973e595437cd31e94ca1bf32d316762e"
+        }
+      }
+    ],
+    "next_step": "S3"
+  },
+  "next_action": "Human reviews the report; the next step starts only on an explicit go-ahead."
+}

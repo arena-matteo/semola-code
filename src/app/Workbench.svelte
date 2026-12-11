@@ -10,6 +10,22 @@
   import CommandPalette from "./CommandPalette.svelte";
   import InputBox from "./InputBox.svelte";
   import QuickPick, { type QuickPickItem } from "./QuickPick.svelte";
+  import QuestionDialog, { type QuestionButton } from "./QuestionDialog.svelte";
+  import {
+    discardAndClose,
+    onCloseRequested,
+    questionSupport,
+    setSaveAsker,
+  } from "../lib/ipc/questions";
+  import { confirmSave } from "../lib/ipc/files";
+  import ZenityPrompt from "./ZenityPrompt.svelte";
+  import {
+    createNativeCheck,
+    ZENITY_SETTING,
+    type InstallActions,
+    type InstallOutcome,
+  } from "./questions";
+  import type { DiscardPrompt, SaveChoice } from "../lib/ipc/types";
   import { encodingStatus } from "../lib/editor/encodings";
   import { listEncodings } from "../lib/ipc/files";
   import {
@@ -300,6 +316,127 @@
     pickFocus?.focus();
     pickFocus = null;
   }
+
+  // Questions inside the app (xdg-portal-dialogs, THINK decision 3): where the OS cannot ask them
+  // (Linux without zenity, AppInfo.nativeQuestions false), Save / Don't Save / Cancel is asked
+  // here, with the texts the OS's question would show. The focus goes back when it is answered.
+  let question = $state<{
+    title: string;
+    message: string;
+    buttons: QuestionButton[];
+    cancelId: string;
+    onanswer: (id: string) => void;
+  } | null>(null);
+
+  // The install question for zenity (THINK decisions 6-8), before an in-app question.
+  let install = $state<{
+    actions: InstallActions;
+    onclose: (outcome: InstallOutcome) => void;
+  } | null>(null);
+
+  function showInstall(actions: InstallActions): Promise<InstallOutcome> {
+    const focus = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    return new Promise((resolve) => {
+      install = {
+        actions,
+        onclose: (outcome) => {
+          install = null;
+          focus?.focus();
+          resolve(outcome);
+        },
+      };
+    });
+  }
+
+  const nativeNow = createNativeCheck({
+    support: questionSupport,
+    setting: () => (settings ?? activeSettingsStore())?.get(ZENITY_SETTING) ?? "ask",
+    decline: async () => {
+      await (settings ?? activeSettingsStore())?.update(ZENITY_SETTING, "declined");
+    },
+    copy: (text) => navigator.clipboard.writeText(text),
+    log: (name, fields) => void log(name, fields),
+    showInstall,
+  });
+
+  function askInApp(
+    title: string,
+    message: string,
+    buttons: QuestionButton[],
+    cancelId: string,
+  ): Promise<string> {
+    const focus = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    return new Promise((resolve) => {
+      question = {
+        title,
+        message,
+        buttons,
+        cancelId,
+        onanswer: (id) => {
+          question = null;
+          focus?.focus();
+          resolve(id);
+        },
+      };
+    });
+  }
+
+  $effect(() => {
+    if (!info || info.nativeQuestions) return;
+    setSaveAsker(async (prompt) =>
+      (await nativeNow())
+        ? confirmSave(prompt)
+        : (askInApp(
+            prompt.title,
+            prompt.message,
+            [
+              { id: "save", label: prompt.save },
+              { id: "discard", label: prompt.discard },
+              { id: "cancel", label: prompt.cancel },
+            ],
+            "cancel",
+          ) as Promise<SaveChoice>),
+    );
+    return () => setSaveAsker(null);
+  });
+
+  // The window close with unsaved changes where the OS cannot ask (THINK decision 3): Rust keeps
+  // the window open and sends the texts; the install question, then Discard / Cancel here.
+  let closing = false;
+  async function askClose(prompt: DiscardPrompt) {
+    if (closing) return;
+    closing = true;
+    try {
+      await nativeNow();
+      const answer = await askInApp(
+        prompt.title,
+        prompt.message,
+        [
+          { id: "discard", label: prompt.discard },
+          { id: "cancel", label: prompt.cancel },
+        ],
+        "cancel",
+      );
+      if (answer === "discard") await discardAndClose();
+      else void log("app.closeGuard", { choice: "cancel", question: "inApp" });
+    } catch {
+      // The window stays open; closing it again asks again.
+    } finally {
+      closing = false;
+    }
+  }
+
+  onMount(() => {
+    let stop: (() => void) | null = null;
+    let gone = false;
+    onCloseRequested((prompt) => void askClose(prompt))
+      .then((unlisten) => (gone ? unlisten() : (stop = unlisten)))
+      .catch(() => undefined);
+    return () => {
+      gone = true;
+      stop?.();
+    };
+  });
 
   // Go to Line/Column (m1-status-bar, THINK decision 4): the InputBox, kept open on bad input.
   let gotoOpen = $state(false);
@@ -924,6 +1061,18 @@
       maxLength={MAX_MARKER_LENGTH}
       onsubmit={addMarker}
       oncancel={closeMarker}
+    />
+  {/if}
+  {#if install}
+    <ZenityPrompt actions={install.actions} onclose={install.onclose} />
+  {/if}
+  {#if question}
+    <QuestionDialog
+      title={question.title}
+      message={question.message}
+      buttons={question.buttons}
+      cancelId={question.cancelId}
+      onanswer={question.onanswer}
     />
   {/if}
   {#if pick}

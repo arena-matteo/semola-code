@@ -27,6 +27,7 @@ const info: AppInfo = {
   dataDir: DATA,
   dataDirIsPortable: true,
   dataDirWarnings: [],
+  nativeQuestions: true,
 };
 
 let app: Record<string, unknown> | null = null;

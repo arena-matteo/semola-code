@@ -18,6 +18,7 @@ const info: AppInfo = {
   dataDir: "/opt/semola/data",
   dataDirIsPortable: true,
   dataDirWarnings: [],
+  nativeQuestions: true,
 };
 
 let app: Record<string, unknown> | null = null;
@@ -43,7 +44,7 @@ function render(options: { mac?: boolean; withInfo?: boolean } = {}) {
         level: "info",
         captureContent: false,
       };
-    if (cmd !== "plugin:log|log") calls.push(cmd);
+    if (cmd !== "plugin:log|log" && !cmd.startsWith("plugin:event|")) calls.push(cmd);
     if (cmd === "pick_open_file") return null;
     return null;
   });

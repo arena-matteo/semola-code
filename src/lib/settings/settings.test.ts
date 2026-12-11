@@ -77,6 +77,7 @@ describe("schema.json", () => {
       "log.level",
       "ui.colorScheme",
       "ui.locale",
+      "zenity.prompt",
     ]);
     for (const [key, spec] of Object.entries(SCHEMA.settings)) {
       expect(validate(spec.default, spec), key).toBeNull();
@@ -95,6 +96,7 @@ describe("schema.json", () => {
       "files.largeFileThresholdMB": 20,
       "files.maxFileSizeMB": 256,
       "explorer.showHiddenFiles": true,
+      "zenity.prompt": "ask",
     });
   });
 
@@ -108,6 +110,7 @@ describe("schema.json", () => {
       "files.largeFileThresholdMB": 20,
       "files.maxFileSizeMB": 256,
       "explorer.showHiddenFiles": true,
+      "zenity.prompt": "ask",
     });
     expect(r.issues).toEqual([
       { layer: "user", key: "log.level", value: "loud", reason: "enum", used: "info" },

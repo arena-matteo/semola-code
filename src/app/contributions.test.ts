@@ -25,6 +25,20 @@ describe("merged contributions", () => {
     expect(MERGED.messages.it).toEqual(itCatalog);
   });
 
+  // xdg-portal-dialogs THINK 10: the Settings search matches substrings, so a setting's prefix
+  // (before the first dot) inside another key would make one search find both ("dialogs" and
+  // "log" did).
+  it("have prefixes that no other setting key contains", () => {
+    const keys = Object.keys(MERGED.settings);
+    const prefixes = [...new Set(keys.map((k) => k.split(".")[0]!))];
+    const clashes = prefixes.flatMap((prefix) =>
+      keys
+        .filter((k) => !k.startsWith(`${prefix}.`) && k.includes(prefix))
+        .map((k) => `${prefix} in ${k}`),
+    );
+    expect(clashes).toEqual([]);
+  });
+
   it("are what the platform serves", () => {
     expect(COMMAND_IDS).toEqual(Object.keys(commands));
     expect(ordered(COMMANDS)).toBe(ordered(commands));
