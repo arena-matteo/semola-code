@@ -32,3 +32,11 @@
 ## Risk
 
 HIGH: new dependencies (`notify`, `notify-debouncer-full`), and a reload replaces a document's text. Guards: a dirty document is never replaced without the user's Reload; the app's own saves are recognised by comparing with the last saved text; exclusions and per-batch counts keep a large checkout cheap. Rollback: revert the squash commit (the setting is new; nothing on disk changes).
+
+## Revision 2 (2026-12-11, found while writing the S5 e2e)
+
+Evidence: `set_watched` passes the paths through `Scope::check`, which canonicalizes them, so the batches carry canonical paths (`semola-watch` reports what it watches). The front end compares them with the paths it holds: a document opened from a dialog or the command line keeps the path as given, and a workspace folder is the path as given too, while the entries `list_dir` returns are canonical. The two forms differ through a symbolic link on the way (on Linux and macOS; the macOS temporary folder `/var` is `/private/var`) and always on Windows, where `fs::canonicalize` adds the `\\?\` prefix: there a document opened from the dialog would never be reloaded or marked deleted.
+
+7. **Changes reach the front end in both forms.** `set_watched` answers, besides the counts, `aliases`: for each accepted root and file whose canonical form differs from the path given, the pair `[given, canonical]`. The shell (`src/app/watch.ts`) keeps the aliases of its last set and, for each change under a canonical path, adds the same change under the given path (the longest matching prefix, with the given path's separators); the tree and the documents then match whichever form they hold. Nothing changes where the forms are equal (no alias is sent).
+   - Tests: Rust (a root reached through a symbolic link yields an alias; an equal path none), the shell (a change under the canonical root reaches a document opened under the given path; a change outside the aliases passes as it is).
+   - `scripts/e2e/explorer.py`: the watch run opens the folder and its files through a symbolic link to rootA (where one can be made), so the e2e fails without this decision.
