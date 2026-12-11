@@ -1,0 +1,54 @@
+{
+  "$comment": "Module layers of ADR-0002 (docs/ARCHITECTURE.md), checked by npm run check:layers. Changes need the owner's approval in a plan.",
+  "rust": {
+    "root": "src-tauri/src",
+    "root_module": "lib",
+    "modules": {
+      "lib": "gateway",
+      "dialog": "be4fe",
+      "files": "be4fe",
+      "large": "be4fe",
+      "workspace": "be4fe",
+      "settings": "be4fe",
+      "log_access": "be4fe",
+      "retention": "be4fe",
+      "content": "core",
+      "logging": "core",
+      "redact": "core",
+      "data_dir": "core",
+      "fsutil": "core",
+      "ipc_error": "core",
+      "encoding": "core"
+    },
+    "ignore": ["main"],
+    "allowed": { "gateway": ["be4fe", "core"], "be4fe": ["core"], "core": ["core"] }
+  },
+  "fe": {
+    "root": "src",
+    "modules": {
+      "app": "shell",
+      "App.svelte": "shell",
+      "main.ts": "shell",
+      "lib/editor": "feature",
+      "lib/explorer": "feature",
+      "lib/workspace": "feature",
+      "lib/statusbar": "feature",
+      "lib/commands": "platform",
+      "lib/settings": "platform",
+      "lib/i18n": "platform",
+      "lib/ipc": "platform",
+      "lib/log.ts": "platform",
+      "lib/app-info.ts": "platform"
+    },
+    "ignore": ["vite-env.d.ts"],
+    "allowed": {
+      "shell": ["shell", "feature", "platform"],
+      "feature": ["platform"],
+      "platform": ["platform"]
+    },
+    "backend_packages": {
+      "pattern": "^@tauri-apps/(api/core|api/event|plugin-)",
+      "only_in": ["lib/ipc"]
+    }
+  }
+}
