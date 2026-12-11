@@ -1,0 +1,9 @@
+CI run 48765457836 on PR #35 (head f62a7d6), the first run since the repository went public:
+run: completed success
+actionlint: success, 5 steps
+msrv: success, 9 steps
+changes: success, 5 steps
+handoffs: success, 11 steps
+perf (linux): skipped, 0 steps
+verify (ubuntu-22.04): success, 15 steps
+verify ran on Ubuntu only: records and docs only (changes job: code=false).
