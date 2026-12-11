@@ -1,0 +1,20 @@
+{
+  "schema": 1,
+  "task_id": "env-dev-branching",
+  "plan_path": "WORKFLOW_HANDOFFS/env-dev-branching/plan.r1.approved.json",
+  "plan_sha256": "cfc571817177937b4043554dd2133a68eb5f788fabb01678c5498d01bed35398",
+  "step_id": "S3",
+  "criterion_ref": "AC3",
+  "command": "git ls-remote --exit-code --heads origin env/dev",
+  "cwd": ".",
+  "started_at": "2026-12-11T09:10:33Z",
+  "duration_seconds": 0.775,
+  "exit_code": 0,
+  "timed_out": false,
+  "output_tail": "9a76edabbddd61e799ba9e54758f6b009bd87edf\trefs/heads/env/dev\n",
+  "output_sha256": "23d0e7ceb28315ef519124aa7f19d3fbb95e5b64952b403b71ed6420372868a6",
+  "match": {
+    "exit_code": 0
+  },
+  "match_result": true
+}
