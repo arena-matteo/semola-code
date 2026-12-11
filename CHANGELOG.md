@@ -112,6 +112,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- The repository is public and read-only for everyone but the owner: GitHub protects `main` and `env/dev`, interactions are limited to collaborators, fork workflows need approval, secret scanning is on.
 - Branching: `main` is PROD and `env/dev` SYST TEST, the default branch. Task branches start from `env/dev` and are squash-merged into it; a merge-commit pull request promotes `env/dev` to `main`. CI runs on both branches (perf on `main` only), and `.githooks/pre-push` refuses direct pushes to them.
 - Files above 10 MB are no longer refused: up to 256 MB (a setting) they open, above 20 MB in large-file mode.
 - Files in encodings other than UTF-8 open instead of showing an error. Binary files open read-only instead of not opening.

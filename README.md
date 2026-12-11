@@ -11,6 +11,8 @@ files in an explorer and files in tabs of a CodeMirror editor; the terminal and 
 with the next roadmap tasks. Portable builds for Windows, macOS and Linux are produced on each version tag
 (see [Portable builds](#portable-builds)).
 
+The repository is public: anyone can read, clone and download the code. For now only the owner changes it; see [CONTRIBUTING.md](CONTRIBUTING.md#public-repository).
+
 - Knowledge base: [docs/KNOWLEDGE_BASE.md](docs/KNOWLEDGE_BASE.md)
 - Feature specification: [docs/FEATURES.md](docs/FEATURES.md)
 - Stack decision (ADR-0001): [docs/STACK_DECISION.md](docs/STACK_DECISION.md)
@@ -64,9 +66,9 @@ GitHub Actions runs `.github/workflows/ci.yml` on every pull request to `main` o
 - npm and cargo downloads are cached.
 - Rust 1.100 matches the local toolchain, so lints agree.
 
-**Cost.** The repository is private, so runs use the account's Actions minutes, and macOS and Windows count more than Linux. A full pull-request run costs about 55 billed minutes with a warm cache, mostly Windows; a push to `main` or `env/dev` costs a few. That is why pushes run Linux only.
+**Cost.** Since 2026-12-11 the repository is public, so runs on GitHub's standard runners cost no Actions minutes. Before, a full pull-request run cost about 55 billed minutes, mostly Windows, and the quota ran out until 2027-01-01; while it was out, every CI job was reproduced locally and merges were recorded as owner exceptions. Pushes still run Linux only, to keep runs short.
 
-**Merge rule.** A pull request is merged only after its CI run is green: task pull requests into `env/dev` by squash, promotions `env/dev` → `main` by a merge commit. On GitHub Free, private repositories cannot require status checks, so this is a working rule, not a setting.
+**Merge rule.** A pull request is merged only after its CI run is green: task pull requests into `env/dev` by squash, promotions `env/dev` → `main` by a merge commit. GitHub protects `main` and `env/dev` (pull request required, no force push, no deletion); a green run is not yet a required check, so it is a working rule.
 
 The release workflow also measures each package on its own OS (see [docs/PERFORMANCE.md](docs/PERFORMANCE.md)). To measure locally: `pip install psutil==7.2.2`, a release build, then `npm run perf:check -- -- src-tauri/target/release/semola-code`.
 
