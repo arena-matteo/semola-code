@@ -1,0 +1,55 @@
+[
+  { "key": "ctrl+shift+p", "mac": "cmd+shift+p", "command": "workbench.action.showCommands" },
+  { "key": "f1", "command": "workbench.action.showCommands" },
+  { "key": "ctrl+b", "mac": "cmd+b", "command": "workbench.action.toggleSidebarVisibility" },
+  { "key": "ctrl+j", "mac": "cmd+j", "command": "workbench.action.togglePanel" },
+  { "key": "ctrl+shift+e", "mac": "cmd+shift+e", "command": "workbench.view.explorer" },
+  { "key": "ctrl+shift+f", "mac": "cmd+shift+f", "command": "workbench.view.search" },
+  { "key": "ctrl+o", "mac": "cmd+o", "command": "workbench.action.files.openFile" },
+  { "key": "ctrl+s", "mac": "cmd+s", "command": "workbench.action.files.save" },
+  { "key": "ctrl+g", "mac": "ctrl+g", "command": "workbench.action.gotoLine" },
+  { "key": "ctrl+f", "mac": "cmd+f", "command": "actions.find" },
+  { "key": "ctrl+h", "mac": "cmd+alt+f", "command": "editor.action.startFindReplaceAction" },
+  { "key": "f3", "mac": "cmd+g", "command": "editor.action.nextMatchFindAction" },
+  { "key": "shift+f3", "mac": "cmd+shift+g", "command": "editor.action.previousMatchFindAction" },
+  { "key": "alt+c", "mac": "cmd+alt+c", "command": "toggleFindCaseSensitive" },
+  { "key": "alt+w", "mac": "cmd+alt+w", "command": "toggleFindWholeWord" },
+  { "key": "alt+r", "mac": "cmd+alt+r", "command": "toggleFindRegex" },
+  { "key": "alt+p", "mac": "cmd+alt+p", "command": "togglePreserveCase" },
+  { "key": "alt+l", "mac": "cmd+alt+l", "command": "toggleFindInSelection" },
+  {
+    "key": "ctrl+alt+up",
+    "linux": "shift+alt+up",
+    "mac": "cmd+alt+up",
+    "command": "editor.action.insertCursorAbove"
+  },
+  {
+    "key": "ctrl+alt+down",
+    "linux": "shift+alt+down",
+    "mac": "cmd+alt+down",
+    "command": "editor.action.insertCursorBelow"
+  },
+  { "key": "ctrl+d", "mac": "cmd+d", "command": "editor.action.addSelectionToNextFindMatch" },
+  { "key": "ctrl+shift+l", "mac": "cmd+shift+l", "command": "editor.action.selectHighlights" },
+  { "key": "ctrl+shift+s", "mac": "cmd+shift+s", "command": "workbench.action.files.saveAs" },
+  { "key": "ctrl+,", "mac": "cmd+,", "command": "workbench.action.openSettings" },
+  { "key": "ctrl+w", "mac": "cmd+w", "command": "workbench.action.closeActiveEditor" },
+  { "key": "ctrl+pagedown", "mac": "cmd+alt+right", "command": "workbench.action.nextEditor" },
+  { "key": "ctrl+tab", "mac": "ctrl+tab", "command": "workbench.action.nextEditor" },
+  { "key": "ctrl+pageup", "mac": "cmd+alt+left", "command": "workbench.action.previousEditor" },
+  {
+    "key": "ctrl+shift+tab",
+    "mac": "ctrl+shift+tab",
+    "command": "workbench.action.previousEditor"
+  },
+  {
+    "key": "ctrl+shift+pagedown",
+    "mac": "cmd+shift+pagedown",
+    "command": "workbench.action.moveEditorRight"
+  },
+  {
+    "key": "ctrl+shift+pageup",
+    "mac": "cmd+shift+pageup",
+    "command": "workbench.action.moveEditorLeft"
+  }
+]

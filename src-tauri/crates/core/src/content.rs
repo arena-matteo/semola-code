@@ -317,12 +317,15 @@ mod tests {
         Redactor::new(Some("semola".into()), false)
     }
 
-    /// src/lib/settings/schema.json is the single source of the settings' defaults
-    /// (m1-settings-layering): Rust's own log.* defaults and accepted levels must match it.
+    /// The settings contributions are the single source of the settings' defaults
+    /// (m1-settings-layering, A4); log.* is in src/app/contributions/workbench/settings.json.
+    /// Rust's own log.* defaults and accepted levels must match it.
     #[test]
     fn log_settings_match_the_schema() {
-        let schema: Value =
-            serde_json::from_str(include_str!("../../../../src/lib/settings/schema.json")).unwrap();
+        let schema: Value = serde_json::from_str(include_str!(
+            "../../../../src/app/contributions/workbench/settings.json"
+        ))
+        .unwrap();
         let settings = &schema["settings"];
         let defaults = LogConfig::default();
 

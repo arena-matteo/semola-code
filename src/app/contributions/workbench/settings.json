@@ -1,0 +1,78 @@
+{
+  "$comment": "The shell's settings (A4 contribution); every module's settings.json together are the single source of the settings' defaults and allowed values (m1-settings-layering, ED-11). scope: application = user layer only; window = user and workspace; language = also inside \"[lang]\" blocks. title, description and enumLabels are i18n keys. Rust reads log.* itself at startup; src-tauri/crates/core/src/content.rs tests that its defaults match this file.",
+  "settings": {
+    "ui.colorScheme": {
+      "type": "string",
+      "enum": ["system", "light", "dark"],
+      "default": "system",
+      "scope": "window",
+      "title": "settings.ui.colorScheme.title",
+      "description": "settings.ui.colorScheme",
+      "enumLabels": {
+        "system": "settings.ui.colorScheme.system",
+        "light": "settings.ui.colorScheme.light",
+        "dark": "settings.ui.colorScheme.dark"
+      }
+    },
+    "ui.locale": {
+      "type": "string",
+      "enum": ["system", "en", "it"],
+      "default": "system",
+      "scope": "application",
+      "title": "settings.ui.locale.title",
+      "description": "settings.ui.locale",
+      "enumLabels": {
+        "system": "settings.ui.locale.system",
+        "en": "settings.ui.locale.en",
+        "it": "settings.ui.locale.it"
+      }
+    },
+    "log.captureContent": {
+      "type": "boolean",
+      "default": true,
+      "scope": "application",
+      "title": "settings.log.captureContent.title",
+      "description": "settings.log.captureContent"
+    },
+    "log.level": {
+      "type": "string",
+      "enum": ["error", "warn", "info", "debug", "trace"],
+      "default": "info",
+      "scope": "application",
+      "title": "settings.log.level.title",
+      "description": "settings.log.level",
+      "enumLabels": {
+        "error": "settings.log.level.error",
+        "warn": "settings.log.level.warn",
+        "info": "settings.log.level.info",
+        "debug": "settings.log.level.debug",
+        "trace": "settings.log.level.trace"
+      }
+    },
+    "files.largeFileThresholdMB": {
+      "type": "integer",
+      "default": 20,
+      "minimum": 1,
+      "maximum": 2048,
+      "scope": "application",
+      "title": "settings.files.largeFileThresholdMB.title",
+      "description": "settings.files.largeFileThresholdMB"
+    },
+    "files.maxFileSizeMB": {
+      "type": "integer",
+      "default": 256,
+      "minimum": 1,
+      "maximum": 2048,
+      "scope": "application",
+      "title": "settings.files.maxFileSizeMB.title",
+      "description": "settings.files.maxFileSizeMB"
+    },
+    "explorer.showHiddenFiles": {
+      "type": "boolean",
+      "default": true,
+      "scope": "window",
+      "title": "settings.explorer.showHiddenFiles.title",
+      "description": "settings.explorer.showHiddenFiles"
+    }
+  }
+}

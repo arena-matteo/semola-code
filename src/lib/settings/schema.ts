@@ -1,6 +1,6 @@
-// Types and access for src/lib/settings/schema.json, the single source of the settings'
-// defaults, allowed values and scopes (m1-settings-layering, THINK decision 1).
-import schemaJson from "./schema.json";
+// The settings schema, the single source of the settings' defaults, allowed values and scopes
+// (m1-settings-layering, THINK decision 1). Each module declares its settings in its own
+// settings.json, as a contribution (A4, src/lib/contributions); the shell installs them at start.
 
 export type SettingType = "string" | "boolean" | "integer" | "number" | "array" | "object";
 /** application: user layer only; window: user and workspace; language: also in "[lang]" blocks. */
@@ -26,7 +26,16 @@ export interface SettingsSchema {
   settings: Readonly<Record<string, SettingSpec>>;
 }
 
-export const SCHEMA = schemaJson as unknown as SettingsSchema;
+const settings: Record<string, SettingSpec> = {};
+
+/** Every setting, in contribution order; filled by setSettings. */
+export const SCHEMA: SettingsSchema = { settings };
+
+/** Contribution point: replaces the schema's settings in place. */
+export function setSettings(specs: Readonly<Record<string, SettingSpec>>): void {
+  for (const key of Object.keys(settings)) delete settings[key];
+  for (const [key, spec] of Object.entries(specs)) settings[key] = structuredClone(spec);
+}
 
 /** The default value of every setting in `schema`. */
 export function defaults(schema: SettingsSchema = SCHEMA): Record<string, unknown> {

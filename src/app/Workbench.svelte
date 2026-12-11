@@ -956,8 +956,9 @@
 
   /** The workbench's commands (m1-command-palette, THINK decision 4): every user action. */
   function registerCommands(): () => void {
-    const handlers: Partial<
-      Record<CommandId, { run: (source: CommandSource) => unknown; when?: () => boolean }>
+    const handlers: Record<
+      CommandId,
+      { run: (source: CommandSource) => unknown; when?: () => boolean }
     > = {
       [SHOW_COMMANDS]: { run: () => openPalette() },
       "workbench.action.toggleSidebarVisibility": {
@@ -1107,7 +1108,7 @@
       },
     };
     const stops = Object.entries(handlers).map(([id, handler]) =>
-      commands.register({ id, ...COMMANDS[id as CommandId], ...handler }),
+      commands.register({ id, ...COMMANDS[id], ...handler }),
     );
     return () => stops.forEach((stop) => stop());
   }
