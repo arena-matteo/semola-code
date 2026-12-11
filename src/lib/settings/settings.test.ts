@@ -70,7 +70,6 @@ const resolve = (layers: Layers, language: string | null = null) =>
 describe("schema.json", () => {
   it("holds the settings in use, each default valid against its own rules", () => {
     expect(Object.keys(SCHEMA.settings).sort()).toEqual([
-      "dialogs.zenity",
       "explorer.showHiddenFiles",
       "files.largeFileThresholdMB",
       "files.maxFileSizeMB",
@@ -78,6 +77,7 @@ describe("schema.json", () => {
       "log.level",
       "ui.colorScheme",
       "ui.locale",
+      "zenity.prompt",
     ]);
     for (const [key, spec] of Object.entries(SCHEMA.settings)) {
       expect(validate(spec.default, spec), key).toBeNull();
@@ -96,7 +96,7 @@ describe("schema.json", () => {
       "files.largeFileThresholdMB": 20,
       "files.maxFileSizeMB": 256,
       "explorer.showHiddenFiles": true,
-      "dialogs.zenity": "ask",
+      "zenity.prompt": "ask",
     });
   });
 
@@ -110,7 +110,7 @@ describe("schema.json", () => {
       "files.largeFileThresholdMB": 20,
       "files.maxFileSizeMB": 256,
       "explorer.showHiddenFiles": true,
-      "dialogs.zenity": "ask",
+      "zenity.prompt": "ask",
     });
     expect(r.issues).toEqual([
       { layer: "user", key: "log.level", value: "loud", reason: "enum", used: "info" },

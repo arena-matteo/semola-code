@@ -129,10 +129,10 @@ describe("settings editor", () => {
 
   it("filters by key, title, description and value labels, and says when nothing matches", async () => {
     await render();
-    type(search(), "log"); // "dialogs" contains "log"
+    type(search(), "log");
     flushSync();
-    expect(keys()).toEqual(["log.captureContent", "log.level", "dialogs.zenity"]);
-    expect(count()).toBe("3 of 11 settings");
+    expect(keys()).toEqual(["log.captureContent", "log.level"]);
+    expect(count()).toBe("2 of 11 settings");
     type(search(), "dark");
     flushSync();
     expect(keys()).toEqual(["ui.colorScheme"]);

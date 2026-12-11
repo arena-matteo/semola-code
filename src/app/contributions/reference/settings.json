@@ -74,16 +74,16 @@
       "title": "settings.explorer.showHiddenFiles.title",
       "description": "settings.explorer.showHiddenFiles"
     },
-    "dialogs.zenity": {
+    "zenity.prompt": {
       "type": "string",
       "enum": ["ask", "declined"],
       "default": "ask",
       "scope": "application",
-      "title": "settings.dialogs.zenity.title",
-      "description": "settings.dialogs.zenity",
+      "title": "settings.zenity.prompt.title",
+      "description": "settings.zenity.prompt",
       "enumLabels": {
-        "ask": "settings.dialogs.zenity.ask",
-        "declined": "settings.dialogs.zenity.declined"
+        "ask": "settings.zenity.prompt.ask",
+        "declined": "settings.zenity.prompt.declined"
       }
     }
   }

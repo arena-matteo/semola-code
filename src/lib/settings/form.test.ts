@@ -62,7 +62,7 @@ describe("buildRows", () => {
       ["files.largeFileThresholdMB", "number", "Large file threshold (MB)", 20, false],
       ["files.maxFileSizeMB", "number", "Maximum file size (MB)", 256, false],
       ["explorer.showHiddenFiles", "checkbox", "Show hidden files", true, false],
-      ["dialogs.zenity", "select", "Install zenity for the system's questions", "ask", false],
+      ["zenity.prompt", "select", "Install zenity for the system's questions", "ask", false],
     ]);
     expect(rows[0]!.options).toEqual([
       { value: "system", label: "System" },
@@ -113,7 +113,7 @@ describe("filterRows", () => {
         "files.largeFileThresholdMB",
         "files.maxFileSizeMB",
         "explorer.showHiddenFiles",
-        "dialogs.zenity",
+        "zenity.prompt",
       ],
     ],
     [
@@ -126,12 +126,11 @@ describe("filterRows", () => {
         "files.largeFileThresholdMB",
         "files.maxFileSizeMB",
         "explorer.showHiddenFiles",
-        "dialogs.zenity",
+        "zenity.prompt",
       ],
     ],
-    // "dialogs" contains "log".
-    ["log", ["log.captureContent", "log.level", "dialogs.zenity"]],
-    ["zenity", ["dialogs.zenity"]],
+    ["log", ["log.captureContent", "log.level"]],
+    ["zenity", ["zenity.prompt"]],
     ["LOG LEVEL", ["log.level"]],
     ["ui.locale", ["ui.locale"]],
     ["dark", ["ui.colorScheme"]],
