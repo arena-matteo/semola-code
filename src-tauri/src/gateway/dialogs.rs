@@ -1,0 +1,78 @@
+//! OS dialogs: Open, Save, folder and workspace-file pickers, the save question, and the
+//! unsaved-changes report of the close guard. The dialogs themselves are in `crate::dialog`.
+
+use crate::dialog::{self, Guard, Prompt, SaveChoice, SavePrompt};
+use semola_core::ipc_error::IpcError;
+use semola_core::{logging, Session};
+use tauri::{Runtime, State, WebviewWindow};
+
+/// Shows the Open dialog; returns the picked file, now in scope, or null if cancelled.
+#[tauri::command]
+pub async fn pick_open_file<R: Runtime>(
+    window: WebviewWindow<R>,
+    state: State<'_, Session>,
+    title: Option<String>,
+) -> Result<Option<String>, IpcError> {
+    dialog::pick_open_file(&window, &state.scope, title)
+}
+
+/// Shows the Save dialog; returns the chosen file, now in scope, or null if cancelled.
+#[tauri::command]
+pub async fn pick_save_file<R: Runtime>(
+    window: WebviewWindow<R>,
+    state: State<'_, Session>,
+    title: Option<String>,
+    suggested_name: Option<String>,
+) -> Result<Option<String>, IpcError> {
+    dialog::pick_save_file(&window, &state.scope, title, suggested_name)
+}
+
+/// Shows the folder dialog; the picked folder becomes a workspace folder (`explorer.root`) and
+/// is returned canonical, or null if cancelled.
+#[tauri::command]
+pub async fn pick_folder<R: Runtime>(
+    window: WebviewWindow<R>,
+    state: State<'_, Session>,
+    title: Option<String>,
+) -> Result<Option<String>, IpcError> {
+    let Some(root) = dialog::pick_folder(&window, &state.scope, title)? else {
+        return Ok(None);
+    };
+    logging::log_event(
+        "explorer.root",
+        serde_json::json!({"action": "add", "path": root.display().to_string(), "source": "dialog"}),
+    );
+    Ok(Some(root.display().to_string()))
+}
+
+/// Shows the Open or Save dialog for a workspace file; the file joins the scope.
+#[tauri::command]
+pub async fn pick_workspace_file<R: Runtime>(
+    window: WebviewWindow<R>,
+    state: State<'_, Session>,
+    save: bool,
+    title: Option<String>,
+    filter_name: Option<String>,
+    suggested_name: Option<String>,
+) -> Result<Option<String>, IpcError> {
+    dialog::pick_workspace_file(
+        &window,
+        &state.scope,
+        save,
+        title,
+        filter_name,
+        suggested_name,
+    )
+}
+
+/// Asks whether to save a document's changes before its tab closes: Save, Don't Save or Cancel.
+#[tauri::command]
+pub async fn confirm_save<R: Runtime>(window: WebviewWindow<R>, prompt: SavePrompt) -> SaveChoice {
+    dialog::confirm_save(&window, prompt)
+}
+
+/// The UI reports unsaved changes (and the texts of the close question).
+#[tauri::command]
+pub fn set_dirty(guard: State<'_, Guard>, dirty: bool, prompt: Option<Prompt>) {
+    guard.set(dirty, prompt);
+}

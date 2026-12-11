@@ -59,7 +59,8 @@ The CodeMirror packages bring these transitive packages, all MIT: `@codemirror/s
 
 | Crate | Version | Kind | License | Purpose |
 | --- | --- | --- | --- | --- |
-| `tauri` | 2.13.0 | normal | Apache-2.0 OR MIT | Application shell, windows, IPC |
+| `tauri` | 2.13.0 | normal | Apache-2.0 OR MIT | Application shell, windows, IPC; as a dev-dependency also with the `test` feature (mock runtime for the contract test) |
+| `ts-rs` | 12.0.1 | dev (and `semola-core` feature `bindings`) | MIT | Renders the IPC types as TypeScript for `src/lib/ipc/generated/` (bindings test); not in a release build. Chosen over `specta` (release candidate, needs Rust 1.95) |
 | `serde` | 1.0.229 | normal | MIT OR Apache-2.0 | (De)serialization for IPC payloads |
 | `serde_json` | 1.0.154 | normal | MIT OR Apache-2.0 | JSON for IPC and config; used by the config test |
 | `tauri-plugin-log` | 2.10.2 | normal | Apache-2.0 OR MIT | Activity log: file target in `<data>/logs/`, size rotation, JS bridge |

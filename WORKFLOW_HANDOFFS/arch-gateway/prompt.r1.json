@@ -1,0 +1,168 @@
+{
+  "schema_version": "2.0",
+  "task_id": "arch-gateway",
+  "revision": 1,
+  "intent": {
+    "objective": "Refactor A2 of ADR-0002: every Tauri command in a gateway module (src-tauri/src/gateway) with no logic, the dialog logic left in its BE4FE module; the IPC types generated with ts-rs into src/lib/ipc/generated (a Rust test fails when they are stale); the FE client typed against the generated command table; a contract test calls every command through the real IPC layer; no behaviour change.",
+    "task_class": "substantial"
+  },
+  "scope": {
+    "allowed_paths": [
+      "src-tauri/Cargo.toml",
+      "src-tauri/Cargo.lock",
+      "src-tauri/crates/core",
+      "src-tauri/src",
+      "src/lib/ipc",
+      "src/lib/log.ts",
+      ".prettierignore",
+      "eslint.config.js",
+      "docs/architecture",
+      "docs/ARCHITECTURE.md",
+      "docs/DEPENDENCIES.md",
+      "README.md",
+      "CHANGELOG.md",
+      "WORKFLOW_HANDOFFS/arch-gateway"
+    ],
+    "exclusions": [
+      "BE4FE crates (A3)",
+      "FE contributions (A4)",
+      "New commands or events",
+      "Changing command names, argument names or payloads",
+      "ts-rs in the release binary"
+    ],
+    "constraints": [
+      "ADR-0002 (docs/ARCHITECTURE.md) is binding",
+      "Owner approval needed for the IPC contract and the new dependency: this plan",
+      "No behaviour change: every existing test and the end-to-end check pass unchanged",
+      "Verification commands are single exact commands",
+      "Every edited file must be inside the current step's paths",
+      "Merge only after green CI",
+      "No-reply identity only"
+    ]
+  },
+  "context": {
+    "facts": [
+      {
+        "id": "F1",
+        "statement": "The owner asked to proceed with the next architecture task, A2.",
+        "source_ref": "A1",
+        "locator": "Request"
+      },
+      {
+        "id": "F2",
+        "statement": "28 commands: 22 in lib.rs, 6 in dialog.rs; no events.",
+        "source_ref": "A2",
+        "locator": "Evidence"
+      },
+      {
+        "id": "F3",
+        "statement": "ts-rs 12.0.1 is stable and MIT; specta is a release candidate needing Rust 1.95.",
+        "source_ref": "A2",
+        "locator": "Evidence"
+      },
+      {
+        "id": "F4",
+        "statement": "tauri 2.13.0 offers a test feature with a mock runtime and get_ipc_response.",
+        "source_ref": "A2",
+        "locator": "Evidence"
+      }
+    ],
+    "assumptions": [
+      "U1: ts-rs 12 builds with Rust 1.94 and the pinned serde (checked in S2; contingency in THINK)."
+    ],
+    "blocking_unknowns": []
+  },
+  "artifacts": [
+    {
+      "id": "A1",
+      "path": "WORKFLOW_HANDOFFS/arch-gateway/REQUEST.md",
+      "purpose": "Owner request and the roadmap task request"
+    },
+    {
+      "id": "A2",
+      "path": "WORKFLOW_HANDOFFS/arch-gateway/THINK.md",
+      "purpose": "Decision record"
+    }
+  ],
+  "acceptance_criteria": [
+    {
+      "id": "AC1",
+      "condition": "THINK 1: every command in src-tauri/src/gateway, same names and payloads; lib.rs holds run() and the module list; dialog.rs only dialog logic; layers.json knows gateway; npm run verify passes.",
+      "verification": {
+        "kind": "command",
+        "instruction": "npm run verify",
+        "expected_result": "exit 0",
+        "match": {
+          "exit_code": 0
+        }
+      }
+    },
+    {
+      "id": "AC2",
+      "condition": "THINK 2-3: ts-rs behind the core feature bindings and as an app dev-dependency; generated types and commands.ts in src/lib/ipc/generated; the bindings test fails on stale files; npm run verify passes.",
+      "verification": {
+        "kind": "command",
+        "instruction": "npm run verify",
+        "expected_result": "exit 0",
+        "match": {
+          "exit_code": 0
+        }
+      }
+    },
+    {
+      "id": "AC3",
+      "condition": "THINK 4: types.ts re-exports the generated types; the client functions keep their names and signatures and are typed against commands.ts; every FE test passes unchanged; npm run verify passes.",
+      "verification": {
+        "kind": "command",
+        "instruction": "npm run verify",
+        "expected_result": "exit 0",
+        "match": {
+          "exit_code": 0
+        }
+      }
+    },
+    {
+      "id": "AC4",
+      "condition": "THINK 5: the contract test calls every command in COMMANDS through the real IPC layer; npm run verify passes.",
+      "verification": {
+        "kind": "command",
+        "instruction": "npm run verify",
+        "expected_result": "exit 0",
+        "match": {
+          "exit_code": 0
+        }
+      }
+    },
+    {
+      "id": "AC5",
+      "condition": "THINK 6-7: debug build, explorer e2e, a real start compared with the build before; ARCHITECTURE.md, DEPENDENCIES.md (ts-rs, MIT), README.md, CHANGELOG.md; PR into env/dev, CI green on three systems, squash-merge.",
+      "verification": {
+        "kind": "command",
+        "instruction": "gh run list --branch chore/arch-gateway --workflow CI --limit 1",
+        "expected_result": "the latest run is listed",
+        "match": {
+          "exit_code": 0
+        }
+      }
+    }
+  ],
+  "approval": {
+    "status": "pending",
+    "evidence": null
+  },
+  "created_at": "2026-12-11T12:00:07Z",
+  "predecessor": {
+    "path": "WORKFLOW_HANDOFFS/arch-gateway/brief.r1.json",
+    "handoff_id": "arch-gateway.brief.r1",
+    "revision": 1
+  },
+  "handoff_id": "arch-gateway.prompt.r1",
+  "stage": "prompt",
+  "producer": "Prompter",
+  "consumer": "Planner",
+  "payload": {
+    "implementation_prompt": "Apply THINK decisions 1-7 in five steps, each leaving npm run verify green; PR into env/dev; merge after green CI.",
+    "done_when": "AC1-AC5 PASS."
+  },
+  "next_action": "Planner writes the plan."
+}

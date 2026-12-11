@@ -1,0 +1,156 @@
+{
+  "schema_version": "2.0",
+  "task_id": "arch-gateway",
+  "handoff_id": "arch-gateway.report.S5.r2",
+  "revision": 2,
+  "created_at": "2026-12-11T12:52:53Z",
+  "stage": "report",
+  "producer": "Executor",
+  "consumer": "User",
+  "predecessor": {
+    "path": "WORKFLOW_HANDOFFS/arch-gateway/plan.r2.approved.json",
+    "handoff_id": "arch-gateway.plan.r2.approved",
+    "revision": 2,
+    "sha256": "9b091f7e3591031490bc72759a0101b3a48147bfb6405d3190559d3d46f7140c"
+  },
+  "intent": {
+    "objective": "Refactor A2 of ADR-0002: every Tauri command in a gateway module (src-tauri/src/gateway) with no logic, the dialog logic left in its BE4FE module; the IPC types generated with ts-rs into src/lib/ipc/generated (a Rust test fails when they are stale); the FE client typed against the generated command table; a contract test calls every command through the real IPC layer; no behaviour change.",
+    "task_class": "substantial"
+  },
+  "scope": {
+    "allowed_paths": [
+      "src-tauri/Cargo.toml",
+      "src-tauri/Cargo.lock",
+      "src-tauri/crates/core",
+      "src-tauri/src",
+      "src/lib/ipc",
+      "src/lib/log.ts",
+      ".prettierignore",
+      "eslint.config.js",
+      "docs/architecture",
+      "docs/ARCHITECTURE.md",
+      "docs/DEPENDENCIES.md",
+      "README.md",
+      "CHANGELOG.md",
+      "WORKFLOW_HANDOFFS/arch-gateway"
+    ],
+    "exclusions": [
+      "BE4FE crates (A3)",
+      "FE contributions (A4)",
+      "New commands or events",
+      "Changing command names, argument names or payloads",
+      "ts-rs in the release binary"
+    ],
+    "constraints": [
+      "ADR-0002 (docs/ARCHITECTURE.md) is binding",
+      "Owner approval needed for the IPC contract and the new dependency: this plan",
+      "No behaviour change: every existing test and the end-to-end check pass unchanged",
+      "Verification commands are single exact commands",
+      "Every edited file must be inside the current step's paths",
+      "Merge only after green CI",
+      "No-reply identity only"
+    ]
+  },
+  "context": {
+    "facts": [],
+    "assumptions": [],
+    "blocking_unknowns": []
+  },
+  "artifacts": [
+    {
+      "id": "PLAN",
+      "path": "WORKFLOW_HANDOFFS/arch-gateway/plan.r2.approved.json",
+      "purpose": "Approved plan executed by this report",
+      "sha256": "9b091f7e3591031490bc72759a0101b3a48147bfb6405d3190559d3d46f7140c"
+    }
+  ],
+  "acceptance_criteria": [
+    {
+      "id": "AC1",
+      "condition": "THINK 1: every command in src-tauri/src/gateway, same names and payloads; lib.rs holds run() and the module list; dialog.rs only dialog logic; layers.json knows gateway; npm run verify passes.",
+      "verification": {
+        "kind": "command",
+        "instruction": "npm run verify",
+        "expected_result": "exit 0",
+        "match": {
+          "exit_code": 0
+        }
+      }
+    },
+    {
+      "id": "AC2",
+      "condition": "THINK 2-3: ts-rs behind the core feature bindings and as an app dev-dependency; generated types and commands.ts in src/lib/ipc/generated; the bindings test fails on stale files; npm run verify passes.",
+      "verification": {
+        "kind": "command",
+        "instruction": "npm run verify",
+        "expected_result": "exit 0",
+        "match": {
+          "exit_code": 0
+        }
+      }
+    },
+    {
+      "id": "AC3",
+      "condition": "THINK 4: types.ts re-exports the generated types; the client functions keep their names and signatures and are typed against commands.ts; every FE test passes unchanged; npm run verify passes.",
+      "verification": {
+        "kind": "command",
+        "instruction": "npm run verify",
+        "expected_result": "exit 0",
+        "match": {
+          "exit_code": 0
+        }
+      }
+    },
+    {
+      "id": "AC4",
+      "condition": "THINK 5: the contract test calls every command in COMMANDS through the real IPC layer; npm run verify passes.",
+      "verification": {
+        "kind": "command",
+        "instruction": "npm run verify",
+        "expected_result": "exit 0",
+        "match": {
+          "exit_code": 0
+        }
+      }
+    },
+    {
+      "id": "AC5",
+      "condition": "THINK 6-7: debug build, explorer e2e, a real start compared with the build before; ARCHITECTURE.md, DEPENDENCIES.md (ts-rs, MIT), README.md, CHANGELOG.md; PR into env/dev, CI green on three systems, squash-merge.",
+      "verification": {
+        "kind": "command",
+        "instruction": "gh run list --branch chore/arch-gateway --workflow CI --limit 1",
+        "expected_result": "the latest run is listed",
+        "match": {
+          "exit_code": 0
+        }
+      }
+    }
+  ],
+  "approval": {
+    "status": "pending",
+    "evidence": null
+  },
+  "payload": {
+    "plan_ref": "PLAN",
+    "step_id": "S5",
+    "status": "PASS",
+    "correction_cycles": 1,
+    "changed_paths": [
+      "WORKFLOW_HANDOFFS/arch-gateway/evidence/S5.AC5.r2.json",
+      "WORKFLOW_HANDOFFS/arch-gateway/evidence/S5.ci.txt"
+    ],
+    "results": [
+      {
+        "criterion_ref": "AC5",
+        "status": "PASS",
+        "evidence": "exit_code=0; output_sha256=fc667054e98b646d9547a527d1e9b58263733c492c63b4854a12684453a5553e; WORKFLOW_HANDOFFS/arch-gateway/evidence/S5.ci.txt and S5.runtime.txt. Debug builds of env/dev 045eb61 and of this branch; explorer e2e 8/8 on the new build; a real start with a folder and a file logs the same 10 events with the same fields before and after, timings aside; ARCHITECTURE.md (gateway section, module map), DEPENDENCIES.md (ts-rs 12.0.1 MIT dev/feature only, tauri test feature), README.md, CHANGELOG.md (commit cd37863); PR #38 into env/dev. Correction cycle: the first CI run (48783407267) failed on Windows in the contract test (a Unix-only absolute path, report.S5.r1.json BLOCKED); plan revision 2 reopened S4 (report.S4.r2.json, 42ee081); CI run 48785388892 is green on Ubuntu, macOS and Windows, msrv, actionlint and handoffs, and the contract test passes on all three. Squash-merge into env/dev follows, with no exception.",
+        "evidence_ref": {
+          "path": "WORKFLOW_HANDOFFS/arch-gateway/evidence/S5.AC5.r2.json",
+          "sha256": "647e4b7911662bd2b54ec8104ff54914d9bbf5b6334f653d9b76d163b8910b1a"
+        }
+      }
+    ],
+    "next_step": null
+  },
+  "next_action": "Human reviews the report; the next step starts only on an explicit go-ahead."
+}

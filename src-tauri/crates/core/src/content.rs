@@ -30,6 +30,7 @@ pub const TERMINAL_DIR_NAME: &str = "terminal";
 
 /// What a content event holds.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
+#[cfg_attr(feature = "bindings", derive(ts_rs::TS))]
 #[serde(rename_all = "lowercase")]
 pub enum ContentKind {
     File,

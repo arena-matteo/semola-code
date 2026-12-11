@@ -1,0 +1,161 @@
+{
+  "schema_version": "2.0",
+  "task_id": "arch-gateway",
+  "handoff_id": "arch-gateway.report.S3.r1",
+  "revision": 1,
+  "created_at": "2026-12-11T12:21:02Z",
+  "stage": "report",
+  "producer": "Executor",
+  "consumer": "User",
+  "predecessor": {
+    "path": "WORKFLOW_HANDOFFS/arch-gateway/plan.r1.approved.json",
+    "handoff_id": "arch-gateway.plan.r1.approved",
+    "revision": 1,
+    "sha256": "507e42c12db57b7ef348f389a4272dba73588b570fdd9cfd1f2fdf860c687469"
+  },
+  "intent": {
+    "objective": "Refactor A2 of ADR-0002: every Tauri command in a gateway module (src-tauri/src/gateway) with no logic, the dialog logic left in its BE4FE module; the IPC types generated with ts-rs into src/lib/ipc/generated (a Rust test fails when they are stale); the FE client typed against the generated command table; a contract test calls every command through the real IPC layer; no behaviour change.",
+    "task_class": "substantial"
+  },
+  "scope": {
+    "allowed_paths": [
+      "src-tauri/Cargo.toml",
+      "src-tauri/Cargo.lock",
+      "src-tauri/crates/core",
+      "src-tauri/src",
+      "src/lib/ipc",
+      "src/lib/log.ts",
+      ".prettierignore",
+      "eslint.config.js",
+      "docs/architecture",
+      "docs/ARCHITECTURE.md",
+      "docs/DEPENDENCIES.md",
+      "README.md",
+      "CHANGELOG.md",
+      "WORKFLOW_HANDOFFS/arch-gateway"
+    ],
+    "exclusions": [
+      "BE4FE crates (A3)",
+      "FE contributions (A4)",
+      "New commands or events",
+      "Changing command names, argument names or payloads",
+      "ts-rs in the release binary"
+    ],
+    "constraints": [
+      "ADR-0002 (docs/ARCHITECTURE.md) is binding",
+      "Owner approval needed for the IPC contract and the new dependency: this plan",
+      "No behaviour change: every existing test and the end-to-end check pass unchanged",
+      "Verification commands are single exact commands",
+      "Every edited file must be inside the current step's paths",
+      "Merge only after green CI",
+      "No-reply identity only"
+    ]
+  },
+  "context": {
+    "facts": [],
+    "assumptions": [],
+    "blocking_unknowns": []
+  },
+  "artifacts": [
+    {
+      "id": "PLAN",
+      "path": "WORKFLOW_HANDOFFS/arch-gateway/plan.r1.approved.json",
+      "purpose": "Approved plan executed by this report",
+      "sha256": "507e42c12db57b7ef348f389a4272dba73588b570fdd9cfd1f2fdf860c687469"
+    }
+  ],
+  "acceptance_criteria": [
+    {
+      "id": "AC1",
+      "condition": "THINK 1: every command in src-tauri/src/gateway, same names and payloads; lib.rs holds run() and the module list; dialog.rs only dialog logic; layers.json knows gateway; npm run verify passes.",
+      "verification": {
+        "kind": "command",
+        "instruction": "npm run verify",
+        "expected_result": "exit 0",
+        "match": {
+          "exit_code": 0
+        }
+      }
+    },
+    {
+      "id": "AC2",
+      "condition": "THINK 2-3: ts-rs behind the core feature bindings and as an app dev-dependency; generated types and commands.ts in src/lib/ipc/generated; the bindings test fails on stale files; npm run verify passes.",
+      "verification": {
+        "kind": "command",
+        "instruction": "npm run verify",
+        "expected_result": "exit 0",
+        "match": {
+          "exit_code": 0
+        }
+      }
+    },
+    {
+      "id": "AC3",
+      "condition": "THINK 4: types.ts re-exports the generated types; the client functions keep their names and signatures and are typed against commands.ts; every FE test passes unchanged; npm run verify passes.",
+      "verification": {
+        "kind": "command",
+        "instruction": "npm run verify",
+        "expected_result": "exit 0",
+        "match": {
+          "exit_code": 0
+        }
+      }
+    },
+    {
+      "id": "AC4",
+      "condition": "THINK 5: the contract test calls every command in COMMANDS through the real IPC layer; npm run verify passes.",
+      "verification": {
+        "kind": "command",
+        "instruction": "npm run verify",
+        "expected_result": "exit 0",
+        "match": {
+          "exit_code": 0
+        }
+      }
+    },
+    {
+      "id": "AC5",
+      "condition": "THINK 6-7: debug build, explorer e2e, a real start compared with the build before; ARCHITECTURE.md, DEPENDENCIES.md (ts-rs, MIT), README.md, CHANGELOG.md; PR into env/dev, CI green on three systems, squash-merge.",
+      "verification": {
+        "kind": "command",
+        "instruction": "gh run list --branch chore/arch-gateway --workflow CI --limit 1",
+        "expected_result": "the latest run is listed",
+        "match": {
+          "exit_code": 0
+        }
+      }
+    }
+  ],
+  "approval": {
+    "status": "pending",
+    "evidence": null
+  },
+  "payload": {
+    "plan_ref": "PLAN",
+    "step_id": "S3",
+    "status": "PASS",
+    "correction_cycles": 0,
+    "changed_paths": [
+      "src/lib/ipc/app.ts",
+      "src/lib/ipc/call.ts",
+      "src/lib/ipc/files.ts",
+      "src/lib/ipc/log.ts",
+      "src/lib/ipc/types.ts",
+      "src/lib/ipc/workspace.ts",
+      "src/lib/log.ts"
+    ],
+    "results": [
+      {
+        "criterion_ref": "AC3",
+        "status": "PASS",
+        "evidence": "exit_code=0; output_sha256=c611ef6c52df23a95f03fe4a93e2e50f165030c36ce616fc434bcdd1d38a38c1; npm run verify passes: the 563 Vitest tests unchanged, typecheck 0 errors, check:layers 53 dependencies (new: lib/log.ts -> lib/ipc, allowed) / 4 known / 0 new / 0 stale. src/lib/ipc/call.ts: call(name, ...args) typed by generated/commands.ts (no arguments for a command that takes none; invoke without an argument object then, as before). A throw-away probe file proved the checks: an unknown command name, a wrong argument name, missing arguments, a wrong result type and arguments to a no-argument command were all type errors (5 of 5); the file was deleted. types.ts re-exports the 23 generated types under today's names and keeps the front-end-only aliases SettingsFile, Settings and Encoding; app.ts, files.ts, workspace.ts and ipc/log.ts call through call(); function names and signatures unchanged. Deviation from the plan: src/lib/log.ts keeps its direct invoke of log_content (typed against Commands['log_content']['args'] and using the generated ContentKind), because moving it into lib/ipc removes the baseline entry fe lib/log.ts -> @tauri-apps/api/core, which is outside this step's paths and is assigned to A4 in docs/ARCHITECTURE.md.",
+        "evidence_ref": {
+          "path": "WORKFLOW_HANDOFFS/arch-gateway/evidence/S3.AC3.r1.json",
+          "sha256": "254322d5da1c413a3224ab31e507d4f9138de01655de6b793602bb44fbd5b7b1"
+        }
+      }
+    ],
+    "next_step": "S4"
+  },
+  "next_action": "Human reviews the report; the next step starts only on an explicit go-ahead."
+}

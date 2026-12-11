@@ -4,9 +4,11 @@
 // call must not break the UI.
 import { invoke } from "@tauri-apps/api/core";
 import { error as logError, info as logInfo, warn as logWarn } from "@tauri-apps/plugin-log";
+import type { Commands } from "./ipc/generated/commands";
+import type { ContentKind } from "./ipc/types";
 
-/** What a content event holds (Rust `ContentKind`). */
-export type ContentKind = "file" | "edit" | "clipboard" | "env" | "settings";
+/** What a content event holds (Rust `ContentKind`, generated). */
+export type { ContentKind };
 
 export type EventLevel = "info" | "warn" | "error";
 
@@ -36,7 +38,10 @@ export async function logEvent(
 /** Writes a content event (file text, an edit, the clipboard); redacted and capped in Rust. */
 export async function logContent(kind: ContentKind, source: string, text: string): Promise<void> {
   try {
-    await invoke("log_content", { kind, source, text });
+    // Still a direct call until A4 moves the log client into lib/ipc (docs/ARCHITECTURE.md
+    // baseline); its arguments are checked against the generated command table.
+    const args: Commands["log_content"]["args"] = { kind, source, text };
+    await invoke("log_content", args);
   } catch {
     // Logging must never break the UI.
   }
