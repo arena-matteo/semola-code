@@ -229,6 +229,22 @@ fn contract_every_command_answers_with_its_declared_type() {
     let root = opened.folders[0].path.clone();
     let listing: semola_workspace::Listing = h.ok("list_dir", json!({ "path": root }));
     assert_eq!(listing.entries.len(), 1);
+    let made: semola_workspace::Created = h.ok(
+        "create_entry",
+        json!({ "parent": root, "name": "new/.env.local", "kind": "file" }),
+    );
+    assert_eq!(made.folders.len(), 1);
+    assert!(made.warnings.is_empty());
+    h.err(
+        "create_entry",
+        json!({ "parent": root, "name": "new", "kind": "folder" }),
+        IpcErrorCode::Exists,
+    );
+    h.err(
+        "create_entry",
+        json!({ "parent": root, "name": "..", "kind": "file" }),
+        IpcErrorCode::InvalidName,
+    );
     let () = h.ok(
         "save_workspace",
         json!({ "path": ws, "json": { "folders": [{ "path": root }] } }),
