@@ -1,0 +1,20 @@
+{
+  "schema": 1,
+  "task_id": "arch-module-boundaries",
+  "plan_path": "WORKFLOW_HANDOFFS/arch-module-boundaries/plan.r1.approved.json",
+  "plan_sha256": "54a40303ab9285c1dbabc96797b1ef97279d9b8a70518093e00f161895a10dd2",
+  "step_id": "S3",
+  "criterion_ref": "AC3",
+  "command": "gh run list --branch chore/arch-module-boundaries --workflow CI --limit 1",
+  "cwd": ".",
+  "started_at": "2026-12-11T10:13:48Z",
+  "duration_seconds": 0.848,
+  "exit_code": 0,
+  "timed_out": false,
+  "output_tail": "completed\tfailure\tdocs: module architecture (ADR-0002) and layer check\tCI\tchore/arch-module-boundaries\tpull_request\t48761048256\t4s\t2026-12-11T10:10:08Z\n",
+  "output_sha256": "11b68b2389ae4da89d073a5e04d23a5dcab8e5ecff7e4a24bf8c7bc0fa00015d",
+  "match": {
+    "exit_code": 0
+  },
+  "match_result": true
+}
