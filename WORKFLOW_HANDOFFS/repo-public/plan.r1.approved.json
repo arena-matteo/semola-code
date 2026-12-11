@@ -1,0 +1,200 @@
+{
+  "schema_version": "2.0",
+  "task_id": "repo-public",
+  "revision": 1,
+  "intent": {
+    "objective": "Make the GitHub repository public and read-only for everyone but the owner: visibility public, interaction limit collaborators-only, branch protection on main and env/dev, fork PR workflows need approval, secret scanning and push protection; no-reply identity unchanged; docs updated.",
+    "task_class": "small_change"
+  },
+  "scope": {
+    "allowed_paths": [
+      "README.md",
+      "CONTRIBUTING.md",
+      "CHANGELOG.md",
+      "WORKFLOW_HANDOFFS/repo-public"
+    ],
+    "exclusions": [
+      "Adding collaborators",
+      "Rewriting history",
+      "Required status checks (later, once CI runs green)",
+      "Changing the git identity",
+      "Code changes"
+    ],
+    "constraints": [
+      "Owner decisions: public, nobody else may change the repository for now, no-reply identity kept",
+      "No force-push or history rewrite",
+      "Verification commands are single exact commands",
+      "Every edited file must be inside the current step's paths",
+      "Plan <= 6 atomic steps, one Conventional Commit per step on branch chore/repo-public from env/dev, PR into env/dev, no-reply identity only, manual handoffs",
+      "Owner approves the exact plan revision with wf approve before any change (HIGH: publishing cannot be undone)"
+    ]
+  },
+  "context": {
+    "facts": [
+      {
+        "id": "F1",
+        "statement": "The owner asked to make the repository public and read-only for others, keeping the no-reply identity.",
+        "source_ref": "A1",
+        "locator": "Original request"
+      },
+      {
+        "id": "F2",
+        "statement": "The history holds only no-reply identities, fake test tokens, test paths and old redacted-era paths with the account name; no secret, personal email or environment dump.",
+        "source_ref": "A2",
+        "locator": "Evidence"
+      }
+    ],
+    "assumptions": [
+      "U1: the gh token has admin rights on the repository (it changed the default branch in env-dev-branching)."
+    ],
+    "blocking_unknowns": []
+  },
+  "artifacts": [
+    {
+      "id": "A1",
+      "path": "WORKFLOW_HANDOFFS/repo-public/REQUEST.md",
+      "purpose": "Owner request, verbatim"
+    },
+    {
+      "id": "A2",
+      "path": "WORKFLOW_HANDOFFS/repo-public/THINK.md",
+      "purpose": "Decision record: evidence with the history audit, decisions, deviations, risk, rollback"
+    }
+  ],
+  "acceptance_criteria": [
+    {
+      "id": "AC1",
+      "condition": "THINK decisions 1-5: the repository is public; interaction limit collaborators_only for six months; main and env/dev protected (pull request required, no force push, no deletion, admins not enforced); fork PR workflows need approval for all outside contributors; secret scanning and push protection enabled; the resulting settings recorded as evidence.",
+      "verification": {
+        "kind": "command",
+        "instruction": "gh api repos/arena-matteo/semola-code --jq .visibility",
+        "expected_result": "exit 0 and public",
+        "match": {
+          "exit_code": 0
+        }
+      }
+    },
+    {
+      "id": "AC2",
+      "condition": "THINK decision 6: README, CONTRIBUTING and CHANGELOG describe the public, read-only repository, the protection on GitHub and the CI minutes; Prettier clean.",
+      "verification": {
+        "kind": "command",
+        "instruction": "npx prettier --check README.md CONTRIBUTING.md CHANGELOG.md",
+        "expected_result": "exit 0",
+        "match": {
+          "exit_code": 0
+        }
+      }
+    },
+    {
+      "id": "AC3",
+      "condition": "The PR into env/dev is merged after green CI, or the owner records an exception with local CI evidence if CI cannot run.",
+      "verification": {
+        "kind": "command",
+        "instruction": "gh run list --branch chore/repo-public --workflow CI --limit 1",
+        "expected_result": "the latest run is listed",
+        "match": {
+          "exit_code": 0
+        }
+      }
+    }
+  ],
+  "approval": {
+    "status": "approved",
+    "evidence": {
+      "source_ref": "wf approve WORKFLOW_HANDOFFS/repo-public/plan.r1.json",
+      "statement": "Approved repo-public plan r1",
+      "approved_revision": 1,
+      "approved_sha256": "ba48d43b8f76bb70184cc3988ff774095f9631192d7517e62fd5c00b95f88a4b",
+      "approved_by": "semola",
+      "approved_at": "2026-12-11T10:30:52Z"
+    }
+  },
+  "created_at": "2026-12-11T10:30:52Z",
+  "predecessor": {
+    "path": "WORKFLOW_HANDOFFS/repo-public/prompt.r1.json",
+    "handoff_id": "repo-public.prompt.r1",
+    "revision": 1
+  },
+  "handoff_id": "repo-public.plan.r1.approved",
+  "stage": "plan",
+  "producer": "Planner",
+  "consumer": "Executor",
+  "payload": {
+    "summary": "3 steps: repository public and read-only for others with protection, interaction limits, fork approval and secret scanning (S1); docs (S2); PR into env/dev, CI, merge (S3). Risk HIGH: publishing cannot be undone. Rollback: back to private; settings can be turned off.",
+    "decision_record": "A2",
+    "risk": {
+      "level": "HIGH",
+      "triggers": [
+        "publishing the code and its history cannot be undone",
+        "repository security settings change"
+      ]
+    },
+    "steps": [
+      {
+        "id": "S1",
+        "action": "THINK 1-5: gh repo edit --visibility public --accept-visibility-change-consequences; interaction limit collaborators_only (six_months); branch protection on main and env/dev (required_pull_request_reviews with 0 approvals, allow_force_pushes false, allow_deletions false, enforce_admins false); fork PR contributor approval all_external_contributors; secret scanning and push protection enabled; read every setting back into evidence/S1.settings.txt.",
+        "paths": [
+          "WORKFLOW_HANDOFFS/repo-public/evidence"
+        ],
+        "depends_on": [],
+        "acceptance_refs": [
+          "AC1"
+        ],
+        "verification": {
+          "kind": "command",
+          "instruction": "gh api repos/arena-matteo/semola-code --jq .visibility",
+          "expected_result": "exit 0 and public",
+          "match": {
+            "exit_code": 0
+          }
+        }
+      },
+      {
+        "id": "S2",
+        "action": "THINK 6: README (repository public and read-only for others; CI minutes on standard runners free, quota exception ends when CI runs; merge rule), CONTRIBUTING (branch protection on GitHub plus the local hook; interaction limits), CHANGELOG.",
+        "paths": [
+          "README.md",
+          "CONTRIBUTING.md",
+          "CHANGELOG.md"
+        ],
+        "depends_on": [
+          "S1"
+        ],
+        "acceptance_refs": [
+          "AC2"
+        ],
+        "verification": {
+          "kind": "command",
+          "instruction": "npx prettier --check README.md CONTRIBUTING.md CHANGELOG.md",
+          "expected_result": "exit 0",
+          "match": {
+            "exit_code": 0
+          }
+        }
+      },
+      {
+        "id": "S3",
+        "action": "Push, PR into env/dev; CI (green on the now public repository, or every CI job reproduced locally and an owner exception recorded if it cannot run); squash-merge.",
+        "paths": [
+          "WORKFLOW_HANDOFFS/repo-public/evidence"
+        ],
+        "depends_on": [
+          "S2"
+        ],
+        "acceptance_refs": [
+          "AC3"
+        ],
+        "verification": {
+          "kind": "command",
+          "instruction": "gh run list --branch chore/repo-public --workflow CI --limit 1",
+          "expected_result": "the latest run is listed",
+          "match": {
+            "exit_code": 0
+          }
+        }
+      }
+    ]
+  },
+  "next_action": "Owner reviews and approves the exact plan revision with wf approve."
+}
