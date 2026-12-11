@@ -1,0 +1,22 @@
+{
+  "workbench.action.addRootFolder": {
+    "title": "command.workbench.action.addRootFolder",
+    "category": "command.category.file"
+  },
+  "workbench.action.removeRootFolder": {
+    "title": "command.workbench.action.removeRootFolder",
+    "category": "command.category.file"
+  },
+  "workbench.action.openWorkspace": {
+    "title": "command.workbench.action.openWorkspace",
+    "category": "command.category.file"
+  },
+  "workbench.action.saveWorkspaceAs": {
+    "title": "command.workbench.action.saveWorkspaceAs",
+    "category": "command.category.file"
+  },
+  "workbench.action.closeFolder": {
+    "title": "command.workbench.action.closeFolder",
+    "category": "command.category.file"
+  }
+}

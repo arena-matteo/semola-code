@@ -73,6 +73,24 @@ const isOpenableEntry = (e: DirEntry) =>
   e.kind === "file" || (e.kind === "symlink" && e.target === "file");
 
 /** Whether `path` is `folder` or inside it, with either separator. */
+/** The last segment of a path (trailing separators ignored). */
+export function baseName(path: string): string {
+  const trimmed = path.replace(/[\\/]+$/, "");
+  return trimmed.slice(Math.max(trimmed.lastIndexOf("/"), trimmed.lastIndexOf("\\")) + 1) || path;
+}
+
+/**
+ * The workspace as the explorer view sees it (feature-views, THINK decision 3): declared here so
+ * the explorer does not import the workspace feature; the shell passes the workspace store.
+ */
+export interface ExplorerWorkspace extends Readable<{
+  file: string | null;
+  folders: readonly unknown[];
+  error: string | null;
+}> {
+  dismissError(): void;
+}
+
 export function isInside(path: string, folder: string): boolean {
   if (path === folder) return true;
   return path.startsWith(`${folder}/`) || path.startsWith(`${folder}\\`);

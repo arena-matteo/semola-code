@@ -1,0 +1,17 @@
+{
+  "settings.explorer.showHiddenFiles.title": "Mostra file nascosti",
+  "settings.explorer.showHiddenFiles": "Mostra in Esplora i file e le cartelle il cui nome inizia con un punto (e, su Windows, quelli contrassegnati come nascosti). Si può impostare anche in un file workspace.",
+  "command.workbench.files.action.refreshFilesExplorer": "Aggiorna Esplora risorse",
+  "command.workbench.files.action.collapseExplorerFolders": "Comprimi cartelle in Esplora risorse",
+  "explorer.empty": "Nessuna cartella aperta.",
+  "explorer.addFolder": "Aggiungi cartella…",
+  "explorer.openWorkspace": "Apri workspace…",
+  "explorer.refresh": "Aggiorna",
+  "explorer.collapseAll": "Comprimi tutto",
+  "explorer.removeFolder": "Rimuovi cartella dal workspace",
+  "explorer.untitled": "Senza titolo (workspace)",
+  "explorer.treeLabel": "File",
+  "explorer.menuLabel": "Azioni per {name}",
+  "explorer.missingFolder": "Cartella non trovata: {path}",
+  "explorer.unreachable": "Link fuori dalle cartelle del workspace, o interrotto: {path}"
+}

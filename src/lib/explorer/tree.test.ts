@@ -1,6 +1,6 @@
 // The explorer tree model (m1-explorer-multiroot, THINK decision 4) with a fake list_dir.
 import { describe, expect, it } from "vitest";
-import { createExplorerTree, isInside, treeKey, typeAhead, type Row } from "./tree";
+import { baseName, createExplorerTree, isInside, treeKey, typeAhead, type Row } from "./tree";
 import type { DirEntry, Listing, WorkspaceFolder } from "../ipc/types";
 
 const dir = (path: string, extra: Partial<DirEntry> = {}): DirEntry => ({
@@ -227,5 +227,14 @@ describe("tree keyboard", () => {
     expect(typeAhead(r, "/a/to-file", "tt")).toBe("/a/to-file"); // only one t row
     expect(typeAhead(r, "/a", "zz")).toBeNull();
     expect(typeAhead(r, "/a", "")).toBeNull();
+  });
+});
+
+describe("baseName", () => {
+  it("is the last segment, with either separator and trailing ones ignored", () => {
+    expect(baseName("/home/u/work.semola-workspace")).toBe("work.semola-workspace");
+    expect(baseName("C:\\Users\\u\\proj\\")).toBe("proj");
+    expect(baseName("/")).toBe("/");
+    expect(baseName("name")).toBe("name");
   });
 });

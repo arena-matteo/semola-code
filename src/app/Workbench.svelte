@@ -58,7 +58,7 @@
   import type { LogInfo } from "../lib/ipc/types";
   import Panel from "./Panel.svelte";
   import Sidebar from "./Sidebar.svelte";
-  import Explorer from "./Explorer.svelte";
+  import Explorer from "../lib/explorer/Explorer.svelte";
   import { explorer as appExplorer, type ExplorerTree } from "../lib/explorer/tree";
   import { explorerOptions, setShowHidden } from "../lib/explorer/options.svelte";
   import { workspace as appWorkspace, type WorkspaceStore } from "../lib/workspace/workspace";
@@ -90,7 +90,7 @@
   import { createIndentationActions, indentationCommands } from "./commands/indentation";
   import { findCommands, type FindOption } from "../lib/editor/find-commands";
   import { selectionCommands } from "./commands/selection";
-  import { createExplorerActions, explorerCommands } from "./commands/explorer";
+  import { createExplorerActions, explorerAndWorkspaceCommands } from "./commands/explorer";
 
   interface Props {
     info: AppInfo | null;
@@ -841,7 +841,7 @@
         toggle: toggleFind,
         close: closeFind,
       }),
-      explorerCommands(ctx, explorer),
+      ...explorerAndWorkspaceCommands(ctx, explorer),
     ]);
   }
 

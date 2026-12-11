@@ -4,15 +4,13 @@
   // folder with tens of thousands of entries stays smooth. A click previews a file, a double
   // click or Enter opens it to stay; folders toggle. The roots have a context menu.
   import { tick } from "svelte";
-  import { t } from "../lib/i18n";
-  import type { ExplorerTree, Row } from "../lib/explorer/tree";
-  import { treeKey, typeAhead } from "../lib/explorer/tree";
-  import type { WorkspaceStore } from "../lib/workspace/workspace";
-  import { lastSegment } from "../lib/workspace/workspace";
-  import ContextMenu, { type MenuItem } from "../lib/ui/ContextMenu.svelte";
+  import { t } from "../i18n";
+  import type { ExplorerTree, ExplorerWorkspace, Row } from "./tree";
+  import { baseName, treeKey, typeAhead } from "./tree";
+  import ContextMenu, { type MenuItem } from "../ui/ContextMenu.svelte";
 
   interface Props {
-    workspace: WorkspaceStore;
+    workspace: ExplorerWorkspace;
     tree: ExplorerTree;
     showHidden: boolean;
     /** Opens a file: as a preview, or to stay (and focus the editor). */
@@ -65,7 +63,7 @@
   const rowId = (path: string) => `explorer-row-${encodeURIComponent(path)}`;
   const title = $derived(
     ws.file
-      ? lastSegment(ws.file).replace(/\.semola-workspace$/i, "")
+      ? baseName(ws.file).replace(/\.semola-workspace$/i, "")
       : ws.folders.length > 1
         ? t("explorer.untitled")
         : "",

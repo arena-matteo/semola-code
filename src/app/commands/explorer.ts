@@ -1,6 +1,10 @@
-// The explorer and the workspace folders (m1-explorer-multiroot, THINK decisions 3-4).
+// The explorer and the workspace folders (m1-explorer-multiroot, THINK decisions 3-4): the
+// shell's glue between the documents, the editor, the tree and the workspace. The commands
+// themselves are declared by the explorer and workspace features (feature-views).
 import { t } from "../../lib/i18n";
 import { isInside } from "../../lib/explorer/tree";
+import { explorerCommands } from "../../lib/explorer/commands";
+import { workspaceCommands } from "../../lib/workspace/commands";
 import type { Handlers, WorkbenchContext } from "./context";
 
 export type ExplorerAction =
@@ -55,34 +59,26 @@ export function createExplorerActions(ctx: WorkbenchContext) {
   return { openFromExplorer, explorerCommand };
 }
 
-export function explorerCommands(
+/** The explorer's and the workspace's commands, run through the explorer actions. */
+export function explorerAndWorkspaceCommands(
   ctx: WorkbenchContext,
   explorer: ReturnType<typeof createExplorerActions>,
-): Handlers {
+): Handlers[] {
   const workspace = ctx.workspace;
   const hasFolders = () => workspace.state().folders.length > 0;
-  return {
-    "workbench.action.addRootFolder": { run: () => explorer.explorerCommand("addFolder") },
-    "workbench.action.removeRootFolder": {
-      run: () => explorer.explorerCommand("removeFolder"),
-      when: hasFolders,
-    },
-    "workbench.action.openWorkspace": { run: () => explorer.explorerCommand("openWorkspace") },
-    "workbench.action.saveWorkspaceAs": {
-      run: () => explorer.explorerCommand("saveWorkspaceAs"),
-      when: hasFolders,
-    },
-    "workbench.action.closeFolder": {
-      run: () => workspace.close(),
-      when: () => hasFolders() || workspace.state().file !== null,
-    },
-    "workbench.files.action.refreshFilesExplorer": {
-      run: () => explorer.explorerCommand("refresh"),
-      when: hasFolders,
-    },
-    "workbench.files.action.collapseExplorerFolders": {
-      run: () => explorer.explorerCommand("collapseAll"),
-      when: hasFolders,
-    },
-  };
+  return [
+    workspaceCommands({
+      state: () => workspace.state(),
+      addFolder: () => explorer.explorerCommand("addFolder"),
+      removeFolder: () => explorer.explorerCommand("removeFolder"),
+      open: () => explorer.explorerCommand("openWorkspace"),
+      saveAs: () => explorer.explorerCommand("saveWorkspaceAs"),
+      close: () => workspace.close(),
+    }),
+    explorerCommands({
+      hasFolders,
+      refresh: () => explorer.explorerCommand("refresh"),
+      collapseAll: () => explorer.explorerCommand("collapseAll"),
+    }),
+  ];
 }
