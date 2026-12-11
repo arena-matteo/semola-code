@@ -131,31 +131,34 @@ The core publishes Session changes as events, which the gateway forwards to the 
 
 | Field | Content | Today |
 | --- | --- | --- |
-| data dir | resolved data directory, portable or not, warnings | `AppState.data_dir` |
-| scope | picked files, workspace roots, data dir; the authority on what may be read or written | `files::Scope` |
+| data dir | resolved data directory, portable or not, warnings | `Session.data_dir` (A1) |
+| scope | picked files, workspace roots, data dir; the authority on what may be read or written | `Session.scope` (`semola_core::scope`, A1) |
 | workspace | the open workspace file and its folders | front-end store and `Scope` roots |
 | settings | resolved settings (user and workspace levels) | front-end store |
-| log context | launch id, log file, content-capture config | `AppState.log`, `log_file` |
-| startup | files, folders and workspace named on the command line | `AppState.startup_*` |
+| log context | launch id, log file, content-capture config | `Session.log`, `Session.log_file` (A1) |
+| startup | files, folders and workspace named on the command line | `Session.startup` (`semola_core::startup`, A1) |
 
 The following stay in the module that owns them:
 - **editor buffers**: the text, undo history and selections stay in the FE (CodeMirror), for speed;
 - **resources**: large-file read and write sessions, the close guard, and later PTYs and watchers. Each BE4FE module keeps its own and registers it with the Session only when another module must see it.
 
+Since A1 the app builds the Session at start (`semola_core::Session::new`) and manages it as one Tauri state. The module resources are separate states: `dialog::Guard`, `large::Sessions`, and `StartupHandout` (the command line's files and workspace, handed to the FE once). The workspace and settings fields are not in the Session yet: the back end does not own them until A3.
+
 ## Module map
 
-Rust (`src-tauri/src`), today → target:
+Rust: `src-tauri` is a Cargo workspace. The app crate (`src-tauri/src`) is its root and `src-tauri/crates/core` is the `semola-core` crate (A1). Today → target:
 
 | Module today | Layer | Target |
 | --- | --- | --- |
-| `lib.rs` (`AppState`, 22 commands, setup) | gateway | gateway module(s); `AppState` → `core::Session` (A1, A2) |
+| `lib.rs` (22 commands, setup, `StartupHandout`) | gateway | gateway module(s) (A2) |
+| `log_plugin.rs` (builds the `tauri-plugin-log` plugin) | gateway | gateway (A2) |
 | `dialog.rs` (6 commands + dialog logic + close guard) | gateway + BE4FE | commands → gateway, logic → `dialogs` (A2, A3) |
-| `files.rs` (`Scope`, read/write) | BE4FE | `Scope`, `canonical` → core (A1); the rest → `files` (A3) |
+| `files.rs` (read/write) | BE4FE | `files` (A3) |
 | `large.rs` | BE4FE | `files` (A3) |
 | `workspace.rs` | BE4FE | `workspace` (A3) |
 | `settings.rs` | BE4FE | `settings` (A3) |
 | `log_access.rs`, `retention.rs` | BE4FE | `logs` (A3) |
-| `data_dir.rs`, `ipc_error.rs`, `fsutil.rs`, `encoding.rs`, `redact.rs`, `logging.rs`, `content.rs` | core | `semola-core` (A1) |
+| `semola-core`: `Session`, `scope`, `startup`, `data_dir`, `ipc_error`, `fsutil`, `encoding`, `redact`, `logging`, `content` | core | done (A1); no Tauri dependency |
 
 The FE today matches the sub-layers above, except for the baseline entries below.
 
@@ -169,21 +172,17 @@ The FE today matches the sub-layers above, except for the baseline entries below
   - feature → platform;
   - platform → platform.
 - `npm run check:layers` (`scripts/arch/check-layers.mjs`) reads two kinds of dependency:
-  - Rust `crate::…` uses outside `#[cfg(test)]` blocks;
+  - Rust `crate::…` uses outside `#[cfg(test)]` blocks, and uses of the workspace's other crates by name (`semola_core::…`); each crate in `layers.json` → `crates` counts as one module of its layer;
   - FE imports outside `*.test.ts`.
 
   It fails on any violation.
 - **Baseline** (`docs/architecture/baseline.json`): the violations known on 2026-12-11, each with the task that removes it. A listed violation does not fail the check. A listed violation that no longer occurs **does** fail it, so the entry is removed in the same change. The baseline only shrinks: adding an entry needs the owner's approval in a plan.
 
-Baseline on 2026-12-11:
+Baseline after A1 (2026-12-11; A1 removed Rust `dialog → files`, `dialog → workspace`, `dialog → lib` and `workspace → files`):
 
 | Violation | Removed by |
 | --- | --- |
-| Rust `dialog → files` | A3 |
-| Rust `dialog → workspace` | A3 |
-| Rust `dialog → lib` (`AppState`) | A1, A2 |
 | Rust `files → large` | A3 (both in `files`) |
-| Rust `workspace → files` (`Scope`, `canonical`) | A1 |
 | FE `lib/editor → lib/workspace` | A4 |
 | FE `lib/log.ts → @tauri-apps/*` | A4 (log client in `lib/ipc`) |
 
