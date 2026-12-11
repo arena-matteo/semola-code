@@ -102,22 +102,24 @@ The FE is split in three sub-layers, so FE teams also stay inside their own modu
 
 ### lib-BE4FE
 
-- One crate per capability. Today's plan:
+- One crate per capability, in `src-tauri/crates/` (A3):
 
-  | Crate | Capability |
-  | --- | --- |
-  | `files` | read and write, encodings, large files |
-  | `workspace` | listing, workspace files |
-  | `settings` | settings files |
-  | `dialogs` | native dialogs |
-  | `logs` | log access, retention |
+  | Crate | Folder | Capability |
+  | --- | --- | --- |
+  | `semola-files` | `files` | read and write, encodings, large files (`large`) |
+  | `semola-workspace` | `workspace` | listing, workspace files |
+  | `semola-settings` | `settings` | settings files |
+  | `semola-dialogs` | `dialogs` | native dialogs, the save question, the close guard (with `tauri`, `tauri-plugin-dialog`) |
+  | `semola-logs` | `log` | log access, retention (the folder is not `logs/`: `check:no-logs` refuses any tracked file under a `logs/` folder) |
 
   Later: `watch`, `pty`, `search`.
 - **A BE4FE module never calls another BE4FE module.** When one needs another's work, it goes through the core:
   - **shared state** in the Session: for example, the scope of reachable paths;
   - **interfaces** (Rust traits) that the core defines and a module implements. The app wires the implementation at start, and the caller sees only the trait;
   - **events** the core publishes: for example, roots changed.
-- A BE4FE crate depends on `semola-core` and on external crates only. The compiler then enforces the rule: a module that imports another does not build.
+- A BE4FE crate depends on `semola-core` and on external crates only, also in its tests. The compiler then enforces the rule: a module that imports another does not build. After A3 no BE4FE module needs another's work, so no trait or event exists yet; the next ones (`watch`, `pty`, `search`) add them to the core when they need them.
+- The IPC types of a BE4FE crate derive `ts_rs::TS` and, for the contract test, `serde::Deserialize` under its `bindings` feature. Only the app's dev-dependencies enable it, so `ts-rs` is never in a release build.
+- Each crate's tests run alone: `cargo test -p semola-files` (and so on). They use the core's `Scope` and its `test-support` `TempDir`: the BE4FE functions take the parts of the Session they need, not the Session.
 
 ### Core
 
@@ -154,19 +156,18 @@ Since A1 the app builds the Session at start (`semola_core::Session::new`) and m
 
 ## Module map
 
-Rust: `src-tauri` is a Cargo workspace. The app crate (`src-tauri/src`) is its root and `src-tauri/crates/core` is the `semola-core` crate (A1). Today → target:
+Rust: `src-tauri` is a Cargo workspace. The app crate (`src-tauri/src`) is its root, `src-tauri/crates/core` is the `semola-core` crate (A1) and the BE4FE crates are next to it (A3). Today:
 
 | Module today | Layer | Target |
 | --- | --- | --- |
 | `lib.rs` (module list, setup) | gateway | done (A2) |
 | `gateway/` (28 commands, `invoke_handler!`, bindings and contract tests) | gateway | done (A2) |
 | `log_plugin.rs` (builds the `tauri-plugin-log` plugin) | gateway | gateway |
-| `dialog.rs` (dialog logic, close guard) | BE4FE | `dialogs` (A3) |
-| `files.rs` (read/write) | BE4FE | `files` (A3) |
-| `large.rs` | BE4FE | `files` (A3) |
-| `workspace.rs` | BE4FE | `workspace` (A3) |
-| `settings.rs` | BE4FE | `settings` (A3) |
-| `log_access.rs`, `retention.rs` | BE4FE | `logs` (A3) |
+| `crates/dialogs` (`semola-dialogs`, former `dialog.rs`) | BE4FE | done (A3) |
+| `crates/files` (`semola-files`: former `files.rs`, `large.rs`) | BE4FE | done (A3) |
+| `crates/workspace` (`semola-workspace`, former `workspace.rs`) | BE4FE | done (A3) |
+| `crates/settings` (`semola-settings`, former `settings.rs`) | BE4FE | done (A3) |
+| `crates/log` (`semola-logs`: `access`, former `log_access.rs`; `retention`) | BE4FE | done (A3) |
 | `semola-core`: `Session`, `scope`, `startup`, `data_dir`, `ipc_error`, `fsutil`, `encoding`, `redact`, `logging`, `content` | core | done (A1); no Tauri dependency |
 
 The FE today matches the sub-layers above, except for the baseline entries below.
@@ -187,11 +188,10 @@ The FE today matches the sub-layers above, except for the baseline entries below
   It fails on any violation.
 - **Baseline** (`docs/architecture/baseline.json`): the violations known on 2026-12-11, each with the task that removes it. A listed violation does not fail the check. A listed violation that no longer occurs **does** fail it, so the entry is removed in the same change. The baseline only shrinks: adding an entry needs the owner's approval in a plan.
 
-Baseline after A1 (2026-12-11; A1 removed Rust `dialog → files`, `dialog → workspace`, `dialog → lib` and `workspace → files`):
+Baseline after A3 (2026-12-11; A1 removed Rust `dialog → files`, `dialog → workspace`, `dialog → lib` and `workspace → files`; A3 removed `files → large`, now inside `semola-files`). No Rust entry is left, and the check also fails if one BE4FE crate uses another:
 
 | Violation | Removed by |
 | --- | --- |
-| Rust `files → large` | A3 (both in `files`) |
 | FE `lib/editor → lib/workspace` | A4 |
 | FE `lib/log.ts → @tauri-apps/*` | A4 (log client in `lib/ipc`) |
 
@@ -209,7 +209,7 @@ Task A4 turns them into **contributions**. Each feature module declares its own 
 
 | Level | What | Where it runs |
 | --- | --- | --- |
-| unit | inside one module: core; each BE4FE crate with a fake Session and fake traits; each FE module with a fake IPC client | every pull request (`npm run verify`) |
+| unit | inside one module: core; each BE4FE crate alone (`cargo test -p <crate>`) with the core's `Scope` and `TempDir`, later fake traits; each FE module with a fake IPC client | every pull request (`npm run verify`) |
 | contract | the generated bindings are current; every gateway command called with a fixture | every pull request |
 | integration | the mounted workbench with several features (Vitest), commands through the registry | every pull request |
 | non-regression and end to end | scripts that start the real app and read its log (`scripts/e2e`), performance checks (`scripts/perf`) | pull requests into `env/dev`; before promotion to `main` |
