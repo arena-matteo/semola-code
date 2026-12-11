@@ -55,6 +55,8 @@ async function render(initial: string | null = null, mac = false) {
   mockIPC((cmd, payload) => {
     const args = (payload ?? {}) as Record<string, unknown>;
     if (cmd === "plugin:log|log") return null;
+    // File watching (m1-file-watching) is checked in explorer-workbench.test.ts.
+    if (cmd === "set_watched") return { roots: 0, files: 0, ignored: 0, polled: 0 };
     // Asked once by the workbench at start (m1-log-access).
     if (cmd === "get_log_info")
       return {

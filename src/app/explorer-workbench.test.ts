@@ -58,6 +58,8 @@ const text = (body: string): ReadResult => ({
 let disk: Record<string, DirEntry[]>;
 let picks: (string | null)[];
 let calls: [string, Record<string, unknown>][];
+type WatchedSet = { roots: string[]; files: string[]; exclude: string[] };
+let watched: WatchedSet[];
 let logged: [string, Record<string, unknown>][];
 let app: Record<string, unknown> | null = null;
 let target: HTMLElement;
@@ -69,6 +71,7 @@ let settings: SettingsStore;
 
 function render() {
   calls = [];
+  watched = [];
   logged = [];
   picks = [];
   disk = {
@@ -86,6 +89,10 @@ function render() {
   mockIPC((cmd, payload) => {
     const args = (payload ?? {}) as Record<string, unknown>;
     if (cmd === "plugin:log|log" || cmd.startsWith("plugin:event|")) return null;
+    if (cmd === "set_watched") {
+      watched.push(args as WatchedSet);
+      return { roots: 0, files: 0, ignored: 0, polled: 0 };
+    }
     if (cmd === "get_log_info") throw { code: "Internal", message: "no log" };
     calls.push([cmd, args]);
     switch (cmd) {
@@ -478,6 +485,30 @@ describe("explorer in the workbench", () => {
     await expect(
       openStartupWorkspace(workspace, async () => ({ workspace: null, error: null, folders: [] })),
     ).resolves.toBe(false);
+  });
+});
+
+describe("file watching in the workbench", () => {
+  it("Rust watches the workspace folders and open files, without the excluded folders", async () => {
+    render();
+    expect(watched).toEqual([
+      { roots: [], files: [], exclude: [".git", "node_modules", "target"] },
+    ]);
+    picks.push("/p");
+    await workspace.addFolder();
+    await settle();
+    row("/p/a.txt").dispatchEvent(new MouseEvent("dblclick", { bubbles: true }));
+    await settle();
+    await settings.update("files.watcherExclude", ["dist"]);
+    await settle();
+    expect(watched.slice(1)).toEqual([
+      { roots: ["/p"], files: [], exclude: [".git", "node_modules", "target"] },
+      { roots: ["/p"], files: ["/p/a.txt"], exclude: [".git", "node_modules", "target"] },
+      { roots: ["/p"], files: ["/p/a.txt"], exclude: ["dist"] },
+    ]);
+    await settings.reset("files.watcherExclude");
+    await settle();
+    expect(watched.at(-1)!.exclude).toEqual([".git", "node_modules", "target"]);
   });
 });
 

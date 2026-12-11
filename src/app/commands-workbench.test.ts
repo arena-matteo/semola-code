@@ -44,6 +44,7 @@ function render(options: { mac?: boolean; withInfo?: boolean } = {}) {
         level: "info",
         captureContent: false,
       };
+    if (cmd === "set_watched") return { roots: 0, files: 0, ignored: 0, polled: 0 };
     if (cmd !== "plugin:log|log" && !cmd.startsWith("plugin:event|")) calls.push(cmd);
     if (cmd === "pick_open_file") return null;
     return null;

@@ -11,6 +11,7 @@
   import { openStartupFiles, openStartupWorkspace } from "./app/startup";
   import { workspace } from "./lib/workspace/workspace";
   import { setShowHidden } from "./lib/explorer/options.svelte";
+  import { setWatchExclude, WATCH_EXCLUDE_SETTING } from "./app/watch";
   import { afterNextPaint } from "./lib/ready-events";
 
   let info = $state<AppInfo | null>(null);
@@ -41,6 +42,8 @@
       },
       // Hidden files in the explorer (m1-explorer-multiroot).
       "explorer.showHiddenFiles": { setSetting: setShowHidden },
+      // Folders file watching skips (m1-file-watching).
+      [WATCH_EXCLUDE_SETTING]: { setSetting: setWatchExclude },
     });
     // Files named on the command line open once the settings (their size limits) are read,
     // after the first paint so the workbench is there to show them.
