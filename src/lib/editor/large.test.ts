@@ -19,7 +19,7 @@ import {
   textChunks,
 } from "./large";
 import { createDocumentsStore, noticeMessage } from "./documents";
-import { openStartupFiles } from "./startup";
+import { openStartupFiles } from "../../app/startup";
 import type { Chunk, LargeOpen } from "../ipc/types";
 import { setCurrentLocale } from "../i18n/state.svelte";
 

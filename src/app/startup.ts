@@ -1,10 +1,11 @@
 // Files named on the command line (m1-large-file-mode, THINK decision 7): `semola-code <file>...`
-// opens them at start, in order, after the workbench is shown.
-import { getStartupFiles } from "../ipc/files";
-import { getStartupWorkspace } from "../ipc/workspace";
-import type { StartupWorkspace } from "../ipc/types";
-import type { WorkspaceStore } from "../workspace/workspace";
-import type { DocumentsStore } from "./documents";
+// opens them at start, in order, after the workbench is shown. In the shell since A4: it brings
+// the editor's documents and the workspace together at start, so neither imports the other.
+import { getStartupFiles } from "../lib/ipc/files";
+import { getStartupWorkspace } from "../lib/ipc/workspace";
+import type { StartupWorkspace } from "../lib/ipc/types";
+import type { WorkspaceStore } from "../lib/workspace/workspace";
+import type { DocumentsStore } from "../lib/editor/documents";
 
 /** Opens the files Rust collected from the command line; nothing when there are none. */
 export async function openStartupFiles(

@@ -8,7 +8,7 @@
   import { connectSettings, realSettingsIo, setActiveSettingsStore } from "./lib/settings/app";
   import { createSettingsStore } from "./lib/settings/store";
   import { documents } from "./lib/editor/documents";
-  import { openStartupFiles, openStartupWorkspace } from "./lib/editor/startup";
+  import { openStartupFiles, openStartupWorkspace } from "./app/startup";
   import { workspace } from "./lib/workspace/workspace";
   import { setShowHidden } from "./lib/explorer/options.svelte";
   import { afterNextPaint } from "./app/ready-events";
