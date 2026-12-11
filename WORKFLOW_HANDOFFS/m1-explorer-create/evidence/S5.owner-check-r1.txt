@@ -1,0 +1,24 @@
+Owner's check in the debug app (Linux, KDE), 2026-12-11, folder <tmp>/prova-t21 (esiste.txt = 'non toccare', docs/note.md).
+Owner's feedback: the exists and Windows-name messages are cut with an ellipsis (shown only in the tooltip); the error line also takes the explorer's banner style; the a/../b error is correct. Fixed by plan r2 S5, re-checked in S6.
+
+explorer.create events from the log:
+explorer.create {"folders":0,"kind":"file","ms":0,"outcome":"ok","path":"<tmp>/prova-t21/.env.local","warnings":[]}
+explorer.create {"folders":0,"kind":"file","ms":0,"outcome":"ok","path":"<tmp>/prova-t21/a.b.c.yaml","warnings":[]}
+explorer.create {"folders":1,"kind":"folder","ms":0,"outcome":"ok","path":"<tmp>/prova-t21/x/y","warnings":[]}
+explorer.create {"folders":0,"kind":"file","ms":0,"outcome":"ok","path":"<tmp>/prova-t21/docs/esiste.txt","warnings":[]}
+explorer.create {"code":"Exists","error":"File exists (os error 17)","kind":"file","ms":0,"outcome":"error","path":"<tmp>/prova-t21/esiste.txt"}
+explorer.create {"code":"Exists","error":"File exists (os error 17)","kind":"file","ms":0,"outcome":"error","path":"<tmp>/prova-t21/esiste.txt"}
+explorer.create {"folders":0,"kind":"file","ms":0,"outcome":"ok","path":"<tmp>/prova-t21/aux.txt","warnings":["reserved"]}
+
+Folder after the check (esiste.txt unchanged):
+.
+./a.b.c.yaml
+./aux.txt
+./docs
+./docs/esiste.txt
+./docs/note.md
+./.env.local
+./esiste.txt
+./x
+./x/y
+esiste.txt: non toccare
