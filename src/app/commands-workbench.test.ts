@@ -44,7 +44,7 @@ function render(options: { mac?: boolean; withInfo?: boolean } = {}) {
         level: "info",
         captureContent: false,
       };
-    if (cmd !== "plugin:log|log") calls.push(cmd);
+    if (cmd !== "plugin:log|log" && !cmd.startsWith("plugin:event|")) calls.push(cmd);
     if (cmd === "pick_open_file") return null;
     return null;
   });

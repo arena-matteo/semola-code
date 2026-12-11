@@ -4,6 +4,7 @@
 import { afterEach, beforeAll, describe, expect, it } from "vitest";
 import { flushSync, mount, unmount } from "svelte";
 import { clearMocks, mockIPC } from "@tauri-apps/api/mocks";
+import { emit } from "@tauri-apps/api/event";
 import { EditorView } from "@codemirror/view";
 import Workbench from "./Workbench.svelte";
 import { createLayoutStore } from "./layout/store";
@@ -42,34 +43,39 @@ async function render(nativeQuestions: boolean, prompt = "declined", supports?: 
   support = supports ?? [{ native: false, installCommand: "sudo dnf install zenity" }];
   written = [];
   logged = [];
-  mockIPC((cmd, payload) => {
-    const args = (payload ?? {}) as Record<string, unknown>;
-    if (cmd === "plugin:log|log" || cmd === "get_log_info") return null;
-    calls.push(cmd);
-    switch (cmd) {
-      case "read_file":
-        return {
-          text: `text of ${String(args.path)}\n`,
-          encoding: "UTF-8",
-          hadBom: false,
-          eol: "lf",
-          isBinary: false,
-          hadErrors: false,
-          mixedEol: false,
-          size: 20,
-        };
-      case "write_file":
-        return { size: 20, mtime: 1 };
-      case "confirm_save":
-        return "cancel";
-      case "set_dirty":
-        return null;
-      case "question_support":
-        return support.length > 1 ? support.shift() : support[0];
-      default:
-        throw new Error(`unexpected ${cmd}`);
-    }
-  });
+  mockIPC(
+    (cmd, payload) => {
+      const args = (payload ?? {}) as Record<string, unknown>;
+      if (cmd === "plugin:log|log" || cmd === "get_log_info") return null;
+      calls.push(cmd);
+      switch (cmd) {
+        case "read_file":
+          return {
+            text: `text of ${String(args.path)}\n`,
+            encoding: "UTF-8",
+            hadBom: false,
+            eol: "lf",
+            isBinary: false,
+            hadErrors: false,
+            mixedEol: false,
+            size: 20,
+          };
+        case "write_file":
+          return { size: 20, mtime: 1 };
+        case "confirm_save":
+          return "cancel";
+        case "set_dirty":
+          return null;
+        case "discard_and_close":
+          return null;
+        case "question_support":
+          return support.length > 1 ? support.shift() : support[0];
+        default:
+          throw new Error(`unexpected ${cmd}`);
+      }
+    },
+    { shouldMockEvents: true },
+  );
   docs = createDocumentsStore();
   const settings = createSettingsStore({
     read: async () => ({ "zenity.prompt": prompt }),
@@ -268,5 +274,60 @@ describe("the install question for zenity", () => {
     await settle();
     expect(install()).toBeNull();
     expect(calls).not.toContain("question_support");
+  });
+});
+
+const closePrompt = {
+  title: "Unsaved changes",
+  message: "Discard the unsaved changes?",
+  discard: "Discard",
+  cancel: "Cancel",
+};
+const requestClose = async () => {
+  await emit("close-requested", closePrompt);
+  await settle();
+};
+
+describe("the in-app close question", () => {
+  it("asks Discard / Cancel when Rust sends close-requested; Discard closes", async () => {
+    await render(false);
+    await requestClose();
+    expect(dialog()!.querySelector("#question-message")!.textContent).toBe(
+      "Discard the unsaved changes?",
+    );
+    expect([...dialog()!.querySelectorAll("button")].map((b) => b.dataset.answer)).toEqual([
+      "discard",
+      "cancel",
+    ]);
+    button("discard").click();
+    await settle();
+    expect(dialog()).toBeNull();
+    expect(calls).toContain("discard_and_close");
+  });
+
+  it("Cancel keeps the window and logs it; a second request asks again", async () => {
+    await render(false);
+    await requestClose();
+    button("cancel").click();
+    await settle();
+    expect(calls).not.toContain("discard_and_close");
+    expect(logged).toContainEqual(["app.closeGuard", { choice: "cancel", question: "inApp" }]);
+    await requestClose();
+    expect(dialog()).not.toBeNull();
+    dialog()!.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
+    await settle();
+    expect(calls).not.toContain("discard_and_close");
+  });
+
+  it("offers zenity first while the setting is ask", async () => {
+    await render(false, "ask");
+    await requestClose();
+    expect(install()).not.toBeNull();
+    action("decline").click();
+    await settle();
+    expect(written).toEqual([{ "zenity.prompt": "declined" }]);
+    button("discard").click();
+    await settle();
+    expect(calls).toContain("discard_and_close");
   });
 });

@@ -171,6 +171,7 @@ pub fn commands() -> Vec<Command> {
             vec![],
             ty::<semola_dialogs::questions::QuestionSupport>(),
         ),
+        cmd("discard_and_close", vec![], VOID),
         cmd(
             "set_dirty",
             vec![
@@ -411,6 +412,6 @@ mod tests {
         unique.sort();
         unique.dedup();
         assert_eq!(unique.len(), names.len());
-        assert_eq!(names.len(), 29);
+        assert_eq!(names.len(), 30);
     }
 }

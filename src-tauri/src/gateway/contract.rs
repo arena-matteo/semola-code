@@ -268,6 +268,8 @@ fn contract_every_command_answers_with_its_declared_type() {
     h.registered("pick_folder", json!({ "title": 5 }));
     h.registered("pick_workspace_file", json!({}));
     h.registered("confirm_save", json!({}));
+    // Last: it closes the test window.
+    let () = h.ok("discard_and_close", json!({}));
 
     // Every command of the table was called, and nothing else.
     let listed: BTreeSet<&'static str> = bindings::commands().iter().map(|c| c.name).collect();

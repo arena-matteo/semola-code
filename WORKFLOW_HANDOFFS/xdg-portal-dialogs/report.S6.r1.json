@@ -1,0 +1,185 @@
+{
+  "schema_version": "2.0",
+  "task_id": "xdg-portal-dialogs",
+  "handoff_id": "xdg-portal-dialogs.report.S6.r1",
+  "revision": 1,
+  "created_at": "2026-12-11T15:28:51Z",
+  "stage": "report",
+  "producer": "Executor",
+  "consumer": "User",
+  "predecessor": {
+    "path": "WORKFLOW_HANDOFFS/xdg-portal-dialogs/plan.r3.approved.json",
+    "handoff_id": "xdg-portal-dialogs.plan.r3.approved",
+    "revision": 3,
+    "sha256": "280505bb661f035f73cea22c54f4843a43c444142bb3eb23cda36dadbc2ceafe"
+  },
+  "intent": {
+    "objective": "Native file dialogs through the desktop portal on Linux (tauri-plugin-dialog xdg-portal), so KDE shows its own Open, Save and folder dialogs; when the system cannot ask the two questions natively (Linux without zenity), the app asks once at the first question whether to install zenity (command to copy, Check again), records a refusal in the log and the settings, and then asks the questions in the app; the setting lets the user change their mind; the same flow on any system that would need it.",
+    "task_class": "substantial"
+  },
+  "scope": {
+    "allowed_paths": [
+      "src-tauri/Cargo.toml",
+      "src-tauri/Cargo.lock",
+      "src-tauri/crates",
+      "src-tauri/src",
+      "src",
+      "docs/architecture",
+      "README.md",
+      "CHANGELOG.md",
+      "docs/DEPENDENCIES.md",
+      "docs/ARCHITECTURE.md",
+      "WORKFLOW_HANDOFFS/xdg-portal-dialogs"
+    ],
+    "exclusions": [
+      "Windows and macOS dialogs",
+      "Other dialog changes (texts, filters)",
+      "Moving views into feature folders (next task)"
+    ],
+    "constraints": [
+      "ADR-0002 is binding: events and commands in the gateway, the logic in semola-dialogs, the question component in the shell",
+      "The IPC contract changes only as THINK decision 3 says",
+      "Verification commands are single exact commands",
+      "Every edited file must be inside the current step's paths",
+      "Merge only after green CI and the owner's KDE check",
+      "No-reply identity only"
+    ]
+  },
+  "context": {
+    "facts": [],
+    "assumptions": [],
+    "blocking_unknowns": []
+  },
+  "artifacts": [
+    {
+      "id": "PLAN",
+      "path": "WORKFLOW_HANDOFFS/xdg-portal-dialogs/plan.r3.approved.json",
+      "purpose": "Approved plan executed by this report",
+      "sha256": "280505bb661f035f73cea22c54f4843a43c444142bb3eb23cda36dadbc2ceafe"
+    }
+  ],
+  "acceptance_criteria": [
+    {
+      "id": "AC1",
+      "condition": "THINK 1, 2, 3 (field): xdg-portal feature in the app and semola-dialogs without gtk3; native_questions() with tests; dialog.backend logged at start (warning when zenity is missing); AppInfo.nativeQuestions in the generated bindings and the contract test; npm run verify passes.",
+      "verification": {
+        "kind": "command",
+        "instruction": "npm run verify",
+        "expected_result": "exit 0",
+        "match": {
+          "exit_code": 0
+        }
+      }
+    },
+    {
+      "id": "AC2",
+      "condition": "THINK 3 (tab close): src/lib/questions with askSave, used by documents.settle; QuestionDialog.svelte installed by the shell when nativeQuestions is false; tests; npm run verify passes.",
+      "verification": {
+        "kind": "command",
+        "instruction": "npm run verify",
+        "expected_result": "exit 0",
+        "match": {
+          "exit_code": 0
+        }
+      }
+    },
+    {
+      "id": "AC3",
+      "condition": "THINK 6, 7, 9 (support): semola_dialogs install hint from os-release (tests); command question_support {native, installCommand} through the gateway (bindings, contract test); setting dialogs.zenity (ask | declined, application scope) with its texts in the shell's contribution and the reference updated; npm run verify passes.",
+      "verification": {
+        "kind": "command",
+        "instruction": "npm run verify",
+        "expected_result": "exit 0",
+        "match": {
+          "exit_code": 0
+        }
+      }
+    },
+    {
+      "id": "AC4",
+      "condition": "THINK 6, 7, 8: the install question at the first question when not native and zenity.prompt is ask: command, Copy, Check again (native from then on when found), No (setting declined, logged, then the in-app question), Esc (in-app question now, asked again next time); declined skips it; front-end tests; npm run verify passes.",
+      "verification": {
+        "kind": "command",
+        "instruction": "npm run verify",
+        "expected_result": "exit 0",
+        "match": {
+          "exit_code": 0
+        }
+      }
+    },
+    {
+      "id": "AC5",
+      "condition": "THINK 3 (window close): close-requested event and discard_and_close command through the gateway, logic in semola-dialogs; the install question then the in-app Discard / Cancel question; contract and front-end tests; npm run verify passes.",
+      "verification": {
+        "kind": "command",
+        "instruction": "npm run verify",
+        "expected_result": "exit 0",
+        "match": {
+          "exit_code": 0
+        }
+      }
+    },
+    {
+      "id": "AC6",
+      "condition": "THINK 4, 5: debug build; explorer e2e; README (zenity, the install question and the setting, systems without a portal), DEPENDENCIES.md, ARCHITECTURE.md (event and command), CHANGELOG.md; the owner's KDE check recorded (with zenity; without it: install question, No, setting, Check again after installing); PR into env/dev, CI green on three systems, squash-merge.",
+      "verification": {
+        "kind": "command",
+        "instruction": "gh run list --branch feat/xdg-portal-dialogs --workflow CI --limit 1",
+        "expected_result": "the latest run is listed",
+        "match": {
+          "exit_code": 0
+        }
+      }
+    },
+    {
+      "id": "AC7",
+      "condition": "THINK 10: the setting is zenity.prompt (dialogs.zenity gone from src), with its texts and the reference fixtures; a test on the merged schema fails when a setting's prefix appears inside another setting's key; npm run verify passes.",
+      "verification": {
+        "kind": "command",
+        "instruction": "npm run verify",
+        "expected_result": "exit 0",
+        "match": {
+          "exit_code": 0
+        }
+      }
+    }
+  ],
+  "approval": {
+    "status": "pending",
+    "evidence": null
+  },
+  "payload": {
+    "plan_ref": "PLAN",
+    "step_id": "S6",
+    "status": "PASS",
+    "correction_cycles": 2,
+    "changed_paths": [
+      "src-tauri/crates/dialogs/src/lib.rs",
+      "src-tauri/src/gateway/bindings.rs",
+      "src-tauri/src/gateway/contract.rs",
+      "src-tauri/src/gateway/dialogs.rs",
+      "src-tauri/src/gateway/mod.rs",
+      "src-tauri/src/lib.rs",
+      "src/app/Workbench.svelte",
+      "src/app/commands-workbench.test.ts",
+      "src/app/editor-workbench.test.ts",
+      "src/app/explorer-workbench.test.ts",
+      "src/app/questions-workbench.test.ts",
+      "src/lib/ipc/generated/commands.ts",
+      "src/lib/ipc/questions.ts"
+    ],
+    "results": [
+      {
+        "criterion_ref": "AC5",
+        "status": "PASS",
+        "evidence": "exit_code=0; output_sha256=183a0e4d5ef87142a1a0b86d83ecbcd44f55cc531e10f80e57108aeac8841f71; npm run verify passes (check:layers 57 / 0; Vitest 593: +3 close-question tests; Rust semola-dialogs 11 with the new close test; contract test calls discard_and_close last); cargo +1.94.0 check --workspace passes. semola-dialogs: CloseAction {Close, AskNative, AskInApp} and close_action(prompt, native) (tested); on_close_requested(window, api) replaces on_window_event: no unsaved changes -> close; native questions (checked at close time, so a zenity installed meanwhile counts) -> the OS's question as before; otherwise prevent_close and return the question; discard_and_close(window): guard cleared, app.closeGuard {choice: discard, question: inApp}, window destroyed. Prompt (DiscardPrompt) also serializes (camelCase, tested). Gateway: gateway::dialogs::on_window_event (registered in lib.rs) logs app.closeGuard {question: inApp} and emits close-requested with the texts to the window; command discard_and_close (invoke_handler, bindings table: 30 commands, count test updated, commands.ts regenerated). Front end: src/lib/ipc/questions.ts onCloseRequested (listen) and discardAndClose; the Workbench listens from mount: the install question (S5's createNativeCheck; the plan text says \"as S4\", which is S5 after the r3 renumbering), then the in-app Discard / Cancel question; Discard calls discard_and_close, Cancel or Esc keep the window and log app.closeGuard {choice: cancel, question: inApp}; a second request while one is open is ignored. Tests: close-requested shows Discard / Cancel with Rust's texts and Discard calls discard_and_close; Cancel logs and keeps the window, a later request asks again, Esc cancels; with zenity.prompt ask the install question comes first, No saves declined, then Discard closes. Correction cycle: three workbench tests that compare the exact IPC calls now also skip the event plugin's calls (plugin:event|...), like they skip plugin:log|log; no assertion changed. The real close in the built app is part of the owner's check in S7.",
+        "evidence_ref": {
+          "path": "WORKFLOW_HANDOFFS/xdg-portal-dialogs/evidence/S6.AC5.r1.json",
+          "sha256": "b2ae3fd4f594096f46b1881f855c7e4407828ddff30515c4a019ee2581cc4df2"
+        }
+      }
+    ],
+    "next_step": "S7"
+  },
+  "next_action": "Human reviews the report; the next step starts only on an explicit go-ahead."
+}

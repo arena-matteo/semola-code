@@ -84,7 +84,7 @@ function render() {
   };
   mockIPC((cmd, payload) => {
     const args = (payload ?? {}) as Record<string, unknown>;
-    if (cmd === "plugin:log|log") return null;
+    if (cmd === "plugin:log|log" || cmd.startsWith("plugin:event|")) return null;
     if (cmd === "get_log_info") throw { code: "Internal", message: "no log" };
     calls.push([cmd, args]);
     switch (cmd) {

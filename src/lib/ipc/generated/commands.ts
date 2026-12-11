@@ -28,6 +28,7 @@ export interface Commands {
   pick_save_file: { args: { title?: string; suggestedName?: string }; result: string | null };
   confirm_save: { args: { prompt: SavePrompt }; result: SaveChoice };
   question_support: { args: Record<string, never>; result: QuestionSupport };
+  discard_and_close: { args: Record<string, never>; result: void };
   set_dirty: { args: { dirty: boolean; prompt?: DiscardPrompt }; result: void };
   log_content: { args: { kind: ContentKind; source: string; text: string }; result: void };
   get_log_info: { args: Record<string, never>; result: LogInfo };

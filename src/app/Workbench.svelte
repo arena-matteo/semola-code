@@ -11,7 +11,12 @@
   import InputBox from "./InputBox.svelte";
   import QuickPick, { type QuickPickItem } from "./QuickPick.svelte";
   import QuestionDialog, { type QuestionButton } from "./QuestionDialog.svelte";
-  import { questionSupport, setSaveAsker } from "../lib/ipc/questions";
+  import {
+    discardAndClose,
+    onCloseRequested,
+    questionSupport,
+    setSaveAsker,
+  } from "../lib/ipc/questions";
   import { confirmSave } from "../lib/ipc/files";
   import ZenityPrompt from "./ZenityPrompt.svelte";
   import {
@@ -20,7 +25,7 @@
     type InstallActions,
     type InstallOutcome,
   } from "./questions";
-  import type { SaveChoice } from "../lib/ipc/types";
+  import type { DiscardPrompt, SaveChoice } from "../lib/ipc/types";
   import { encodingStatus } from "../lib/editor/encodings";
   import { listEncodings } from "../lib/ipc/files";
   import {
@@ -393,6 +398,44 @@
           ) as Promise<SaveChoice>),
     );
     return () => setSaveAsker(null);
+  });
+
+  // The window close with unsaved changes where the OS cannot ask (THINK decision 3): Rust keeps
+  // the window open and sends the texts; the install question, then Discard / Cancel here.
+  let closing = false;
+  async function askClose(prompt: DiscardPrompt) {
+    if (closing) return;
+    closing = true;
+    try {
+      await nativeNow();
+      const answer = await askInApp(
+        prompt.title,
+        prompt.message,
+        [
+          { id: "discard", label: prompt.discard },
+          { id: "cancel", label: prompt.cancel },
+        ],
+        "cancel",
+      );
+      if (answer === "discard") await discardAndClose();
+      else void log("app.closeGuard", { choice: "cancel", question: "inApp" });
+    } catch {
+      // The window stays open; closing it again asks again.
+    } finally {
+      closing = false;
+    }
+  }
+
+  onMount(() => {
+    let stop: (() => void) | null = null;
+    let gone = false;
+    onCloseRequested((prompt) => void askClose(prompt))
+      .then((unlisten) => (gone ? unlisten() : (stop = unlisten)))
+      .catch(() => undefined);
+    return () => {
+      gone = true;
+      stop?.();
+    };
   });
 
   // Go to Line/Column (m1-status-bar, THINK decision 4): the InputBox, kept open on bad input.

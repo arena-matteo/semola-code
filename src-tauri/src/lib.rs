@@ -57,7 +57,7 @@ pub fn run() {
         // Used from Rust only (open_logs_folder); the capabilities give the web page no opener
         // permission (log_access tests).
         .plugin(tauri_plugin_opener::init())
-        .on_window_event(semola_dialogs::on_window_event)
+        .on_window_event(gateway::dialogs::on_window_event)
         .setup(|app| {
             // Resolved before the window is used, so commands always find the state.
             let resolved = data_dir::resolve_from_env(app.path().config_dir().ok())?;

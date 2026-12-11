@@ -4,7 +4,11 @@
 use semola_core::ipc_error::IpcError;
 use semola_core::{logging, Session};
 use semola_dialogs::{self as dialog, Guard, Prompt, SaveChoice, SavePrompt};
-use tauri::{Runtime, State, WebviewWindow};
+use tauri::{Emitter, Runtime, State, WebviewWindow};
+
+/// The event that asks the front end for the close question (xdg-portal-dialogs), with the
+/// question's texts (`DiscardPrompt`); the answer is `discard_and_close` or nothing.
+pub const CLOSE_REQUESTED: &str = "close-requested";
 
 /// Shows the Open dialog; returns the picked file, now in scope, or null if cancelled.
 #[tauri::command]
@@ -76,6 +80,29 @@ pub async fn confirm_save<R: Runtime>(window: WebviewWindow<R>, prompt: SaveProm
 #[tauri::command]
 pub fn question_support() -> dialog::questions::QuestionSupport {
     dialog::questions::question_support()
+}
+
+/// Window events: a close with unsaved changes is asked by the OS, or by the front end through
+/// [`CLOSE_REQUESTED`] where the OS cannot ask.
+pub fn on_window_event<R: Runtime>(window: &tauri::Window<R>, event: &tauri::WindowEvent) {
+    let tauri::WindowEvent::CloseRequested { api, .. } = event else {
+        return;
+    };
+    if let Some((webview, prompt)) = dialog::on_close_requested(window, api) {
+        logging::log_event("app.closeGuard", serde_json::json!({ "question": "inApp" }));
+        if let Err(e) = webview.emit_to(webview.label(), CLOSE_REQUESTED, &prompt) {
+            logging::log_event(
+                "app.closeGuard",
+                serde_json::json!({ "error": e.to_string() }),
+            );
+        }
+    }
+}
+
+/// "Discard" in the front end's close question: the window closes without saving.
+#[tauri::command]
+pub fn discard_and_close<R: Runtime>(window: WebviewWindow<R>) -> Result<(), IpcError> {
+    dialog::discard_and_close(&window)
 }
 
 /// The UI reports unsaved changes (and the texts of the close question).
