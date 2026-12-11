@@ -3,8 +3,8 @@
 //! Only file names in [`ALLOWED_FILES`] can be read or written, so a caller can never reach a
 //! path outside the data directory. A missing file reads as `{}`.
 
-use crate::fsutil::atomic_write;
-use crate::ipc_error::{IpcError, IpcErrorCode};
+use semola_core::fsutil::atomic_write;
+use semola_core::ipc_error::{IpcError, IpcErrorCode};
 use serde_json::Value;
 use std::fs;
 use std::io;
@@ -51,7 +51,7 @@ pub fn write_settings(data_dir: &Path, file: &str, json: &Value) -> Result<(), I
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::data_dir::test_support::TempDir;
+    use semola_core::data_dir::test_support::TempDir;
     use serde_json::json;
 
     fn entries(dir: &Path) -> Vec<String> {

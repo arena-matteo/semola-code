@@ -1,14 +1,14 @@
 //! Text files opened in the editor: `read_file` and `write_file` (docs/ROADMAP.md §IPC contract).
 //!
-//! Any offered encoding (see [`crate::encoding`]). A file opened and saved unchanged keeps its
+//! Any offered encoding (see [`semola_core::encoding`]). A file opened and saved unchanged keeps its
 //! bytes: the encoding, the BOM and the line-break style are reported on read and written back
 //! on save. Every path is checked against the session [`Scope`].
 
-pub use crate::encoding::Eol;
-use crate::encoding::{self, detect_eol};
-use crate::fsutil::atomic_write;
-use crate::ipc_error::{IpcError, IpcErrorCode};
 use crate::large::{LargeOpen, LargeReader, Limits, Mode, Sessions, TooLarge, MIB};
+pub use semola_core::encoding::Eol;
+use semola_core::encoding::{self, detect_eol};
+use semola_core::fsutil::atomic_write;
+use semola_core::ipc_error::{IpcError, IpcErrorCode};
 use serde::Serialize;
 use std::collections::HashSet;
 use std::fs;
@@ -314,7 +314,7 @@ pub fn write_file(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::data_dir::test_support::TempDir;
+    use semola_core::data_dir::test_support::TempDir;
 
     /// `read_file` with the default limits.
     fn read_file(

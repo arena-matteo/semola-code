@@ -12,16 +12,29 @@
       "settings": "be4fe",
       "log_access": "be4fe",
       "retention": "be4fe",
-      "content": "core",
-      "logging": "core",
-      "redact": "core",
-      "data_dir": "core",
-      "fsutil": "core",
-      "ipc_error": "core",
-      "encoding": "core"
+      "log_plugin": "gateway"
     },
-    "ignore": ["main"],
-    "allowed": { "gateway": ["be4fe", "core"], "be4fe": ["core"], "core": ["core"] }
+    "ignore": [
+      "main"
+    ],
+    "allowed": {
+      "gateway": [
+        "be4fe",
+        "core"
+      ],
+      "be4fe": [
+        "core"
+      ],
+      "core": [
+        "core"
+      ]
+    },
+    "crates": {
+      "semola_core": {
+        "root": "src-tauri/crates/core/src",
+        "layer": "core"
+      }
+    }
   },
   "fe": {
     "root": "src",
@@ -40,15 +53,27 @@
       "lib/log.ts": "platform",
       "lib/app-info.ts": "platform"
     },
-    "ignore": ["vite-env.d.ts"],
+    "ignore": [
+      "vite-env.d.ts"
+    ],
     "allowed": {
-      "shell": ["shell", "feature", "platform"],
-      "feature": ["platform"],
-      "platform": ["platform"]
+      "shell": [
+        "shell",
+        "feature",
+        "platform"
+      ],
+      "feature": [
+        "platform"
+      ],
+      "platform": [
+        "platform"
+      ]
     },
     "backend_packages": {
       "pattern": "^@tauri-apps/(api/core|api/event|plugin-)",
-      "only_in": ["lib/ipc"]
+      "only_in": [
+        "lib/ipc"
+      ]
     }
   }
 }

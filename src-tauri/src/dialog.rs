@@ -6,8 +6,9 @@
 //! and `write_file` reach it. The UI passes the dialog texts, so they go through `t()`.
 
 use crate::files::Scope;
-use crate::ipc_error::{IpcError, IpcErrorCode};
-use crate::{logging, AppState};
+use crate::AppState;
+use semola_core::ipc_error::{IpcError, IpcErrorCode};
+use semola_core::logging;
 use serde::{Deserialize, Serialize};
 use std::path::PathBuf;
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -162,7 +163,7 @@ pub async fn pick_folder(
         None => Ok(None),
         Some(path) => {
             let root = state.scope.add_root(&path)?;
-            crate::logging::log_event(
+            semola_core::logging::log_event(
                 "explorer.root",
                 serde_json::json!({"action": "add", "path": root.display().to_string(), "source": "dialog"}),
             );
@@ -275,8 +276,8 @@ pub fn on_window_event<R: Runtime>(window: &tauri::Window<R>, event: &tauri::Win
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::data_dir::test_support::TempDir;
     use crate::files;
+    use semola_core::data_dir::test_support::TempDir;
 
     #[test]
     fn dialog_guard_blocks_close_only_with_unsaved_changes() {

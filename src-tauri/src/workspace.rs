@@ -4,8 +4,8 @@
 //! workspace file, folders and files.
 
 use crate::files::{canonical, Scope};
-use crate::fsutil::atomic_write;
-use crate::ipc_error::{IpcError, IpcErrorCode};
+use semola_core::fsutil::atomic_write;
+use semola_core::ipc_error::{IpcError, IpcErrorCode};
 use serde::Serialize;
 use serde_json::{Map, Value};
 use std::fs;
@@ -445,7 +445,7 @@ pub fn sort_startup_paths(paths: Vec<PathBuf>) -> StartupPaths {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::data_dir::test_support::TempDir;
+    use semola_core::data_dir::test_support::TempDir;
     use serde_json::json;
 
     fn scope_with(tmp: &TempDir, roots: &[&str]) -> Scope {

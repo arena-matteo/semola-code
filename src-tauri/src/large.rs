@@ -8,9 +8,9 @@
 //! maximum size the file is not read at all. Files named on the command line are opened at
 //! start.
 
-use crate::encoding::{self, Eol, EolInfo, Unmappable};
-use crate::fsutil::AtomicFile;
 use encoding_rs::{CoderResult, Decoder, Encoder, EncoderResult, Encoding, UTF_16BE, UTF_16LE};
+use semola_core::encoding::{self, Eol, EolInfo, Unmappable};
+use semola_core::fsutil::AtomicFile;
 use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
 use std::ffi::OsString;
@@ -441,8 +441,8 @@ impl Sessions {
 /// argument is a file. The program itself (the first argument) is skipped.
 pub fn file_args<I: IntoIterator<Item = OsString>>(args: I, cwd: &Path) -> Vec<PathBuf> {
     const WITH_VALUE: [&str; 2] = [
-        crate::data_dir::CLI_OPTION,
-        crate::content::LEVEL_CLI_OPTION,
+        semola_core::data_dir::CLI_OPTION,
+        semola_core::content::LEVEL_CLI_OPTION,
     ];
     let mut files = Vec::new();
     let mut args = args.into_iter().skip(1);
@@ -475,7 +475,7 @@ pub fn file_args<I: IntoIterator<Item = OsString>>(args: I, cwd: &Path) -> Vec<P
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::data_dir::test_support::TempDir;
+    use semola_core::data_dir::test_support::TempDir;
     use std::fs;
 
     fn read_all(

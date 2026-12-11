@@ -1,5 +1,5 @@
 // Layer check of ADR-0002 (docs/ARCHITECTURE.md, task arch-module-boundaries).
-// Reads Rust `crate::` uses outside #[cfg(test)] blocks and front-end imports outside *.test.ts,
+// Reads Rust `crate::` uses and uses of the workspace's other crates outside #[cfg(test)] blocks and front-end imports outside *.test.ts,
 // maps each file to its module and layer (docs/architecture/layers.json), and fails on a
 // dependency the layers do not allow unless the baseline lists it, and on a baseline entry
 // that no longer occurs (the baseline only shrinks). Node standard library only.
@@ -70,15 +70,30 @@ export function collectEdges(root, layers) {
   const edges = new Set();
 
   const r = layers.rust;
+  const crates = Object.keys(r.crates ?? {});
+  // Uses of the workspace's other crates by name (`semola_core::x`, `use semola_core::{a, b}`).
+  const crateUses = (src, self) =>
+    crates.filter((c) => c !== self && new RegExp(`\\b${c}::`).test(src));
+
   const rroot = join(root, r.root);
   for (const file of walk(rroot).filter((f) => f.endsWith(".rs"))) {
     const from = posix(relative(rroot, file)).replace(/\.rs$/, "").split("/")[0];
     if (r.ignore?.includes(from)) continue;
     if (!(from in r.modules)) throw new Error(`rust module ${from} has no layer in layers.json`);
-    for (const name of rustUses(stripCfgTest(readFileSync(file, "utf8")))) {
+    const src = stripCfgTest(readFileSync(file, "utf8"));
+    for (const name of rustUses(src)) {
       // A name that is not a module is an item of the crate root (lib.rs).
       const to = name in r.modules ? name : r.root_module;
       if (to !== from) edges.add(`rust ${from} -> ${to}`);
+    }
+    for (const c of crateUses(src, null)) edges.add(`rust ${from} -> ${c}`);
+  }
+
+  // Each workspace crate is one module: its own `crate::` uses stay inside it.
+  for (const c of crates) {
+    for (const file of walk(join(root, r.crates[c].root)).filter((f) => f.endsWith(".rs"))) {
+      for (const other of crateUses(stripCfgTest(readFileSync(file, "utf8")), c))
+        edges.add(`rust ${c} -> ${other}`);
     }
   }
 
@@ -122,9 +137,10 @@ export function violations(edges, layers) {
   return edges.filter((edge) => {
     const [side, from, , to] = edge.split(" ");
     const c = side === "rust" ? layers.rust : layers.fe;
-    const target = c.modules[to];
+    const layerOf = (m) => c.modules[m] ?? c.crates?.[m]?.layer;
+    const target = layerOf(to);
     if (target === undefined) return true; // a back-end package outside lib/ipc
-    return !c.allowed[c.modules[from]].includes(target);
+    return !c.allowed[layerOf(from)].includes(target);
   });
 }
 

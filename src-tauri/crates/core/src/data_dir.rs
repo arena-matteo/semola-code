@@ -256,8 +256,9 @@ pub fn resolve_from_env(config_base: Option<PathBuf>) -> Result<Resolved, String
     Ok(resolved)
 }
 
-#[cfg(test)]
-pub(crate) mod test_support {
+/// Test helpers, also for the tests of the crates that use the core (feature `test-support`).
+#[cfg(any(test, feature = "test-support"))]
+pub mod test_support {
     use std::path::{Path, PathBuf};
     use std::sync::atomic::{AtomicUsize, Ordering};
 

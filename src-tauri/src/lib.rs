@@ -1,20 +1,15 @@
-pub mod content;
-pub mod data_dir;
 pub mod dialog;
-pub mod encoding;
 pub mod files;
-pub mod fsutil;
-pub mod ipc_error;
 pub mod large;
 pub mod log_access;
-pub mod logging;
-pub mod redact;
+pub mod log_plugin;
 pub mod retention;
 pub mod settings;
 pub mod workspace;
 
-use data_dir::Resolved;
-use ipc_error::IpcError;
+use semola_core::data_dir::Resolved;
+use semola_core::ipc_error::IpcError;
+use semola_core::{content, data_dir, encoding, ipc_error, logging};
 use serde::Serialize;
 use serde_json::Value;
 use tauri::{Manager, State};
@@ -686,7 +681,7 @@ pub fn run() {
                 std::process::id(),
             );
             let mut log_file = None;
-            match app.handle().plugin(logging::plugin(&session, log_config.level)) {
+            match app.handle().plugin(log_plugin::plugin(&session, log_config.level)) {
                 Ok(()) => {
                     log_file = Some(session.file_path());
                     println!("semola: log file {}", session.file_path().display());

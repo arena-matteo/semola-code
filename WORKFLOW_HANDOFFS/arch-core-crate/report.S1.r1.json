@@ -1,0 +1,163 @@
+{
+  "schema_version": "2.0",
+  "task_id": "arch-core-crate",
+  "handoff_id": "arch-core-crate.report.S1.r1",
+  "revision": 1,
+  "created_at": "2026-12-11T11:02:39Z",
+  "stage": "report",
+  "producer": "Executor",
+  "consumer": "User",
+  "predecessor": {
+    "path": "WORKFLOW_HANDOFFS/arch-core-crate/plan.r1.approved.json",
+    "handoff_id": "arch-core-crate.plan.r1.approved",
+    "revision": 1,
+    "sha256": "db9d46e9f352ae9eb6d74bf8c76035228745194f134fa16609ba145108e9647a"
+  },
+  "intent": {
+    "objective": "Refactor A1 of ADR-0002: Cargo workspace in src-tauri with crate semola-core (no Tauri) holding the core primitives (ipc_error, data_dir, fsutil, encoding, redact, content, logging), Scope/canonical and the startup paths, and the Session (data dir, log context, scope, startup); the app manages the Session and module resources instead of AppState; layer check and baseline updated; no behaviour change.",
+    "task_class": "substantial"
+  },
+  "scope": {
+    "allowed_paths": [
+      "src-tauri/Cargo.toml",
+      "src-tauri/Cargo.lock",
+      "src-tauri/crates/core",
+      "src-tauri/src",
+      "package.json",
+      ".github/workflows/ci.yml",
+      "docs/architecture",
+      "scripts/arch",
+      "docs/ARCHITECTURE.md",
+      "docs/DEPENDENCIES.md",
+      "README.md",
+      "CHANGELOG.md",
+      "WORKFLOW_HANDOFFS/arch-core-crate"
+    ],
+    "exclusions": [
+      "Gateway split and generated IPC client (A2)",
+      "BE4FE crates and core traits (A3)",
+      "FE contributions (A4)",
+      "Workspace and settings fields of the Session (when a back-end module owns them)",
+      "New third-party dependencies",
+      "Fixes to delivered work (change-assurance)"
+    ],
+    "constraints": [
+      "ADR-0002 (docs/ARCHITECTURE.md): semola-core depends on no other workspace crate and on no Tauri crate",
+      "No behaviour change: IPC commands and payloads, log lines and every existing test stay the same",
+      "Scope keeps its tests, including .. and symlink escapes",
+      "Baseline entries may only be removed",
+      "Verification commands are single exact commands",
+      "Every edited file must be inside the current step's paths",
+      "Plan <= 6 atomic steps, one Conventional Commit per step on branch chore/arch-core-crate from env/dev, PR into env/dev, no-reply identity only, manual handoffs",
+      "Owner approves the exact plan revision with wf approve before any edit (HIGH: path-scope security code moves, more than 10 files)"
+    ]
+  },
+  "context": {
+    "facts": [],
+    "assumptions": [],
+    "blocking_unknowns": []
+  },
+  "artifacts": [
+    {
+      "id": "PLAN",
+      "path": "WORKFLOW_HANDOFFS/arch-core-crate/plan.r1.approved.json",
+      "purpose": "Approved plan executed by this report",
+      "sha256": "db9d46e9f352ae9eb6d74bf8c76035228745194f134fa16609ba145108e9647a"
+    }
+  ],
+  "acceptance_criteria": [
+    {
+      "id": "AC1",
+      "condition": "THINK decisions 1-3, 6: Cargo workspace; crate semola-core without Tauri holding ipc_error, data_dir (test-support feature), fsutil, encoding, redact, content (clock injected), logging (plugin builder in the app's log_plugin.rs); the app imports them from semola_core; verify and msrv cover the workspace; check:layers knows the crate; npm run verify passes.",
+      "verification": {
+        "kind": "command",
+        "instruction": "npm run verify",
+        "expected_result": "exit 0",
+        "match": {
+          "exit_code": 0
+        }
+      }
+    },
+    {
+      "id": "AC2",
+      "condition": "THINK decisions 4-6: Scope, canonical and their tests in semola_core::scope; StartupPaths, sort_startup_paths, file_args in semola_core::startup; semola_core::Session managed by the app with the module resources as separate states, AppState removed; the baseline without the edges that no longer occur (at least workspace -> files and dialog -> lib); npm run verify passes.",
+      "verification": {
+        "kind": "command",
+        "instruction": "npm run verify",
+        "expected_result": "exit 0",
+        "match": {
+          "exit_code": 0
+        }
+      }
+    },
+    {
+      "id": "AC3",
+      "condition": "THINK decisions 7, 8: the explorer end-to-end check passes and a real-app start logs the same events; ARCHITECTURE.md, DEPENDENCIES.md and CHANGELOG updated; the PR into env/dev is merged after green CI, or the owner records an exception with local CI evidence while the Actions quota is used up.",
+      "verification": {
+        "kind": "command",
+        "instruction": "gh run list --branch chore/arch-core-crate --workflow CI --limit 1",
+        "expected_result": "the latest run is listed",
+        "match": {
+          "exit_code": 0
+        }
+      }
+    }
+  ],
+  "approval": {
+    "status": "pending",
+    "evidence": null
+  },
+  "payload": {
+    "plan_ref": "PLAN",
+    "step_id": "S1",
+    "status": "PASS",
+    "correction_cycles": 2,
+    "changed_paths": [
+      ".github/workflows/ci.yml",
+      "docs/architecture/layers.json",
+      "package.json",
+      "scripts/arch/check-layers.mjs",
+      "scripts/arch/check-layers.test.mjs",
+      "src-tauri/Cargo.lock",
+      "src-tauri/Cargo.toml",
+      "src-tauri/crates/core/Cargo.toml",
+      "src-tauri/crates/core/src/content.rs",
+      "src-tauri/crates/core/src/data_dir.rs",
+      "src-tauri/crates/core/src/encoding.rs",
+      "src-tauri/crates/core/src/fsutil.rs",
+      "src-tauri/crates/core/src/ipc_error.rs",
+      "src-tauri/crates/core/src/lib.rs",
+      "src-tauri/crates/core/src/logging.rs",
+      "src-tauri/crates/core/src/redact.rs",
+      "src-tauri/src/content.rs",
+      "src-tauri/src/data_dir.rs",
+      "src-tauri/src/dialog.rs",
+      "src-tauri/src/encoding.rs",
+      "src-tauri/src/files.rs",
+      "src-tauri/src/fsutil.rs",
+      "src-tauri/src/ipc_error.rs",
+      "src-tauri/src/large.rs",
+      "src-tauri/src/lib.rs",
+      "src-tauri/src/log_access.rs",
+      "src-tauri/src/log_plugin.rs",
+      "src-tauri/src/logging.rs",
+      "src-tauri/src/redact.rs",
+      "src-tauri/src/retention.rs",
+      "src-tauri/src/settings.rs",
+      "src-tauri/src/workspace.rs"
+    ],
+    "results": [
+      {
+        "criterion_ref": "AC1",
+        "status": "PASS",
+        "evidence": "exit_code=0; output_sha256=9314a040c8e41672450911c687569c1d14a0d04d6e91d26c161f2f833f52d7ba; npm run verify passes (check:layers 49 dependencies / 8 known / 0 new / 0 stale; test:arch 9; 563 Vitest; cargo fmt --all, clippy --workspace -D warnings, test --workspace: 60 app + 48 core = 108 Rust tests, as before); cargo +1.94.0 check --locked --workspace --all-targets passes. src-tauri/Cargo.toml: [workspace] members [crates/core]; dependency semola-core (path) and dev-dependency with feature test-support. src-tauri/crates/core (semola-core 0.1.0-alpha.1, lib semola_core, no Tauri; serde, serde_json, log, regex, sha2, encoding_rs, chardetng at the app's pinned versions): ipc_error, data_dir, fsutil, encoding, redact, content, logging moved with git mv, tests included; data_dir::test_support public behind cfg(any(test, feature = \"test-support\")). logging::plugin moved to src-tauri/src/log_plugin.rs (gateway; also local_now() for the terminal log); content::TerminalLog::create takes a Clock (fn() -> String) instead of calling tauri-plugin-log, tests pass a fixed clock. App modules: crate::<core module> -> semola_core::<core module>; lib.rs imports semola_core::{content, data_dir, encoding, ipc_error, logging}. package.json verify and ci.yml msrv cover the workspace. layers.json: the 7 moved modules out, log_plugin gateway, crates.semola_core (core); check-layers.mjs: uses of workspace crates by name count as edges to that crate, each crate is one module, crate-to-crate edges checked by layer; new test for crates (9 tests). Baseline unchanged (its 8 edges still occur). Known limit, unchanged: lib.rs uses its child modules by bare path, so gateway -> be4fe edges are not listed (they are allowed). Correction cycles: a relative include_str! of the settings schema in content's tests and one missed TerminalLog::create call.",
+        "evidence_ref": {
+          "path": "WORKFLOW_HANDOFFS/arch-core-crate/evidence/S1.AC1.r1.json",
+          "sha256": "bc1de1dc6272296abb4fadbd2c49ae724c75d3901fbaaef20632bb6e48a3a1df"
+        }
+      }
+    ],
+    "next_step": "S2"
+  },
+  "next_action": "Human reviews the report; the next step starts only on an explicit go-ahead."
+}
