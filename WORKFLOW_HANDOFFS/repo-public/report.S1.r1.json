@@ -1,0 +1,121 @@
+{
+  "schema_version": "2.0",
+  "task_id": "repo-public",
+  "handoff_id": "repo-public.report.S1.r1",
+  "revision": 1,
+  "created_at": "2026-12-11T10:33:17Z",
+  "stage": "report",
+  "producer": "Executor",
+  "consumer": "User",
+  "predecessor": {
+    "path": "WORKFLOW_HANDOFFS/repo-public/plan.r1.approved.json",
+    "handoff_id": "repo-public.plan.r1.approved",
+    "revision": 1,
+    "sha256": "88d2dfe20a66afc831993e9f3935aeb0e5a25a3657d21da30bd28676ab4b1b9e"
+  },
+  "intent": {
+    "objective": "Make the GitHub repository public and read-only for everyone but the owner: visibility public, interaction limit collaborators-only, branch protection on main and env/dev, fork PR workflows need approval, secret scanning and push protection; no-reply identity unchanged; docs updated.",
+    "task_class": "small_change"
+  },
+  "scope": {
+    "allowed_paths": [
+      "README.md",
+      "CONTRIBUTING.md",
+      "CHANGELOG.md",
+      "WORKFLOW_HANDOFFS/repo-public"
+    ],
+    "exclusions": [
+      "Adding collaborators",
+      "Rewriting history",
+      "Required status checks (later, once CI runs green)",
+      "Changing the git identity",
+      "Code changes"
+    ],
+    "constraints": [
+      "Owner decisions: public, nobody else may change the repository for now, no-reply identity kept",
+      "No force-push or history rewrite",
+      "Verification commands are single exact commands",
+      "Every edited file must be inside the current step's paths",
+      "Plan <= 6 atomic steps, one Conventional Commit per step on branch chore/repo-public from env/dev, PR into env/dev, no-reply identity only, manual handoffs",
+      "Owner approves the exact plan revision with wf approve before any change (HIGH: publishing cannot be undone)"
+    ]
+  },
+  "context": {
+    "facts": [],
+    "assumptions": [],
+    "blocking_unknowns": []
+  },
+  "artifacts": [
+    {
+      "id": "PLAN",
+      "path": "WORKFLOW_HANDOFFS/repo-public/plan.r1.approved.json",
+      "purpose": "Approved plan executed by this report",
+      "sha256": "88d2dfe20a66afc831993e9f3935aeb0e5a25a3657d21da30bd28676ab4b1b9e"
+    }
+  ],
+  "acceptance_criteria": [
+    {
+      "id": "AC1",
+      "condition": "THINK decisions 1-5: the repository is public; interaction limit collaborators_only for six months; main and env/dev protected (pull request required, no force push, no deletion, admins not enforced); fork PR workflows need approval for all outside contributors; secret scanning and push protection enabled; the resulting settings recorded as evidence.",
+      "verification": {
+        "kind": "command",
+        "instruction": "gh api repos/arena-matteo/semola-code --jq .visibility",
+        "expected_result": "exit 0 and public",
+        "match": {
+          "exit_code": 0
+        }
+      }
+    },
+    {
+      "id": "AC2",
+      "condition": "THINK decision 6: README, CONTRIBUTING and CHANGELOG describe the public, read-only repository, the protection on GitHub and the CI minutes; Prettier clean.",
+      "verification": {
+        "kind": "command",
+        "instruction": "npx prettier --check README.md CONTRIBUTING.md CHANGELOG.md",
+        "expected_result": "exit 0",
+        "match": {
+          "exit_code": 0
+        }
+      }
+    },
+    {
+      "id": "AC3",
+      "condition": "The PR into env/dev is merged after green CI, or the owner records an exception with local CI evidence if CI cannot run.",
+      "verification": {
+        "kind": "command",
+        "instruction": "gh run list --branch chore/repo-public --workflow CI --limit 1",
+        "expected_result": "the latest run is listed",
+        "match": {
+          "exit_code": 0
+        }
+      }
+    }
+  ],
+  "approval": {
+    "status": "pending",
+    "evidence": null
+  },
+  "payload": {
+    "plan_ref": "PLAN",
+    "step_id": "S1",
+    "status": "PASS",
+    "correction_cycles": 2,
+    "changed_paths": [
+      "WORKFLOW_HANDOFFS/repo-public/evidence/S1.AC1.r1.json",
+      "WORKFLOW_HANDOFFS/repo-public/evidence/S1.settings.txt"
+    ],
+    "results": [
+      {
+        "criterion_ref": "AC1",
+        "status": "PASS",
+        "evidence": "exit_code=0; output_sha256=cde1925e8f892f5ddaadebfecbdd060398f5d76d3d19224f60d08343d3bbde20; WORKFLOW_HANDOFFS/repo-public/evidence/S1.settings.txt (every setting read back): visibility public (default branch env/dev, forking allowed as on any public repository); collaborators only arena-matteo; interaction limit collaborators_only until 2027-06-11; main and env/dev protected: pull request required with 0 approvals, no force push, no deletion, admins not enforced, no required status checks; fork PR contributor approval all_external_contributors; default workflow token read; secret scanning and push protection enabled. Correction cycles: (1) the env/dev protection PUT right after the visibility change answered 403 'Repository has been locked.', the retry about 20 s later succeeded; (2) the interaction limit, confirmed by the first PUT, read back empty, so it was set again and read back 10 s later as collaborators_only. No collaborator added; git identity unchanged (no-reply only).",
+        "evidence_ref": {
+          "path": "WORKFLOW_HANDOFFS/repo-public/evidence/S1.AC1.r1.json",
+          "sha256": "a6384c6841fdebbf469ab3f569a10a87f2586184881788294d4c3ed0be14d566"
+        }
+      }
+    ],
+    "next_step": "S2"
+  },
+  "next_action": "Human reviews the report; the next step starts only on an explicit go-ahead."
+}
