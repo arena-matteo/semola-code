@@ -336,8 +336,8 @@ The **Explorer** view of the side bar (Ctrl/Cmd+Shift+E) shows the folders of th
 
 - The explorer lists a changed folder again.
 - An open file with no unsaved changes is read again; the cursor stays on its line and column when the line still exists. Your own saves change nothing.
-- A file with unsaved changes gets a bar above the editor: **Reload** reads the disk and drops your changes; **Keep mine** keeps them, and the next save writes over the disk. A large file is never read again by itself: the bar offers Reload.
-- A deleted or renamed file's tab stays, with the name struck through and "(deleted)", and its text; saving creates the file again.
+- A file with unsaved changes gets a bar above the editor, its buttons together at the right: **Reload** (the main action) reads the disk and drops your changes; **Keep mine** keeps them, and the next save writes over the disk. A large file is never read again by itself: the bar offers Reload.
+- A deleted or renamed file's tab stays with its text and the name struck through (its tooltip adds "(deleted)"); the bar says so, with **Dismiss**. Saving creates the file again.
 - The setting `files.watcherExclude` lists folder names that are not watched (default `.git`, `node_modules`, `target`). Where the system cannot watch a folder (for example, the Linux watch limit), it is checked every 2 seconds instead.
 
 **Workspace files** (`.semola-workspace`, JSON with comments allowed, like VS Code's `.code-workspace`):

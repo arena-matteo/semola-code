@@ -114,8 +114,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - File watching (m1-file-watching): changes made by other programs show up at once.
   - The explorer lists a changed folder again.
   - An open file without unsaved changes is read again, keeping the cursor line and column.
-  - A file with unsaved changes, or a large one, gets a bar above the editor: Reload, or Keep mine (the next save writes over the disk).
-  - A deleted or renamed file's tab stays, struck through with "(deleted)"; saving creates the file again.
+  - A file with unsaved changes, or a large one, gets a bar above the editor, its buttons grouped at the right: Reload (the main action), or Keep mine (the next save writes over the disk).
+  - A deleted or renamed file's tab stays, its name struck through ("(deleted)" in the tooltip and for screen readers); saving creates the file again.
   - The app's own saves are recognised and ignored.
   - Setting `files.watcherExclude` (folder names, default `.git`, `node_modules`, `target`).
   - New crate `semola-watch` (`notify` 9, `notify-debouncer-full` 0.8, 300 ms debounce; each folder watched alone on Linux, so excluded folders cost no inotify watch; polling every 2 s where native watching fails), command `set_watched`, event `files-changed`.
