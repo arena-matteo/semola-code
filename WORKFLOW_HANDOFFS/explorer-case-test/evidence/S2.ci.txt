@@ -1,0 +1,15 @@
+CI run 48775257290 on PR #37 (head 8330d9f):
+run: success
+msrv: success, 9 steps
+handoffs: success, 11 steps
+actionlint: success, 5 steps
+changes: success, 5 steps
+perf (linux): skipped, 0 steps
+verify (macos-latest): success, 15 steps
+verify (ubuntu-22.04): success, 15 steps
+verify (windows-latest): success, 15 steps
+
+The test on each system:
+  macos: test workspace::tests::lists_folders_first_ignoring_case_with_hidden_flags ... ok
+  windows: test workspace::tests::lists_folders_first_ignoring_case_with_hidden_flags ... ok
+  ubuntu: test workspace::tests::lists_folders_first_ignoring_case_with_hidden_flags ... ok
