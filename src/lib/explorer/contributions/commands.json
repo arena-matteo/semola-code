@@ -1,0 +1,10 @@
+{
+  "workbench.files.action.refreshFilesExplorer": {
+    "title": "command.workbench.files.action.refreshFilesExplorer",
+    "category": "command.category.view"
+  },
+  "workbench.files.action.collapseExplorerFolders": {
+    "title": "command.workbench.files.action.collapseExplorerFolders",
+    "category": "command.category.view"
+  }
+}

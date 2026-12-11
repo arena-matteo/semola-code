@@ -4,7 +4,7 @@
 //   welcome screen can be used. scripts/perf/measure.py times the cold start to this event.
 // - `editor.ready`: the first editor took focus, so the user can type (after a file is opened;
 //   it becomes the cold-start signal once an empty buffer opens at startup).
-import { logEvent, type EventFields } from "../lib/log";
+import { logEvent, type EventFields } from "./log";
 
 export type ReadyEvent = "workbench.ready" | "editor.ready";
 export type ReadyLog = (name: string, fields: EventFields) => void;

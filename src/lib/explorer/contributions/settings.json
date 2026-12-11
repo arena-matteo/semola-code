@@ -1,0 +1,12 @@
+{
+  "$comment": "The explorer's settings (feature-views); see src/app/contributions/workbench/settings.json for the fields.",
+  "settings": {
+    "explorer.showHiddenFiles": {
+      "type": "boolean",
+      "default": true,
+      "scope": "window",
+      "title": "settings.explorer.showHiddenFiles.title",
+      "description": "settings.explorer.showHiddenFiles"
+    }
+  }
+}

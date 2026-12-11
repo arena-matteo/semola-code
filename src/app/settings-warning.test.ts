@@ -1,7 +1,7 @@
 // The status-bar warning for invalid settings (m1-settings-layering, owner decision).
 import { afterEach, describe, expect, it } from "vitest";
 import { flushSync, mount, unmount } from "svelte";
-import StatusBar from "./StatusBar.svelte";
+import StatusBar from "../lib/statusbar/StatusBar.svelte";
 import { setCurrentLocale } from "../lib/i18n/state.svelte";
 import { setCurrentIssues } from "../lib/settings/issues.svelte";
 

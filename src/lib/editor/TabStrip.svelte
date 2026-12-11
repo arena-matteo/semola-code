@@ -6,9 +6,9 @@
   // A right click, Shift+F10 or the Menu key opens the tab's menu; dragging a tab with the
   // pointer (past 4 px) moves it, Esc cancels the drag (THINK decision 5: no HTML drag-and-drop).
   import { tick } from "svelte";
-  import TabMenu, { type MenuItem } from "./TabMenu.svelte";
-  import type { Tab, TabKey } from "../lib/editor/documents";
-  import { t } from "../lib/i18n";
+  import ContextMenu, { type MenuItem } from "../ui/ContextMenu.svelte";
+  import type { Tab, TabKey } from "./documents";
+  import { t } from "../i18n";
 
   interface Props {
     tabs: Tab[];
@@ -254,7 +254,7 @@
   {/each}
 </div>
 {#if menu && menuTab}
-  <TabMenu
+  <ContextMenu
     label={t("tabMenu.label", { name: nameOf(menuTab) })}
     items={menuItems(menuTab)}
     x={menu.x}

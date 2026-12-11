@@ -1,0 +1,175 @@
+{
+  "schema_version": "2.0",
+  "task_id": "feature-views",
+  "handoff_id": "feature-views.report.S5.r1",
+  "revision": 1,
+  "created_at": "2026-12-11T16:13:19Z",
+  "stage": "report",
+  "producer": "Executor",
+  "consumer": "User",
+  "predecessor": {
+    "path": "WORKFLOW_HANDOFFS/feature-views/plan.r1.approved.json",
+    "handoff_id": "feature-views.plan.r1.approved",
+    "revision": 1,
+    "sha256": "39696033f2c52ac935bb65fe4c54cff691023aafc592907e87c039f4d16874ca"
+  },
+  "intent": {
+    "objective": "Move the features' views out of the shell into their feature folders (status bar, find, explorer, editor area), with the commands, keys, settings and texts only they use; shared pieces (context menu, ready signals) to the platform; no behaviour change except the Settings order of explorer.showHiddenFiles.",
+    "task_class": "substantial"
+  },
+  "scope": {
+    "allowed_paths": [
+      "src",
+      "docs/architecture",
+      "README.md",
+      "CHANGELOG.md",
+      "docs/ARCHITECTURE.md",
+      "WORKFLOW_HANDOFFS/feature-views"
+    ],
+    "exclusions": [
+      "Back-end changes",
+      "New features or behaviour changes",
+      "Moving the shell's own views (settings editor, palette, pickers, layout)",
+      "Commands that use the shell's pickers or several areas (files, preferences, logs, layout, encoding, indentation, selection)"
+    ],
+    "constraints": [
+      "ADR-0002 is binding: a feature imports only the platform; the layer baseline stays empty",
+      "Existing tests move with their code; assertions change only for decision 4",
+      "Verification commands are single exact commands",
+      "Every edited file must be inside the current step's paths",
+      "Merge only after green CI on Ubuntu, macOS and Windows",
+      "No-reply identity only"
+    ]
+  },
+  "context": {
+    "facts": [],
+    "assumptions": [],
+    "blocking_unknowns": []
+  },
+  "artifacts": [
+    {
+      "id": "PLAN",
+      "path": "WORKFLOW_HANDOFFS/feature-views/plan.r1.approved.json",
+      "purpose": "Approved plan executed by this report",
+      "sha256": "39696033f2c52ac935bb65fe4c54cff691023aafc592907e87c039f4d16874ca"
+    }
+  ],
+  "acceptance_criteria": [
+    {
+      "id": "AC1",
+      "condition": "THINK 1, 4: src/lib/ui/ContextMenu.svelte (from TabMenu) and src/lib/ready-events.ts (platform, layers.json); contributions merge order with new explorer and statusbar slots; the reference test compares commands and keys as entries; npm run verify passes.",
+      "verification": {
+        "kind": "command",
+        "instruction": "npm run verify",
+        "expected_result": "exit 0",
+        "match": {
+          "exit_code": 0
+        }
+      }
+    },
+    {
+      "id": "AC2",
+      "condition": "THINK 3 (status bar): StatusBar.svelte in src/lib/statusbar with its status.* texts in its own contribution; npm run verify passes.",
+      "verification": {
+        "kind": "command",
+        "instruction": "npm run verify",
+        "expected_result": "exit 0",
+        "match": {
+          "exit_code": 0
+        }
+      }
+    },
+    {
+      "id": "AC3",
+      "condition": "THINK 2, 3 (find): FindWidget.svelte, the six find commands, keys, texts and handlers in the editor feature; npm run verify passes.",
+      "verification": {
+        "kind": "command",
+        "instruction": "npm run verify",
+        "expected_result": "exit 0",
+        "match": {
+          "exit_code": 0
+        }
+      }
+    },
+    {
+      "id": "AC4",
+      "condition": "THINK 2, 3 (explorer, workspace): Explorer.svelte in src/lib/explorer without lib/workspace imports; Refresh, Collapse All, explorer.showHiddenFiles, explorer.* texts in the explorer contribution; the five workspace commands and handlers in src/lib/workspace; npm run verify passes.",
+      "verification": {
+        "kind": "command",
+        "instruction": "npm run verify",
+        "expected_result": "exit 0",
+        "match": {
+          "exit_code": 0
+        }
+      }
+    },
+    {
+      "id": "AC5",
+      "condition": "THINK 2, 3 (editor area): CodeEditor, EditorArea, TabStrip in src/lib/editor; the eight tab commands, keys, handlers and their texts in the editor feature; npm run verify passes.",
+      "verification": {
+        "kind": "command",
+        "instruction": "npm run verify",
+        "expected_result": "exit 0",
+        "match": {
+          "exit_code": 0
+        }
+      }
+    },
+    {
+      "id": "AC6",
+      "condition": "THINK 5: explorer e2e on the debug build; ARCHITECTURE, README, CHANGELOG; PR into env/dev, CI green on Ubuntu, macOS and Windows, squash-merge.",
+      "verification": {
+        "kind": "command",
+        "instruction": "gh run list --branch feat/feature-views --workflow CI --limit 1",
+        "expected_result": "the latest run is listed",
+        "match": {
+          "exit_code": 0
+        }
+      }
+    }
+  ],
+  "approval": {
+    "status": "pending",
+    "evidence": null
+  },
+  "payload": {
+    "plan_ref": "PLAN",
+    "step_id": "S5",
+    "status": "PASS",
+    "correction_cycles": 1,
+    "changed_paths": [
+      "src/app/CodeEditor.svelte",
+      "src/app/EditorArea.svelte",
+      "src/app/TabStrip.svelte",
+      "src/app/Workbench.svelte",
+      "src/app/commands/context.ts",
+      "src/app/commands/tabs.ts",
+      "src/app/contributions/workbench/commands.json",
+      "src/app/contributions/workbench/keymap.json",
+      "src/app/contributions/workbench/locales/en.json",
+      "src/app/contributions/workbench/locales/it.json",
+      "src/lib/editor/CodeEditor.svelte",
+      "src/lib/editor/EditorArea.svelte",
+      "src/lib/editor/TabStrip.svelte",
+      "src/lib/editor/contributions/commands.json",
+      "src/lib/editor/contributions/index.ts",
+      "src/lib/editor/contributions/keymap.json",
+      "src/lib/editor/contributions/locales/en.json",
+      "src/lib/editor/contributions/locales/it.json",
+      "src/lib/editor/tab-commands.ts"
+    ],
+    "results": [
+      {
+        "criterion_ref": "AC5",
+        "status": "PASS",
+        "evidence": "exit_code=0; output_sha256=ac6b6bdd9c93733fa32e4225845395c92b304103766c337a50a0ec9fe4e07b84; npm run verify passes (check:layers 73 / 0 / 0 / 0; Vitest 594, unchanged; no test file changed). git mv src/app/{CodeEditor,EditorArea,TabStrip}.svelte -> src/lib/editor/ (imports now ./documents, ./editor, ./goto, ./indentation, ./large, ../i18n, ../ipc/types, ../ready-events, ../ui/ContextMenu.svelte: platform and their own feature); Workbench.svelte and src/app/commands/context.ts import EditorArea and the EditorApi type from there. git mv src/app/commands/tabs.ts -> src/lib/editor/tab-commands.ts: createTabActions and tabCommands take TabContext {documents, editor(): {focus()} | null, flushEdits()} declared in the feature (WorkbenchContext satisfies it) and return the platform's CommandHandlers. Contributions: the 8 tab commands and their 7 key bindings moved to the editor contribution; texts moved: the 8 command titles and the 21 texts only these three views use (app.title, editor.label, editor.tabs, editor.welcome, editor.welcome.body, editor.open, editor.content, editor.dirty, editor.closeTab, status.appInfoError, settingsView.close, tabMenu.* (7), large.banner, large.loading, large.progress): 29 per language. Kept in the shell: command.category.view (shared), editor.dismiss (also the explorer), status.dataDir (also the status bar), settingsView.tab (also SettingsView). No correction cycle.",
+        "evidence_ref": {
+          "path": "WORKFLOW_HANDOFFS/feature-views/evidence/S5.AC5.r1.json",
+          "sha256": "4c3acecdb4ee6c0fc78b7c479235190f9fda7a2dfbf295fe0274ff699e8a698f"
+        }
+      }
+    ],
+    "next_step": "S6"
+  },
+  "next_action": "Human reviews the report; the next step starts only on an explicit go-ahead."
+}

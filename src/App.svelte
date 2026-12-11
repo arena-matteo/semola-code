@@ -11,7 +11,7 @@
   import { openStartupFiles, openStartupWorkspace } from "./app/startup";
   import { workspace } from "./lib/workspace/workspace";
   import { setShowHidden } from "./lib/explorer/options.svelte";
-  import { afterNextPaint } from "./app/ready-events";
+  import { afterNextPaint } from "./lib/ready-events";
 
   let info = $state<AppInfo | null>(null);
   let error = $state<string | null>(null);

@@ -4,14 +4,21 @@
 import { installContributions, type Contribution } from "../lib/contributions";
 import { editor } from "../lib/editor/contributions";
 import { workspace } from "../lib/workspace/contributions";
+import { explorer } from "../lib/explorer/contributions";
+import { statusbar } from "../lib/statusbar/contributions";
 import { workbench } from "./contributions/workbench";
 
 /**
- * Every contribution, in merge order (the order of the palette, the keymap and the settings).
- * A feature's contribution holds what only its own files use (A4, THINK decision 3): the
- * commands, keys and settings are used by the shell's views and handlers, so they stay in the
- * shell's; explorer and statusbar have nothing of their own yet.
+ * Every contribution, in merge order. A feature's contribution holds what only its own files
+ * use: its views' texts, and its commands, keys and settings (feature-views). The order decides
+ * the Settings tab's order; the palette sorts commands by label.
  */
-export const CONTRIBUTIONS: readonly Contribution[] = [workbench, editor, workspace];
+export const CONTRIBUTIONS: readonly Contribution[] = [
+  workbench,
+  editor,
+  workspace,
+  explorer,
+  statusbar,
+];
 
 export const MERGED = installContributions(CONTRIBUTIONS);

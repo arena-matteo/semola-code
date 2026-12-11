@@ -18,6 +18,12 @@ export interface Command {
   when?(): boolean;
 }
 
+/** A command's behaviour, as a module declares it; the catalog gives its title and category. */
+export type CommandHandler = Pick<Command, "run" | "when">;
+
+/** Handlers by command id. */
+export type CommandHandlers = Record<string, CommandHandler>;
+
 export interface CommandRegistry {
   /** Adds `command`; throws when its id is taken. Returns the function that removes it. */
   register(command: Command): () => void;

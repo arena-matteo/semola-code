@@ -2,5 +2,10 @@
   "workspace.dialog.addFolder": "Aggiungi cartella al workspace",
   "workspace.dialog.open": "Apri workspace",
   "workspace.dialog.saveAs": "Salva workspace con nome",
-  "workspace.dialog.filter": "Workspace di Semola Code"
+  "workspace.dialog.filter": "Workspace di Semola Code",
+  "command.workbench.action.addRootFolder": "Aggiungi cartella al workspace…",
+  "command.workbench.action.removeRootFolder": "Rimuovi cartella dal workspace",
+  "command.workbench.action.openWorkspace": "Apri workspace…",
+  "command.workbench.action.saveWorkspaceAs": "Salva workspace con nome…",
+  "command.workbench.action.closeFolder": "Chiudi workspace"
 }

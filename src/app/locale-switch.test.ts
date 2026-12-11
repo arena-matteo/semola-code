@@ -2,7 +2,7 @@
 import { afterEach, describe, expect, it } from "vitest";
 import { flushSync, mount, unmount } from "svelte";
 import { clearMocks, mockIPC } from "@tauri-apps/api/mocks";
-import StatusBar from "./StatusBar.svelte";
+import StatusBar from "../lib/statusbar/StatusBar.svelte";
 import { setCurrentLocale } from "../lib/i18n/state.svelte";
 
 let app: Record<string, unknown> | null = null;

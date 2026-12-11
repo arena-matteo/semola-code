@@ -3,8 +3,8 @@
   // floats at the top right of the editor; the workbench owns the search state and runs the
   // actions, this component shows the fields and the buttons and handles their keys.
   import { onMount, tick, untrack } from "svelte";
-  import { t } from "../lib/i18n";
-  import type { FindOptions } from "../lib/editor/find";
+  import { t } from "../i18n";
+  import type { FindOptions } from "./find";
 
   type Toggle = "caseSensitive" | "wholeWord" | "regexp" | "preserveCase";
 

@@ -1,5 +1,6 @@
 <script lang="ts">
-  // Context menu of a tab (m1-tabs-documents, THINK decision 4): opened by a right click,
+  // A context menu (m1-tabs-documents, THINK decision 4; a platform component since
+  // feature-views, used by the tab strip and the explorer): opened by a right click,
   // Shift+F10 or the Menu key. Up/Down/Home/End move, Enter or Space runs, Esc, Tab or a click
   // outside close it and give the focus back to the tab.
   import { onMount } from "svelte";

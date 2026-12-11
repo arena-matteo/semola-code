@@ -5,7 +5,7 @@
   import { t } from "../lib/i18n";
   import type { AppInfo } from "../lib/ipc/types";
   import ActivityBar from "./ActivityBar.svelte";
-  import EditorArea from "./EditorArea.svelte";
+  import EditorArea from "../lib/editor/EditorArea.svelte";
   import SettingsView from "./SettingsView.svelte";
   import CommandPalette from "./CommandPalette.svelte";
   import InputBox from "./InputBox.svelte";
@@ -34,7 +34,7 @@
     type StatusBarItems,
   } from "../lib/statusbar/items";
   import { gotoPrompt, parseGotoLine } from "../lib/editor/goto";
-  import FindWidget from "./FindWidget.svelte";
+  import FindWidget from "../lib/editor/FindWidget.svelte";
   import {
     EMPTY_FIND,
     MATCH_CAP,
@@ -58,12 +58,12 @@
   import type { LogInfo } from "../lib/ipc/types";
   import Panel from "./Panel.svelte";
   import Sidebar from "./Sidebar.svelte";
-  import Explorer from "./Explorer.svelte";
+  import Explorer from "../lib/explorer/Explorer.svelte";
   import { explorer as appExplorer, type ExplorerTree } from "../lib/explorer/tree";
   import { explorerOptions, setShowHidden } from "../lib/explorer/options.svelte";
   import { workspace as appWorkspace, type WorkspaceStore } from "../lib/workspace/workspace";
   import Splitter from "./Splitter.svelte";
-  import StatusBar from "./StatusBar.svelte";
+  import StatusBar from "../lib/statusbar/StatusBar.svelte";
   import { UNBOUNDED, panelBounds, sidebarBounds, type Container } from "./layout/model";
   import { createLayoutActions, type LogFn } from "./layout/actions";
   import type { CommandId } from "../lib/commands/catalog";
@@ -76,21 +76,21 @@
   import { logContent, logEvent, type ContentKind } from "../lib/log";
   import { documents as appDocuments, type DocumentsStore } from "../lib/editor/documents";
   import { createEditBatcher, type Cursor } from "../lib/editor/editor";
-  import type { EditorApi } from "./CodeEditor.svelte";
+  import type { EditorApi } from "../lib/editor/CodeEditor.svelte";
   import type { ViewUpdate } from "@codemirror/view";
   import { isMacPlatform } from "./platform";
-  import { afterNextPaint, reportReady } from "./ready-events";
+  import { afterNextPaint, reportReady } from "../lib/ready-events";
   import { registerHandlers, type WorkbenchContext } from "./commands/context";
   import { SHOW_COMMANDS, layoutCommands } from "./commands/layout";
   import { createFileActions, fileCommands } from "./commands/files";
   import { preferenceCommands } from "./commands/preferences";
   import { createLogActions, logCommands } from "./commands/logs";
-  import { createTabActions, tabCommands } from "./commands/tabs";
+  import { createTabActions, tabCommands } from "../lib/editor/tab-commands";
   import { createEncodingActions, encodingCommands } from "./commands/encoding";
   import { createIndentationActions, indentationCommands } from "./commands/indentation";
-  import { findCommands, type FindOption } from "./commands/find";
+  import { findCommands, type FindOption } from "../lib/editor/find-commands";
   import { selectionCommands } from "./commands/selection";
-  import { createExplorerActions, explorerCommands } from "./commands/explorer";
+  import { createExplorerActions, explorerAndWorkspaceCommands } from "./commands/explorer";
 
   interface Props {
     info: AppInfo | null;
@@ -841,7 +841,7 @@
         toggle: toggleFind,
         close: closeFind,
       }),
-      explorerCommands(ctx, explorer),
+      ...explorerAndWorkspaceCommands(ctx, explorer),
     ]);
   }
 

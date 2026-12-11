@@ -1,0 +1,159 @@
+{
+  "schema_version": "2.0",
+  "task_id": "feature-views",
+  "handoff_id": "feature-views.report.S6.r1",
+  "revision": 1,
+  "created_at": "2026-12-11T16:24:47Z",
+  "stage": "report",
+  "producer": "Executor",
+  "consumer": "User",
+  "predecessor": {
+    "path": "WORKFLOW_HANDOFFS/feature-views/plan.r1.approved.json",
+    "handoff_id": "feature-views.plan.r1.approved",
+    "revision": 1,
+    "sha256": "39696033f2c52ac935bb65fe4c54cff691023aafc592907e87c039f4d16874ca"
+  },
+  "intent": {
+    "objective": "Move the features' views out of the shell into their feature folders (status bar, find, explorer, editor area), with the commands, keys, settings and texts only they use; shared pieces (context menu, ready signals) to the platform; no behaviour change except the Settings order of explorer.showHiddenFiles.",
+    "task_class": "substantial"
+  },
+  "scope": {
+    "allowed_paths": [
+      "src",
+      "docs/architecture",
+      "README.md",
+      "CHANGELOG.md",
+      "docs/ARCHITECTURE.md",
+      "WORKFLOW_HANDOFFS/feature-views"
+    ],
+    "exclusions": [
+      "Back-end changes",
+      "New features or behaviour changes",
+      "Moving the shell's own views (settings editor, palette, pickers, layout)",
+      "Commands that use the shell's pickers or several areas (files, preferences, logs, layout, encoding, indentation, selection)"
+    ],
+    "constraints": [
+      "ADR-0002 is binding: a feature imports only the platform; the layer baseline stays empty",
+      "Existing tests move with their code; assertions change only for decision 4",
+      "Verification commands are single exact commands",
+      "Every edited file must be inside the current step's paths",
+      "Merge only after green CI on Ubuntu, macOS and Windows",
+      "No-reply identity only"
+    ]
+  },
+  "context": {
+    "facts": [],
+    "assumptions": [],
+    "blocking_unknowns": []
+  },
+  "artifacts": [
+    {
+      "id": "PLAN",
+      "path": "WORKFLOW_HANDOFFS/feature-views/plan.r1.approved.json",
+      "purpose": "Approved plan executed by this report",
+      "sha256": "39696033f2c52ac935bb65fe4c54cff691023aafc592907e87c039f4d16874ca"
+    }
+  ],
+  "acceptance_criteria": [
+    {
+      "id": "AC1",
+      "condition": "THINK 1, 4: src/lib/ui/ContextMenu.svelte (from TabMenu) and src/lib/ready-events.ts (platform, layers.json); contributions merge order with new explorer and statusbar slots; the reference test compares commands and keys as entries; npm run verify passes.",
+      "verification": {
+        "kind": "command",
+        "instruction": "npm run verify",
+        "expected_result": "exit 0",
+        "match": {
+          "exit_code": 0
+        }
+      }
+    },
+    {
+      "id": "AC2",
+      "condition": "THINK 3 (status bar): StatusBar.svelte in src/lib/statusbar with its status.* texts in its own contribution; npm run verify passes.",
+      "verification": {
+        "kind": "command",
+        "instruction": "npm run verify",
+        "expected_result": "exit 0",
+        "match": {
+          "exit_code": 0
+        }
+      }
+    },
+    {
+      "id": "AC3",
+      "condition": "THINK 2, 3 (find): FindWidget.svelte, the six find commands, keys, texts and handlers in the editor feature; npm run verify passes.",
+      "verification": {
+        "kind": "command",
+        "instruction": "npm run verify",
+        "expected_result": "exit 0",
+        "match": {
+          "exit_code": 0
+        }
+      }
+    },
+    {
+      "id": "AC4",
+      "condition": "THINK 2, 3 (explorer, workspace): Explorer.svelte in src/lib/explorer without lib/workspace imports; Refresh, Collapse All, explorer.showHiddenFiles, explorer.* texts in the explorer contribution; the five workspace commands and handlers in src/lib/workspace; npm run verify passes.",
+      "verification": {
+        "kind": "command",
+        "instruction": "npm run verify",
+        "expected_result": "exit 0",
+        "match": {
+          "exit_code": 0
+        }
+      }
+    },
+    {
+      "id": "AC5",
+      "condition": "THINK 2, 3 (editor area): CodeEditor, EditorArea, TabStrip in src/lib/editor; the eight tab commands, keys, handlers and their texts in the editor feature; npm run verify passes.",
+      "verification": {
+        "kind": "command",
+        "instruction": "npm run verify",
+        "expected_result": "exit 0",
+        "match": {
+          "exit_code": 0
+        }
+      }
+    },
+    {
+      "id": "AC6",
+      "condition": "THINK 5: explorer e2e on the debug build; ARCHITECTURE, README, CHANGELOG; PR into env/dev, CI green on Ubuntu, macOS and Windows, squash-merge.",
+      "verification": {
+        "kind": "command",
+        "instruction": "gh run list --branch feat/feature-views --workflow CI --limit 1",
+        "expected_result": "the latest run is listed",
+        "match": {
+          "exit_code": 0
+        }
+      }
+    }
+  ],
+  "approval": {
+    "status": "pending",
+    "evidence": null
+  },
+  "payload": {
+    "plan_ref": "PLAN",
+    "step_id": "S6",
+    "status": "PASS",
+    "correction_cycles": 1,
+    "changed_paths": [
+      "WORKFLOW_HANDOFFS/feature-views/evidence/S6.AC6.r1.json",
+      "WORKFLOW_HANDOFFS/feature-views/evidence/S6.ci.txt",
+      "WORKFLOW_HANDOFFS/feature-views/evidence/S6.e2e.txt"
+    ],
+    "results": [
+      {
+        "criterion_ref": "AC6",
+        "status": "PASS",
+        "evidence": "exit_code=0; output_sha256=972df32fed0cb54b58374ec9048f3d500d298f01b24d9fd1828ed3aeb7ca418c; WORKFLOW_HANDOFFS/feature-views/evidence/S6.e2e.txt; WORKFLOW_HANDOFFS/feature-views/evidence/S6.ci.txt. scripts/e2e/explorer.py: 8 passed, 0 failed on the debug build (the explorer, now in lib/explorer, lists and opens files). Docs: ARCHITECTURE (layer table: feature views, platform lib/ui, lib/ready-events.ts, handler types; contributions per module; merge order; reference test; views with their feature; feature-declared command handlers; the old note \"left to the first feature that needs it\" replaced), README (settings and keymap sources, the module-layers paragraph), CHANGELOG (Changed). PR #45 into env/dev: CI run 48823497220 success at e39c904 (verify on Ubuntu 22.04, macOS and Windows, msrv, actionlint, handoffs, changes; perf skipped on PRs). Squash-merge after this record (commit with [skip ci]). Open from S1: a comment in scripts/perf/measure.py still names src/app/ready-events.ts (outside this plan's paths).",
+        "evidence_ref": {
+          "path": "WORKFLOW_HANDOFFS/feature-views/evidence/S6.AC6.r1.json",
+          "sha256": "4fd0de2918a36d4ff6e037695ad594a6b08b34c115834a4f0c5fe20b8caf837e"
+        }
+      }
+    ],
+    "next_step": null
+  },
+  "next_action": "Human reviews the report; the next step starts only on an explicit go-ahead."
+}

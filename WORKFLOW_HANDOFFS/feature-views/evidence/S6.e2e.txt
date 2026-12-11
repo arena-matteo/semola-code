@@ -1,0 +1,17 @@
+scripts/e2e/explorer.py on the debug build of feat/feature-views at ceb318d (Vite dev server running):
+e2e: fixture in <tmp>
+semola: data dir <tmp> (portable)
+semola: log file <tmp>
+semola: ready
+semola: data dir <tmp> (portable)
+semola: log file <tmp>
+semola: ready
+PASS  app.args: 2 files and a workspace  ({"files": 2, "folders": 0, "workspace": true})
+PASS  workspace.open from the command line  ({"folders": 2, "missing": 1, "path": "<tmp>", "settings": 1, "source": "cli"})
+PASS  workspace: 2 folders, 1 missing, 1 setting  ({"folders": 2, "missing": 1, "path": "<tmp>", "settings": 1, "source": "cli"})
+PASS  file.open ok in rootA  (2 file.open)
+PASS  file.open ok in rootB  (2 file.open)
+PASS  explorer.root added from the command line  ({"action": "add", "path": "<tmp>", "source": "cli"})
+PASS  explorer.list of rootA ok  ({"entries": 6, "ms": 0, "outcome": "ok", "path": "<tmp>", "skipped": 0})
+PASS  rootA lists 6 entries, none skipped  ({"entries": 6, "ms": 0, "outcome": "ok", "path": "<tmp>", "skipped": 0})
+explorer e2e: 8 passed, 0 failed

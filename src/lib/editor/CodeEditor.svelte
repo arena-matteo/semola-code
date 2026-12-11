@@ -6,12 +6,12 @@
   import { onMount } from "svelte";
   import { EditorView, type ViewUpdate } from "@codemirror/view";
   import type { EditorState, StateEffect, Text } from "@codemirror/state";
-  import type { OpenDocument } from "../lib/editor/documents";
-  import { createEditorState, cursorOf, relocalize, type Cursor } from "../lib/editor/editor";
-  import { gotoOffset, type GotoTarget } from "../lib/editor/goto";
-  import { applyIndentation, indentationOf, sameIndentation } from "../lib/editor/indentation";
-  import { getLocale } from "../lib/i18n";
-  import { reportReady } from "./ready-events";
+  import type { OpenDocument } from "./documents";
+  import { createEditorState, cursorOf, relocalize, type Cursor } from "./editor";
+  import { gotoOffset, type GotoTarget } from "./goto";
+  import { applyIndentation, indentationOf, sameIndentation } from "./indentation";
+  import { getLocale } from "../i18n";
+  import { reportReady } from "../ready-events";
 
   export interface EditorApi {
     getText(): string;
