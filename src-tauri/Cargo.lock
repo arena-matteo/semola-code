@@ -2982,6 +2982,11 @@ dependencies = [
  "log",
  "regex",
  "semola-core",
+ "semola-dialogs",
+ "semola-files",
+ "semola-logs",
+ "semola-settings",
+ "semola-workspace",
  "serde",
  "serde_json",
  "sha2",
@@ -3004,6 +3009,58 @@ dependencies = [
  "serde",
  "serde_json",
  "sha2",
+ "ts-rs",
+]
+
+[[package]]
+name = "semola-dialogs"
+version = "0.1.0-alpha.1"
+dependencies = [
+ "semola-core",
+ "serde",
+ "serde_json",
+ "tauri",
+ "tauri-plugin-dialog",
+ "ts-rs",
+]
+
+[[package]]
+name = "semola-files"
+version = "0.1.0-alpha.1"
+dependencies = [
+ "encoding_rs",
+ "semola-core",
+ "serde",
+ "serde_json",
+ "ts-rs",
+]
+
+[[package]]
+name = "semola-logs"
+version = "0.1.0-alpha.1"
+dependencies = [
+ "log",
+ "semola-core",
+ "serde",
+ "serde_json",
+ "ts-rs",
+]
+
+[[package]]
+name = "semola-settings"
+version = "0.1.0-alpha.1"
+dependencies = [
+ "semola-core",
+ "serde_json",
+]
+
+[[package]]
+name = "semola-workspace"
+version = "0.1.0-alpha.1"
+dependencies = [
+ "semola-core",
+ "serde",
+ "serde_json",
  "ts-rs",
 ]
 

@@ -1,9 +1,9 @@
 //! OS dialogs: Open, Save, folder and workspace-file pickers, the save question, and the
-//! unsaved-changes report of the close guard. The dialogs themselves are in `crate::dialog`.
+//! unsaved-changes report of the close guard. The dialogs themselves are in `semola_dialogs`.
 
-use crate::dialog::{self, Guard, Prompt, SaveChoice, SavePrompt};
 use semola_core::ipc_error::IpcError;
 use semola_core::{logging, Session};
+use semola_dialogs::{self as dialog, Guard, Prompt, SaveChoice, SavePrompt};
 use tauri::{Runtime, State, WebviewWindow};
 
 /// Shows the Open dialog; returns the picked file, now in scope, or null if cancelled.
@@ -75,4 +75,18 @@ pub async fn confirm_save<R: Runtime>(window: WebviewWindow<R>, prompt: SaveProm
 #[tauri::command]
 pub fn set_dirty(guard: State<'_, Guard>, dirty: bool, prompt: Option<Prompt>) {
     guard.set(dirty, prompt);
+}
+
+#[cfg(test)]
+mod tests {
+    /// The web view gets no dialog or file-system permission: dialogs are opened by Rust only.
+    #[test]
+    fn dialog_capability_grants_no_dialog_or_fs_permission() {
+        let cap: serde_json::Value =
+            serde_json::from_str(include_str!("../../capabilities/default.json")).unwrap();
+        assert_eq!(
+            cap["permissions"],
+            serde_json::json!(["core:default", "log:default"])
+        );
+    }
 }

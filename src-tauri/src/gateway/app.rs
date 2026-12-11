@@ -1,6 +1,5 @@
 //! App information and the command line's files and workspace, handed out once.
 
-use crate::{files, workspace};
 use semola_core::data_dir::Resolved;
 use semola_core::ipc_error::IpcError;
 use semola_core::scope::Scope;
@@ -22,7 +21,7 @@ pub struct StartupHandout {
 #[cfg_attr(test, derive(ts_rs::TS))]
 #[serde(rename_all = "camelCase")]
 pub struct StartupWorkspace {
-    pub workspace: Option<workspace::Workspace>,
+    pub workspace: Option<semola_workspace::Workspace>,
     pub error: Option<IpcError>,
     pub folders: Vec<String>,
 }
@@ -85,12 +84,15 @@ pub fn startup_files(scope: &Scope, files: Vec<std::path::PathBuf>) -> Vec<Strin
 
 /// Opens the command line's workspace file and folders (THINK decision 5): the workspace's
 /// folders and the named folders become roots, the workspace file joins the scope.
-pub fn startup_workspace(scope: &files::Scope, paths: &startup::StartupPaths) -> StartupWorkspace {
+pub fn startup_workspace(
+    scope: &semola_files::Scope,
+    paths: &startup::StartupPaths,
+) -> StartupWorkspace {
     let mut out = StartupWorkspace::default();
     if let Some(file) = &paths.workspace {
         match scope
             .allow(file)
-            .and_then(|f| workspace::read_workspace(scope, &f))
+            .and_then(|f| semola_workspace::read_workspace(scope, &f))
         {
             Ok(ws) => {
                 super::workspace::log_workspace_open(&ws, "cli");
@@ -143,7 +145,7 @@ mod tests {
         assert!(scope.check(&file).is_ok());
         // A missing file: in scope too (its parent exists), so opening it says "not found".
         assert!(named[1].ends_with("gone.txt"));
-        let err = files::read_file(
+        let err = semola_files::read_file(
             &scope,
             &missing,
             None,

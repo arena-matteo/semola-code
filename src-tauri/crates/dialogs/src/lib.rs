@@ -19,8 +19,8 @@ use tauri_plugin_dialog::{
 
 /// Texts of the window-close question ("discard unsaved changes?"); two buttons.
 #[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
-#[cfg_attr(test, derive(ts_rs::TS))]
-#[cfg_attr(test, ts(rename = "DiscardPrompt"))]
+#[cfg_attr(feature = "bindings", derive(ts_rs::TS))]
+#[cfg_attr(feature = "bindings", ts(rename = "DiscardPrompt"))]
 #[serde(rename_all = "camelCase")]
 pub struct Prompt {
     pub title: String,
@@ -44,7 +44,7 @@ impl Default for Prompt {
 /// Texts of the "save changes before closing?" question asked when a tab is closed
 /// (m1-tabs-documents).
 #[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
-#[cfg_attr(test, derive(ts_rs::TS))]
+#[cfg_attr(feature = "bindings", derive(ts_rs::TS))]
 #[serde(rename_all = "camelCase")]
 pub struct SavePrompt {
     pub title: String,
@@ -56,8 +56,8 @@ pub struct SavePrompt {
 
 /// Answer to a [`SavePrompt`].
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
-#[cfg_attr(test, derive(serde::Deserialize))]
-#[cfg_attr(test, derive(ts_rs::TS))]
+#[cfg_attr(feature = "bindings", derive(serde::Deserialize))]
+#[cfg_attr(feature = "bindings", derive(ts_rs::TS))]
 #[serde(rename_all = "lowercase")]
 pub enum SaveChoice {
     Save,
@@ -262,7 +262,6 @@ pub fn on_window_event<R: Runtime>(window: &tauri::Window<R>, event: &tauri::Win
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::files;
     use semola_core::data_dir::test_support::TempDir;
 
     #[test]
@@ -293,22 +292,20 @@ mod tests {
         let scope = Scope::new(data.path());
         let file = user.path().join("picked.txt");
         std::fs::write(&file, "hello").unwrap();
-        assert!(
-            files::read_file(&scope, &file, None, Default::default(), &Default::default()).is_err()
+        assert_eq!(
+            scope.check(&file).unwrap_err().code,
+            IpcErrorCode::OutOfScope
         );
         assert_eq!(register_pick(&scope, None).unwrap(), None);
-        assert!(
-            files::read_file(&scope, &file, None, Default::default(), &Default::default()).is_err()
-        );
+        assert!(scope.check(&file).is_err());
         let path = register_pick(&scope, Some(file.clone())).unwrap().unwrap();
         assert_eq!(PathBuf::from(&path), std::fs::canonicalize(&file).unwrap());
-        assert!(
-            files::read_file(&scope, &file, None, Default::default(), &Default::default()).is_ok()
-        );
+        assert_eq!(scope.check(&file).unwrap(), PathBuf::from(&path));
         // A Save As target that does not exist yet.
         let target = user.path().join("new.txt");
+        assert!(scope.check(&target).is_err());
         register_pick(&scope, Some(target.clone())).unwrap();
-        files::write_file(&scope, &target, "x", "utf-8", false, files::Eol::Lf).unwrap();
+        assert!(scope.check(&target).is_ok());
         let relative = register_pick(&scope, Some(PathBuf::from("rel.txt"))).unwrap_err();
         assert_eq!(relative.code, IpcErrorCode::OutOfScope);
     }
@@ -366,16 +363,5 @@ mod tests {
             serde_json::to_value([SaveChoice::Save, SaveChoice::Discard, SaveChoice::Cancel])
                 .unwrap();
         assert_eq!(json, serde_json::json!(["save", "discard", "cancel"]));
-    }
-
-    /// The web view gets no dialog or file-system permission: dialogs are opened by Rust only.
-    #[test]
-    fn dialog_capability_grants_no_dialog_or_fs_permission() {
-        let cap: serde_json::Value =
-            serde_json::from_str(include_str!("../capabilities/default.json")).unwrap();
-        assert_eq!(
-            cap["permissions"],
-            serde_json::json!(["core:default", "log:default"])
-        );
     }
 }

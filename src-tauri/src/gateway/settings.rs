@@ -1,6 +1,5 @@
 //! Settings files (`read_settings`, `write_settings`).
 
-use crate::settings;
 use semola_core::ipc_error::IpcError;
 use semola_core::{content, logging, Session};
 use serde_json::Value;
@@ -29,7 +28,7 @@ pub(crate) fn log_settings_event(
 
 #[tauri::command]
 pub fn read_settings(state: State<'_, Session>, file: String) -> Result<Value, IpcError> {
-    let result = settings::read_settings(&state.data_dir.path, &file);
+    let result = semola_settings::read_settings(&state.data_dir.path, &file);
     log_settings_event(&state, "settings.read", &file, result.as_ref());
     result
 }
@@ -40,7 +39,7 @@ pub fn write_settings(
     file: String,
     json: Value,
 ) -> Result<(), IpcError> {
-    let result = settings::write_settings(&state.data_dir.path, &file, &json);
+    let result = semola_settings::write_settings(&state.data_dir.path, &file, &json);
     log_settings_event(
         &state,
         "settings.write",

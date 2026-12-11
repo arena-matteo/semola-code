@@ -55,12 +55,12 @@ The CodeMirror packages bring these transitive packages, all MIT: `@codemirror/s
 
 ## Rust (`src-tauri`)
 
-`src-tauri` is a Cargo workspace (docs/ARCHITECTURE.md). The workspace crate `semola-core` (`src-tauri/crates/core`, the core layer) uses `serde`, `serde_json`, `log`, `regex`, `sha2`, `encoding_rs` and `chardetng` at the versions below, and no Tauri crate; the app depends on it by path. The table lists the app's direct dependencies.
+`src-tauri` is a Cargo workspace (docs/ARCHITECTURE.md). The workspace crate `semola-core` (`src-tauri/crates/core`, the core layer) uses `serde`, `serde_json`, `log`, `regex`, `sha2`, `encoding_rs` and `chardetng` at the versions below, and no Tauri crate; the app depends on it by path. The BE4FE crates (`src-tauri/crates/`, A3) depend on `semola-core` and on these crates of the table, at the same versions: `semola-files` on `serde` and `encoding_rs`; `semola-workspace` on `serde` and `serde_json`; `semola-settings` on `serde_json`; `semola-dialogs` on `serde`, `serde_json`, `tauri` and `tauri-plugin-dialog`; `semola-logs` on `serde` and `serde_json`. Each has an optional `ts-rs` behind its `bindings` feature, which only the app's dev-dependencies enable. Their tests also use `serde_json` (`semola-files`) and `log` (`semola-logs`). The table lists the app's direct dependencies.
 
 | Crate | Version | Kind | License | Purpose |
 | --- | --- | --- | --- | --- |
 | `tauri` | 2.13.0 | normal | Apache-2.0 OR MIT | Application shell, windows, IPC; as a dev-dependency also with the `test` feature (mock runtime for the contract test) |
-| `ts-rs` | 12.0.1 | dev (and `semola-core` feature `bindings`) | MIT | Renders the IPC types as TypeScript for `src/lib/ipc/generated/` (bindings test); not in a release build. Chosen over `specta` (release candidate, needs Rust 1.95) |
+| `ts-rs` | 12.0.1 | dev (and the `bindings` feature of `semola-core` and of each BE4FE crate) | MIT | Renders the IPC types as TypeScript for `src/lib/ipc/generated/` (bindings test); not in a release build. Chosen over `specta` (release candidate, needs Rust 1.95) |
 | `serde` | 1.0.229 | normal | MIT OR Apache-2.0 | (De)serialization for IPC payloads |
 | `serde_json` | 1.0.154 | normal | MIT OR Apache-2.0 | JSON for IPC and config; used by the config test |
 | `tauri-plugin-log` | 2.10.2 | normal | Apache-2.0 OR MIT | Activity log: file target in `<data>/logs/`, size rotation, JS bridge |
@@ -69,7 +69,7 @@ The CodeMirror packages bring these transitive packages, all MIT: `@codemirror/s
 | `sha2` | 0.11.3 | normal | MIT OR Apache-2.0 | SHA-256 of content above the 1 MB log cap |
 | `tauri-plugin-dialog` | 2.9.0 | normal | Apache-2.0 OR MIT | Native Open/Save and question dialogs, opened from Rust only (the web view has no dialog permission) |
 | `tauri-plugin-opener` | 2.7.3 | normal | Apache-2.0 OR MIT | Opens `<data>/logs` in the OS file manager, from the `open_logs_folder` Rust command only (the web view has no opener permission) |
-| `encoding_rs` | 0.8.44 | normal | (Apache-2.0 OR MIT) AND BSD-3-Clause | Decoding and encoding of the WHATWG encodings (`src-tauri/src/encoding.rs`); the BSD-3-Clause part covers the WHATWG index data |
+| `encoding_rs` | 0.8.44 | normal | (Apache-2.0 OR MIT) AND BSD-3-Clause | Decoding and encoding of the WHATWG encodings (`semola-core` `encoding`, `semola-files`); the BSD-3-Clause part covers the WHATWG index data |
 | `chardetng` | 1.0.0 | normal | Apache-2.0 OR MIT | Guesses the encoding of files that are not UTF-8 |
 | `tauri-build` | 2.8.0 | build | Apache-2.0 OR MIT | Build script: context, capabilities, icons |
 

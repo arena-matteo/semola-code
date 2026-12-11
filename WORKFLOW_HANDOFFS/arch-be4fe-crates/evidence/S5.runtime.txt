@@ -1,0 +1,36 @@
+Real-app start, the same fixture (a folder with a file and a subfolder, plus a separate file on the command line), with the debug build of env/dev f039e2b (before A3) and of this branch (after), the front end served by Vite (npm run dev) as debug builds expect. Per-run values (ms, pid, launch, version, at, sinceNavigation) shown as <n>; the fixture folder as <base>.
+
+events before the refactor: 10, after: 10
+  same  app.start {"arch": "x86_64", "captureContent": true, "dataDir": "<base>/data", "dataDirWarnings": [], "launch": "<n>", "logLevel": "info", "os": "linux", "pid": "<n>", "portable": true, "version": "<n>"}
+  same  app.args {"files": 1, "folders": 1, "workspace": false}
+  same  explorer.root {"action": "add", "path": "<base>/proj", "source": "cli"}
+  same  ui.colorScheme {"scheme": "light", "source": "system"}
+  same  ui.locale {"locale": "en", "source": "system"}
+  same  settings.read {"file": "settings.json"}
+  same  workbench.ready {"at": "<n>", "sinceNavigation": "<n>"}
+  same  explorer.list {"entries": 2, "ms": "<n>", "outcome": "ok", "path": "<base>/proj", "skipped": 0}
+  same  file.open {"binary": false, "bom": false, "decodeErrors": false, "encoding": "UTF-8", "eol": "lf", "forced": false, "mixedEol": false, "ms": "<n>", "outcome": "ok", "path": "<base>/note.txt", "size": 5}
+  same  editor.ready {"at": "<n>", "sinceNavigation": "<n>"}
+RESULT: identical
+
+Explorer end-to-end check (scripts/e2e/explorer.py) on the new debug build:
+PASS  app.args: 2 files and a workspace  ({"files": 2, "folders": 0, "workspace": true})
+PASS  workspace.open from the command line  ({"folders": 2, "missing": 1, "path": "<tmp>/two.semola-workspace", "settings": 1, "source": "cli"})
+PASS  workspace: 2 folders, 1 missing, 1 setting  ({"folders": 2, "missing": 1, "path": "<tmp>/two.semola-workspace", "settings": 1, "source": "cli"})
+PASS  file.open ok in rootA  (2 file.open)
+PASS  file.open ok in rootB  (2 file.open)
+PASS  explorer.root added from the command line  ({"action": "add", "path": "<tmp>/rootA", "source": "cli"})
+PASS  explorer.list of rootA ok  ({"entries": 6, "ms": 0, "outcome": "ok", "path": "<tmp>/rootA", "skipped": 0})
+PASS  rootA lists 6 entries, none skipped  ({"entries": 6, "ms": 0, "outcome": "ok", "path": "<tmp>/rootA", "skipped": 0})
+explorer e2e: 8 passed, 0 failed
+
+First attempt without the Vite server: both builds (before and after) stopped after the Rust start events (app.start, env, app.args, workspace.open / explorer.root), because a debug build loads the page from devUrl http://localhost:1420; the e2e check then reported 4 passed, 4 failed for both. Not a change of this task; rerun with Vite as above.
+
+Each crate's tests alone (cargo test -p <crate> --manifest-path src-tauri/Cargo.toml):
+semola-core: test result: ok. 52 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.57s
+semola-files: test result: ok. 19 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.90s
+semola-workspace: test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+semola-settings: test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+semola-logs: test result: ok. 11 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+semola-dialogs: test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+semola-code: test result: ok. 12 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s

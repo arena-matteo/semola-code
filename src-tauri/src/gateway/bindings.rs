@@ -3,7 +3,6 @@
 //! and result types. The `bindings` test compares them with `src/lib/ipc/generated/` and fails
 //! when those files are stale; `SEMOLA_BLESS_BINDINGS=1` rewrites them. Test builds only.
 
-use crate::{dialog, files, large, log_access, workspace};
 use semola_core::{content, encoding, ipc_error};
 use std::path::PathBuf;
 use ts_rs::{Config, TS};
@@ -84,14 +83,14 @@ pub fn commands() -> Vec<Command> {
             vec![
                 arg("path", s()),
                 opt("encoding", s()),
-                opt("limits", ty::<large::Limits>()),
+                opt("limits", ty::<semola_files::large::Limits>()),
             ],
-            ty::<files::ReadResult>(),
+            ty::<semola_files::ReadResult>(),
         ),
         cmd(
             "read_file_chunk",
             vec![arg("id", id())],
-            ty::<large::Chunk>(),
+            ty::<semola_files::large::Chunk>(),
         ),
         cmd("close_large_read", vec![arg("id", id())], VOID),
         cmd(
@@ -103,7 +102,7 @@ pub fn commands() -> Vec<Command> {
                 arg("bom", ty::<bool>()),
                 arg("eol", ty::<encoding::Eol>()),
             ],
-            ty::<files::WriteResult>(),
+            ty::<semola_files::WriteResult>(),
         ),
         cmd(
             "write_begin",
@@ -119,7 +118,7 @@ pub fn commands() -> Vec<Command> {
         cmd(
             "write_commit",
             vec![arg("id", id())],
-            ty::<files::WriteResult>(),
+            ty::<semola_files::WriteResult>(),
         ),
         cmd("write_abort", vec![arg("id", id())], VOID),
         cmd("get_startup_files", vec![], ty::<Vec<String>>()),
@@ -131,12 +130,12 @@ pub fn commands() -> Vec<Command> {
         cmd(
             "list_dir",
             vec![arg("path", s())],
-            ty::<workspace::Listing>(),
+            ty::<semola_workspace::Listing>(),
         ),
         cmd(
             "open_workspace",
             vec![arg("path", s()), opt("source", s())],
-            ty::<workspace::Workspace>(),
+            ty::<semola_workspace::Workspace>(),
         ),
         cmd(
             "save_workspace",
@@ -164,14 +163,14 @@ pub fn commands() -> Vec<Command> {
         ),
         cmd(
             "confirm_save",
-            vec![arg("prompt", ty::<dialog::SavePrompt>())],
-            ty::<dialog::SaveChoice>(),
+            vec![arg("prompt", ty::<semola_dialogs::SavePrompt>())],
+            ty::<semola_dialogs::SaveChoice>(),
         ),
         cmd(
             "set_dirty",
             vec![
                 arg("dirty", ty::<bool>()),
-                opt("prompt", ty::<dialog::Prompt>()),
+                opt("prompt", ty::<semola_dialogs::Prompt>()),
             ],
             VOID,
         ),
@@ -184,7 +183,7 @@ pub fn commands() -> Vec<Command> {
             ],
             VOID,
         ),
-        cmd("get_log_info", vec![], ty::<log_access::LogInfo>()),
+        cmd("get_log_info", vec![], ty::<semola_logs::access::LogInfo>()),
         cmd("list_encodings", vec![], ty::<Vec<String>>()),
         cmd("open_logs_folder", vec![], VOID),
     ]
@@ -218,72 +217,72 @@ fn declarations(cfg: &Config) -> Vec<(String, String)> {
             <super::app::StartupWorkspace as TS>::decl(cfg),
         ),
         (
-            <files::FileText as TS>::name(cfg),
-            <files::FileText as TS>::decl(cfg),
+            <semola_files::FileText as TS>::name(cfg),
+            <semola_files::FileText as TS>::decl(cfg),
         ),
         (
-            <files::ReadResult as TS>::name(cfg),
-            <files::ReadResult as TS>::decl(cfg),
+            <semola_files::ReadResult as TS>::name(cfg),
+            <semola_files::ReadResult as TS>::decl(cfg),
         ),
         (
-            <files::WriteResult as TS>::name(cfg),
-            <files::WriteResult as TS>::decl(cfg),
+            <semola_files::WriteResult as TS>::name(cfg),
+            <semola_files::WriteResult as TS>::decl(cfg),
         ),
         (
-            <large::LargeOpen as TS>::name(cfg),
-            <large::LargeOpen as TS>::decl(cfg),
+            <semola_files::large::LargeOpen as TS>::name(cfg),
+            <semola_files::large::LargeOpen as TS>::decl(cfg),
         ),
         (
-            <large::TooLarge as TS>::name(cfg),
-            <large::TooLarge as TS>::decl(cfg),
+            <semola_files::large::TooLarge as TS>::name(cfg),
+            <semola_files::large::TooLarge as TS>::decl(cfg),
         ),
         (
-            <large::Limits as TS>::name(cfg),
-            <large::Limits as TS>::decl(cfg),
+            <semola_files::large::Limits as TS>::name(cfg),
+            <semola_files::large::Limits as TS>::decl(cfg),
         ),
         (
-            <large::Chunk as TS>::name(cfg),
-            <large::Chunk as TS>::decl(cfg),
+            <semola_files::large::Chunk as TS>::name(cfg),
+            <semola_files::large::Chunk as TS>::decl(cfg),
         ),
         (
-            <dialog::Prompt as TS>::name(cfg),
-            <dialog::Prompt as TS>::decl(cfg),
+            <semola_dialogs::Prompt as TS>::name(cfg),
+            <semola_dialogs::Prompt as TS>::decl(cfg),
         ),
         (
-            <dialog::SavePrompt as TS>::name(cfg),
-            <dialog::SavePrompt as TS>::decl(cfg),
+            <semola_dialogs::SavePrompt as TS>::name(cfg),
+            <semola_dialogs::SavePrompt as TS>::decl(cfg),
         ),
         (
-            <dialog::SaveChoice as TS>::name(cfg),
-            <dialog::SaveChoice as TS>::decl(cfg),
+            <semola_dialogs::SaveChoice as TS>::name(cfg),
+            <semola_dialogs::SaveChoice as TS>::decl(cfg),
         ),
         (
-            <log_access::LogInfo as TS>::name(cfg),
-            <log_access::LogInfo as TS>::decl(cfg),
+            <semola_logs::access::LogInfo as TS>::name(cfg),
+            <semola_logs::access::LogInfo as TS>::decl(cfg),
         ),
         (
-            <workspace::EntryKind as TS>::name(cfg),
-            <workspace::EntryKind as TS>::decl(cfg),
+            <semola_workspace::EntryKind as TS>::name(cfg),
+            <semola_workspace::EntryKind as TS>::decl(cfg),
         ),
         (
-            <workspace::LinkTarget as TS>::name(cfg),
-            <workspace::LinkTarget as TS>::decl(cfg),
+            <semola_workspace::LinkTarget as TS>::name(cfg),
+            <semola_workspace::LinkTarget as TS>::decl(cfg),
         ),
         (
-            <workspace::Entry as TS>::name(cfg),
-            <workspace::Entry as TS>::decl(cfg),
+            <semola_workspace::Entry as TS>::name(cfg),
+            <semola_workspace::Entry as TS>::decl(cfg),
         ),
         (
-            <workspace::Listing as TS>::name(cfg),
-            <workspace::Listing as TS>::decl(cfg),
+            <semola_workspace::Listing as TS>::name(cfg),
+            <semola_workspace::Listing as TS>::decl(cfg),
         ),
         (
-            <workspace::WorkspaceFolder as TS>::name(cfg),
-            <workspace::WorkspaceFolder as TS>::decl(cfg),
+            <semola_workspace::WorkspaceFolder as TS>::name(cfg),
+            <semola_workspace::WorkspaceFolder as TS>::decl(cfg),
         ),
         (
-            <workspace::Workspace as TS>::name(cfg),
-            <workspace::Workspace as TS>::decl(cfg),
+            <semola_workspace::Workspace as TS>::name(cfg),
+            <semola_workspace::Workspace as TS>::decl(cfg),
         ),
     ]
     .into_iter()

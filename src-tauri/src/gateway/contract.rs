@@ -8,7 +8,6 @@
 
 use super::app::StartupHandout;
 use super::bindings;
-use crate::{dialog, files, large, log_access, workspace};
 use semola_core::data_dir::test_support::TempDir;
 use semola_core::data_dir::{Resolved, Source};
 use semola_core::ipc_error::IpcErrorCode;
@@ -37,7 +36,7 @@ struct WireError {
 #[serde(deny_unknown_fields)]
 #[allow(dead_code)]
 struct WireStartupWorkspace {
-    workspace: Option<workspace::Workspace>,
+    workspace: Option<semola_workspace::Workspace>,
     error: Option<WireError>,
     folders: Vec<String>,
 }
@@ -65,8 +64,8 @@ impl Harness {
         );
         let app = mock_builder()
             .manage(session)
-            .manage(dialog::Guard::default())
-            .manage(large::Sessions::default())
+            .manage(semola_dialogs::Guard::default())
+            .manage(semola_files::large::Sessions::default())
             .manage(StartupHandout::default())
             .invoke_handler(invoke_handler!())
             .build(mock_context(noop_assets()))
@@ -176,14 +175,14 @@ fn contract_every_command_answers_with_its_declared_type() {
 
     let a = h.file("a.txt", "alpha\n");
     // `ReadResult` is untagged: each answer is parsed as the variant it must be.
-    let text: files::FileText = h.ok("read_file", json!({ "path": a }));
+    let text: semola_files::FileText = h.ok("read_file", json!({ "path": a }));
     assert_eq!(text.text, "alpha\n");
-    let open: large::LargeOpen = h.ok(
+    let open: semola_files::large::LargeOpen = h.ok(
         "read_file",
         json!({ "path": a, "encoding": "UTF-8", "limits": { "largeMb": 0, "maxMb": 10 } }),
     );
     assert!(open.large);
-    let chunk: large::Chunk = h.ok("read_file_chunk", json!({ "id": open.id }));
+    let chunk: semola_files::large::Chunk = h.ok("read_file_chunk", json!({ "id": open.id }));
     assert!(chunk.done);
     let () = h.ok("close_large_read", json!({ "id": open.id }));
     h.err(
@@ -194,7 +193,7 @@ fn contract_every_command_answers_with_its_declared_type() {
     );
 
     let b = h.file("b.txt", "");
-    let saved: files::WriteResult = h.ok(
+    let saved: semola_files::WriteResult = h.ok(
         "write_file",
         json!({ "path": b, "text": "beta\n", "encoding": "UTF-8", "bom": false, "eol": "lf" }),
     );
@@ -204,7 +203,7 @@ fn contract_every_command_answers_with_its_declared_type() {
         json!({ "path": b, "encoding": "UTF-8", "bom": false, "eol": "crlf" }),
     );
     let () = h.ok("write_chunk", json!({ "id": id, "text": "x\ny\n" }));
-    let committed: files::WriteResult = h.ok("write_commit", json!({ "id": id }));
+    let committed: semola_files::WriteResult = h.ok("write_commit", json!({ "id": id }));
     assert_eq!(committed.size, 6);
     let id: u64 = h.ok(
         "write_begin",
@@ -224,11 +223,11 @@ fn contract_every_command_answers_with_its_declared_type() {
 
     h.file("root/sub/x.txt", "x");
     let ws = h.file("w.semola-workspace", r#"{"folders": [{"path": "root"}]}"#);
-    let opened: workspace::Workspace =
+    let opened: semola_workspace::Workspace =
         h.ok("open_workspace", json!({ "path": ws, "source": "dialog" }));
     assert_eq!(opened.folders.len(), 1);
     let root = opened.folders[0].path.clone();
-    let listing: workspace::Listing = h.ok("list_dir", json!({ "path": root }));
+    let listing: semola_workspace::Listing = h.ok("list_dir", json!({ "path": root }));
     assert_eq!(listing.entries.len(), 1);
     let () = h.ok(
         "save_workspace",
@@ -252,7 +251,7 @@ fn contract_every_command_answers_with_its_declared_type() {
         "log_content",
         json!({ "kind": "file", "source": "a.txt", "text": "alpha" }),
     );
-    let logs: log_access::LogInfo = h.ok("get_log_info", json!({}));
+    let logs: semola_logs::access::LogInfo = h.ok("get_log_info", json!({}));
     assert!(logs.file.is_none());
     let names: Vec<String> = h.ok("list_encodings", json!({}));
     assert!(names.iter().any(|n| n == "UTF-8"));
@@ -283,14 +282,14 @@ fn contract_an_unknown_command_is_not_an_argument_error() {
 /// The dialog types the commands read: shaped as the front end sends them.
 #[test]
 fn contract_prompts_deserialize_from_the_front_end_shape() {
-    let p: dialog::Prompt = serde_json::from_value(
+    let p: semola_dialogs::Prompt = serde_json::from_value(
         json!({ "title": "t", "message": "m", "discard": "d", "cancel": "c" }),
     )
     .unwrap();
     assert_eq!(p.cancel, "c");
-    let _: dialog::SavePrompt = serde_json::from_value(
+    let _: semola_dialogs::SavePrompt = serde_json::from_value(
         json!({ "title": "t", "message": "m", "save": "s", "discard": "d", "cancel": "c" }),
     )
     .unwrap();
-    let _: dialog::SaveChoice = serde_json::from_value(json!("discard")).unwrap();
+    let _: semola_dialogs::SaveChoice = serde_json::from_value(json!("discard")).unwrap();
 }

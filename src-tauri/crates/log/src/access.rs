@@ -11,8 +11,7 @@ use semola_core::logging;
 
 /// Payload of `get_log_info`.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
-#[cfg_attr(test, derive(serde::Deserialize))]
-#[cfg_attr(test, derive(ts_rs::TS))]
+#[cfg_attr(feature = "bindings", derive(serde::Deserialize, ts_rs::TS))]
 #[serde(rename_all = "camelCase")]
 pub struct LogInfo {
     /// `<data>/logs`.
@@ -135,23 +134,5 @@ mod tests {
         assert_eq!(failed.code, IpcErrorCode::Io);
         assert_eq!(failed.message, "no file manager");
         std::fs::remove_dir_all(&data).unwrap();
-    }
-
-    /// The web page gets no opener (or other new) permission: the folder is opened from Rust only.
-    #[test]
-    fn capabilities_grant_only_core_and_log() {
-        let capability: serde_json::Value =
-            serde_json::from_str(include_str!("../capabilities/default.json")).unwrap();
-        assert_eq!(capability["windows"], serde_json::json!(["main"]));
-        assert_eq!(
-            capability["permissions"],
-            serde_json::json!(["core:default", "log:default"])
-        );
-        let folder = Path::new(env!("CARGO_MANIFEST_DIR")).join("capabilities");
-        let files: Vec<_> = std::fs::read_dir(folder)
-            .unwrap()
-            .map(|e| e.unwrap().file_name().to_string_lossy().into_owned())
-            .collect();
-        assert_eq!(files, vec!["default.json".to_string()]);
     }
 }
