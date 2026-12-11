@@ -2,9 +2,7 @@
 // side, which redacts it, caps content at 1 MB and writes it to <data>/logs/. Components use
 // these functions, never @tauri-apps/plugin-log directly. Logging never throws: a failed log
 // call must not break the UI.
-import { invoke } from "@tauri-apps/api/core";
-import { error as logError, info as logInfo, warn as logWarn } from "@tauri-apps/plugin-log";
-import type { Commands } from "./ipc/generated/commands";
+import { writeContent, writeLog } from "./ipc/log";
 import type { ContentKind } from "./ipc/types";
 
 /** What a content event holds (Rust `ContentKind`, generated). */
@@ -13,8 +11,6 @@ export type { ContentKind };
 export type EventLevel = "info" | "warn" | "error";
 
 export type EventFields = Record<string, unknown>;
-
-const writers = { info: logInfo, warn: logWarn, error: logError } as const;
 
 /** `name`, then the fields as one JSON object when there are any (same shape as Rust events). */
 export function formatEvent(name: string, fields?: EventFields): string {
@@ -29,7 +25,7 @@ export async function logEvent(
   level: EventLevel = "info",
 ): Promise<void> {
   try {
-    await writers[level](formatEvent(name, fields));
+    await writeLog(level, formatEvent(name, fields));
   } catch {
     // Logging must never break the UI.
   }
@@ -38,10 +34,7 @@ export async function logEvent(
 /** Writes a content event (file text, an edit, the clipboard); redacted and capped in Rust. */
 export async function logContent(kind: ContentKind, source: string, text: string): Promise<void> {
   try {
-    // Still a direct call until A4 moves the log client into lib/ipc (docs/ARCHITECTURE.md
-    // baseline); its arguments are checked against the generated command table.
-    const args: Commands["log_content"]["args"] = { kind, source, text };
-    await invoke("log_content", args);
+    await writeContent(kind, source, text);
   } catch {
     // Logging must never break the UI.
   }

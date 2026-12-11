@@ -61,6 +61,7 @@
       "lib/workspace": "feature",
       "lib/statusbar": "feature",
       "lib/commands": "platform",
+      "lib/contributions": "platform",
       "lib/settings": "platform",
       "lib/i18n": "platform",
       "lib/ipc": "platform",

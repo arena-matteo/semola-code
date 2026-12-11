@@ -1,3 +1,4 @@
+import "./app/contributions";
 import { mount } from "svelte";
 import App from "./App.svelte";
 import { installErrorCapture, logEvent } from "./lib/log";

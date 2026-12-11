@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it } from "vitest";
-import en from "./locales/en.json";
-import itCatalog from "./locales/it.json";
+import en from "../../app/contributions/reference/en.json";
+import itCatalog from "../../app/contributions/reference/it.json";
 import {
   CATALOGS,
   LOCALES,
@@ -43,9 +43,9 @@ describe("catalogs", () => {
     }
   });
 
-  it("are the JSON files under locales/", () => {
-    expect(CATALOGS.en).toBe(en);
-    expect(CATALOGS.it).toBe(itCatalog);
+  it("are the installed contributions' texts", () => {
+    expect(CATALOGS.en).toEqual(en);
+    expect(CATALOGS.it).toEqual(itCatalog);
   });
 });
 

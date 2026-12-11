@@ -1,17 +1,4 @@
 {
-  "$comment": "Layer violations known on 2026-12-11 (arch-module-boundaries). The list may only shrink: remove an entry in the change that fixes it; adding one needs the owner's approval in a plan.",
-  "violations": [
-    {
-      "edge": "fe lib/editor -> lib/workspace",
-      "removed_by": "A4 arch-fe-contributions"
-    },
-    {
-      "edge": "fe lib/log.ts -> @tauri-apps/api/core",
-      "removed_by": "A4 arch-fe-contributions"
-    },
-    {
-      "edge": "fe lib/log.ts -> @tauri-apps/plugin-log",
-      "removed_by": "A4 arch-fe-contributions"
-    }
-  ]
+  "$comment": "Layer violations known on 2026-12-11 (arch-module-boundaries). The list may only shrink: remove an entry in the change that fixes it; adding one needs the owner's approval in a plan. Empty since A4 (arch-fe-contributions): every Rust and front-end dependency follows the layers.",
+  "violations": []
 }

@@ -1,0 +1,158 @@
+{
+  "schema_version": "2.0",
+  "task_id": "arch-fe-contributions",
+  "handoff_id": "arch-fe-contributions.report.S2.r1",
+  "revision": 1,
+  "created_at": "2026-12-11T13:57:40Z",
+  "stage": "report",
+  "producer": "Executor",
+  "consumer": "User",
+  "predecessor": {
+    "path": "WORKFLOW_HANDOFFS/arch-fe-contributions/plan.r1.approved.json",
+    "handoff_id": "arch-fe-contributions.plan.r1.approved",
+    "revision": 1,
+    "sha256": "a8272e3c64930105784be73af1f32b99bcd5f6a6c09f795e1f4891c554979f34"
+  },
+  "intent": {
+    "objective": "Refactor A4 of ADR-0002: each FE module declares its commands, keys, settings and texts as a contribution, merged by the shell with uniqueness checks and proven equal to today's catalogs; Workbench.svelte keeps only state, layout and views; editor no longer imports workspace; the log client moves into lib/ipc; the layer baseline becomes empty; no behaviour change.",
+    "task_class": "substantial"
+  },
+  "scope": {
+    "allowed_paths": [
+      "src",
+      "vitest.config.ts",
+      "docs/architecture",
+      "src-tauri/crates/core/src/content.rs",
+      "docs/ARCHITECTURE.md",
+      "README.md",
+      "CHANGELOG.md",
+      "project-context.md",
+      "WORKFLOW_HANDOFFS/arch-fe-contributions"
+    ],
+    "exclusions": [
+      "New features",
+      "Changes to command ids, keys, setting keys or texts",
+      "Moving the Svelte views into feature folders",
+      "Behaviour changes"
+    ],
+    "constraints": [
+      "ADR-0002 (docs/ARCHITECTURE.md) is binding; layers.json and baseline.json change only as this plan says",
+      "The merged catalogs equal the reference fixtures of today's catalogs",
+      "No behaviour change: every existing test and the end-to-end check pass; tests change only imports or file paths",
+      "Verification commands are single exact commands",
+      "Every edited file must be inside the current step's paths",
+      "Merge only after green CI",
+      "No-reply identity only"
+    ]
+  },
+  "context": {
+    "facts": [],
+    "assumptions": [],
+    "blocking_unknowns": []
+  },
+  "artifacts": [
+    {
+      "id": "PLAN",
+      "path": "WORKFLOW_HANDOFFS/arch-fe-contributions/plan.r1.approved.json",
+      "purpose": "Approved plan executed by this report",
+      "sha256": "a8272e3c64930105784be73af1f32b99bcd5f6a6c09f795e1f4891c554979f34"
+    }
+  ],
+  "acceptance_criteria": [
+    {
+      "id": "AC1",
+      "condition": "THINK 1, 2, 4: lib/contributions (type, merge, uniqueness tests); contribution points in commands, settings, i18n; today's catalogs as one shell contribution and as reference fixtures; merged equals reference; npm run verify passes.",
+      "verification": {
+        "kind": "command",
+        "instruction": "npm run verify",
+        "expected_result": "exit 0",
+        "match": {
+          "exit_code": 0
+        }
+      }
+    },
+    {
+      "id": "AC2",
+      "condition": "THINK 3, 4: contributions of editor, explorer, workspace, statusbar in their folders, the rest in the shell; core content.rs test reads the shell's settings.json; merged still equals reference; npm run verify passes.",
+      "verification": {
+        "kind": "command",
+        "instruction": "npm run verify",
+        "expected_result": "exit 0",
+        "match": {
+          "exit_code": 0
+        }
+      }
+    },
+    {
+      "id": "AC3",
+      "condition": "THINK 5: command handlers and their functions in shell modules under src/app/commands; Workbench.svelte keeps state, layout and views; npm run verify passes.",
+      "verification": {
+        "kind": "command",
+        "instruction": "npm run verify",
+        "expected_result": "exit 0",
+        "match": {
+          "exit_code": 0
+        }
+      }
+    },
+    {
+      "id": "AC4",
+      "condition": "THINK 6-8: startup.ts in the shell; log client in lib/ipc; layers.json lists lib/contributions; baseline.json empty; npm run verify passes.",
+      "verification": {
+        "kind": "command",
+        "instruction": "npm run verify",
+        "expected_result": "exit 0",
+        "match": {
+          "exit_code": 0
+        }
+      }
+    },
+    {
+      "id": "AC5",
+      "condition": "THINK 9: debug build, explorer e2e, a real start compared with the build before; ARCHITECTURE.md, README.md, CHANGELOG.md, project-context.md; PR into env/dev, CI green on three systems, squash-merge.",
+      "verification": {
+        "kind": "command",
+        "instruction": "gh run list --branch chore/arch-fe-contributions --workflow CI --limit 1",
+        "expected_result": "the latest run is listed",
+        "match": {
+          "exit_code": 0
+        }
+      }
+    }
+  ],
+  "approval": {
+    "status": "pending",
+    "evidence": null
+  },
+  "payload": {
+    "plan_ref": "PLAN",
+    "step_id": "S2",
+    "status": "PASS",
+    "correction_cycles": 1,
+    "changed_paths": [
+      "src/app/contributions.test.ts",
+      "src/app/contributions.ts",
+      "src/app/contributions/workbench/locales/en.json",
+      "src/app/contributions/workbench/locales/it.json",
+      "src/lib/editor/contributions/index.ts",
+      "src/lib/editor/contributions/locales/en.json",
+      "src/lib/editor/contributions/locales/it.json",
+      "src/lib/workspace/contributions/index.ts",
+      "src/lib/workspace/contributions/locales/en.json",
+      "src/lib/workspace/contributions/locales/it.json"
+    ],
+    "results": [
+      {
+        "criterion_ref": "AC2",
+        "status": "PASS",
+        "evidence": "exit_code=0; output_sha256=23c372c0078103d1cafde80e6cef6ba9cc9c78cd36a4b756b27689e5697b8f00; npm run verify passes: check:layers 60 dependencies / 3 known / 0 new / 0 stale; Vitest 572 (one new test: the contributions are workbench, editor, workspace, each text from one module, features hold no command, key or setting); merged still equals the reference (commands, keys, settings in today's order; texts equal, their order is free since they are looked up by key, THINK 4). Rule applied (THINK 3): an item goes to a feature when only that feature's files use it (literal use, or the dynamic prefixes cm.${…} and encoding.label.${…} in src/lib/editor). Result: src/lib/editor/contributions (66 texts: CodeMirror phrases, encoding labels, file dialog and large-file texts), src/lib/workspace/contributions (4 workspace dialog texts). Every command (51 used by Workbench.svelte, 1 by none), every key and every setting is used by the shell's views or handlers (or by the platform: ui.locale), or by several modules (files.* by editor and shell), so they stay in the shell's contribution; explorer and statusbar have no text of their own (their texts are used by the shell's views). Finding for the owner: a per-feature split of commands and keys needs the views and handlers in the feature folders, which this plan leaves out (THINK 5 deviation); S3 moves the handlers into shell modules only. No correction cycle.",
+        "evidence_ref": {
+          "path": "WORKFLOW_HANDOFFS/arch-fe-contributions/evidence/S2.AC2.r1.json",
+          "sha256": "0c31d6648571e80bed5745047d8a91ebdaa65c59aa9ad3c13242073771a8c452"
+        }
+      }
+    ],
+    "next_step": "S3"
+  },
+  "next_action": "Human reviews the report; the next step starts only on an explicit go-ahead."
+}

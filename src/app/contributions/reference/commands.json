@@ -1,0 +1,210 @@
+{
+  "workbench.action.showCommands": {
+    "title": "command.workbench.action.showCommands",
+    "category": "command.category.view"
+  },
+  "workbench.action.toggleSidebarVisibility": {
+    "title": "command.workbench.action.toggleSidebarVisibility",
+    "category": "command.category.view"
+  },
+  "workbench.action.togglePanel": {
+    "title": "command.workbench.action.togglePanel",
+    "category": "command.category.view"
+  },
+  "workbench.view.explorer": {
+    "title": "command.workbench.view.explorer",
+    "category": "command.category.view"
+  },
+  "workbench.view.search": {
+    "title": "command.workbench.view.search",
+    "category": "command.category.view"
+  },
+  "workbench.action.files.openFile": {
+    "title": "command.workbench.action.files.openFile",
+    "category": "command.category.file"
+  },
+  "workbench.action.files.save": {
+    "title": "command.workbench.action.files.save",
+    "category": "command.category.file"
+  },
+  "workbench.action.files.saveAs": {
+    "title": "command.workbench.action.files.saveAs",
+    "category": "command.category.file"
+  },
+  "workbench.action.openSettings": {
+    "title": "command.workbench.action.openSettings",
+    "category": "command.category.preferences"
+  },
+  "workbench.action.openSettingsJson": {
+    "title": "command.workbench.action.openSettingsJson",
+    "category": "command.category.preferences"
+  },
+  "workbench.action.switchLanguage": {
+    "title": "command.workbench.action.switchLanguage",
+    "category": "command.category.preferences"
+  },
+  "workbench.action.openLogsFolder": {
+    "title": "command.workbench.action.openLogsFolder",
+    "category": "command.category.developer"
+  },
+  "workbench.action.copyLogPath": {
+    "title": "command.workbench.action.copyLogPath",
+    "category": "command.category.developer"
+  },
+  "workbench.action.addLogMarker": {
+    "title": "command.workbench.action.addLogMarker",
+    "category": "command.category.developer"
+  },
+  "workbench.action.closeActiveEditor": {
+    "title": "command.workbench.action.closeActiveEditor",
+    "category": "command.category.view"
+  },
+  "workbench.action.closeOtherEditors": {
+    "title": "command.workbench.action.closeOtherEditors",
+    "category": "command.category.view"
+  },
+  "workbench.action.closeAllEditors": {
+    "title": "command.workbench.action.closeAllEditors",
+    "category": "command.category.view"
+  },
+  "workbench.action.nextEditor": {
+    "title": "command.workbench.action.nextEditor",
+    "category": "command.category.view"
+  },
+  "workbench.action.previousEditor": {
+    "title": "command.workbench.action.previousEditor",
+    "category": "command.category.view"
+  },
+  "workbench.action.moveEditorLeft": {
+    "title": "command.workbench.action.moveEditorLeft",
+    "category": "command.category.view"
+  },
+  "workbench.action.moveEditorRight": {
+    "title": "command.workbench.action.moveEditorRight",
+    "category": "command.category.view"
+  },
+  "workbench.action.keepEditor": {
+    "title": "command.workbench.action.keepEditor",
+    "category": "command.category.view"
+  },
+  "workbench.action.editor.changeEncoding": {
+    "title": "command.workbench.action.editor.changeEncoding",
+    "category": "command.category.file"
+  },
+  "workbench.action.editor.changeEOL": {
+    "title": "command.workbench.action.editor.changeEOL",
+    "category": "command.category.file"
+  },
+  "workbench.action.gotoLine": {
+    "title": "command.workbench.action.gotoLine",
+    "category": "command.category.go"
+  },
+  "workbench.action.editor.changeIndentation": {
+    "title": "command.workbench.action.editor.changeIndentation",
+    "category": "command.category.editor"
+  },
+  "editor.action.indentUsingSpaces": {
+    "title": "command.editor.action.indentUsingSpaces",
+    "category": "command.category.editor"
+  },
+  "editor.action.indentUsingTabs": {
+    "title": "command.editor.action.indentUsingTabs",
+    "category": "command.category.editor"
+  },
+  "editor.action.detectIndentation": {
+    "title": "command.editor.action.detectIndentation",
+    "category": "command.category.editor"
+  },
+  "actions.find": {
+    "title": "command.actions.find",
+    "category": "command.category.find"
+  },
+  "editor.action.startFindReplaceAction": {
+    "title": "command.editor.action.startFindReplaceAction",
+    "category": "command.category.find"
+  },
+  "editor.action.nextMatchFindAction": {
+    "title": "command.editor.action.nextMatchFindAction",
+    "category": "command.category.find"
+  },
+  "editor.action.previousMatchFindAction": {
+    "title": "command.editor.action.previousMatchFindAction",
+    "category": "command.category.find"
+  },
+  "editor.action.replaceOne": {
+    "title": "command.editor.action.replaceOne",
+    "category": "command.category.find"
+  },
+  "editor.action.replaceAll": {
+    "title": "command.editor.action.replaceAll",
+    "category": "command.category.find"
+  },
+  "toggleFindCaseSensitive": {
+    "title": "command.toggleFindCaseSensitive",
+    "category": "command.category.find"
+  },
+  "toggleFindWholeWord": {
+    "title": "command.toggleFindWholeWord",
+    "category": "command.category.find"
+  },
+  "toggleFindRegex": {
+    "title": "command.toggleFindRegex",
+    "category": "command.category.find"
+  },
+  "togglePreserveCase": {
+    "title": "command.togglePreserveCase",
+    "category": "command.category.find"
+  },
+  "toggleFindInSelection": {
+    "title": "command.toggleFindInSelection",
+    "category": "command.category.find"
+  },
+  "closeFindWidget": {
+    "title": "command.closeFindWidget",
+    "category": "command.category.find"
+  },
+  "editor.action.insertCursorAbove": {
+    "title": "command.editor.action.insertCursorAbove",
+    "category": "command.category.selection"
+  },
+  "editor.action.insertCursorBelow": {
+    "title": "command.editor.action.insertCursorBelow",
+    "category": "command.category.selection"
+  },
+  "editor.action.addSelectionToNextFindMatch": {
+    "title": "command.editor.action.addSelectionToNextFindMatch",
+    "category": "command.category.selection"
+  },
+  "editor.action.selectHighlights": {
+    "title": "command.editor.action.selectHighlights",
+    "category": "command.category.selection"
+  },
+  "workbench.action.addRootFolder": {
+    "title": "command.workbench.action.addRootFolder",
+    "category": "command.category.file"
+  },
+  "workbench.action.removeRootFolder": {
+    "title": "command.workbench.action.removeRootFolder",
+    "category": "command.category.file"
+  },
+  "workbench.action.openWorkspace": {
+    "title": "command.workbench.action.openWorkspace",
+    "category": "command.category.file"
+  },
+  "workbench.action.saveWorkspaceAs": {
+    "title": "command.workbench.action.saveWorkspaceAs",
+    "category": "command.category.file"
+  },
+  "workbench.action.closeFolder": {
+    "title": "command.workbench.action.closeFolder",
+    "category": "command.category.file"
+  },
+  "workbench.files.action.refreshFilesExplorer": {
+    "title": "command.workbench.files.action.refreshFilesExplorer",
+    "category": "command.category.view"
+  },
+  "workbench.files.action.collapseExplorerFolders": {
+    "title": "command.workbench.files.action.collapseExplorerFolders",
+    "category": "command.category.view"
+  }
+}

@@ -38,7 +38,7 @@ The owner's three answers:
 
 - Every new feature is a vertical slice: an FE feature module, its commands in the gateway and its BE4FE module. Each part depends only on the layer below.
 - The core and the IPC contract are shared, so changing them needs the owner's approval.
-- Today's code does not follow the rules yet. Four refactor tasks (A1–A4 in [ROADMAP.md](ROADMAP.md#architecture-refactor)) move it there step by step. Meanwhile a baseline lists the known violations, and the check refuses any new one.
+- Four refactor tasks (A1–A4 in [ROADMAP.md](ROADMAP.md#architecture-refactor), done on 2026-12-11) brought the code to these rules. The baseline of known violations is now empty, so the check refuses any violation.
 - The cost is more crates, more interfaces and generated bindings. What it buys:
   - parallel work without editing the same files;
   - modules that can be tested alone;
@@ -95,7 +95,7 @@ The FE is split in three sub-layers, so FE teams also stay inside their own modu
   - `commands.ts`: every command with its argument object and result type, from the table in `gateway/bindings.rs`.
 
   The `bindings` test fails when the files are out of date, so `npm run verify` and CI catch them. To rewrite them: `SEMOLA_BLESS_BINDINGS=1 cargo test --manifest-path src-tauri/Cargo.toml bindings`. `ts-rs` runs in test builds only (`semola-core` feature `bindings`, app dev-dependency).
-- The FE calls the gateway only through `call(name, args)` in `src/lib/ipc/call.ts`, typed by `commands.ts`: a wrong command name, argument or result type is a type error. The client functions in `src/lib/ipc` wrap it. Exception until A4: `src/lib/log.ts` still calls `log_content` directly, with its arguments typed by `commands.ts`.
+- The FE calls the gateway only through `call(name, args)` in `src/lib/ipc/call.ts`, typed by `commands.ts`: a wrong command name, argument or result type is a type error. The client functions in `src/lib/ipc` wrap it. Since A4 the log client is in `src/lib/ipc/log.ts` too (`writeLog`, `writeContent`); `src/lib/log.ts` builds the events on top of it and imports nothing from Tauri.
 - The **contract test** (`gateway/contract.rs`) runs the commands on Tauri's mock runtime, through the real IPC layer:
   - every command in the table is called by name with arguments shaped as the FE sends them, and its answer must parse as its result type or as an `IpcError`;
   - the five commands that open an OS dialog are called with a wrong argument and must answer with an argument error, which proves they are registered under that name.
@@ -170,7 +170,7 @@ Rust: `src-tauri` is a Cargo workspace. The app crate (`src-tauri/src`) is its r
 | `crates/log` (`semola-logs`: `access`, former `log_access.rs`; `retention`) | BE4FE | done (A3) |
 | `semola-core`: `Session`, `scope`, `startup`, `data_dir`, `ipc_error`, `fsutil`, `encoding`, `redact`, `logging`, `content` | core | done (A1); no Tauri dependency |
 
-The FE today matches the sub-layers above, except for the baseline entries below.
+The FE matches the sub-layers above (A4). The shell's `src/app/startup.ts` brings the editor's documents and the workspace together at start, so no feature imports another; `src/lib/contributions` is a platform module.
 
 ## Rules and the check
 
@@ -188,22 +188,20 @@ The FE today matches the sub-layers above, except for the baseline entries below
   It fails on any violation.
 - **Baseline** (`docs/architecture/baseline.json`): the violations known on 2026-12-11, each with the task that removes it. A listed violation does not fail the check. A listed violation that no longer occurs **does** fail it, so the entry is removed in the same change. The baseline only shrinks: adding an entry needs the owner's approval in a plan.
 
-Baseline after A3 (2026-12-11; A1 removed Rust `dialog → files`, `dialog → workspace`, `dialog → lib` and `workspace → files`; A3 removed `files → large`, now inside `semola-files`). No Rust entry is left, and the check also fails if one BE4FE crate uses another:
-
-| Violation | Removed by |
-| --- | --- |
-| FE `lib/editor → lib/workspace` | A4 |
-| FE `lib/log.ts → @tauri-apps/*` | A4 (log client in `lib/ipc`) |
+The baseline is empty since A4 (2026-12-11):
+- A1 removed Rust `dialog → files`, `dialog → workspace`, `dialog → lib` and `workspace → files`;
+- A3 removed `files → large`, now inside `semola-files`; the check also fails if one BE4FE crate uses another;
+- A4 removed FE `lib/editor → lib/workspace` (start-up moved to the shell) and `lib/log.ts → @tauri-apps/*` (log client in `lib/ipc`).
 
 ## Shared files and contributions
 
-Today every feature edits these shared files:
-- `src/lib/commands/catalog.ts` and `keymap.json`;
-- `src/lib/settings/schema.json`;
-- `src/lib/i18n/locales/{en,it}.json`;
-- `src/app/Workbench.svelte`.
-
-Task A4 turns them into **contributions**. Each feature module declares its own commands, keys, settings, texts and views in its folder and registers them with the shell. Build-time or start-up code merges them, and tests check that ids and keys stay unique. Two teams then never edit the same file for two features.
+Since A4 the commands, default keys, settings and texts are **contributions**:
+- `src/lib/contributions` (platform) defines a contribution (`commands`, `keys`, `settings`, `messages` per locale) and `mergeContributions`. The merge fails on a module listed twice, on a command, setting or text declared by two modules, on a key bound to a command nobody declares, and on locales with different keys.
+- A module keeps its contribution in its own folder: `contributions/index.ts` with `commands.json`, `keymap.json`, `settings.json` and `locales/{en,it}.json` as needed. Today `src/lib/editor/contributions` (the editor's texts), `src/lib/workspace/contributions` (the workspace dialogs' texts) and the shell's `src/app/contributions/workbench` (everything else: the commands, keys and settings are used by the shell's views and handlers).
+- `src/app/contributions.ts` merges them in a fixed order (the palette's, the keymap's and the settings editor's order) and installs them in the platform's contribution points (`setCommands`, `setKeymap`, `setSettings`, `setCatalogs`). `main.ts` imports it before mounting; Vitest does the same through `src/app/test-setup.ts`.
+- `src/app/contributions/reference/` keeps the catalogs as they were before A4; a test checks that the merged result still equals them. Change the reference in the same change that adds or edits a command, key, setting or text.
+- The command handlers are in `src/app/commands/`, one module per area (layout, files, preferences, logs, tabs, encoding, indentation, find, selection, explorer). Each takes the workbench's context (`context.ts`) and returns its handlers; `registerHandlers` registers them in the catalog's order. `Workbench.svelte` keeps the state its views are bound to (the find box, Go to Line, the palette, the quick pick, messages).
+- A feature's views are still mounted by the shell from `src/app`. Moving a view into its feature folder, with the commands only it uses, is left to the first feature that needs it (terminal, search).
 
 ## Tests
 

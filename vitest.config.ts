@@ -11,6 +11,8 @@ export default mergeConfig(
     test: {
       environment: "jsdom",
       include: ["src/**/*.test.ts"],
+      // Installs the modules' contributions (A4), as main.ts does before mounting.
+      setupFiles: ["src/app/test-setup.ts"],
     },
   }),
 );

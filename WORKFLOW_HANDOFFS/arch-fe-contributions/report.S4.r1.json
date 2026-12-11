@@ -1,0 +1,156 @@
+{
+  "schema_version": "2.0",
+  "task_id": "arch-fe-contributions",
+  "handoff_id": "arch-fe-contributions.report.S4.r1",
+  "revision": 1,
+  "created_at": "2026-12-11T14:10:47Z",
+  "stage": "report",
+  "producer": "Executor",
+  "consumer": "User",
+  "predecessor": {
+    "path": "WORKFLOW_HANDOFFS/arch-fe-contributions/plan.r1.approved.json",
+    "handoff_id": "arch-fe-contributions.plan.r1.approved",
+    "revision": 1,
+    "sha256": "a8272e3c64930105784be73af1f32b99bcd5f6a6c09f795e1f4891c554979f34"
+  },
+  "intent": {
+    "objective": "Refactor A4 of ADR-0002: each FE module declares its commands, keys, settings and texts as a contribution, merged by the shell with uniqueness checks and proven equal to today's catalogs; Workbench.svelte keeps only state, layout and views; editor no longer imports workspace; the log client moves into lib/ipc; the layer baseline becomes empty; no behaviour change.",
+    "task_class": "substantial"
+  },
+  "scope": {
+    "allowed_paths": [
+      "src",
+      "vitest.config.ts",
+      "docs/architecture",
+      "src-tauri/crates/core/src/content.rs",
+      "docs/ARCHITECTURE.md",
+      "README.md",
+      "CHANGELOG.md",
+      "project-context.md",
+      "WORKFLOW_HANDOFFS/arch-fe-contributions"
+    ],
+    "exclusions": [
+      "New features",
+      "Changes to command ids, keys, setting keys or texts",
+      "Moving the Svelte views into feature folders",
+      "Behaviour changes"
+    ],
+    "constraints": [
+      "ADR-0002 (docs/ARCHITECTURE.md) is binding; layers.json and baseline.json change only as this plan says",
+      "The merged catalogs equal the reference fixtures of today's catalogs",
+      "No behaviour change: every existing test and the end-to-end check pass; tests change only imports or file paths",
+      "Verification commands are single exact commands",
+      "Every edited file must be inside the current step's paths",
+      "Merge only after green CI",
+      "No-reply identity only"
+    ]
+  },
+  "context": {
+    "facts": [],
+    "assumptions": [],
+    "blocking_unknowns": []
+  },
+  "artifacts": [
+    {
+      "id": "PLAN",
+      "path": "WORKFLOW_HANDOFFS/arch-fe-contributions/plan.r1.approved.json",
+      "purpose": "Approved plan executed by this report",
+      "sha256": "a8272e3c64930105784be73af1f32b99bcd5f6a6c09f795e1f4891c554979f34"
+    }
+  ],
+  "acceptance_criteria": [
+    {
+      "id": "AC1",
+      "condition": "THINK 1, 2, 4: lib/contributions (type, merge, uniqueness tests); contribution points in commands, settings, i18n; today's catalogs as one shell contribution and as reference fixtures; merged equals reference; npm run verify passes.",
+      "verification": {
+        "kind": "command",
+        "instruction": "npm run verify",
+        "expected_result": "exit 0",
+        "match": {
+          "exit_code": 0
+        }
+      }
+    },
+    {
+      "id": "AC2",
+      "condition": "THINK 3, 4: contributions of editor, explorer, workspace, statusbar in their folders, the rest in the shell; core content.rs test reads the shell's settings.json; merged still equals reference; npm run verify passes.",
+      "verification": {
+        "kind": "command",
+        "instruction": "npm run verify",
+        "expected_result": "exit 0",
+        "match": {
+          "exit_code": 0
+        }
+      }
+    },
+    {
+      "id": "AC3",
+      "condition": "THINK 5: command handlers and their functions in shell modules under src/app/commands; Workbench.svelte keeps state, layout and views; npm run verify passes.",
+      "verification": {
+        "kind": "command",
+        "instruction": "npm run verify",
+        "expected_result": "exit 0",
+        "match": {
+          "exit_code": 0
+        }
+      }
+    },
+    {
+      "id": "AC4",
+      "condition": "THINK 6-8: startup.ts in the shell; log client in lib/ipc; layers.json lists lib/contributions; baseline.json empty; npm run verify passes.",
+      "verification": {
+        "kind": "command",
+        "instruction": "npm run verify",
+        "expected_result": "exit 0",
+        "match": {
+          "exit_code": 0
+        }
+      }
+    },
+    {
+      "id": "AC5",
+      "condition": "THINK 9: debug build, explorer e2e, a real start compared with the build before; ARCHITECTURE.md, README.md, CHANGELOG.md, project-context.md; PR into env/dev, CI green on three systems, squash-merge.",
+      "verification": {
+        "kind": "command",
+        "instruction": "gh run list --branch chore/arch-fe-contributions --workflow CI --limit 1",
+        "expected_result": "the latest run is listed",
+        "match": {
+          "exit_code": 0
+        }
+      }
+    }
+  ],
+  "approval": {
+    "status": "pending",
+    "evidence": null
+  },
+  "payload": {
+    "plan_ref": "PLAN",
+    "step_id": "S4",
+    "status": "PASS",
+    "correction_cycles": 1,
+    "changed_paths": [
+      "docs/architecture/baseline.json",
+      "src/App.svelte",
+      "src/app/explorer-workbench.test.ts",
+      "src/app/startup.ts",
+      "src/lib/editor/large.test.ts",
+      "src/lib/editor/startup.ts",
+      "src/lib/ipc/log.ts",
+      "src/lib/log.ts"
+    ],
+    "results": [
+      {
+        "criterion_ref": "AC4",
+        "status": "PASS",
+        "evidence": "exit_code=0; output_sha256=cc57be01bbf940a11f729ba2adadf01c038376142424cd39b849af9436e01c16; npm run verify passes: check:layers 57 module dependencies / 0 known violations / 0 new / 0 stale (test:arch 9 pass); Vitest 572. src/lib/editor/startup.ts moved to src/app/startup.ts (git mv, imports now from lib/ipc, lib/editor, lib/workspace): the editor no longer imports the workspace. App.svelte, src/lib/editor/large.test.ts and src/app/explorer-workbench.test.ts changed their import path only. Log client: src/lib/ipc/log.ts holds writeLog (tauri-plugin-log info/warn/error) and writeContent (call('log_content', ...), typed by the generated command table); src/lib/log.ts keeps its API (formatEvent, logEvent, logContent, installErrorCapture) on top of it, with no Tauri import. log.test.ts unchanged and passing (same IPC calls). baseline.json: violations [] (its $comment notes it is empty since A4); layers.json lists lib/contributions since S1. No correction cycle.",
+        "evidence_ref": {
+          "path": "WORKFLOW_HANDOFFS/arch-fe-contributions/evidence/S4.AC4.r1.json",
+          "sha256": "591cc41b5dde89dcc0d6d22b85aab38c7d13f7d978e49343c1889dc7d4cab852"
+        }
+      }
+    ],
+    "next_step": "S5"
+  },
+  "next_action": "Human reviews the report; the next step starts only on an explicit go-ahead."
+}
