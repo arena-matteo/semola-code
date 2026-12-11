@@ -38,3 +38,9 @@ HIGH: a new dependency (`ts-rs`, dev and feature-gated); the IPC contract is reg
 
 - If `ts-rs` cannot express a current payload exactly, the type keeps a hand-written declaration in `types.ts`, listed in ARCHITECTURE.md, and the contract test still covers it.
 - If the `tauri` `test` feature does not build on Windows or macOS in CI, the contract test runs on Linux only (`cfg`) and the PR says so.
+
+## Revision 2 (2026-12-11)
+
+- **Evidence:** CI run 48783407267 on PR #38 failed on Windows only, in S4's contract test: the fixture path `/no/such/semola/file` is absolute on Unix but not on Windows, where the scope rightly answers `OutOfScope` instead of the expected `NotFound`. Ubuntu and macOS passed; the code under test is right.
+- **Decision 8:** S4 is reopened as a correction: every fixture path in the contract test is built from the temporary data directory (absolute on every system); a missing file is `<data>/missing.txt`. Nothing else in S4 changes.
+- **Steps:** S1-S3 unchanged (their PASS reports carry over); S4 reworded as above; S5 unchanged and run again after S4 (its revision-1 attempt is BLOCKED, `report.S5.r1.json`).
