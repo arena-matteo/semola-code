@@ -298,8 +298,17 @@ The editor has:
 - The Open and Save dialogs are opened by the Rust side. The app reads and writes only the files picked there during the session, the folders in the explorer (added from a dialog, a workspace file you open or the command line), plus its data directory. The web view has no file-system or dialog permission.
 - Closing the window with unsaved changes asks first (Discard / Cancel); the message names the file, or says how many files have unsaved changes. Saving from that question is not available yet.
 
+**Dialogs on Linux.** The Open, Save and folder dialogs go through the desktop portal (`xdg-desktop-portal`), so KDE shows its own dialogs and GNOME its own. Without a portal they fall back to `zenity`. The two questions (save a tab's changes, discard on window close) are shown by `zenity`, which is **recommended**: install it with the system's package manager (for example `sudo dnf install zenity`, `sudo apt install zenity`, `sudo zypper install zenity`, `sudo pacman -S zenity`). Without it:
+- the first time a question is needed, the app offers to install it: it shows the command for your distribution (read from `/etc/os-release`) with **Copy command**, **Check again** (when zenity is found, the system's questions are used from then on, without a restart) and **No**. The app runs no command itself.
+- **No** sets `zenity.prompt` to `declined` in your settings and records it in the log; Esc or a click outside means "not now", and the offer comes back at the next question.
+- the questions are then shown inside the app, with the same texts and buttons.
+- to change your mind, set **Install zenity for the system's questions** (`zenity.prompt`) back to **Ask** in Settings.
+
+Windows and macOS always show their own questions, so nothing is offered there.
+
 **Log events.**
-- `file.dialog`, `file.open`, `file.save`, `file.reopen`, `editor.indentation`, `tab.close {choice}` (when the save question was asked) and `app.closeGuard`.
+- `file.dialog`, `file.open`, `file.save`, `file.reopen`, `editor.indentation`, `tab.close {choice}` (when the save question was asked) and `app.closeGuard` (`{question: "inApp"}` when the question is asked inside the app).
+- At start `dialog.backend {fileChooser, questions}` (`questions`: `native`, `zenity` or `inApp`), and a warning `dialog.zenityMissing` on Linux without zenity; `dialog.zenityPrompt {choice}` for each answer to the install offer (`copied`, `checked`, `installed`, `declined`, `later`).
 - Large files: `file.open {mode: "large"}` or `{tooLarge: true, size, limit}`, `file.load {ms, bytes, chunks, lines, maxStallMs, encoding}` when the last chunk is in, `file.save {mode: "large", chunks}`, and every 5 s with typing `editor.inputLatency {samples, maxMs, p95Ms}` (key press to the next painted frame). Only the first 1 MB of a large file's text goes to the log.
 - `find.search {length, caseSensitive, wholeWord, regexp, inSelection, count, capped}` after a pause in typing (the length, not the text) and `find.replace {all, count}`. The text typed in Find and Replace goes through the content API, like any typed text.
 - `file.open` and `file.save` record the encoding, BOM and line breaks. `file.open` also records whether the encoding was forced, whether the line breaks were mixed and whether some bytes could not be decoded.
@@ -407,6 +416,7 @@ Settings are stored in `settings.json` in the data directory, as one flat JSON o
 | `files.largeFileThresholdMB` | 1–2048 | `20` | at the next file opened |
 | `files.maxFileSizeMB` | 1–2048 | `256` | at the next file opened |
 | `explorer.showHiddenFiles` | `true`, `false` | `true` | at once |
+| `zenity.prompt` | `ask`, `declined` | `ask` | at the next question (Linux without zenity) |
 
 **Settings editor.** The gear at the bottom of the activity bar, or Ctrl+, (Cmd+, on macOS), opens a **Settings** tab next to the document. It lists every setting of the schema with its title, key and description, in the interface language:
 - **Search** keeps the settings whose key, title, description or value names contain every word typed, in the interface language or in English.

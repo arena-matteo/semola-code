@@ -90,6 +90,7 @@ The FE is split in three sub-layers, so FE teams also stay inside their own modu
   4. writes the activity-log event.
 - A command holds no logic of its own.
 - Since A2 the gateway is `src-tauri/src/gateway/`, one file per area (`app`, `settings`, `files`, `workspace`, `dialogs`, `logs`). `lib.rs` only declares the modules and starts the app. The macro `invoke_handler!` in `gateway/mod.rs` lists every command once, for the app and for the contract test.
+- Besides commands, the gateway owns the window events: `gateway::dialogs::on_window_event` asks `semola-dialogs` what a close does and, where the OS cannot ask (Linux without zenity), sends the event `close-requested` with the question's texts; the front end answers with `discard_and_close` or nothing.
 - The TypeScript types in `src/lib/ipc/generated/` are **generated** from the Rust types by `ts-rs`:
   - `types.ts`: every type the commands exchange;
   - `commands.ts`: every command with its argument object and result type, from the table in `gateway/bindings.rs`.
@@ -109,7 +110,7 @@ The FE is split in three sub-layers, so FE teams also stay inside their own modu
   | `semola-files` | `files` | read and write, encodings, large files (`large`) |
   | `semola-workspace` | `workspace` | listing, workspace files |
   | `semola-settings` | `settings` | settings files |
-  | `semola-dialogs` | `dialogs` | native dialogs, the save question, the close guard (with `tauri`, `tauri-plugin-dialog`) |
+  | `semola-dialogs` | `dialogs` | native dialogs (desktop portal on Linux), the save question, the close guard and its decision, which system can ask the questions (`questions`: zenity, install command) (with `tauri`, `tauri-plugin-dialog`) |
   | `semola-logs` | `log` | log access, retention (the folder is not `logs/`: `check:no-logs` refuses any tracked file under a `logs/` folder) |
 
   Later: `watch`, `pty`, `search`.
@@ -161,7 +162,7 @@ Rust: `src-tauri` is a Cargo workspace. The app crate (`src-tauri/src`) is its r
 | Module today | Layer | Target |
 | --- | --- | --- |
 | `lib.rs` (module list, setup) | gateway | done (A2) |
-| `gateway/` (28 commands, `invoke_handler!`, bindings and contract tests) | gateway | done (A2) |
+| `gateway/` (28 commands at A2, 30 since xdg-portal-dialogs; `invoke_handler!`, bindings and contract tests) | gateway | done (A2) |
 | `log_plugin.rs` (builds the `tauri-plugin-log` plugin) | gateway | gateway |
 | `crates/dialogs` (`semola-dialogs`, former `dialog.rs`) | BE4FE | done (A3) |
 | `crates/files` (`semola-files`: former `files.rs`, `large.rs`) | BE4FE | done (A3) |
