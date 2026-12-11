@@ -38,7 +38,9 @@ belong in `agents/`, `instructions/` and `skills/`.
 - Git:
   - Conventional Commits, enforced by `.githooks/commit-msg` (`git config core.hooksPath .githooks`).
   - Only no-reply emails, enforced by `.githooks/pre-push`.
-  - Branches `feat/<slug>`, `fix/<slug>`, `chore/<slug>`; PR with squash into `main`.
+  - `main` = PROD, `env/dev` = SYST TEST (default branch). Branches `feat/<slug>`, `fix/<slug>`, `chore/<slug>`
+    from `env/dev`, PR with squash into `env/dev`; promotion `env/dev` → `main` by a merge-commit PR;
+    no direct pushes to either (`.githooks/pre-push`).
   - Details: `CONTRIBUTING.md`.
 - Workflow validator: Python ≥ 3.11 + `jsonschema` ≥ 4.23 in a git-ignored `.venv`:
   `.venv/bin/python skills/agent-workflow/validate_handoff.py <handoff.json> --check-files`.

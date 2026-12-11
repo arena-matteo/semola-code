@@ -33,13 +33,22 @@ The `.githooks/commit-msg` hook enforces it:
 
 ## Branches
 
-- `main` is protected by convention. It receives changes only through a pull request, merged by squash.
-- Work happens on short-lived branches:
+Two long-lived branches (owner decision, `WORKFLOW_HANDOFFS/env-dev-branching/`):
+
+| Branch | Role | Receives |
+| --- | --- | --- |
+| `main` | **PROD**: what is released; the only branch that gets version tags (`v*`) | promotions from `env/dev` and hotfixes, by pull request only |
+| `env/dev` | **SYST TEST**: finished tasks integrated and tested together; the default branch on GitHub | task branches, by pull request only |
+
+- Work happens on short-lived branches cut from an up-to-date `env/dev`:
   - `feat/<task-slug>`: new feature work;
   - `fix/<task-slug>`: fixes;
   - `chore/<task-slug>`: tooling, docs, maintenance.
-- The repository bootstrap commits were the only direct commits to `main`.
-- A pull request lists the task's acceptance criteria as a checklist, with evidence for each.
+- **Task pull requests** target `env/dev` (the default) and are merged by **squash**, after green CI and the owner's approval. A pull request lists the task's acceptance criteria as a checklist, with evidence for each.
+- **Promotion to PROD**, when the owner decides: a pull request `env/dev` → `main` titled `release: promote env/dev to main (<date>)`, listing the tasks it brings, merged with a **merge commit** (`gh pr merge --merge`), never squash, so both branches keep one history. Then `env/dev` is fast-forwarded to `main`: `SEMOLA_PROTECTED_PUSH=1 git push origin main:env/dev`.
+- **Hotfix**: `fix/<task-slug>` from `main`, pull request into `main` (`--base main`, squash), then a pull request `main` → `env/dev` merged with a merge commit to bring the fix back.
+- **No direct pushes** to `main` or `env/dev`. GitHub Free cannot protect branches of a private repository, so `.githooks/pre-push` refuses any push that updates them, unless `SEMOLA_PROTECTED_PUSH=1` is set for that one command; even then it refuses a push that is not a fast-forward. The only uses are creating `env/dev` and the fast-forward after a promotion.
+- The repository bootstrap commits were the only direct commits to `main`; `env-dev-branching` was the last task merged straight into `main`.
 
 ## Workflow rules
 

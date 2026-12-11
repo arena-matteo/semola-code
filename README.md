@@ -45,11 +45,11 @@ Single gates: `npm run lint`, `npm run format:check`, `npm run typecheck`,
 
 ## Continuous integration
 
-GitHub Actions runs `.github/workflows/ci.yml` on every pull request to `main`, on every push to `main`, and on demand.
+GitHub Actions runs `.github/workflows/ci.yml` on every pull request to `main` or `env/dev`, on every push to them, and on demand. `main` is PROD and `env/dev` is SYST TEST, where task branches start and are merged; see [CONTRIBUTING.md](CONTRIBUTING.md#branches).
 
 | Job | What it does | Runs on |
 | --- | --- | --- |
-| `verify (<os>)` | `npm ci`, `npm run verify`, then a debug build (`npm run tauri build -- --debug --no-bundle`); on Ubuntu also the explorer end-to-end check (`scripts/e2e/explorer.py`, under Xvfb) and its tests | pull requests and manual runs: Ubuntu 22.04, Windows, macOS; pushes to `main`: Ubuntu 22.04 only |
+| `verify (<os>)` | `npm ci`, `npm run verify`, then a debug build (`npm run tauri build -- --debug --no-bundle`); on Ubuntu also the explorer end-to-end check (`scripts/e2e/explorer.py`, under Xvfb) and its tests | pull requests and manual runs: Ubuntu 22.04, Windows, macOS; pushes to `main` or `env/dev`: Ubuntu 22.04 only |
 | `msrv` | `cargo check` with Rust 1.94, the declared minimum | Ubuntu 22.04 |
 | `handoffs` | validates the workflow handoffs added or changed in the run (`scripts/ci/validate_changed_handoffs.py`) | Ubuntu 22.04 |
 | `actionlint` | checks the workflow files | Ubuntu 22.04 |
@@ -61,9 +61,9 @@ GitHub Actions runs `.github/workflows/ci.yml` on every pull request to `main`, 
 - npm and cargo downloads are cached.
 - Rust 1.100 matches the local toolchain, so lints agree.
 
-**Cost.** The repository is private, so runs use the account's Actions minutes, and macOS and Windows count more than Linux. A full pull-request run costs about 55 billed minutes with a warm cache, mostly Windows; a push to `main` costs a few. That is why `main` runs Linux only.
+**Cost.** The repository is private, so runs use the account's Actions minutes, and macOS and Windows count more than Linux. A full pull-request run costs about 55 billed minutes with a warm cache, mostly Windows; a push to `main` or `env/dev` costs a few. That is why pushes run Linux only.
 
-**Merge rule.** A pull request is merged only after its CI run is green. On GitHub Free, private repositories cannot require status checks, so this is a working rule, not a setting.
+**Merge rule.** A pull request is merged only after its CI run is green: task pull requests into `env/dev` by squash, promotions `env/dev` → `main` by a merge commit. On GitHub Free, private repositories cannot require status checks, so this is a working rule, not a setting.
 
 The release workflow also measures each package on its own OS (see [docs/PERFORMANCE.md](docs/PERFORMANCE.md)). To measure locally: `pip install psutil==7.2.2`, a release build, then `npm run perf:check -- -- src-tauri/target/release/semola-code`.
 

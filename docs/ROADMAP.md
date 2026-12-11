@@ -25,6 +25,7 @@ Inconsistencies and gaps found while reading the three inputs, each with its res
 | D11 | CI needs the workflow validator (Python + jsonschema). project-context.md uses a local `.venv`. | CI installs `jsonschema>=4.23` in its own job and validates every `WORKFLOW_HANDOFFS/**/*.json` structurally (without `--check-files` for reports whose plans await approval). | Validator prerequisites are workflow tooling, not an application dependency. |
 | D12 | The owner asked on 2026-12-05 for Notepad++-like text conversions (e.g. Base64 ↔ text). FEATURES had no such group. | Added FEATURES TX-01…TX-09 (KB §n). Base64, URL and the framework are Must in M1 (`m1-text-conversions`); the rest is Should/Could in M2 (`m2-text-conversions-extra`); SAML decoding is Won't. Evolution EV-001 of task `roadmap` (change-assurance). | Base64 ↔ text is the owner's named example, so it belongs in the MVP; the other conversions refine it. |
 | D13 | The owner asked on 2026-12-05 to log all activity from the start, for debugging and for checking manual test sessions: file contents, typed text, clipboard, terminal I/O and environment included, but no passwords, usernames or session tokens; local only, never uploaded. FEATURES had no logging feature. | Added FEATURES DG-01 (Must, M0, `m0-activity-log`) and DG-02 (Should, M1, `m1-log-access`) and the §Logging architecture rule: every later task logs its user-visible actions through the logging module, and content only through its content API (redaction, size caps, setting). Evolution EV-002 of task `roadmap`. | Logging must exist before the editor and terminal so their events are captured from the first build. |
+| D14 | The owner asked on 2026-12-09, after T20, for an intermediate branch: `main` = PROD, `env/dev` = SYST TEST, feature branches cut from `env/dev`. Until then every task was squash-merged into `main`. | Task branches start from `env/dev` and are squash-merged into it; a pull request `env/dev` → `main` with a merge commit promotes to PROD, then `env/dev` is fast-forwarded; hotfixes go from `main` and are merged back. CI runs on both branches (perf on `main` only); `env/dev` is the default branch; `.githooks/pre-push` refuses direct pushes to both. Task `env-dev-branching` (CONTRIBUTING §Branches). | Finished tasks are tested together before they reach what is released, and teams can work on modules in parallel (module architecture: next task, issue #31). |
 
 ## Architecture
 
@@ -179,12 +180,13 @@ npm run perf:check      # budgets (warn-only until 3 green runs, then failing)
 
 ## Git flow per task
 
-1. Branch from up-to-date `main`: `feat/<slug>`, `chore/<slug>` for tooling, CI, docs and release, or `fix/<slug>` for change-assurance (see D7).
+1. Branch from up-to-date `env/dev` (SYST TEST; `main` is PROD, D14): `feat/<slug>`, `chore/<slug>` for tooling, CI, docs and release, or `fix/<slug>` for change-assurance (see D7).
 2. The first commit holds the task's workflow artifacts: `docs(workflow): add <slug> brief, prompt and plan`. Then `plan.rN.approved.json`, once the human approves.
 3. One approved step = one Executor invocation = one atomic Conventional Commit, for example `feat(explorer): add create-entry command`. The step's report JSON goes in the same commit.
 4. The repository hooks stay active (`core.hooksPath=.githooks`). Commits and pushes use only the no-reply identity. No force-push.
-5. After the last step: push the branch and open a PR. The PR body lists the task's acceptance criteria as a checklist, each with its evidence (report paths, CI links). Squash-merge into `main` once CI is green and the owner approves. The squash subject is the task's Conventional Commit summary.
-6. Any later fix to a merged task: new `fix/<slug>` branch, same slug, `skills/change-assurance/SKILL.md` path (baseline → change → post → certify).
+5. After the last step: push the branch and open a PR. The PR body lists the task's acceptance criteria as a checklist, each with its evidence (report paths, CI links). Squash-merge into `env/dev` once CI is green and the owner approves. The squash subject is the task's Conventional Commit summary.
+   - Promotion to `main` (PROD) is a separate pull request `env/dev` → `main`, merged with a merge commit when the owner decides; then `env/dev` is fast-forwarded to `main` (CONTRIBUTING §Branches).
+6. Any later fix to a merged task: new `fix/<slug>` branch from `env/dev` (from `main` for a PROD hotfix, merged back into `env/dev` afterwards), same slug, `skills/change-assurance/SKILL.md` path (baseline → change → post → certify).
 
 
 ## Milestones and tasks
