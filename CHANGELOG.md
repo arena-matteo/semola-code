@@ -108,6 +108,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - Setting `explorer.showHiddenFiles` (default `true`).
   - The command line also takes folders and a workspace file.
   - `scripts/e2e/explorer.py`, an end-to-end check run in CI on Ubuntu under Xvfb.
+- New File and New Folder in the explorer (m1-explorer-create): the name is typed in a row under the folder (header buttons, a folder's context menu, palette); any name, nested `x/y`; never over an existing path; a new file opens in a tab.
+  - Name rules checked while typing (`src/lib/explorer/names.ts`) and by Rust (`semola_workspace::names`), tested on the same cases (`src/lib/explorer/name-cases.json`); names Windows does not allow are refused on Windows and warned about on Linux and macOS.
+  - New command `create_entry` (`semola_workspace::create_entry`, inside the workspace folders only) and log event `explorer.create`.
 - Desktop-portal dialogs on Linux (`tauri-plugin-dialog` with `xdg-portal`, issue #31): KDE and GNOME show their own Open, Save and folder dialogs.
   - The questions use `zenity`, recommended; `dialog.backend` is logged at start, with a warning when zenity is missing.
   - Without zenity, the first question offers to install it (the command for the distribution, Copy command, Check again, No); No sets the new setting `zenity.prompt` to `declined` and is logged; the questions are then asked inside the app (tab close and window close, the latter through the `close-requested` event and the `discard_and_close` command).

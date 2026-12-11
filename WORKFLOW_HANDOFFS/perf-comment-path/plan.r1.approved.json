@@ -1,0 +1,154 @@
+{
+  "schema_version": "2.0",
+  "task_id": "perf-comment-path",
+  "revision": 1,
+  "intent": {
+    "objective": "Fix the stale path in scripts/perf/measure.py's docstring (src/app/ready-events.ts -> src/lib/ready-events.ts) left by feature-views.",
+    "task_class": "small_change"
+  },
+  "scope": {
+    "allowed_paths": [
+      "scripts/perf/measure.py",
+      "WORKFLOW_HANDOFFS/perf-comment-path"
+    ],
+    "exclusions": [
+      "Any code or behaviour change"
+    ],
+    "constraints": [
+      "Verification commands are single exact commands",
+      "Every edited file must be inside the current step's paths",
+      "Merge only after green CI on Ubuntu, macOS and Windows",
+      "No-reply identity only"
+    ]
+  },
+  "context": {
+    "facts": [
+      {
+        "id": "F1",
+        "statement": "The owner asked to fix the comment.",
+        "source_ref": "A1",
+        "locator": "Owner"
+      },
+      {
+        "id": "F2",
+        "statement": "Only scripts/perf/measure.py still names src/app/ready-events.ts.",
+        "source_ref": "A2",
+        "locator": "Evidence"
+      }
+    ],
+    "assumptions": [],
+    "blocking_unknowns": []
+  },
+  "artifacts": [
+    {
+      "id": "A1",
+      "path": "WORKFLOW_HANDOFFS/perf-comment-path/REQUEST.md",
+      "purpose": "Owner request"
+    },
+    {
+      "id": "A2",
+      "path": "WORKFLOW_HANDOFFS/perf-comment-path/THINK.md",
+      "purpose": "Decision record"
+    }
+  ],
+  "acceptance_criteria": [
+    {
+      "id": "AC1",
+      "condition": "THINK 1: the docstring names src/lib/ready-events.ts; npm run verify passes.",
+      "verification": {
+        "kind": "command",
+        "instruction": "npm run verify",
+        "expected_result": "exit 0",
+        "match": {
+          "exit_code": 0
+        }
+      }
+    },
+    {
+      "id": "AC2",
+      "condition": "THINK 2: PR into env/dev, CI green on Ubuntu, macOS and Windows, squash-merge.",
+      "verification": {
+        "kind": "command",
+        "instruction": "gh run list --branch fix/perf-comment-path --workflow CI --limit 1",
+        "expected_result": "the latest run is listed",
+        "match": {
+          "exit_code": 0
+        }
+      }
+    }
+  ],
+  "approval": {
+    "status": "approved",
+    "evidence": {
+      "source_ref": "wf approve WORKFLOW_HANDOFFS/perf-comment-path/plan.r1.json",
+      "statement": "Approvo perf-comment-path plan r1",
+      "approved_revision": 1,
+      "approved_sha256": "1bf2a274d3a64529c74a633c67824ee53b5be60e326c97efdd5314d69aed2e18",
+      "approved_by": "semola",
+      "approved_at": "2026-12-11T16:30:34Z"
+    }
+  },
+  "created_at": "2026-12-11T16:30:34Z",
+  "predecessor": {
+    "path": "WORKFLOW_HANDOFFS/perf-comment-path/prompt.r1.json",
+    "handoff_id": "perf-comment-path.prompt.r1",
+    "revision": 1
+  },
+  "handoff_id": "perf-comment-path.plan.r1.approved",
+  "stage": "plan",
+  "producer": "Planner",
+  "consumer": "Executor",
+  "payload": {
+    "summary": "2 steps: the docstring path (S1); PR, CI, merge (S2). Risk LOW: a comment. Rollback: revert the squash commit.",
+    "decision_record": "A2",
+    "risk": {
+      "level": "LOW",
+      "triggers": [
+        "comment only"
+      ]
+    },
+    "steps": [
+      {
+        "id": "S1",
+        "action": "THINK 1: in scripts/perf/measure.py's docstring, src/app/ready-events.ts becomes src/lib/ready-events.ts.",
+        "paths": [
+          "scripts/perf/measure.py"
+        ],
+        "depends_on": [],
+        "acceptance_refs": [
+          "AC1"
+        ],
+        "verification": {
+          "kind": "command",
+          "instruction": "npm run verify",
+          "expected_result": "exit 0",
+          "match": {
+            "exit_code": 0
+          }
+        }
+      },
+      {
+        "id": "S2",
+        "action": "THINK 2: PR into env/dev, CI green on Ubuntu, macOS and Windows, squash-merge; evidence recorded.",
+        "paths": [
+          "WORKFLOW_HANDOFFS/perf-comment-path/evidence"
+        ],
+        "depends_on": [
+          "S1"
+        ],
+        "acceptance_refs": [
+          "AC2"
+        ],
+        "verification": {
+          "kind": "command",
+          "instruction": "gh run list --branch fix/perf-comment-path --workflow CI --limit 1",
+          "expected_result": "the latest run is listed",
+          "match": {
+            "exit_code": 0
+          }
+        }
+      }
+    ]
+  },
+  "next_action": "Owner reviews and approves the exact plan revision with wf approve."
+}

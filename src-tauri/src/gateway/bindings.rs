@@ -133,6 +133,15 @@ pub fn commands() -> Vec<Command> {
             ty::<semola_workspace::Listing>(),
         ),
         cmd(
+            "create_entry",
+            vec![
+                arg("parent", s()),
+                arg("name", s()),
+                arg("kind", ty::<semola_workspace::NewEntryKind>()),
+            ],
+            ty::<semola_workspace::Created>(),
+        ),
+        cmd(
             "open_workspace",
             vec![arg("path", s()), opt("source", s())],
             ty::<semola_workspace::Workspace>(),
@@ -287,6 +296,22 @@ fn declarations(cfg: &Config) -> Vec<(String, String)> {
             <semola_workspace::Listing as TS>::decl(cfg),
         ),
         (
+            <semola_workspace::NewEntryKind as TS>::name(cfg),
+            <semola_workspace::NewEntryKind as TS>::decl(cfg),
+        ),
+        (
+            <semola_workspace::Created as TS>::name(cfg),
+            <semola_workspace::Created as TS>::decl(cfg),
+        ),
+        (
+            <semola_workspace::names::NameProblem as TS>::name(cfg),
+            <semola_workspace::names::NameProblem as TS>::decl(cfg),
+        ),
+        (
+            <semola_workspace::names::NameIssue as TS>::name(cfg),
+            <semola_workspace::names::NameIssue as TS>::decl(cfg),
+        ),
+        (
             <semola_workspace::WorkspaceFolder as TS>::name(cfg),
             <semola_workspace::WorkspaceFolder as TS>::decl(cfg),
         ),
@@ -412,6 +437,6 @@ mod tests {
         unique.sort();
         unique.dedup();
         assert_eq!(unique.len(), names.len());
-        assert_eq!(names.len(), 30);
+        assert_eq!(names.len(), 31);
     }
 }

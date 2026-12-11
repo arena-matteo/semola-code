@@ -206,5 +206,13 @@
   "workbench.files.action.collapseExplorerFolders": {
     "title": "command.workbench.files.action.collapseExplorerFolders",
     "category": "command.category.view"
+  },
+  "explorer.newFile": {
+    "title": "command.explorer.newFile",
+    "category": "command.category.file"
+  },
+  "explorer.newFolder": {
+    "title": "command.explorer.newFolder",
+    "category": "command.category.file"
   }
 }

@@ -1,0 +1,20 @@
+{
+  "schema": 1,
+  "task_id": "m1-explorer-create",
+  "plan_path": "WORKFLOW_HANDOFFS/m1-explorer-create/plan.r3.approved.json",
+  "plan_sha256": "2bd1b8cef5a3711224bbd26abb7e7b98423ce11b4ca3f6b4f8b4569287d4feff",
+  "step_id": "S7",
+  "criterion_ref": "AC5",
+  "command": "gh run list --branch feat/m1-explorer-create --workflow CI --limit 1",
+  "cwd": ".",
+  "started_at": "2026-12-11T19:07:58Z",
+  "duration_seconds": 0.835,
+  "exit_code": 0,
+  "timed_out": false,
+  "output_tail": "completed\tsuccess\tfeat(explorer): New File and New Folder (m1-explorer-create)\tCI\tfeat/m1-explorer-create\tpull_request\t48853471380\t7m6s\t2026-12-11T19:00:18Z\n",
+  "output_sha256": "c3de867c33de664e28a9e5fb6a174ea4c67aa247a18d33d4cd98ce58ddd6da83",
+  "match": {
+    "exit_code": 0
+  },
+  "match_result": true
+}

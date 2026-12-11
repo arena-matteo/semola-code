@@ -1,0 +1,20 @@
+{
+  "schema": 1,
+  "task_id": "perf-comment-path",
+  "plan_path": "WORKFLOW_HANDOFFS/perf-comment-path/plan.r1.approved.json",
+  "plan_sha256": "b67146afd1d78a90bd37da34f7a7cae7b0b871157cf926450895f21ea91a9563",
+  "step_id": "S2",
+  "criterion_ref": "AC2",
+  "command": "gh run list --branch fix/perf-comment-path --workflow CI --limit 1",
+  "cwd": ".",
+  "started_at": "2026-12-11T16:46:36Z",
+  "duration_seconds": 1.006,
+  "exit_code": 0,
+  "timed_out": false,
+  "output_tail": "completed\tsuccess\tdocs(perf): point measure.py at src/lib/ready-events.ts\tCI\tfix/perf-comment-path\tpull_request\t48826131224\t11m27s\t2026-12-11T16:32:36Z\n",
+  "output_sha256": "4cdd4b538d8024ad43d9240042507c3289c5fca8a2b21eab416f7b9f4e5bd134",
+  "match": {
+    "exit_code": 0
+  },
+  "match_result": true
+}

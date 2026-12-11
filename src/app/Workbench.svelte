@@ -246,8 +246,8 @@
   const { activate, closeTab, closeOthers, closeAll } = tabs;
   const files = createFileActions(ctx);
   const { openSettingsFile } = files;
-  const explorer = createExplorerActions(ctx);
-  const { openFromExplorer, explorerCommand } = explorer;
+  const explorer = createExplorerActions(ctx, () => actions.showView("explorer", "palette"));
+  const { openFromExplorer, explorerCommand, creation: explorerCreation } = explorer;
   const logs = createLogActions(ctx);
   const encoding = createEncodingActions(ctx);
   const indent = createIndentationActions(ctx);
@@ -931,6 +931,7 @@
           <Explorer
             {workspace}
             {tree}
+            creation={explorerCreation}
             showHidden={explorerOptions.showHidden}
             onopen={(path, preview) => void openFromExplorer(path, preview)}
             oncommand={(id, path) => void explorerCommand(id, path)}

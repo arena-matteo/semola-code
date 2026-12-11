@@ -1,0 +1,99 @@
+{
+  "schema_version": "2.0",
+  "task_id": "perf-comment-path",
+  "revision": 1,
+  "intent": {
+    "objective": "Fix the stale path in scripts/perf/measure.py's docstring (src/app/ready-events.ts -> src/lib/ready-events.ts) left by feature-views.",
+    "task_class": "small_change"
+  },
+  "scope": {
+    "allowed_paths": [
+      "scripts/perf/measure.py",
+      "WORKFLOW_HANDOFFS/perf-comment-path"
+    ],
+    "exclusions": [
+      "Any code or behaviour change"
+    ],
+    "constraints": [
+      "Verification commands are single exact commands",
+      "Every edited file must be inside the current step's paths",
+      "Merge only after green CI on Ubuntu, macOS and Windows",
+      "No-reply identity only"
+    ]
+  },
+  "context": {
+    "facts": [
+      {
+        "id": "F1",
+        "statement": "The owner asked to fix the comment.",
+        "source_ref": "A1",
+        "locator": "Owner"
+      },
+      {
+        "id": "F2",
+        "statement": "Only scripts/perf/measure.py still names src/app/ready-events.ts.",
+        "source_ref": "A2",
+        "locator": "Evidence"
+      }
+    ],
+    "assumptions": [],
+    "blocking_unknowns": []
+  },
+  "artifacts": [
+    {
+      "id": "A1",
+      "path": "WORKFLOW_HANDOFFS/perf-comment-path/REQUEST.md",
+      "purpose": "Owner request"
+    },
+    {
+      "id": "A2",
+      "path": "WORKFLOW_HANDOFFS/perf-comment-path/THINK.md",
+      "purpose": "Decision record"
+    }
+  ],
+  "acceptance_criteria": [
+    {
+      "id": "AC1",
+      "condition": "THINK 1: the docstring names src/lib/ready-events.ts; npm run verify passes.",
+      "verification": {
+        "kind": "command",
+        "instruction": "npm run verify",
+        "expected_result": "exit 0",
+        "match": {
+          "exit_code": 0
+        }
+      }
+    },
+    {
+      "id": "AC2",
+      "condition": "THINK 2: PR into env/dev, CI green on Ubuntu, macOS and Windows, squash-merge.",
+      "verification": {
+        "kind": "command",
+        "instruction": "gh run list --branch fix/perf-comment-path --workflow CI --limit 1",
+        "expected_result": "the latest run is listed",
+        "match": {
+          "exit_code": 0
+        }
+      }
+    }
+  ],
+  "approval": {
+    "status": "pending",
+    "evidence": null
+  },
+  "created_at": "2026-12-11T16:26:50Z",
+  "predecessor": {
+    "path": "WORKFLOW_HANDOFFS/perf-comment-path/brief.r1.json",
+    "handoff_id": "perf-comment-path.brief.r1",
+    "revision": 1
+  },
+  "handoff_id": "perf-comment-path.prompt.r1",
+  "stage": "prompt",
+  "producer": "Prompter",
+  "consumer": "Planner",
+  "payload": {
+    "implementation_prompt": "Apply THINK 1-2 in two steps.",
+    "done_when": "AC1-AC2 PASS."
+  },
+  "next_action": "Planner writes the plan."
+}

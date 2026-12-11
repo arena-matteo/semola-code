@@ -108,7 +108,7 @@ The FE is split in three sub-layers, so FE teams also stay inside their own modu
   | Crate | Folder | Capability |
   | --- | --- | --- |
   | `semola-files` | `files` | read and write, encodings, large files (`large`) |
-  | `semola-workspace` | `workspace` | listing, workspace files |
+  | `semola-workspace` | `workspace` | listing, workspace files, new files and folders (`create`, never over an existing path) and the name rules (`names`, shared with `src/lib/explorer/names.ts` through `name-cases.json`) |
   | `semola-settings` | `settings` | settings files |
   | `semola-dialogs` | `dialogs` | native dialogs (desktop portal on Linux), the save question, the close guard and its decision, which system can ask the questions (`questions`: zenity, install command) (with `tauri`, `tauri-plugin-dialog`) |
   | `semola-logs` | `log` | log access, retention (the folder is not `logs/`: `check:no-logs` refuses any tracked file under a `logs/` folder) |
@@ -201,7 +201,7 @@ Since A4 the commands, default keys, settings and texts are **contributions**:
 - A module keeps its contribution in its own folder: `contributions/index.ts` with `commands.json`, `keymap.json`, `settings.json` and `locales/{en,it}.json` as needed. It holds what only that module's files use. Since feature-views:
   - `src/lib/editor/contributions`: the editor area, tab strip and find widget's commands (tabs, find), keys and texts;
   - `src/lib/workspace/contributions`: the five workspace commands and the workspace dialogs' texts;
-  - `src/lib/explorer/contributions`: Refresh, Collapse All, the setting `explorer.showHiddenFiles` and the explorer's texts;
+  - `src/lib/explorer/contributions`: Refresh, Collapse All, New File, New Folder, the setting `explorer.showHiddenFiles` and the explorer's texts;
   - `src/lib/statusbar/contributions`: the status bar view's own texts;
   - the shell's `src/app/contributions/workbench`: everything else (layout, files, preferences, logs, encoding, indentation, selection and go-to, the palette, the settings editor, the questions, shared categories, and texts used by more than one module).
 - `src/app/contributions.ts` merges them in a fixed order, `workbench, editor, workspace, explorer, statusbar`: the settings editor's order (the palette sorts commands by label) and installs them in the platform's contribution points (`setCommands`, `setKeymap`, `setSettings`, `setCatalogs`). `main.ts` imports it before mounting; Vitest does the same through `src/app/test-setup.ts`.

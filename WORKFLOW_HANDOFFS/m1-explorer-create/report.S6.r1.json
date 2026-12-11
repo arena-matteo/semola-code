@@ -1,0 +1,170 @@
+{
+  "schema_version": "2.0",
+  "task_id": "m1-explorer-create",
+  "handoff_id": "m1-explorer-create.report.S6.r1",
+  "revision": 1,
+  "created_at": "2026-12-11T19:00:10Z",
+  "stage": "report",
+  "producer": "Executor",
+  "consumer": "User",
+  "predecessor": {
+    "path": "WORKFLOW_HANDOFFS/m1-explorer-create/plan.r3.approved.json",
+    "handoff_id": "m1-explorer-create.plan.r3.approved",
+    "revision": 3,
+    "sha256": "2bd1b8cef5a3711224bbd26abb7e7b98423ce11b4ca3f6b4f8b4569287d4feff"
+  },
+  "intent": {
+    "objective": "New File and New Folder in the explorer (editable row in the tree, context menu, title-bar buttons, commands) accepting any name including dotfiles, no extension and nested x/y; name rules shared by TypeScript (instant) and Rust (authoritative), Windows-reserved names refused on Windows and warned on Linux and macOS; never overwrite; a new file opens in a tab.",
+    "task_class": "substantial"
+  },
+  "scope": {
+    "allowed_paths": [
+      "src-tauri/crates",
+      "src-tauri/src",
+      "src",
+      "README.md",
+      "CHANGELOG.md",
+      "docs/ARCHITECTURE.md",
+      "WORKFLOW_HANDOFFS/m1-explorer-create"
+    ],
+    "exclusions": [
+      "Rename, delete, move",
+      "File watching (T22)",
+      "Templates or initial content for new files"
+    ],
+    "constraints": [
+      "ADR-0002: the logic in semola-workspace, the command in the gateway, the view in the explorer feature",
+      "Never overwrite or delete an existing path",
+      "Name rules: one fixture for the Rust and TypeScript tests",
+      "Verification commands are single exact commands",
+      "Every edited file must be inside the current step's paths",
+      "Merge only after green CI on the three systems and the owner's check",
+      "No-reply identity only"
+    ]
+  },
+  "context": {
+    "facts": [],
+    "assumptions": [],
+    "blocking_unknowns": []
+  },
+  "artifacts": [
+    {
+      "id": "PLAN",
+      "path": "WORKFLOW_HANDOFFS/m1-explorer-create/plan.r3.approved.json",
+      "purpose": "Approved plan executed by this report",
+      "sha256": "2bd1b8cef5a3711224bbd26abb7e7b98423ce11b4ca3f6b4f8b4569287d4feff"
+    }
+  ],
+  "acceptance_criteria": [
+    {
+      "id": "AC1",
+      "condition": "THINK 1: semola_workspace::names::check_name with the shared fixture src/lib/explorer/name-cases.json (Windows errors, Linux/macOS warnings, always-refused cases, accepted names); Rust tests; npm run verify passes.",
+      "verification": {
+        "kind": "command",
+        "instruction": "npm run verify",
+        "expected_result": "exit 0",
+        "match": {
+          "exit_code": 0
+        }
+      }
+    },
+    {
+      "id": "AC2",
+      "condition": "THINK 2: create_entry (never overwrites, nested folders, scope and root checks, no symlink escape) and the gateway command create_entry with bindings, contract test and the explorer.create log event; npm run verify passes.",
+      "verification": {
+        "kind": "command",
+        "instruction": "npm run verify",
+        "expected_result": "exit 0",
+        "match": {
+          "exit_code": 0
+        }
+      }
+    },
+    {
+      "id": "AC3",
+      "condition": "THINK 1: src/lib/explorer/names.ts with the same rules, tested against the same fixture; the IPC client createEntry; npm run verify passes.",
+      "verification": {
+        "kind": "command",
+        "instruction": "npm run verify",
+        "expected_result": "exit 0",
+        "match": {
+          "exit_code": 0
+        }
+      }
+    },
+    {
+      "id": "AC4",
+      "condition": "THINK 3, 4: the editable row, the commands explorer.newFile and explorer.newFolder, the title-bar buttons and the folder context menu; after creating, refresh, select and open; front-end tests; npm run verify passes.",
+      "verification": {
+        "kind": "command",
+        "instruction": "npm run verify",
+        "expected_result": "exit 0",
+        "match": {
+          "exit_code": 0
+        }
+      }
+    },
+    {
+      "id": "AC6",
+      "condition": "THINK 6: the messages under the name row wrap (no ellipsis) with their own classes; the rows after it move down by the measured height; front-end tests; npm run verify passes.",
+      "verification": {
+        "kind": "command",
+        "instruction": "npm run verify",
+        "expected_result": "exit 0",
+        "match": {
+          "exit_code": 0
+        }
+      }
+    },
+    {
+      "id": "AC7",
+      "condition": "THINK 7: create_entry reports Exists whenever something is at the path it cannot create (Windows: a file over a folder is PermissionDenied from the OS); other failures keep their code; tests; npm run verify passes.",
+      "verification": {
+        "kind": "command",
+        "instruction": "npm run verify",
+        "expected_result": "exit 0",
+        "match": {
+          "exit_code": 0
+        }
+      }
+    },
+    {
+      "id": "AC5",
+      "condition": "THINK 5, 6, 7: the owner's checks recorded (evidence/S5.owner-check-r1.txt, evidence/S6.owner-check.txt); README, ARCHITECTURE, CHANGELOG (done in r2 S6, e0c7c76); PR #48 into env/dev, CI green on Ubuntu, macOS and Windows, squash-merge.",
+      "verification": {
+        "kind": "command",
+        "instruction": "gh run list --branch feat/m1-explorer-create --workflow CI --limit 1",
+        "expected_result": "the latest run is listed",
+        "match": {
+          "exit_code": 0
+        }
+      }
+    }
+  ],
+  "approval": {
+    "status": "pending",
+    "evidence": null
+  },
+  "payload": {
+    "plan_ref": "PLAN",
+    "step_id": "S6",
+    "status": "PASS",
+    "correction_cycles": 1,
+    "changed_paths": [
+      "src-tauri/crates/workspace/src/create.rs"
+    ],
+    "results": [
+      {
+        "criterion_ref": "AC7",
+        "status": "PASS",
+        "evidence": "exit_code=0; output_sha256=9506dd18897afdf6c9932f5f54b15356099f70e465f58f825da94d8dc5ab4771; plan r3 THINK 7 (Windows CI of PR #48: a file over an existing folder was PermissionDenied, evidence/S6.ci-windows-r1.txt). src-tauri/crates/workspace/src/create.rs: create_error maps a failed create to Exists whenever symlink_metadata finds something at the path (a dangling link included), else the io error's own code; a folder on the way that cannot be created is used or refused like an existing one when something is there. New tests: create_reports_exists_for_whatever_is_at_the_path_on_every_system (file over folder, folder over file, a folder under a file; nothing changed) and, on unix, create_keeps_permission_denied_when_nothing_is_there (read-only parent, skipped as root). cargo test -p semola-workspace: 20 passed; npm run verify exit 0. Windows is checked by the PR's CI in S7.",
+        "evidence_ref": {
+          "path": "WORKFLOW_HANDOFFS/m1-explorer-create/evidence/S6.AC7.r1.json",
+          "sha256": "3ba281d2c062c33eeeab90d4e1d23d2bd11047194e34579e151b59765160d63a"
+        }
+      }
+    ],
+    "next_step": "S7"
+  },
+  "next_action": "Human reviews the report; the next step starts only on an explicit go-ahead."
+}
