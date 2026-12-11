@@ -1,6 +1,7 @@
 // The explorer in the mounted workbench (m1-explorer-multiroot, THINK decisions 3-6): empty
 // state, folders added and removed, preview on click and kept on double click, the ARIA tree
 // keyboard, hidden files, windowed rows, workspace files and the commands, against a fake backend.
+// New File / New Folder (m1-explorer-create): the editable row, its messages and what follows.
 import { afterEach, beforeAll, describe, expect, it } from "vitest";
 import { flushSync, mount, unmount } from "svelte";
 import { clearMocks, mockIPC } from "@tauri-apps/api/mocks";
@@ -116,6 +117,32 @@ function render() {
         return null;
       case "remove_root":
         return true;
+      case "create_entry": {
+        // The fake disk's create_entry: missing folders on the way, never over an entry;
+        // folders first, as Rust lists them.
+        const [parent, name, kind] = [args.parent, args.name, args.kind] as string[];
+        const parts = name.split("/");
+        const folders: string[] = [];
+        let dir = parent;
+        for (const segment of parts.slice(0, -1)) {
+          const next = `${dir}/${segment}`;
+          if (!disk[dir]!.some((e) => e.path === next)) {
+            disk[dir]!.unshift(folder(next));
+            disk[next] = [];
+            folders.push(next);
+          }
+          dir = next;
+        }
+        const path = `${dir}/${parts.at(-1)!}`;
+        if (disk[dir]!.some((e) => e.path === path)) throw { code: "Exists", message: "x", path };
+        if (kind === "file") disk[dir]!.push(entry(path));
+        else disk[dir]!.unshift(folder(path));
+        if (kind === "folder") disk[path] = [];
+        const warnings = /^aux/i.test(parts.at(-1)!)
+          ? [{ issue: "reserved", segment: parts.at(-1)! }]
+          : [];
+        return { path, folders, warnings };
+      }
       default:
         throw new Error(`unexpected ${cmd}`);
     }
@@ -297,10 +324,12 @@ describe("explorer in the workbench", () => {
     flushSync();
     const items = [...target.querySelectorAll<HTMLElement>('[role="menuitem"]')];
     expect(items.map((i) => i.textContent!.trim())).toEqual([
+      "New File…",
+      "New Folder…",
       "Refresh",
       "Remove Folder from Workspace",
     ]);
-    items[1]!.click();
+    items[3]!.click();
     await settle();
     // The folder left opens expanded (a list_dir), as a single folder does.
     expect(calls.filter(([c]) => c !== "list_dir").slice(-2)).toEqual([
@@ -449,5 +478,173 @@ describe("explorer in the workbench", () => {
     await expect(
       openStartupWorkspace(workspace, async () => ({ workspace: null, error: null, folders: [] })),
     ).resolves.toBe(false);
+  });
+});
+
+describe("New File and New Folder in the explorer", () => {
+  const draft = () => q(".explorer .draft input") as HTMLInputElement | null;
+  const messages = () =>
+    [...target.querySelectorAll<HTMLElement>(".explorer .draft-messages div")].map((m) => [
+      m.className.includes("error") ? "error" : "warning",
+      m.textContent!.trim(),
+    ]);
+  const type = (value: string) => {
+    draft()!.value = value;
+    draft()!.dispatchEvent(new Event("input", { bubbles: true }));
+    flushSync();
+  };
+  const press = (k: string) => {
+    draft()!.dispatchEvent(
+      new KeyboardEvent("keydown", { key: k, bubbles: true, cancelable: true }),
+    );
+    flushSync();
+  };
+  const created = () => calls.filter(([c]) => c === "create_entry").map(([, a]) => a);
+  async function oneFolder() {
+    render();
+    picks.push("/p");
+    await workspace.addFolder();
+    await settle();
+  }
+
+  it("the title-bar button types the name under the folder; Enter creates and opens the file", async () => {
+    await oneFolder();
+    q('.explorer .actions button[aria-label="New File…"]')!.click();
+    await settle();
+    expect(draft()).not.toBeNull();
+    expect(document.activeElement).toBe(draft());
+    expect(draft()!.getAttribute("aria-label")).toBe("Name of the new file");
+    // The row sits right under its folder, one level in; the rows after it move down.
+    const top = (el: HTMLElement) => parseInt(el.style.top, 10);
+    expect(top(draft()!.parentElement!)).toBe(top(row("/p")) + 22);
+    expect(top(row("/p/src"))).toBe(top(row("/p")) + 44);
+    type(".env.local");
+    expect(messages()).toEqual([]);
+    press("Enter");
+    await settle();
+    expect(created()).toEqual([{ parent: "/p", name: ".env.local", kind: "file" }]);
+    expect(draft()).toBeNull();
+    expect(rowNames()).toContain("  .env.local");
+    expect(row("/p/.env.local").getAttribute("aria-selected")).toBe("true");
+    expect(docs.current()).toMatchObject({ path: "/p/.env.local", preview: false });
+    expect(top(row("/p/src"))).toBe(top(row("/p")) + 22);
+  });
+
+  it("shows errors while typing, warns about Windows names, keeps Rust's refusal; Esc and blur cancel", async () => {
+    await oneFolder();
+    await commands.run("explorer.newFile", "palette");
+    await settle();
+    type("a/../b");
+    expect(messages()).toEqual([["error", "“..” cannot be used as a name."]]);
+    expect(draft()!.getAttribute("aria-invalid")).toBe("true");
+    press("Enter");
+    await settle();
+    expect(created()).toEqual([]);
+    expect(draft()).not.toBeNull();
+    // A name taken already: Rust refuses, the row stays with the message.
+    type("a.txt");
+    expect(messages()).toEqual([]);
+    press("Enter");
+    await settle();
+    expect(created()).toEqual([{ parent: "/p", name: "a.txt", kind: "file" }]);
+    expect(messages()).toEqual([["error", "“a.txt” already exists here: choose another name."]]);
+    type("a2.txt");
+    expect(messages()).toEqual([]);
+    // Keys typed in the row are not the tree's (no type-ahead, no arrows).
+    press("ArrowDown");
+    expect(document.activeElement).toBe(draft());
+    press("Escape");
+    await settle();
+    expect(draft()).toBeNull();
+    // A Windows-reserved name on Linux: a warning, and Enter creates it.
+    await commands.run("explorer.newFile", "palette");
+    await settle();
+    type("aux.txt");
+    expect(messages()).toEqual([
+      ["warning", "Not usable on Windows: “aux.txt” is a name reserved by Windows."],
+    ]);
+    press("Enter");
+    await settle();
+    expect(created().at(-1)).toEqual({ parent: "/p", name: "aux.txt", kind: "file" });
+    expect(rowNames()).toContain("  aux.txt");
+    // Leaving the row cancels it; an empty name with Enter too.
+    await commands.run("explorer.newFolder", "palette");
+    await settle();
+    draft()!.dispatchEvent(new FocusEvent("blur"));
+    flushSync();
+    expect(draft()).toBeNull();
+    await commands.run("explorer.newFolder", "palette");
+    await settle();
+    press("Enter");
+    await settle();
+    expect(draft()).toBeNull();
+    expect(created()).toHaveLength(2);
+  });
+
+  it("New Folder from a folder's menu creates nested folders, expanded and selected", async () => {
+    await oneFolder();
+    row("/p/src").dispatchEvent(
+      new MouseEvent("contextmenu", { bubbles: true, clientX: 5, clientY: 5 }),
+    );
+    flushSync();
+    const items = [...target.querySelectorAll<HTMLElement>('[role="menuitem"]')];
+    expect(items.map((i) => i.textContent!.trim())).toEqual([
+      "New File…",
+      "New Folder…",
+      "Refresh",
+    ]);
+    items[1]!.click();
+    await settle();
+    // The folder opens first; the row goes under it.
+    expect(rowNames()).toContain("    main.ts");
+    expect(draft()!.getAttribute("aria-label")).toBe("Name of the new folder");
+    type("x/y");
+    press("Enter");
+    await settle();
+    expect(created()).toEqual([{ parent: "/p/src", name: "x/y", kind: "folder" }]);
+    expect(rowNames().slice(1, 5)).toEqual(["  src", "    x", "      y", "    main.ts"]);
+    expect(row("/p/src/x/y").getAttribute("aria-selected")).toBe("true");
+    expect(names()).not.toContain("read_file");
+    // A file selected: the new entry goes in its folder.
+    tree.select("/p/src/main.ts");
+    await commands.run("explorer.newFile", "palette");
+    await settle();
+    type("Makefile");
+    press("Enter");
+    await settle();
+    expect(created().at(-1)).toEqual({ parent: "/p/src", name: "Makefile", kind: "file" });
+  });
+
+  it("the commands need a folder: none, or several without a selection", async () => {
+    render();
+    expect(commands.list().map((c) => c.id)).toEqual(
+      expect.arrayContaining(["explorer.newFile", "explorer.newFolder"]),
+    );
+    expect(commands.enabled("explorer.newFile")).toBe(false);
+    picks.push("/w/team.semola-workspace");
+    await commands.run("workbench.action.openWorkspace", "palette");
+    await settle();
+    expect(commands.enabled("explorer.newFile")).toBe(true);
+    await commands.run("explorer.newFile", "palette");
+    await settle();
+    expect(draft()).toBeNull();
+    expect(target.textContent).toContain("Select a folder in the Explorer first.");
+    tree.select("/q");
+    await commands.run("explorer.newFolder", "palette");
+    await settle();
+    expect(draft()).not.toBeNull();
+    expect(row("/q").getAttribute("aria-expanded")).toBe("true");
+  });
+
+  it("texts in Italian", async () => {
+    setCurrentLocale("it");
+    await oneFolder();
+    expect(q('.explorer .actions button[aria-label="Nuovo file…"]')).not.toBeNull();
+    await commands.run("explorer.newFile", "palette");
+    await settle();
+    type("con");
+    expect(messages()).toEqual([
+      ["warning", "Non utilizzabile su Windows: “con” è un nome riservato da Windows."],
+    ]);
   });
 });

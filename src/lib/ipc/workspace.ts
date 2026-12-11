@@ -11,8 +11,8 @@ export function listDir(path: string): Promise<Listing> {
 
 /**
  * Creates a file (empty) or folder named `name` in `parent`, a folder of the workspace; `x/y`
- * creates the missing folder `x` too. Never over an existing path: `exists`; a refused name is
- * `invalidName` with the `NameIssue` as the message (m1-explorer-create).
+ * creates the missing folder `x` too. Never over an existing path: `Exists`; a refused name is
+ * `InvalidName` with the `NameIssue` as the message (m1-explorer-create).
  */
 export function createEntry(parent: string, name: string, kind: NewEntryKind): Promise<Created> {
   return call("create_entry", { parent, name, kind });

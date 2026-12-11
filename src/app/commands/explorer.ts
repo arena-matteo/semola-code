@@ -3,15 +3,25 @@
 // themselves are declared by the explorer and workspace features (feature-views).
 import { t } from "../../lib/i18n";
 import { isInside } from "../../lib/explorer/tree";
+import { createExplorerCreation } from "../../lib/explorer/create";
 import { explorerCommands } from "../../lib/explorer/commands";
 import { workspaceCommands } from "../../lib/workspace/commands";
 import type { Handlers, WorkbenchContext } from "./context";
 
 export type ExplorerAction =
-  "addFolder" | "openWorkspace" | "saveWorkspaceAs" | "refresh" | "collapseAll" | "removeFolder";
+  | "addFolder"
+  | "openWorkspace"
+  | "saveWorkspaceAs"
+  | "refresh"
+  | "collapseAll"
+  | "removeFolder"
+  | "newFile"
+  | "newFolder";
 
-export function createExplorerActions(ctx: WorkbenchContext) {
+/** `showExplorer` brings the explorer into view (New File from the palette, m1-explorer-create). */
+export function createExplorerActions(ctx: WorkbenchContext, showExplorer: () => void = () => {}) {
   const { documents, workspace, tree } = ctx;
+  const creation = createExplorerCreation(tree);
 
   /** Opens a file from the explorer: a preview stays in the tree, a kept file goes to the editor. */
   async function openFromExplorer(path: string, preview: boolean) {
@@ -53,10 +63,17 @@ export function createExplorerActions(ctx: WorkbenchContext) {
         else ctx.say(t("message.removeFolderSelect"), true);
         break;
       }
+      case "newFile":
+      case "newFolder": {
+        showExplorer();
+        const started = await creation.start(id === "newFile" ? "file" : "folder", path);
+        if (!started) ctx.say(t("explorer.create.selectFolder"), true);
+        break;
+      }
     }
   }
 
-  return { openFromExplorer, explorerCommand };
+  return { openFromExplorer, explorerCommand, creation };
 }
 
 /** The explorer's and the workspace's commands, run through the explorer actions. */
@@ -79,6 +96,7 @@ export function explorerAndWorkspaceCommands(
       hasFolders,
       refresh: () => explorer.explorerCommand("refresh"),
       collapseAll: () => explorer.explorerCommand("collapseAll"),
+      newEntry: (kind) => explorer.explorerCommand(kind === "file" ? "newFile" : "newFolder"),
     }),
   ];
 }
