@@ -1,10 +1,10 @@
 <script lang="ts">
-  import { t } from "../lib/i18n";
-  import { switchLocale } from "../lib/i18n/switch";
-  import { describeIssue, issuesLabel } from "../lib/settings/describe";
-  import { currentIssues } from "../lib/settings/issues.svelte";
-  import type { AppInfo } from "../lib/ipc/types";
-  import type { StatusBarItem, StatusBarState } from "../lib/statusbar/items";
+  import { t } from "../i18n";
+  import { switchLocale } from "../i18n/switch";
+  import { describeIssue, issuesLabel } from "../settings/describe";
+  import { currentIssues } from "../settings/issues.svelte";
+  import type { AppInfo } from "../ipc/types";
+  import type { StatusBarItem, StatusBarState } from "./items";
 
   interface Props {
     info: AppInfo | null;

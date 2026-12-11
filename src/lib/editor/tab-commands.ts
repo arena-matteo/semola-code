@@ -1,9 +1,19 @@
-// Tabs (m1-tabs-documents, THINK decision 6): close, move between and keep editors.
+// Tabs (m1-tabs-documents, THINK decision 6): close, move between and keep editors. Declared by
+// the editor feature since feature-views (THINK decision 2): the shell passes its context, which
+// has what TabContext asks for.
 import { get } from "svelte/store";
-import type { TabKey } from "../../lib/editor/documents";
-import type { Handlers, WorkbenchContext } from "./context";
+import type { CommandHandlers } from "../commands/registry";
+import type { DocumentsStore, TabKey } from "./documents";
 
-export function createTabActions(ctx: WorkbenchContext) {
+/** What the tab commands need from the workbench. */
+export interface TabContext {
+  documents: DocumentsStore;
+  editor(): { focus(): void } | null;
+  /** Hands the batched edits to the activity log before a close. */
+  flushEdits(): void;
+}
+
+export function createTabActions(ctx: TabContext) {
   const documents = ctx.documents;
   const activeKey = () => get(documents).active;
   const tabCount = () => get(documents).tabs.length;
@@ -34,9 +44,9 @@ export function createTabActions(ctx: WorkbenchContext) {
 }
 
 export function tabCommands(
-  ctx: WorkbenchContext,
+  ctx: TabContext,
   tabs: ReturnType<typeof createTabActions>,
-): Handlers {
+): CommandHandlers {
   const { activeKey, tabCount } = tabs;
   const documents = ctx.documents;
   return {

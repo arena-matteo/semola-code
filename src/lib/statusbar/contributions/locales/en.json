@@ -1,0 +1,8 @@
+{
+  "status.label": "Status bar",
+  "status.portable": "Portable",
+  "status.notPortable": "Not portable",
+  "status.locale.switch": "Switch the interface to Italian",
+  "status.fullLog": "Full log",
+  "status.fullLog.title": "Full log: file contents, typed text, the clipboard and the terminal are recorded in the activity log, with secrets redacted. Click to change it in Settings; changes apply at the next start."
+}

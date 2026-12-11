@@ -1,7 +1,14 @@
 // Find and replace (m1-editing-essentials, THINK decision 6). The box's state and its effects
-// are the workbench's (one box for every tab, bound to the FindWidget); these are its commands.
-import type { Handlers, WorkbenchContext } from "./context";
-import { hasEditor } from "./context";
+// are the workbench's (one box for every tab, bound to the FindWidget); these are its commands,
+// declared by the editor feature since feature-views (THINK decision 2): the shell passes its
+// context, which has what FindContext asks for.
+import type { CommandHandlers } from "../commands/registry";
+
+/** What the find commands need from the workbench. */
+export interface FindContext {
+  editor(): unknown;
+  documents: { current(): unknown };
+}
 
 export type FindOption = "caseSensitive" | "wholeWord" | "regexp" | "preserveCase" | "inSelection";
 
@@ -18,8 +25,8 @@ export interface FindBox {
   close(): void;
 }
 
-export function findCommands(ctx: WorkbenchContext, find: FindBox): Handlers {
-  const editing = () => hasEditor(ctx);
+export function findCommands(ctx: FindContext, find: FindBox): CommandHandlers {
+  const editing = () => ctx.editor() !== null && ctx.documents.current() !== null;
   return {
     "actions.find": { run: () => find.open(false), when: editing },
     "editor.action.startFindReplaceAction": { run: () => find.open(true), when: editing },

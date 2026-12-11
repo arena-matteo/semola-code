@@ -1,0 +1,20 @@
+{
+  "schema": 1,
+  "task_id": "feature-views",
+  "plan_path": "WORKFLOW_HANDOFFS/feature-views/plan.r1.approved.json",
+  "plan_sha256": "39696033f2c52ac935bb65fe4c54cff691023aafc592907e87c039f4d16874ca",
+  "step_id": "S6",
+  "criterion_ref": "AC6",
+  "command": "gh run list --branch feat/feature-views --workflow CI --limit 1",
+  "cwd": ".",
+  "started_at": "2026-12-11T16:24:45Z",
+  "duration_seconds": 1.066,
+  "exit_code": 0,
+  "timed_out": false,
+  "output_tail": "completed\tsuccess\trefactor: move the features' views into their feature folders\tCI\tfeat/feature-views\tpull_request\t48823497220\t5m36s\t2026-12-11T16:18:45Z\n",
+  "output_sha256": "972df32fed0cb54b58374ec9048f3d500d298f01b24d9fd1828ed3aeb7ca418c",
+  "match": {
+    "exit_code": 0
+  },
+  "match_result": true
+}

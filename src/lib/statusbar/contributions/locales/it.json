@@ -1,0 +1,8 @@
+{
+  "status.label": "Barra di stato",
+  "status.portable": "Portabile",
+  "status.notPortable": "Non portabile",
+  "status.locale.switch": "Passa l'interfaccia all'inglese",
+  "status.fullLog": "Log completo",
+  "status.fullLog.title": "Log completo: contenuto dei file, testo digitato, appunti e terminale sono registrati nel log delle attività, con i dati segreti oscurati. Clic per cambiarlo in Impostazioni; le modifiche valgono dal prossimo avvio."
+}

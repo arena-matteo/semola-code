@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from "vitest";
-import type { EventFields } from "../lib/log";
+import type { EventFields } from "./log";
 import { afterNextPaint, reportReady, resetReadyEvents } from "./ready-events";
 
 afterEach(() => resetReadyEvents());
