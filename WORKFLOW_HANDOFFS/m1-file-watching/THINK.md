@@ -47,3 +47,9 @@ The owner's check passed for every case (clean reload with the cursor kept, Keep
 
 8. **The disk bar's buttons.** The bar spreads its children (`justify-content: space-between`), so with two buttons Reload sits in the middle and Keep mine at the right edge. The buttons go in one group at the right (8 px apart, never wrapped); the message takes the rest of the width and wraps; on a narrow window the group moves under the message. Reload, the main action, has the accent style.
 9. **No "(deleted)" on the tab.** The struck-through name is enough on screen (owner's decision); "(deleted)" stays for screen readers only (visually hidden, like "unsaved changes"), and the tab's tooltip says it too.
+
+## Revision 4 (2026-12-11, after the owner's look at revision 3)
+
+The owner approved the bar and the tab. README and CHANGELOG still say the tab shows "(deleted)"; the owner chose to fix them in this PR:
+
+10. **Docs follow THINK 9.** README and CHANGELOG say the deleted file's tab shows the name struck through (the tooltip adds "(deleted)"), and the bar's buttons are grouped at the right with Reload as the main action.

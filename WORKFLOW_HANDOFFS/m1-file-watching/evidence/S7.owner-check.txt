@@ -16,3 +16,8 @@ Changes made from a terminal; events from the app's log (data dir src-tauri/targ
 6. `echo x >> node_modules/pkg/index.js`: no event (excluded).
 
 Owner's remarks (revision 3): the disk bar's buttons layout (two buttons spread across the bar) and no visible "(deleted)" on the tab.
+
+Revision 3 look (2026-12-11, d09c6a3): the disk bar with Reload and Keep mine grouped at the right
+(doc.externalChange {"dirty":true}); owner: "ok va bene". The deleted tab (doc.deleted {"dirty":false})
+shows only the struck-through name; owner: "sì va bene". Owner chose to fix README and CHANGELOG
+(they still say the tab shows "(deleted)") in this PR (revision 4).
