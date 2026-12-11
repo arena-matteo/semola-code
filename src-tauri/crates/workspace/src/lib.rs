@@ -3,6 +3,8 @@
 //! `.code-workspace`) read and written atomically. The command-line paths are sorted by
 //! `semola_core::startup`.
 
+pub mod names;
+
 use semola_core::fsutil::atomic_write;
 use semola_core::ipc_error::{IpcError, IpcErrorCode};
 use semola_core::scope::{canonical, Scope};
