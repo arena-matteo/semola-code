@@ -1,0 +1,156 @@
+{
+  "schema_version": "2.0",
+  "task_id": "arch-fe-contributions",
+  "revision": 1,
+  "intent": {
+    "objective": "Refactor A4 of ADR-0002: each FE module declares its commands, keys, settings and texts as a contribution, merged by the shell with uniqueness checks and proven equal to today's catalogs; Workbench.svelte keeps only state, layout and views; editor no longer imports workspace; the log client moves into lib/ipc; the layer baseline becomes empty; no behaviour change.",
+    "task_class": "substantial"
+  },
+  "scope": {
+    "allowed_paths": [
+      "src",
+      "vitest.config.ts",
+      "docs/architecture",
+      "src-tauri/crates/core/src/content.rs",
+      "docs/ARCHITECTURE.md",
+      "README.md",
+      "CHANGELOG.md",
+      "project-context.md",
+      "WORKFLOW_HANDOFFS/arch-fe-contributions"
+    ],
+    "exclusions": [
+      "New features",
+      "Changes to command ids, keys, setting keys or texts",
+      "Moving the Svelte views into feature folders",
+      "Behaviour changes"
+    ],
+    "constraints": [
+      "ADR-0002 (docs/ARCHITECTURE.md) is binding; layers.json and baseline.json change only as this plan says",
+      "The merged catalogs equal the reference fixtures of today's catalogs",
+      "No behaviour change: every existing test and the end-to-end check pass; tests change only imports or file paths",
+      "Verification commands are single exact commands",
+      "Every edited file must be inside the current step's paths",
+      "Merge only after green CI",
+      "No-reply identity only"
+    ]
+  },
+  "context": {
+    "facts": [
+      {
+        "id": "F1",
+        "statement": "The owner asked to proceed with the next architecture task, A4.",
+        "source_ref": "A1",
+        "locator": "Request"
+      },
+      {
+        "id": "F2",
+        "statement": "Catalog, keymap, schema and locales are platform files read by platform code; the platform cannot import features.",
+        "source_ref": "A2",
+        "locator": "Evidence"
+      },
+      {
+        "id": "F3",
+        "statement": "The baseline holds three FE entries: editor -> workspace (startup.ts) and log.ts -> two Tauri packages.",
+        "source_ref": "A2",
+        "locator": "Evidence"
+      }
+    ],
+    "assumptions": [
+      "U1: installing the contributions before mount and in a Vitest setup file gives every reader the same data as today (proven by the reference test)."
+    ],
+    "blocking_unknowns": []
+  },
+  "artifacts": [
+    {
+      "id": "A1",
+      "path": "WORKFLOW_HANDOFFS/arch-fe-contributions/REQUEST.md",
+      "purpose": "Owner request and the roadmap task request"
+    },
+    {
+      "id": "A2",
+      "path": "WORKFLOW_HANDOFFS/arch-fe-contributions/THINK.md",
+      "purpose": "Decision record"
+    }
+  ],
+  "acceptance_criteria": [
+    {
+      "id": "AC1",
+      "condition": "THINK 1, 2, 4: lib/contributions (type, merge, uniqueness tests); contribution points in commands, settings, i18n; today's catalogs as one shell contribution and as reference fixtures; merged equals reference; npm run verify passes.",
+      "verification": {
+        "kind": "command",
+        "instruction": "npm run verify",
+        "expected_result": "exit 0",
+        "match": {
+          "exit_code": 0
+        }
+      }
+    },
+    {
+      "id": "AC2",
+      "condition": "THINK 3, 4: contributions of editor, explorer, workspace, statusbar in their folders, the rest in the shell; core content.rs test reads the shell's settings.json; merged still equals reference; npm run verify passes.",
+      "verification": {
+        "kind": "command",
+        "instruction": "npm run verify",
+        "expected_result": "exit 0",
+        "match": {
+          "exit_code": 0
+        }
+      }
+    },
+    {
+      "id": "AC3",
+      "condition": "THINK 5: command handlers and their functions in shell modules under src/app/commands; Workbench.svelte keeps state, layout and views; npm run verify passes.",
+      "verification": {
+        "kind": "command",
+        "instruction": "npm run verify",
+        "expected_result": "exit 0",
+        "match": {
+          "exit_code": 0
+        }
+      }
+    },
+    {
+      "id": "AC4",
+      "condition": "THINK 6-8: startup.ts in the shell; log client in lib/ipc; layers.json lists lib/contributions; baseline.json empty; npm run verify passes.",
+      "verification": {
+        "kind": "command",
+        "instruction": "npm run verify",
+        "expected_result": "exit 0",
+        "match": {
+          "exit_code": 0
+        }
+      }
+    },
+    {
+      "id": "AC5",
+      "condition": "THINK 9: debug build, explorer e2e, a real start compared with the build before; ARCHITECTURE.md, README.md, CHANGELOG.md, project-context.md; PR into env/dev, CI green on three systems, squash-merge.",
+      "verification": {
+        "kind": "command",
+        "instruction": "gh run list --branch chore/arch-fe-contributions --workflow CI --limit 1",
+        "expected_result": "the latest run is listed",
+        "match": {
+          "exit_code": 0
+        }
+      }
+    }
+  ],
+  "approval": {
+    "status": "pending",
+    "evidence": null
+  },
+  "created_at": "2026-12-11T13:42:06Z",
+  "predecessor": {
+    "path": "WORKFLOW_HANDOFFS/arch-fe-contributions/brief.r1.json",
+    "handoff_id": "arch-fe-contributions.brief.r1",
+    "revision": 1
+  },
+  "handoff_id": "arch-fe-contributions.prompt.r1",
+  "stage": "prompt",
+  "producer": "Prompter",
+  "consumer": "Planner",
+  "payload": {
+    "implementation_prompt": "Apply THINK decisions 1-9 in five steps, each leaving npm run verify green; PR into env/dev; merge after green CI.",
+    "done_when": "AC1-AC5 PASS."
+  },
+  "next_action": "Planner writes the plan."
+}
