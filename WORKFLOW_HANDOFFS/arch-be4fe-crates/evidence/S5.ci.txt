@@ -1,0 +1,16 @@
+CI run 48791807528 on PR #39 (head f4a72fb), workflow CI:
+conclusion: success
+  msrv: success
+  changes: success
+  handoffs: success
+  actionlint: success
+  perf (linux): skipped
+  verify (windows-latest): success
+  verify (ubuntu-22.04): success
+  verify (macos-latest): success
+
+Rust test results per OS (gh run view --log):
+  verify (macos-latest): 114 Rust tests passed, 0 failed; contract test ok: 1
+  verify (ubuntu-22.04): 114 Rust tests passed, 0 failed; contract test ok: 1
+  verify (windows-latest): 108 Rust tests passed, 0 failed; contract test ok: 1
+  Windows runs 6 fewer: the 7 #[cfg(unix)] items include 6 tests (permissions, symlinks) not compiled there; the same as on env/dev.
