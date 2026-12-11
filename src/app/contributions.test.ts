@@ -20,7 +20,8 @@ describe("merged contributions", () => {
     expect(ordered(MERGED.commands)).toBe(ordered(commands));
     expect(ordered(MERGED.keys)).toBe(ordered(keymap));
     expect(ordered(MERGED.settings)).toBe(ordered(schema.settings));
-    expect(ordered(MERGED.messages.en)).toBe(ordered(en));
+    // Texts are looked up by key, so their order is free (THINK decision 4).
+    expect(MERGED.messages.en).toEqual(en);
     expect(MERGED.messages.it).toEqual(itCatalog);
   });
 
@@ -31,6 +32,22 @@ describe("merged contributions", () => {
     expect(ordered(SCHEMA.settings)).toBe(ordered(schema.settings));
     expect(CATALOGS.en).toEqual(en);
     expect(CATALOGS.it).toEqual(itCatalog);
+  });
+
+  it("come from the shell and the features, each text from one module", () => {
+    expect(CONTRIBUTIONS.map((c) => c.id)).toEqual(["workbench", "editor", "workspace"]);
+    const owners = new Map<string, string>();
+    for (const c of CONTRIBUTIONS)
+      for (const key of Object.keys(c.messages?.en ?? {})) {
+        expect(owners.get(key), key).toBeUndefined();
+        owners.set(key, c.id);
+      }
+    expect(owners.size).toBe(Object.keys(en).length);
+    for (const c of CONTRIBUTIONS.filter((c) => c.id !== "workbench")) {
+      expect(c.commands ?? {}).toEqual({});
+      expect(c.keys ?? []).toEqual([]);
+      expect(c.settings ?? {}).toEqual({});
+    }
   });
 
   it("merge again to the same result", () => {
