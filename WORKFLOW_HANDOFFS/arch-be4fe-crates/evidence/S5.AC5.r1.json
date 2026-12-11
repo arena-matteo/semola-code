@@ -1,0 +1,20 @@
+{
+  "schema": 1,
+  "task_id": "arch-be4fe-crates",
+  "plan_path": "WORKFLOW_HANDOFFS/arch-be4fe-crates/plan.r1.approved.json",
+  "plan_sha256": "66671e23e25e01c0bca21de1821ae7b377ca8c6bfe12ed676633dcd5bc65dad8",
+  "step_id": "S5",
+  "criterion_ref": "AC5",
+  "command": "gh run list --branch chore/arch-be4fe-crates --workflow CI --limit 1",
+  "cwd": ".",
+  "started_at": "2026-12-11T13:37:04Z",
+  "duration_seconds": 0.867,
+  "exit_code": 0,
+  "timed_out": false,
+  "output_tail": "completed\tsuccess\trefactor: BE4FE modules as crates depending only on the core (A3)\tCI\tchore/arch-be4fe-crates\tpull_request\t48791807528\t10m8s\t2026-12-11T13:25:07Z\n",
+  "output_sha256": "37fa3ed40157fa4e6370c13e1e57e1e8f55b428629f6a305aad0eb5b66df77e7",
+  "match": {
+    "exit_code": 0
+  },
+  "match_result": true
+}

@@ -1,0 +1,151 @@
+{
+  "schema_version": "2.0",
+  "task_id": "arch-be4fe-crates",
+  "handoff_id": "arch-be4fe-crates.report.S5.r1",
+  "revision": 1,
+  "created_at": "2026-12-11T13:37:05Z",
+  "stage": "report",
+  "producer": "Executor",
+  "consumer": "User",
+  "predecessor": {
+    "path": "WORKFLOW_HANDOFFS/arch-be4fe-crates/plan.r1.approved.json",
+    "handoff_id": "arch-be4fe-crates.plan.r1.approved",
+    "revision": 1,
+    "sha256": "66671e23e25e01c0bca21de1821ae7b377ca8c6bfe12ed676633dcd5bc65dad8"
+  },
+  "intent": {
+    "objective": "Refactor A3 of ADR-0002: the BE4FE modules become five crates in src-tauri/crates (semola-files with large files, semola-workspace, semola-settings, semola-dialogs, semola-logs), each depending only on semola-core and external crates; the layer check knows them and the last Rust baseline entry (files -> large) is removed; the IPC contract and behaviour do not change.",
+    "task_class": "substantial"
+  },
+  "scope": {
+    "allowed_paths": [
+      "src-tauri/Cargo.toml",
+      "src-tauri/Cargo.lock",
+      "src-tauri/crates",
+      "src-tauri/src",
+      "docs/architecture",
+      "docs/ARCHITECTURE.md",
+      "docs/DEPENDENCIES.md",
+      "README.md",
+      "CHANGELOG.md",
+      "WORKFLOW_HANDOFFS/arch-be4fe-crates"
+    ],
+    "exclusions": [
+      "FE contributions (A4)",
+      "Changes to the IPC contract or the generated bindings",
+      "New commands, traits or events (no cross-call is left to replace)",
+      "Behaviour changes"
+    ],
+    "constraints": [
+      "ADR-0002 (docs/ARCHITECTURE.md) is binding; layers.json and baseline.json change only as this plan says",
+      "A BE4FE crate never depends on another, not even as a dev-dependency",
+      "No behaviour change: every existing test and the end-to-end check pass unchanged",
+      "Verification commands are single exact commands",
+      "Every edited file must be inside the current step's paths",
+      "Merge only after green CI",
+      "No-reply identity only"
+    ]
+  },
+  "context": {
+    "facts": [],
+    "assumptions": [],
+    "blocking_unknowns": []
+  },
+  "artifacts": [
+    {
+      "id": "PLAN",
+      "path": "WORKFLOW_HANDOFFS/arch-be4fe-crates/plan.r1.approved.json",
+      "purpose": "Approved plan executed by this report",
+      "sha256": "66671e23e25e01c0bca21de1821ae7b377ca8c6bfe12ed676633dcd5bc65dad8"
+    }
+  ],
+  "acceptance_criteria": [
+    {
+      "id": "AC1",
+      "condition": "THINK 1-3, 5, 6: crates semola-settings and semola-logs; log_access capability test in the app; npm run verify passes.",
+      "verification": {
+        "kind": "command",
+        "instruction": "npm run verify",
+        "expected_result": "exit 0",
+        "match": {
+          "exit_code": 0
+        }
+      }
+    },
+    {
+      "id": "AC2",
+      "condition": "THINK 1-3, 6: crate semola-files (files + large); baseline entry rust files -> large removed; npm run verify passes.",
+      "verification": {
+        "kind": "command",
+        "instruction": "npm run verify",
+        "expected_result": "exit 0",
+        "match": {
+          "exit_code": 0
+        }
+      }
+    },
+    {
+      "id": "AC3",
+      "condition": "THINK 1-3, 6: crate semola-workspace; npm run verify passes.",
+      "verification": {
+        "kind": "command",
+        "instruction": "npm run verify",
+        "expected_result": "exit 0",
+        "match": {
+          "exit_code": 0
+        }
+      }
+    },
+    {
+      "id": "AC4",
+      "condition": "THINK 1-6: crate semola-dialogs with tauri and tauri-plugin-dialog; its scope test without files; dialog capability test in the app; no BE4FE module left in src-tauri/src; npm run verify passes.",
+      "verification": {
+        "kind": "command",
+        "instruction": "npm run verify",
+        "expected_result": "exit 0",
+        "match": {
+          "exit_code": 0
+        }
+      }
+    },
+    {
+      "id": "AC5",
+      "condition": "THINK 3, 7: cargo test per crate; debug build, explorer e2e, a real start compared with the build before; ARCHITECTURE.md, DEPENDENCIES.md, README.md, CHANGELOG.md; PR into env/dev, CI green on three systems, squash-merge.",
+      "verification": {
+        "kind": "command",
+        "instruction": "gh run list --branch chore/arch-be4fe-crates --workflow CI --limit 1",
+        "expected_result": "the latest run is listed",
+        "match": {
+          "exit_code": 0
+        }
+      }
+    }
+  ],
+  "approval": {
+    "status": "pending",
+    "evidence": null
+  },
+  "payload": {
+    "plan_ref": "PLAN",
+    "step_id": "S5",
+    "status": "PASS",
+    "correction_cycles": 2,
+    "changed_paths": [
+      "WORKFLOW_HANDOFFS/arch-be4fe-crates/evidence/S5.AC5.r1.json",
+      "WORKFLOW_HANDOFFS/arch-be4fe-crates/evidence/S5.ci.txt"
+    ],
+    "results": [
+      {
+        "criterion_ref": "AC5",
+        "status": "PASS",
+        "evidence": "exit_code=0; output_sha256=37fa3ed40157fa4e6370c13e1e57e1e8f55b428629f6a305aad0eb5b66df77e7; WORKFLOW_HANDOFFS/arch-be4fe-crates/evidence/S5.runtime.txt and S5.ci.txt. Each crate's tests alone (cargo test -p): core 52, files 19, workspace 9, settings 6, logs 11, dialogs 5, app 12. Debug builds of env/dev f039e2b (before) and of this branch, front end served by Vite: a real start with a folder and a file logs the same 10 events with the same fields, timings aside; explorer e2e 8/8 on the new build. Correction cycle: the first runtime attempt had no Vite server, so both builds (before and after) stopped after the Rust start events and e2e reported 4/8 for both; a debug build loads devUrl, rerun with npm run dev. npm run verify passes (a first run tripped format:check on the temporary target-old build folder, removed before the rerun). Docs: ARCHITECTURE.md (lib-BE4FE crates table, rules on bindings and per-crate tests, module map, baseline after A3 with no Rust entry), DEPENDENCIES.md (the crates' dependencies, ts-rs feature, encoding_rs location), README.md, CHANGELOG.md (commit f4a72fb). PR #39 into env/dev; CI run 48791807528 green: msrv, changes, handoffs, actionlint, verify on Ubuntu, macOS and Windows (114/114/108 Rust tests, Windows skips 6 Unix-only tests; the contract test passes on all three). Squash-merge into env/dev follows.",
+        "evidence_ref": {
+          "path": "WORKFLOW_HANDOFFS/arch-be4fe-crates/evidence/S5.AC5.r1.json",
+          "sha256": "212617b377267fc950325f147cf8e781c19d71fd0e77ee99624237a3b70ae74d"
+        }
+      }
+    ],
+    "next_step": null
+  },
+  "next_action": "Human reviews the report; the next step starts only on an explicit go-ahead."
+}
