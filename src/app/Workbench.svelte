@@ -61,6 +61,7 @@
   import Explorer from "../lib/explorer/Explorer.svelte";
   import { explorer as appExplorer, type ExplorerTree } from "../lib/explorer/tree";
   import { explorerOptions, setShowHidden } from "../lib/explorer/options.svelte";
+  import { setWatchExclude, startWatchSync, WATCH_EXCLUDE_SETTING } from "./watch";
   import { workspace as appWorkspace, type WorkspaceStore } from "../lib/workspace/workspace";
   import Splitter from "./Splitter.svelte";
   import StatusBar from "../lib/statusbar/StatusBar.svelte";
@@ -898,9 +899,20 @@
     // A settings store given here (tests) drives the hidden-files option directly.
     const stopHidden = settings?.onChange("explorer.showHiddenFiles", setShowHidden);
     if (settings) setShowHidden(settings.get("explorer.showHiddenFiles"));
+    // File watching (m1-file-watching): Rust watches the open folders and files.
+    const stopExclude = settings?.onChange(WATCH_EXCLUDE_SETTING, setWatchExclude);
+    if (settings) setWatchExclude(settings.get(WATCH_EXCLUDE_SETTING));
+    const stopWatch = startWatchSync({
+      workspace,
+      documents,
+      tree,
+      onBatch: (batch) => documents.filesChanged(batch.changes, batch.rescan),
+    });
     return () => {
       stopWorkspace();
       stopHidden?.();
+      stopExclude?.();
+      stopWatch();
       observer?.disconnect();
       window.removeEventListener("resize", measure);
       window.removeEventListener("keydown", onkeydown);
@@ -966,6 +978,8 @@
         oncloseothers={(key) => void closeOthers(key)}
         oncloseall={() => void closeAll()}
         onmove={(key, index) => documents.move(key, index)}
+        onreload={(id) => void documents.reload(id)}
+        onkeep={(id) => documents.keepMine(id)}
       >
         {#snippet findBox()}
           {#if findOpen && docs.current}

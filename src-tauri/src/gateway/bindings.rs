@@ -152,6 +152,15 @@ pub fn commands() -> Vec<Command> {
             VOID,
         ),
         cmd("remove_root", vec![arg("path", s())], ty::<bool>()),
+        cmd(
+            "set_watched",
+            vec![
+                arg("roots", ty::<Vec<String>>()),
+                arg("files", ty::<Vec<String>>()),
+                arg("exclude", ty::<Vec<String>>()),
+            ],
+            ty::<semola_watch::WatchSummary>(),
+        ),
         cmd("close_workspace", vec![], VOID),
         cmd("pick_open_file", vec![opt("title", s())], picked()),
         cmd("pick_folder", vec![opt("title", s())], picked()),
@@ -312,6 +321,22 @@ fn declarations(cfg: &Config) -> Vec<(String, String)> {
             <semola_workspace::names::NameIssue as TS>::decl(cfg),
         ),
         (
+            <semola_watch::ChangeKind as TS>::name(cfg),
+            <semola_watch::ChangeKind as TS>::decl(cfg),
+        ),
+        (
+            <semola_watch::Change as TS>::name(cfg),
+            <semola_watch::Change as TS>::decl(cfg),
+        ),
+        (
+            <semola_watch::Batch as TS>::name(cfg),
+            <semola_watch::Batch as TS>::decl(cfg),
+        ),
+        (
+            <semola_watch::WatchSummary as TS>::name(cfg),
+            <semola_watch::WatchSummary as TS>::decl(cfg),
+        ),
+        (
             <semola_workspace::WorkspaceFolder as TS>::name(cfg),
             <semola_workspace::WorkspaceFolder as TS>::decl(cfg),
         ),
@@ -437,6 +462,6 @@ mod tests {
         unique.sort();
         unique.dedup();
         assert_eq!(unique.len(), names.len());
-        assert_eq!(names.len(), 31);
+        assert_eq!(names.len(), 32);
     }
 }

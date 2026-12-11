@@ -1,0 +1,8 @@
+actionlint	pass	7s	github.com/arena-matteo/semola-code/actions/runs/48869244284/job/150280947183	
+changes	pass	7s	github.com/arena-matteo/semola-code/actions/runs/48869244284/job/150280947891	
+handoffs	pass	42s	github.com/arena-matteo/semola-code/actions/runs/48869244284/job/150280947738	
+msrv	pass	1m17s	github.com/arena-matteo/semola-code/actions/runs/48869244284/job/150280947658	
+verify (macos-latest)	pass	5m42s	github.com/arena-matteo/semola-code/actions/runs/48869244284/job/150281042438	
+verify (ubuntu-22.04)	pass	4m47s	github.com/arena-matteo/semola-code/actions/runs/48869244284/job/150281042421	
+verify (windows-latest)	pass	6m59s	github.com/arena-matteo/semola-code/actions/runs/48869244284/job/150281042455	
+perf (linux)	skipping	0	github.com/arena-matteo/semola-code/actions/runs/48869244284/job/150280949460	

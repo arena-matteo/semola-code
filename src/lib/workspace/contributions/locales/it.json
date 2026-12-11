@@ -7,5 +7,7 @@
   "command.workbench.action.removeRootFolder": "Rimuovi cartella dal workspace",
   "command.workbench.action.openWorkspace": "Apri workspace…",
   "command.workbench.action.saveWorkspaceAs": "Salva workspace con nome…",
-  "command.workbench.action.closeFolder": "Chiudi workspace"
+  "command.workbench.action.closeFolder": "Chiudi workspace",
+  "settings.files.watcherExclude.title": "Cartelle non osservate",
+  "settings.files.watcherExclude": "Nomi delle cartelle di cui non si seguono le modifiche fatte fuori dall'app (Esplora e i file aperti non si aggiornano per quelle), per esempio .git, node_modules e target. Una cartella con uno di questi nomi viene saltata ovunque in una cartella del workspace. Si può impostare anche in un file workspace."
 }

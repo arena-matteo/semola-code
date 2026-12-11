@@ -32,6 +32,7 @@ import type {
   Limits,
   SaveChoice,
   SavePrompt,
+  Change,
 } from "../ipc/types";
 import { logEvent } from "../log";
 import { askSave } from "../ipc/questions";
@@ -79,6 +80,15 @@ export interface OpenDocument {
   dirty: boolean;
   /** A preview tab: replaced by the next preview until it is edited, saved or pinned. */
   preview: boolean;
+  /**
+   * The file on disk (m1-file-watching): "changed" when it differs and the document was not
+   * read again (dirty or large), "deleted" when it is gone; null when in step.
+   */
+  disk: "changed" | "deleted" | null;
+  /** The bar about `disk` is shown; Keep mine and Dismiss hide it. */
+  diskBar: boolean;
+  /** The document this one replaced when read again from disk: the editor keeps its cursor. */
+  replaces: number | null;
 }
 
 /** Tabs that are not documents. */
@@ -186,6 +196,15 @@ export interface DocumentsStore extends Readable<DocumentsState> {
   /** Closes every other tab, asking for each dirty document in order; stops at Cancel. */
   closeOthers(key: TabKey): Promise<CloseOutcome>;
   closeAll(): Promise<CloseOutcome>;
+  /**
+   * Changes on disk (m1-file-watching): a clean document is read again, a dirty or large one
+   * gets the bar, a removed file marks its tab deleted. `all` (a rescan) checks every document.
+   */
+  filesChanged(changes: readonly Change[], all?: boolean): Promise<void>;
+  /** Reload in the bar: reads the file again; edits are dropped. */
+  reload(id: number): Promise<ReopenOutcome>;
+  /** Keep mine (changed) or Dismiss (deleted) in the bar: hides it. */
+  keepMine(id: number): void;
 }
 
 /** A document's text: a string, or a CodeMirror `Text` for a large document. */
@@ -309,6 +328,9 @@ export function createDocumentsStore(): DocumentsStore {
   let limits: Limits = { ...DEFAULT_LIMITS };
   /** Last dirty flag and message sent to Rust. */
   let reported = { dirty: false, message: "" };
+  /** Documents being saved, and when each was last saved: their own changes on disk. */
+  const writing = new Set<number>();
+  const lastWrite = new Map<number, number>();
 
   /** Applies a change and keeps `current` in step with `tabs` and `active`. */
   function patch(change: Partial<Omit<DocumentsState, "current">>) {
@@ -399,11 +421,13 @@ export function createDocumentsStore(): DocumentsStore {
       bom: as?.bom ?? doc.bom,
       eol: doc.eol,
     };
+    writing.add(id);
     try {
       const result =
         typeof text === "string"
           ? await files.writeFile(path, text, format)
           : await writeLarge(path, text, format);
+      lastWrite.set(id, Date.now());
       const entry = texts.get(id);
       if (!entry) return "saved"; // closed meanwhile
       entry.saved = text;
@@ -417,6 +441,9 @@ export function createDocumentsStore(): DocumentsStore {
         bom: format.bom,
         // Written with one kind of line break.
         mixedEol: false,
+        // The disk now holds this text (a deleted file is created again).
+        disk: null,
+        diskBar: false,
       });
       patch({ error: null });
       // Typing may have continued while the write was in flight.
@@ -425,6 +452,8 @@ export function createDocumentsStore(): DocumentsStore {
     } catch (reason) {
       patch({ error: toError("save", name, reason) });
       return "failed";
+    } finally {
+      writing.delete(id);
     }
   }
 
@@ -518,6 +547,9 @@ export function createDocumentsStore(): DocumentsStore {
       content: Text.empty,
       dirty: false,
       preview,
+      disk: null,
+      diskBar: false,
+      replaces: null,
     };
     texts.set(doc.id, {
       saved: Text.empty,
@@ -621,6 +653,9 @@ export function createDocumentsStore(): DocumentsStore {
       content: null,
       dirty: false,
       preview,
+      disk: null,
+      diskBar: false,
+      replaces: null,
     };
     texts.set(doc.id, {
       saved: text,
@@ -628,6 +663,116 @@ export function createDocumentsStore(): DocumentsStore {
       format: { encoding: doc.encoding, bom: doc.bom, eol: doc.eol },
     });
     return doc;
+  }
+
+  /** Puts `fresh` in the place of document `id` (active if it was), as one patch. */
+  function replaceTab(id: number, fresh: OpenDocument, notice: boolean) {
+    const index = indexOf(id);
+    if (index === -1) return;
+    texts.delete(id);
+    lastWrite.delete(id);
+    const list = [...tabs()];
+    list[index] = { kind: "document", key: fresh.id, doc: fresh };
+    const active = get(state).active === id ? fresh.id : get(state).active;
+    patch({
+      tabs: list,
+      active,
+      ...(notice
+        ? { notice: fresh.readOnly ? { kind: "binary", name: fresh.name } : null, error: null }
+        : {}),
+    });
+  }
+
+  /**
+   * Reads document `id`'s file again (in `encoding`, else detected) into a new document in its
+   * tab: a new id, so the editor starts a fresh state; `keepCursor` lets it keep the cursor.
+   */
+  async function readAgain(
+    id: number,
+    encoding: Encoding | undefined,
+    keepCursor: boolean,
+  ): Promise<{ outcome: ReopenOutcome; fresh?: OpenDocument }> {
+    const doc = document(id);
+    if (!doc) return { outcome: "failed" };
+    let result: Awaited<ReturnType<typeof files.readFile>>;
+    try {
+      result = await files.readFile(doc.path, encoding, limits);
+    } catch (reason) {
+      patch({ error: toError("open", doc.name, reason) });
+      return { outcome: "failed" };
+    }
+    if (indexOf(id) === -1) {
+      if (files.isLarge(result)) void files.closeLargeRead(result.id).catch(() => undefined);
+      return { outcome: "cancelled" }; // closed meanwhile
+    }
+    if (files.isTooLarge(result)) {
+      patch({ notice: tooLarge(doc.name, result), error: null });
+      return { outcome: "failed" };
+    }
+    const fresh = files.isLarge(result)
+      ? newLargeDocument(doc.path, result, doc.preview)
+      : newDocument(doc.path, result, doc.preview);
+    if (keepCursor) fresh.replaces = id;
+    replaceTab(id, fresh, true);
+    if (files.isLarge(result)) void loadLarge(fresh.id, result);
+    return { outcome: "reopened", fresh };
+  }
+
+  function markDisk(id: number, disk: "changed" | "deleted", data: Record<string, unknown>) {
+    const doc = document(id);
+    if (!doc || doc.disk === disk) return;
+    updateDocument(id, { disk, diskBar: true });
+    void logEvent(disk === "deleted" ? "doc.deleted" : "doc.externalChange", {
+      dirty: doc.dirty,
+      ...data,
+    });
+  }
+
+  /** A save's own change arrives after it; a large document's text is not read to compare. */
+  const OWN_WRITE_MS = 3000;
+
+  /** One change on disk to document `id`'s file (THINK decision 4). */
+  async function diskChange(id: number, removed: boolean): Promise<void> {
+    const doc = document(id);
+    if (!doc || writing.has(id) || doc.large?.loading) return;
+    if (removed) {
+      markDisk(id, "deleted", {});
+      return;
+    }
+    const recent = Date.now() - (lastWrite.get(id) ?? 0) < OWN_WRITE_MS;
+    if (doc.large) {
+      if (recent) updateDocument(id, { disk: null, diskBar: false });
+      else markDisk(id, "changed", { large: true });
+      return;
+    }
+    let result: Awaited<ReturnType<typeof files.readFile>>;
+    try {
+      result = await files.readFile(doc.path, doc.encoding, limits);
+    } catch (reason) {
+      if (isIpcError(reason) && reason.code === "NotFound") markDisk(id, "deleted", {});
+      return;
+    }
+    const current = document(id);
+    const entry = texts.get(id);
+    if (files.isLarge(result)) void files.closeLargeRead(result.id).catch(() => undefined);
+    if (!current || !entry || writing.has(id)) return;
+    if (files.isLarge(result) || files.isTooLarge(result)) {
+      markDisk(id, "changed", { large: true });
+      return;
+    }
+    // The text as last saved or read (the app's own save): nothing changed.
+    if (sameText(toLf(result.text), entry.saved)) {
+      if (current.disk) updateDocument(id, { disk: null, diskBar: false });
+      return;
+    }
+    if (current.dirty) {
+      markDisk(id, "changed", {});
+      return;
+    }
+    const fresh = newDocument(current.path, result, current.preview);
+    fresh.replaces = id;
+    replaceTab(id, fresh, false);
+    void logEvent("doc.reload", { reason: "external", outcome: "reloaded" });
   }
 
   /** Asks Save / Don't Save / Cancel for a dirty document; true when it may go on. */
@@ -749,38 +894,11 @@ export function createDocumentsStore(): DocumentsStore {
       const doc = document(id);
       if (!doc) return "failed";
       if (!(await settle(doc, "file.reopen"))) return "cancelled";
-      let result: Awaited<ReturnType<typeof files.readFile>>;
-      try {
-        result = await files.readFile(doc.path, encoding, limits);
-      } catch (reason) {
-        patch({ error: toError("open", doc.name, reason) });
-        return "failed";
+      const { outcome, fresh } = await readAgain(id, encoding, false);
+      if (fresh) {
+        void logEvent("file.reopen", { encoding: fresh.encoding, decodeErrors: fresh.hadErrors });
       }
-      const index = indexOf(id);
-      if (index === -1) {
-        if (files.isLarge(result)) void files.closeLargeRead(result.id).catch(() => undefined);
-        return "cancelled"; // closed meanwhile
-      }
-      if (files.isTooLarge(result)) {
-        patch({ notice: tooLarge(doc.name, result), error: null });
-        return "failed";
-      }
-      const fresh = files.isLarge(result)
-        ? newLargeDocument(doc.path, result, doc.preview)
-        : newDocument(doc.path, result, doc.preview);
-      texts.delete(id);
-      const list = [...tabs()];
-      list[index] = { kind: "document", key: fresh.id, doc: fresh };
-      const active = get(state).active === id ? fresh.id : get(state).active;
-      patch({
-        tabs: list,
-        active,
-        notice: fresh.readOnly ? { kind: "binary", name: fresh.name } : null,
-        error: null,
-      });
-      void logEvent("file.reopen", { encoding: fresh.encoding, decodeErrors: fresh.hadErrors });
-      if (files.isLarge(result)) void loadLarge(fresh.id, result);
-      return "reopened";
+      return outcome;
     },
 
     async saveWithEncoding(id, encoding, bom) {
@@ -857,6 +975,37 @@ export function createDocumentsStore(): DocumentsStore {
 
     closeAll() {
       return closeEach(tabs().map((tab) => tab.key));
+    },
+
+    async filesChanged(changes, all = false) {
+      // Per path, the last change counts (a file removed and written again is changed).
+      const last = new Map<string, boolean>();
+      for (const change of changes) last.set(change.path, change.kind === "removed");
+      for (const tab of tabs()) {
+        if (tab.kind !== "document") continue;
+        const removed = last.get(tab.doc.path);
+        if (removed !== undefined) await diskChange(tab.doc.id, removed);
+        else if (all) await diskChange(tab.doc.id, false);
+      }
+    },
+
+    async reload(id) {
+      const doc = document(id);
+      if (!doc) return "failed";
+      const { outcome } = await readAgain(id, doc.encoding, true);
+      void logEvent("doc.reload", { reason: "user", outcome, dirty: doc.dirty });
+      return outcome;
+    },
+
+    keepMine(id) {
+      const doc = document(id);
+      if (!doc?.disk) return;
+      if (doc.disk === "changed") {
+        updateDocument(id, { disk: null, diskBar: false });
+        void logEvent("doc.externalChange", { choice: "keep" });
+      } else {
+        updateDocument(id, { diskBar: false });
+      }
     },
   };
 }

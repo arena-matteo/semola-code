@@ -79,6 +79,13 @@
         "declined": "settings.zenity.prompt.declined"
       }
     },
+    "files.watcherExclude": {
+      "type": "array",
+      "default": [".git", "node_modules", "target"],
+      "scope": "window",
+      "title": "settings.files.watcherExclude.title",
+      "description": "settings.files.watcherExclude"
+    },
     "explorer.showHiddenFiles": {
       "type": "boolean",
       "default": true,

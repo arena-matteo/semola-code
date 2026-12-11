@@ -62,6 +62,13 @@ describe("buildRows", () => {
       ["files.largeFileThresholdMB", "number", "Large file threshold (MB)", 20, false],
       ["files.maxFileSizeMB", "number", "Maximum file size (MB)", 256, false],
       ["zenity.prompt", "select", "Install zenity for the system's questions", "ask", false],
+      [
+        "files.watcherExclude",
+        "json",
+        "Folders not watched",
+        [".git", "node_modules", "target"],
+        false,
+      ],
       ["explorer.showHiddenFiles", "checkbox", "Show hidden files", true, false],
     ]);
     expect(rows[0]!.options).toEqual([
@@ -113,6 +120,7 @@ describe("filterRows", () => {
         "files.largeFileThresholdMB",
         "files.maxFileSizeMB",
         "zenity.prompt",
+        "files.watcherExclude",
         "explorer.showHiddenFiles",
       ],
     ],
@@ -126,6 +134,7 @@ describe("filterRows", () => {
         "files.largeFileThresholdMB",
         "files.maxFileSizeMB",
         "zenity.prompt",
+        "files.watcherExclude",
         "explorer.showHiddenFiles",
       ],
     ],
