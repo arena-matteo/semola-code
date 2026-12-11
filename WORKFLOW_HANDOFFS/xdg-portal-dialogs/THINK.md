@@ -30,6 +30,10 @@
 8. **Every system, when needed:** the flow depends only on "native questions available" and on the install hint. Windows and macOS always have native questions today, so nothing is shown there; a future missing dependency on any system gets the same flow by giving its own hint.
 9. **IPC:** a command `question_support` returns `{ native, installCommand }` (Rust looks again each time, so an install is seen without a restart); `AppInfo.nativeQuestions` stays the value at start.
 
+## Revision 3 (owner's change after S3)
+
+10. **A setting name that search does not confuse.** `dialogs.zenity` is renamed `zenity.prompt` (same values `ask | declined`, same texts), because the Settings search matches substrings and "dialogs" contains "log". A test on the merged schema keeps it so: no setting's prefix (the part before the first dot) appears inside another setting's key. Every later mention of `dialogs.zenity` in this plan means `zenity.prompt`.
+
 ## Risk
 
 HIGH: the dialog back end changes on Linux, the IPC contract changes (a field, an event, a command), and a window-close path is added.

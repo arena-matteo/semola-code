@@ -20,3 +20,9 @@ Answers to the follow-up questions:
 - What installing means: "Comando da copiare" (the app recognises the distribution and shows the right command with a Copy button; after installing, a Check again button switches to the system's questions without a restart; the app runs no command), with: "ma voglio che la cosa sia cosi anche per windows e macos".
 - When to ask: "Alla prima domanda" (the first time a question is needed, a tab or the window closed with changes).
 - On "also for Windows and macOS": "Stesso schema, se serve" (the same flow on every system whenever something is missing for the native questions; today nothing is missing on Windows and macOS, so nothing is shown there).
+
+## Revision 3 (owner, 2026-12-11, after S3)
+
+After S3 reported that searching "log" in Settings also finds `dialogs.zenity` ("dialogs" contains "log"):
+
+> genera nome univoco in fase di ricerca. grazie
