@@ -7,5 +7,7 @@
   "command.workbench.action.removeRootFolder": "Remove Folder from Workspace",
   "command.workbench.action.openWorkspace": "Open Workspace…",
   "command.workbench.action.saveWorkspaceAs": "Save Workspace As…",
-  "command.workbench.action.closeFolder": "Close Workspace"
+  "command.workbench.action.closeFolder": "Close Workspace",
+  "settings.files.watcherExclude.title": "Folders not watched",
+  "settings.files.watcherExclude": "Names of folders whose changes made outside the app are not followed (the explorer and open files are not refreshed for them), for example .git, node_modules and target. A folder with one of these names is skipped anywhere in a workspace folder. Can also be set in a workspace file."
 }

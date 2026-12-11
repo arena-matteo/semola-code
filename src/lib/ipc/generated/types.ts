@@ -8,6 +8,12 @@ export type AppInfo = { version: string, os: string, dataDir: string, dataDirIsP
  */
 nativeQuestions: boolean, };
 
+export type Batch = { changes: Array<Change>, rescan: boolean, };
+
+export type Change = { path: string, kind: ChangeKind, };
+
+export type ChangeKind = "created" | "modified" | "removed";
+
 export type Chunk = { text: string, done: boolean, 
 /**
  * Bytes of the file read so far (BOM included).
@@ -115,6 +121,8 @@ export type TooLarge = { tooLarge: true, size: number,
  * The maximum, in bytes.
  */
 limit: number, };
+
+export type WatchSummary = { roots: number, files: number, ignored: number, polled: number, };
 
 export type WorkspaceFile = { path: string, folders: Array<WorkspaceFolder>, settings: unknown, raw: Record<string, unknown>, };
 

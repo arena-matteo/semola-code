@@ -38,6 +38,7 @@ macro_rules! invoke_handler {
             crate::gateway::logs::get_log_info,
             crate::gateway::files::list_encodings,
             crate::gateway::logs::open_logs_folder,
+            crate::gateway::watch::set_watched,
         ]
     };
 }
@@ -51,4 +52,5 @@ pub mod dialogs;
 pub mod files;
 pub mod logs;
 pub mod settings;
+pub mod watch;
 pub mod workspace;

@@ -3136,6 +3136,7 @@ dependencies = [
  "semola-files",
  "semola-logs",
  "semola-settings",
+ "semola-watch",
  "semola-workspace",
  "serde",
  "serde_json",

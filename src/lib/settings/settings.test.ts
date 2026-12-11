@@ -73,6 +73,7 @@ describe("schema.json", () => {
       "explorer.showHiddenFiles",
       "files.largeFileThresholdMB",
       "files.maxFileSizeMB",
+      "files.watcherExclude",
       "log.captureContent",
       "log.level",
       "ui.colorScheme",
@@ -97,6 +98,7 @@ describe("schema.json", () => {
       "files.maxFileSizeMB": 256,
       "explorer.showHiddenFiles": true,
       "zenity.prompt": "ask",
+      "files.watcherExclude": [".git", "node_modules", "target"],
     });
   });
 
@@ -111,6 +113,7 @@ describe("schema.json", () => {
       "files.maxFileSizeMB": 256,
       "explorer.showHiddenFiles": true,
       "zenity.prompt": "ask",
+      "files.watcherExclude": [".git", "node_modules", "target"],
     });
     expect(r.issues).toEqual([
       { layer: "user", key: "log.level", value: "loud", reason: "enum", used: "info" },

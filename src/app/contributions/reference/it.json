@@ -354,5 +354,7 @@
   "explorer.name.reserved": "“{segment}” è un nome riservato da Windows.",
   "explorer.name.trailingDotOrSpace": "“{segment}” finisce con un punto o uno spazio.",
   "explorer.name.invalidChar": "“{segment}” contiene un carattere che Windows non accetta (\\ < > : \" | ? *).",
-  "explorer.name.windowsOnly": "Non utilizzabile su Windows: {why}"
+  "explorer.name.windowsOnly": "Non utilizzabile su Windows: {why}",
+  "settings.files.watcherExclude.title": "Cartelle non osservate",
+  "settings.files.watcherExclude": "Nomi delle cartelle di cui non si seguono le modifiche fatte fuori dall'app (Esplora e i file aperti non si aggiornano per quelle), per esempio .git, node_modules e target. Una cartella con uno di questi nomi viene saltata ovunque in una cartella del workspace. Si può impostare anche in un file workspace."
 }

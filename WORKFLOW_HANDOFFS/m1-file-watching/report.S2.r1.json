@@ -1,0 +1,181 @@
+{
+  "schema_version": "2.0",
+  "task_id": "m1-file-watching",
+  "handoff_id": "m1-file-watching.report.S2.r1",
+  "revision": 1,
+  "created_at": "2026-12-11T19:33:44Z",
+  "stage": "report",
+  "producer": "Executor",
+  "consumer": "User",
+  "predecessor": {
+    "path": "WORKFLOW_HANDOFFS/m1-file-watching/plan.r1.approved.json",
+    "handoff_id": "m1-file-watching.plan.r1.approved",
+    "revision": 1,
+    "sha256": "8c0e48f760d6397ba5c48c91133a402d6490584e2be967a533be43ae09b2adb2"
+  },
+  "intent": {
+    "objective": "Watch the workspace folders (and open files outside them) with notify and a debouncer, excluding .git, node_modules and target by default (setting files.watcherExclude), with a poll fallback; the explorer follows changes; clean documents reload, dirty ones show a bar (Reload / Keep mine), deleted ones stay marked.",
+    "task_class": "substantial"
+  },
+  "scope": {
+    "allowed_paths": [
+      "src-tauri/Cargo.toml",
+      "src-tauri/Cargo.lock",
+      "src-tauri/crates",
+      "src-tauri/src",
+      "src",
+      "scripts/e2e",
+      "README.md",
+      "CHANGELOG.md",
+      "docs/ARCHITECTURE.md",
+      "docs/DEPENDENCIES.md",
+      "WORKFLOW_HANDOFFS/m1-file-watching"
+    ],
+    "exclusions": [
+      "Search index",
+      "Watching folders that are not workspace folders (other than open files' folders, non-recursively)",
+      "Glob patterns in files.watcherExclude (folder names only)"
+    ],
+    "constraints": [
+      "ADR-0002: the watcher in a new BE4FE crate semola-watch, the command and event in the gateway, the views in their features",
+      "New dependencies pinned with =: notify 9.0.0, notify-debouncer-full 0.8.0; docs/DEPENDENCIES.md updated",
+      "A dirty document is never replaced without the user's Reload",
+      "Verification commands are single exact commands",
+      "Every edited file must be inside the current step's paths",
+      "Merge only after green CI on the three systems and the owner's check",
+      "No-reply identity only"
+    ]
+  },
+  "context": {
+    "facts": [],
+    "assumptions": [],
+    "blocking_unknowns": []
+  },
+  "artifacts": [
+    {
+      "id": "PLAN",
+      "path": "WORKFLOW_HANDOFFS/m1-file-watching/plan.r1.approved.json",
+      "purpose": "Approved plan executed by this report",
+      "sha256": "8c0e48f760d6397ba5c48c91133a402d6490584e2be967a533be43ae09b2adb2"
+    }
+  ],
+  "acceptance_criteria": [
+    {
+      "id": "AC1",
+      "condition": "THINK 1: crate semola-watch (Watches::set with roots recursive and outside files non-recursive, 300 ms debounce, batches with created/modified/removed and rescan, folder-name exclusions, PollWatcher fallback) with temp-dir tests; dependencies pinned and listed in docs/DEPENDENCIES.md; npm run verify passes.",
+      "verification": {
+        "kind": "command",
+        "instruction": "npm run verify",
+        "expected_result": "exit 0",
+        "match": {
+          "exit_code": 0
+        }
+      }
+    },
+    {
+      "id": "AC2",
+      "condition": "THINK 2: command set_watched (scope-checked) and event files-changed in the gateway, logs watch.set / watch.change / watch.fallback, the setting files.watcherExclude, bindings and contract test; npm run verify passes.",
+      "verification": {
+        "kind": "command",
+        "instruction": "npm run verify",
+        "expected_result": "exit 0",
+        "match": {
+          "exit_code": 0
+        }
+      }
+    },
+    {
+      "id": "AC3",
+      "condition": "THINK 3: src/lib/ipc/watch.ts; the shell keeps the watched set in step with the folders, the open documents and the setting; the explorer lists changed folders again; tests; npm run verify passes.",
+      "verification": {
+        "kind": "command",
+        "instruction": "npm run verify",
+        "expected_result": "exit 0",
+        "match": {
+          "exit_code": 0
+        }
+      }
+    },
+    {
+      "id": "AC4",
+      "condition": "THINK 4, 5: documents reload when clean, show the bar when dirty or large (Reload / Keep mine), are marked deleted and recover when created again, ignore the app's own saves; the bar and the deleted tab in the editor area; texts; tests; npm run verify passes.",
+      "verification": {
+        "kind": "command",
+        "instruction": "npm run verify",
+        "expected_result": "exit 0",
+        "match": {
+          "exit_code": 0
+        }
+      }
+    },
+    {
+      "id": "AC5",
+      "condition": "THINK 6: scripts/e2e/explorer.py checks an external edit reloading a clean document and a deletion; README, ARCHITECTURE, CHANGELOG; npm run verify passes.",
+      "verification": {
+        "kind": "command",
+        "instruction": "npm run verify",
+        "expected_result": "exit 0",
+        "match": {
+          "exit_code": 0
+        }
+      }
+    },
+    {
+      "id": "AC6",
+      "condition": "THINK 6: the owner's check in the app recorded; PR into env/dev, CI green on Ubuntu, macOS and Windows, squash-merge.",
+      "verification": {
+        "kind": "command",
+        "instruction": "gh run list --branch feat/m1-file-watching --workflow CI --limit 1",
+        "expected_result": "the latest run is listed",
+        "match": {
+          "exit_code": 0
+        }
+      }
+    }
+  ],
+  "approval": {
+    "status": "pending",
+    "evidence": null
+  },
+  "payload": {
+    "plan_ref": "PLAN",
+    "step_id": "S2",
+    "status": "PASS",
+    "correction_cycles": 1,
+    "changed_paths": [
+      "src-tauri/Cargo.lock",
+      "src-tauri/Cargo.toml",
+      "src-tauri/crates/watch/src/lib.rs",
+      "src-tauri/src/gateway/bindings.rs",
+      "src-tauri/src/gateway/contract.rs",
+      "src-tauri/src/gateway/mod.rs",
+      "src-tauri/src/gateway/watch.rs",
+      "src-tauri/src/lib.rs",
+      "src/app/contributions/reference/en.json",
+      "src/app/contributions/reference/it.json",
+      "src/app/contributions/reference/settings.json",
+      "src/app/settings-view.test.ts",
+      "src/lib/ipc/generated/commands.ts",
+      "src/lib/ipc/generated/types.ts",
+      "src/lib/settings/form.test.ts",
+      "src/lib/settings/settings.test.ts",
+      "src/lib/workspace/contributions/index.ts",
+      "src/lib/workspace/contributions/locales/en.json",
+      "src/lib/workspace/contributions/locales/it.json",
+      "src/lib/workspace/contributions/settings.json"
+    ],
+    "results": [
+      {
+        "criterion_ref": "AC2",
+        "status": "PASS",
+        "evidence": "exit_code=0; output_sha256=f81b54a880c599a34d11fa1263436ca02c1c9eba9e1ecf99e4968bd3185d68e9; src-tauri/src/gateway/watch.rs: command set_watched(roots, files, exclude) -> WatchSummary {roots, files, ignored, polled}: roots kept only when Scope::check gives a workspace folder, files only when in scope and a file, the rest counted as ignored; WatchState (managed in the app and the contract harness) starts the Watches at the first call; each batch logged as watch.change {created, modified, removed, rescan} (counts only) and emitted as the event files-changed; polled folders logged watch.fallback {path, error} at WARN; watch.set {roots, files, ignored, polled, exclude}. semola-watch gains WatchSummary; the app depends on semola-watch (bindings feature in dev). Bindings regenerated (32 commands; Batch, Change, ChangeKind, WatchSummary); contract test calls set_watched (a workspace folder, a file, an outside path ignored; then the empty set). Setting files.watcherExclude (array of folder names, default .git, node_modules, target, scope window) in src/lib/workspace/contributions/settings.json with en/it texts, and in the reference catalogs; settings tests updated for the new row (12 settings). npm run verify exit 0.",
+        "evidence_ref": {
+          "path": "WORKFLOW_HANDOFFS/m1-file-watching/evidence/S2.AC2.r1.json",
+          "sha256": "9fafcb68b0aafff6454a0bf7a54cee215bafafcf7de50466fd9217995e630234"
+        }
+      }
+    ],
+    "next_step": "S3"
+  },
+  "next_action": "Human reviews the report; the next step starts only on an explicit go-ahead."
+}

@@ -66,6 +66,7 @@ impl Harness {
             .manage(session)
             .manage(semola_dialogs::Guard::default())
             .manage(semola_files::large::Sessions::default())
+            .manage(super::watch::WatchState::default())
             .manage(StartupHandout::default())
             .invoke_handler(invoke_handler!())
             .build(mock_context(noop_assets()))
@@ -249,6 +250,18 @@ fn contract_every_command_answers_with_its_declared_type() {
         "save_workspace",
         json!({ "path": ws, "json": { "folders": [{ "path": root }] } }),
     );
+    // Watching: the workspace folder and a file in scope; a path outside is ignored.
+    let a_file = h.data.join("a.txt").display().to_string();
+    let watched: semola_watch::WatchSummary = h.ok(
+        "set_watched",
+        json!({ "roots": [root, "/nowhere"], "files": [a_file], "exclude": [".git"] }),
+    );
+    assert_eq!((watched.roots, watched.files, watched.ignored), (1, 1, 1));
+    let none: semola_watch::WatchSummary = h.ok(
+        "set_watched",
+        json!({ "roots": [], "files": [], "exclude": [] }),
+    );
+    assert_eq!(none, semola_watch::WatchSummary::default());
     let removed: bool = h.ok("remove_root", json!({ "path": root }));
     assert!(removed);
     h.err(

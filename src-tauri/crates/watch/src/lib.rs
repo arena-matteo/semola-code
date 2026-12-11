@@ -53,6 +53,18 @@ pub struct Batch {
     pub rescan: bool,
 }
 
+/// What the gateway's `set_watched` answers: how many workspace folders and outside files are
+/// watched, how many paths were ignored (not in scope), and how many folders are polled.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize)]
+#[cfg_attr(feature = "bindings", derive(serde::Deserialize, ts_rs::TS))]
+#[serde(rename_all = "camelCase")]
+pub struct WatchSummary {
+    pub roots: usize,
+    pub files: usize,
+    pub ignored: usize,
+    pub polled: usize,
+}
+
 /// What [`Watches::set`] did: the folders polled instead of watched, and why.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct SetReport {
