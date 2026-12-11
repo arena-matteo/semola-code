@@ -485,7 +485,7 @@ describe("New File and New Folder in the explorer", () => {
   const draft = () => q(".explorer .draft input") as HTMLInputElement | null;
   const messages = () =>
     [...target.querySelectorAll<HTMLElement>(".explorer .draft-messages div")].map((m) => [
-      m.className.includes("error") ? "error" : "warning",
+      m.classList.contains("msg-error") ? "error" : "warning",
       m.textContent!.trim(),
     ]);
   const type = (value: string) => {
@@ -548,6 +548,12 @@ describe("New File and New Folder in the explorer", () => {
     await settle();
     expect(created()).toEqual([{ parent: "/p", name: "a.txt", kind: "file" }]);
     expect(messages()).toEqual([["error", "“a.txt” already exists here: choose another name."]]);
+    // Messages wrap in full, with their own style only (no ellipsis, no banner class).
+    const line = q(".explorer .draft-messages div")!;
+    expect(line.className).not.toMatch(/(^|\s)error(\s|$)/);
+    expect(line.hasAttribute("title")).toBe(false);
+    expect(getComputedStyle(line).whiteSpace).toBe("normal");
+    expect(getComputedStyle(line).textOverflow).not.toBe("ellipsis");
     type("a2.txt");
     expect(messages()).toEqual([]);
     // Keys typed in the row are not the tree's (no type-ahead, no arrows).
@@ -579,6 +585,33 @@ describe("New File and New Folder in the explorer", () => {
     await settle();
     expect(draft()).toBeNull();
     expect(created()).toHaveLength(2);
+  });
+
+  it("the rows after the name row move down by the messages' measured height", async () => {
+    const real = Object.getOwnPropertyDescriptor(HTMLElement.prototype, "offsetHeight");
+    // A long message wrapped onto three lines: 50 px.
+    Object.defineProperty(HTMLElement.prototype, "offsetHeight", {
+      configurable: true,
+      get(this: HTMLElement) {
+        return this.classList.contains("draft-messages") ? 50 : 0;
+      },
+    });
+    try {
+      await oneFolder();
+      await commands.run("explorer.newFile", "palette");
+      await settle();
+      const top = (el: HTMLElement) => parseInt(el.style.top, 10);
+      // The name row (22) and src's own row (22), then the 50 px of messages.
+      expect(top(row("/p/src"))).toBe(top(row("/p")) + 44);
+      type("aux.txt");
+      await settle();
+      expect(top(row("/p/src"))).toBe(top(row("/p")) + 44 + 50);
+      type("ok.txt");
+      await settle();
+      expect(top(row("/p/src"))).toBe(top(row("/p")) + 44);
+    } finally {
+      if (real) Object.defineProperty(HTMLElement.prototype, "offsetHeight", real);
+    }
   });
 
   it("New Folder from a folder's menu creates nested folders, expanded and selected", async () => {

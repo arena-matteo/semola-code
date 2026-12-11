@@ -56,7 +56,7 @@
   const shown = $derived(rows.slice(first, last).map((row, i) => ({ row, at: first + i })));
 
   // The row where a new entry's name is typed, right under its folder; the rows after it move
-  // down by its height (the name row and one line per message).
+  // down by its height: the name row and the messages, which wrap (r2, THINK 6).
   const draft = $derived($creation);
   let draftName = $state("");
   let draftRustError = $state<string | null>(null);
@@ -71,8 +71,29 @@
         ? [{ text: typedName.error, error: true }]
         : typedName.warnings.map((text) => ({ text, error: false })),
   );
-  const draftRows = $derived(draftAt > 0 ? 1 + draftMessages.length : 0);
-  const topOf = (at: number) => (at + (draftAt > 0 && at >= draftAt ? draftRows : 0)) * ROW_HEIGHT;
+  let draftMessagesEl = $state<HTMLDivElement | null>(null);
+  let messagesHeight = $state(0);
+  // The messages' height as laid out; one row per message where nothing is measured (tests).
+  const draftShift = $derived(
+    draftAt > 0
+      ? ROW_HEIGHT + (messagesHeight > 0 ? messagesHeight : draftMessages.length * ROW_HEIGHT)
+      : 0,
+  );
+  const topOf = (at: number) => at * ROW_HEIGHT + (draftAt > 0 && at >= draftAt ? draftShift : 0);
+
+  $effect(() => {
+    const el = draftMessagesEl;
+    void draftMessages;
+    if (!el) {
+      messagesHeight = 0;
+      return;
+    }
+    const measure = () => (messagesHeight = draftMessages.length > 0 ? el.offsetHeight : 0);
+    measure();
+    const observer = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(measure);
+    observer?.observe(el);
+    return () => observer?.disconnect();
+  });
 
   $effect(() => {
     // A new row starts empty.
@@ -356,7 +377,7 @@
       onscroll={() => (scrollTop = list?.scrollTop ?? 0)}
       {onkeydown}
     >
-      <div class="rows" style:height="{(rows.length + draftRows) * ROW_HEIGHT}px">
+      <div class="rows" style:height="{rows.length * ROW_HEIGHT + draftShift}px">
         {#if draft && draftAt > 0}
           {#key draft}
             <div
@@ -391,13 +412,10 @@
               style:top="{(draftAt + 1) * ROW_HEIGHT}px"
               style:padding-left="{20 + draftDepth * 12}px"
               aria-live="polite"
+              bind:this={draftMessagesEl}
             >
               {#each draftMessages as message (message.text)}
-                <div
-                  class:error={message.error}
-                  class:warning={!message.error}
-                  title={message.text}
-                >
+                <div class:msg-error={message.error} class:msg-warning={!message.error}>
                   {message.text}
                 </div>
               {/each}
@@ -619,16 +637,15 @@
     font-size: 11px;
   }
   .draft-messages div {
-    height: 22px;
-    line-height: 22px;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
+    padding: 3px 0;
+    line-height: 16px;
+    white-space: normal;
+    overflow-wrap: anywhere;
   }
-  .draft-messages .error {
+  .msg-error {
     color: var(--wb-error, #d33);
   }
-  .draft-messages .warning {
+  .msg-warning {
     color: var(--wb-warning, #b8860b);
   }
   .row-error {
