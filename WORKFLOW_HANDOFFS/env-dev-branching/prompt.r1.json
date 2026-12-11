@@ -1,0 +1,133 @@
+{
+  "schema_version": "2.0",
+  "task_id": "env-dev-branching",
+  "revision": 1,
+  "intent": {
+    "objective": "Branching model: main = PROD, env/dev = SYST TEST, feature/fix/chore branches cut from env/dev and squash-merged back; promotion env/dev -> main by a merge-commit PR, hotfixes from main; CI on both branches; a local pre-push guard on main and env/dev; env/dev created from main after this task and made the default branch.",
+    "task_class": "substantial"
+  },
+  "scope": {
+    "allowed_paths": [
+      ".github/workflows/ci.yml",
+      "CONTRIBUTING.md",
+      "docs/ROADMAP.md",
+      "project-context.md",
+      "README.md",
+      "CHANGELOG.md",
+      ".githooks/pre-push",
+      "WORKFLOW_HANDOFFS/env-dev-branching"
+    ],
+    "exclusions": [
+      "Module architecture (FE, gateway, lib-BE4FE, core): next task, issue #31",
+      "Native file dialogs (xdg-portal): later task",
+      "Changes to the wf tools, schemas, skills/, agents/, instructions/",
+      "Server-side branch protection (not available on GitHub Free for private repositories)",
+      "Fixes to delivered work (change-assurance)"
+    ],
+    "constraints": [
+      "Owner decisions: main = PROD, env/dev = SYST TEST, feature branches from env/dev",
+      "No force-push or history rewrite; env/dev is fast-forwarded only",
+      "Protected path .githooks/pre-push changes only under this approved plan",
+      "Verification commands are single exact commands",
+      "Every edited file must be inside the current step's paths",
+      "Plan <= 6 atomic steps, one Conventional Commit per step on branch chore/env-dev-branching, no-reply identity only, manual handoffs",
+      "Owner approves the exact plan revision with wf approve before any edit (MEDIUM: protected path, repository setting and long-lived branch, CI triggers)"
+    ]
+  },
+  "context": {
+    "facts": [
+      {
+        "id": "F1",
+        "statement": "The owner asked for main = PROD, env/dev = SYST TEST and feature branches cut from env/dev.",
+        "source_ref": "A1",
+        "locator": "Owner request"
+      },
+      {
+        "id": "F2",
+        "statement": "CONTRIBUTING, ROADMAP Git flow, project-context.md, README and ci.yml assume main as the only integration branch; the wf tools and protected method paths hold no branch name.",
+        "source_ref": "A2",
+        "locator": "Evidence"
+      },
+      {
+        "id": "F3",
+        "statement": "Branch protection is not available for this private repository on GitHub Free; the default branch is main; merge commits are allowed.",
+        "source_ref": "A2",
+        "locator": "Evidence"
+      }
+    ],
+    "assumptions": [
+      "U1: a merge-commit promotion followed by a fast-forward of env/dev keeps both branches on one history, so later promotions do not conflict.",
+      "U2: the pre-push hook receives refs/heads/main and refs/heads/env/dev as remote refs for every push that updates them from this clone."
+    ],
+    "blocking_unknowns": []
+  },
+  "artifacts": [
+    {
+      "id": "A1",
+      "path": "WORKFLOW_HANDOFFS/env-dev-branching/REQUEST.md",
+      "purpose": "Owner request, verbatim"
+    },
+    {
+      "id": "A2",
+      "path": "WORKFLOW_HANDOFFS/env-dev-branching/THINK.md",
+      "purpose": "Decision record: evidence, decisions, deviations, risk, rollback, contingencies"
+    }
+  ],
+  "acceptance_criteria": [
+    {
+      "id": "AC1",
+      "condition": "THINK decisions 1-5, 7-9: ci.yml runs on pull requests and pushes to main and env/dev (perf and release unchanged); CONTRIBUTING, docs/ROADMAP.md (Git flow per task, decision D14), project-context.md, README (CI) and CHANGELOG describe the roles, the task flow, promotion with a merge commit and fast-forward, hotfixes and the default branch; actionlint is clean.",
+      "verification": {
+        "kind": "command",
+        "instruction": "podman run --rm --security-opt label=disable -v \"$PWD:/repo\" -w /repo docker.io/rhysd/actionlint@sha256:9d36088643581e728c969f35141f88139fec77280b2be23c1f66f8e40e1025e7",
+        "expected_result": "exit 0",
+        "match": {
+          "exit_code": 0
+        }
+      }
+    },
+    {
+      "id": "AC2",
+      "condition": "THINK decision 6: .githooks/pre-push refuses updates of refs/heads/main and refs/heads/env/dev unless SEMOLA_PROTECTED_PUSH=1, and refuses non-fast-forward updates of them even then; the email check is unchanged; the test script's cases all give the expected result.",
+      "verification": {
+        "kind": "command",
+        "instruction": "bash WORKFLOW_HANDOFFS/env-dev-branching/checks/test_prepush_guard.sh .githooks/pre-push",
+        "expected_result": "exit 0",
+        "match": {
+          "exit_code": 0
+        }
+      }
+    },
+    {
+      "id": "AC3",
+      "condition": "THINK decision 8: the PR into main is merged after green CI, or the owner records an exception with local CI evidence while the Actions quota is used up; env/dev then exists on GitHub at the merge commit and is the default branch.",
+      "verification": {
+        "kind": "command",
+        "instruction": "git ls-remote --exit-code --heads origin env/dev",
+        "expected_result": "exit 0 and one line for refs/heads/env/dev",
+        "match": {
+          "exit_code": 0
+        }
+      }
+    }
+  ],
+  "approval": {
+    "status": "pending",
+    "evidence": null
+  },
+  "created_at": "2026-12-11T08:55:34Z",
+  "predecessor": {
+    "path": "WORKFLOW_HANDOFFS/env-dev-branching/brief.r1.json",
+    "handoff_id": "env-dev-branching.brief.r1",
+    "revision": 1
+  },
+  "handoff_id": "env-dev-branching.prompt.r1",
+  "stage": "prompt",
+  "producer": "Prompter",
+  "consumer": "Planner",
+  "payload": {
+    "implementation_prompt": "Implement THINK decisions 1-9: CI triggers and the docs of the branching model; the pre-push guard with its test script; PR into main, local CI, merge, then create env/dev from main and make it the default branch.",
+    "done_when": "AC1-AC3 PASS."
+  },
+  "next_action": "Planner writes the plan."
+}
