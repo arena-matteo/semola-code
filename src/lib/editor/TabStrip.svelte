@@ -226,7 +226,11 @@
         aria-selected={selected}
         aria-controls={tab.kind === "document" ? "editor-panel-doc" : `editor-panel-${tab.key}`}
         tabindex={selected ? 0 : -1}
-        title={tab.kind === "document" ? tab.doc.path : undefined}
+        title={tab.kind === "document"
+          ? deleted
+            ? `${tab.doc.path} (${t("editor.deleted")})`
+            : tab.doc.path
+          : undefined}
         data-dirty={dirty}
         onclick={() => onclick(tab.key)}
         oncontextmenu={(event) => oncontextmenu(event, tab.key)}
@@ -238,7 +242,7 @@
         onauxclick={(event) => onauxclick(event, tab.key)}
         onmousedown={(event) => event.button === 1 && event.preventDefault()}
       >
-        <span class="name">{nameOf(tab)}</span>{#if deleted}<span class="deleted-label">
+        <span class="name">{nameOf(tab)}</span>{#if deleted}<span class="visually-hidden">
             ({t("editor.deleted")})
           </span>{/if}{#if dirty}<span class="visually-hidden">
             ({t("editor.dirty")})
@@ -318,10 +322,6 @@
   /* The file is gone from disk (m1-file-watching); the tab and its text stay. */
   .deleted .name {
     text-decoration: line-through;
-  }
-  .deleted-label {
-    margin-left: 4px;
-    opacity: 0.75;
   }
   .close {
     width: 22px;

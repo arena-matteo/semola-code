@@ -142,23 +142,26 @@
       {#if shown.disk && shown.diskBar}
         <!-- The file changed or was deleted on disk (m1-file-watching, THINK decision 5). -->
         <div class="banner disk" role="status" data-notice={`disk-${shown.disk}`}>
-          <span>
+          <span class="message">
             {shown.disk === "deleted"
               ? t("disk.deleted", { name: shown.name })
               : t(shown.dirty ? "disk.changedDirty" : "disk.changed", { name: shown.name })}
           </span>
-          {#if shown.disk === "changed"}
-            <button type="button" class="reload" onclick={() => onreload(shown.id)}>
-              {t("disk.reload")}
-            </button>
-            <button type="button" class="keep" onclick={() => onkeep(shown.id)}>
-              {t("disk.keep")}
-            </button>
-          {:else}
-            <button type="button" class="keep" onclick={() => onkeep(shown.id)}>
-              {t("editor.dismiss")}
-            </button>
-          {/if}
+          <!-- One group at the right; under the message on a narrow window (THINK 8). -->
+          <span class="actions">
+            {#if shown.disk === "changed"}
+              <button type="button" class="reload" onclick={() => onreload(shown.id)}>
+                {t("disk.reload")}
+              </button>
+              <button type="button" class="keep" onclick={() => onkeep(shown.id)}>
+                {t("disk.keep")}
+              </button>
+            {:else}
+              <button type="button" class="keep" onclick={() => onkeep(shown.id)}>
+                {t("editor.dismiss")}
+              </button>
+            {/if}
+          </span>
         </div>
       {/if}
       {#if shown.readOnly}
@@ -281,6 +284,26 @@
   }
   .banner.large {
     justify-content: flex-start;
+  }
+  /* The disk bar (m1-file-watching, THINK 8): the message takes the width and wraps; the
+     buttons stay together at the right, and wrap under the message when there is no room. */
+  .banner.disk {
+    flex-wrap: wrap;
+    row-gap: 6px;
+  }
+  .banner.disk .message {
+    flex: 1 1 240px;
+    min-width: 0;
+  }
+  .banner.disk .actions {
+    flex: none;
+    display: flex;
+    gap: 8px;
+    margin-left: auto;
+    white-space: nowrap;
+  }
+  .banner.disk .reload {
+    border-color: var(--wb-accent);
   }
   .banner progress {
     flex: 1;

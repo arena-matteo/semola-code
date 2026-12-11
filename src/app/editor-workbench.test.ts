@@ -285,6 +285,17 @@ describe("changes on disk in the workbench (m1-file-watching)", () => {
     await docs.filesChanged([{ path: pickedPath, kind: "modified" }]);
     await settle();
     expect(bar()!.dataset.notice).toBe("disk-changed");
+    // The buttons are one group after the message, Reload first.
+    expect([...bar()!.children].map((c) => c.className.split(" ")[0])).toEqual([
+      "message",
+      "actions",
+    ]);
+    expect(
+      [...q(".banner.disk .actions")!.querySelectorAll("button")].map((b) => b.className),
+    ).toEqual(
+      expect.arrayContaining([expect.stringContaining("reload"), expect.stringContaining("keep")]),
+    );
+    expect(q(".banner.disk .actions button")!.classList.contains("reload")).toBe(true);
     expect(bar()!.textContent).toContain("“notes.txt” was changed on disk, and you have unsaved");
     q(".banner.disk .keep")!.click();
     await settle();
@@ -308,7 +319,12 @@ describe("changes on disk in the workbench (m1-file-watching)", () => {
     await docs.filesChanged([{ path: pickedPath, kind: "removed" }]);
     await settle();
     expect(tab().classList.contains("deleted")).toBe(true);
+    // Only the struck-through name shows; "(eliminato)" is for screen readers and the tooltip.
     expect(tab().textContent).toContain("(eliminato)");
+    expect(tab().querySelector(".visually-hidden")!.textContent!.trim()).toBe("(eliminato)");
+    expect(tab().querySelector("[role=tab]")!.getAttribute("title")).toBe(
+      `${pickedPath} (eliminato)`,
+    );
     expect(bar()!.textContent).toContain("“notes.txt” è stato eliminato dal disco.");
     expect(bar()!.querySelector("button")!.textContent!.trim()).toBe("Chiudi");
     q(".banner.disk .keep")!.click();
