@@ -1,0 +1,126 @@
+{
+  "schema_version": "2.0",
+  "task_id": "env-dev-branching",
+  "handoff_id": "env-dev-branching.report.S3.r1",
+  "revision": 1,
+  "created_at": "2026-12-11T09:11:08Z",
+  "stage": "report",
+  "producer": "Executor",
+  "consumer": "User",
+  "predecessor": {
+    "path": "WORKFLOW_HANDOFFS/env-dev-branching/plan.r1.approved.json",
+    "handoff_id": "env-dev-branching.plan.r1.approved",
+    "revision": 1,
+    "sha256": "cfc571817177937b4043554dd2133a68eb5f788fabb01678c5498d01bed35398"
+  },
+  "intent": {
+    "objective": "Branching model: main = PROD, env/dev = SYST TEST, feature/fix/chore branches cut from env/dev and squash-merged back; promotion env/dev -> main by a merge-commit PR, hotfixes from main; CI on both branches; a local pre-push guard on main and env/dev; env/dev created from main after this task and made the default branch.",
+    "task_class": "substantial"
+  },
+  "scope": {
+    "allowed_paths": [
+      ".github/workflows/ci.yml",
+      "CONTRIBUTING.md",
+      "docs/ROADMAP.md",
+      "project-context.md",
+      "README.md",
+      "CHANGELOG.md",
+      ".githooks/pre-push",
+      "WORKFLOW_HANDOFFS/env-dev-branching"
+    ],
+    "exclusions": [
+      "Module architecture (FE, gateway, lib-BE4FE, core): next task, issue #31",
+      "Native file dialogs (xdg-portal): later task",
+      "Changes to the wf tools, schemas, skills/, agents/, instructions/",
+      "Server-side branch protection (not available on GitHub Free for private repositories)",
+      "Fixes to delivered work (change-assurance)"
+    ],
+    "constraints": [
+      "Owner decisions: main = PROD, env/dev = SYST TEST, feature branches from env/dev",
+      "No force-push or history rewrite; env/dev is fast-forwarded only",
+      "Protected path .githooks/pre-push changes only under this approved plan",
+      "Verification commands are single exact commands",
+      "Every edited file must be inside the current step's paths",
+      "Plan <= 6 atomic steps, one Conventional Commit per step on branch chore/env-dev-branching, no-reply identity only, manual handoffs",
+      "Owner approves the exact plan revision with wf approve before any edit (MEDIUM: protected path, repository setting and long-lived branch, CI triggers)"
+    ]
+  },
+  "context": {
+    "facts": [],
+    "assumptions": [],
+    "blocking_unknowns": []
+  },
+  "artifacts": [
+    {
+      "id": "PLAN",
+      "path": "WORKFLOW_HANDOFFS/env-dev-branching/plan.r1.approved.json",
+      "purpose": "Approved plan executed by this report",
+      "sha256": "cfc571817177937b4043554dd2133a68eb5f788fabb01678c5498d01bed35398"
+    }
+  ],
+  "acceptance_criteria": [
+    {
+      "id": "AC1",
+      "condition": "THINK decisions 1-5, 7-9: ci.yml runs on pull requests and pushes to main and env/dev (perf and release unchanged); CONTRIBUTING, docs/ROADMAP.md (Git flow per task, decision D14), project-context.md, README (CI) and CHANGELOG describe the roles, the task flow, promotion with a merge commit and fast-forward, hotfixes and the default branch; actionlint is clean.",
+      "verification": {
+        "kind": "command",
+        "instruction": "podman run --rm --security-opt label=disable -v \"$PWD:/repo\" -w /repo docker.io/rhysd/actionlint@sha256:9d36088643581e728c969f35141f88139fec77280b2be23c1f66f8e40e1025e7",
+        "expected_result": "exit 0",
+        "match": {
+          "exit_code": 0
+        }
+      }
+    },
+    {
+      "id": "AC2",
+      "condition": "THINK decision 6: .githooks/pre-push refuses updates of refs/heads/main and refs/heads/env/dev unless SEMOLA_PROTECTED_PUSH=1, and refuses non-fast-forward updates of them even then; the email check is unchanged; the test script's cases all give the expected result.",
+      "verification": {
+        "kind": "command",
+        "instruction": "bash WORKFLOW_HANDOFFS/env-dev-branching/checks/test_prepush_guard.sh .githooks/pre-push",
+        "expected_result": "exit 0",
+        "match": {
+          "exit_code": 0
+        }
+      }
+    },
+    {
+      "id": "AC3",
+      "condition": "THINK decision 8: the PR into main is merged after green CI, or the owner records an exception with local CI evidence while the Actions quota is used up; env/dev then exists on GitHub at the merge commit and is the default branch.",
+      "verification": {
+        "kind": "command",
+        "instruction": "git ls-remote --exit-code --heads origin env/dev",
+        "expected_result": "exit 0 and one line for refs/heads/env/dev",
+        "match": {
+          "exit_code": 0
+        }
+      }
+    }
+  ],
+  "approval": {
+    "status": "pending",
+    "evidence": null
+  },
+  "payload": {
+    "plan_ref": "PLAN",
+    "step_id": "S3",
+    "status": "BLOCKED",
+    "correction_cycles": 1,
+    "changed_paths": [
+      "WORKFLOW_HANDOFFS/env-dev-branching/evidence/S3.AC3.r1.json",
+      "WORKFLOW_HANDOFFS/env-dev-branching/evidence/local-ci.txt"
+    ],
+    "results": [
+      {
+        "criterion_ref": "AC3",
+        "status": "BLOCKED",
+        "evidence": "exit_code=0; output_sha256=23d0e7ceb28315ef519124aa7f19d3fbb95e5b64952b403b71ed6420372868a6; WORKFLOW_HANDOFFS/env-dev-branching/evidence/local-ci.txt. PR #32 into main. CI run 48750921915 on 8d0bc43: every job failed with steps=0 (Actions quota used up until 2027-01-01), so AC3's green-CI condition cannot be met. Every CI job reproduced locally on 8d0bc43, all exit 0: actionlint, changes, scripts/ci unittest, agent-workflow tests, certify_change tests, validate changed handoffs, perf scripts unittest, npm ci, npm run verify, tauri debug build, e2e scripts unittest, explorer end-to-end check, msrv cargo +1.94.0 check. Squash-merged as an owner exception (9a76eda), as for T11-T20. Then `SEMOLA_PROTECTED_PUSH=1 git push origin origin/main:refs/heads/env/dev` created env/dev at 9a76eda and `gh repo edit --default-branch env/dev` made it the default; `git ls-remote` shows main and env/dev at 9a76eda. Live guard check: a dry-run fast-forward push of a local probe commit to env/dev is refused without the override and accepted with it (dry run, nothing pushed). Correction cycle: a first live check pushed a commit env/dev already had (no update, the hook did not run), then a diverged one (git refused it before the hook); both replaced by the probe. This report and the evidence are recorded through a pull request into env/dev, the first one under the new model. changed_paths are the step's evidence files.",
+        "evidence_ref": {
+          "path": "WORKFLOW_HANDOFFS/env-dev-branching/evidence/S3.AC3.r1.json",
+          "sha256": "57fb49879b21e42c24a07d22b4ad041d038c7837132ec561c62199539148924c"
+        }
+      }
+    ],
+    "next_step": null
+  },
+  "next_action": "Human reviews the report; the next step starts only on an explicit go-ahead."
+}
