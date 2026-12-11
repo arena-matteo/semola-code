@@ -3,7 +3,7 @@
 //! and result types. The `bindings` test compares them with `src/lib/ipc/generated/` and fails
 //! when those files are stale; `SEMOLA_BLESS_BINDINGS=1` rewrites them. Test builds only.
 
-use crate::{dialog, files, large, log_access, workspace};
+use crate::{dialog, files, large, workspace};
 use semola_core::{content, encoding, ipc_error};
 use std::path::PathBuf;
 use ts_rs::{Config, TS};
@@ -184,7 +184,7 @@ pub fn commands() -> Vec<Command> {
             ],
             VOID,
         ),
-        cmd("get_log_info", vec![], ty::<log_access::LogInfo>()),
+        cmd("get_log_info", vec![], ty::<semola_logs::access::LogInfo>()),
         cmd("list_encodings", vec![], ty::<Vec<String>>()),
         cmd("open_logs_folder", vec![], VOID),
     ]
@@ -258,8 +258,8 @@ fn declarations(cfg: &Config) -> Vec<(String, String)> {
             <dialog::SaveChoice as TS>::decl(cfg),
         ),
         (
-            <log_access::LogInfo as TS>::name(cfg),
-            <log_access::LogInfo as TS>::decl(cfg),
+            <semola_logs::access::LogInfo as TS>::name(cfg),
+            <semola_logs::access::LogInfo as TS>::decl(cfg),
         ),
         (
             <workspace::EntryKind as TS>::name(cfg),

@@ -12,7 +12,7 @@ path = "src/lib.rs"
 
 # ADR-0002 (docs/ARCHITECTURE.md): the app is the workspace root; crates/ holds the layers below it.
 [workspace]
-members = ["crates/core"]
+members = ["crates/core", "crates/settings", "crates/log"]
 
 [build-dependencies]
 tauri-build = { version = "=2.8.0", features = [] }
@@ -30,9 +30,12 @@ tauri-plugin-opener = "=2.7.3"
 encoding_rs = "=0.8.44"
 chardetng = "=1.0.0"
 semola-core = { path = "crates/core" }
+semola-settings = { path = "crates/settings" }
+semola-logs = { path = "crates/log" }
 
 [dev-dependencies]
 semola-core = { path = "crates/core", features = ["test-support", "bindings"] }
+semola-logs = { path = "crates/log", features = ["bindings"] }
 ts-rs = "=12.0.1"
 # The contract test runs the commands on a mock runtime (gateway::contract).
 tauri = { version = "=2.13.0", features = ["test"] }

@@ -1,0 +1,19 @@
+[package]
+name = "semola-settings"
+version = "0.1.0-alpha.1"
+description = "Semola Code BE4FE module: the settings files of the data directory (ADR-0002)."
+license = "MIT"
+edition = "2021"
+rust-version = "1.94"
+publish = false
+
+[lib]
+name = "semola_settings"
+path = "src/lib.rs"
+
+[dependencies]
+semola-core = { path = "../core" }
+serde_json = "1"
+
+[dev-dependencies]
+semola-core = { path = "../core", features = ["test-support"] }

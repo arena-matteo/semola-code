@@ -1,0 +1,166 @@
+{
+  "schema_version": "2.0",
+  "task_id": "arch-be4fe-crates",
+  "handoff_id": "arch-be4fe-crates.report.S1.r1",
+  "revision": 1,
+  "created_at": "2026-12-11T13:01:27Z",
+  "stage": "report",
+  "producer": "Executor",
+  "consumer": "User",
+  "predecessor": {
+    "path": "WORKFLOW_HANDOFFS/arch-be4fe-crates/plan.r1.approved.json",
+    "handoff_id": "arch-be4fe-crates.plan.r1.approved",
+    "revision": 1,
+    "sha256": "66671e23e25e01c0bca21de1821ae7b377ca8c6bfe12ed676633dcd5bc65dad8"
+  },
+  "intent": {
+    "objective": "Refactor A3 of ADR-0002: the BE4FE modules become five crates in src-tauri/crates (semola-files with large files, semola-workspace, semola-settings, semola-dialogs, semola-logs), each depending only on semola-core and external crates; the layer check knows them and the last Rust baseline entry (files -> large) is removed; the IPC contract and behaviour do not change.",
+    "task_class": "substantial"
+  },
+  "scope": {
+    "allowed_paths": [
+      "src-tauri/Cargo.toml",
+      "src-tauri/Cargo.lock",
+      "src-tauri/crates",
+      "src-tauri/src",
+      "docs/architecture",
+      "docs/ARCHITECTURE.md",
+      "docs/DEPENDENCIES.md",
+      "README.md",
+      "CHANGELOG.md",
+      "WORKFLOW_HANDOFFS/arch-be4fe-crates"
+    ],
+    "exclusions": [
+      "FE contributions (A4)",
+      "Changes to the IPC contract or the generated bindings",
+      "New commands, traits or events (no cross-call is left to replace)",
+      "Behaviour changes"
+    ],
+    "constraints": [
+      "ADR-0002 (docs/ARCHITECTURE.md) is binding; layers.json and baseline.json change only as this plan says",
+      "A BE4FE crate never depends on another, not even as a dev-dependency",
+      "No behaviour change: every existing test and the end-to-end check pass unchanged",
+      "Verification commands are single exact commands",
+      "Every edited file must be inside the current step's paths",
+      "Merge only after green CI",
+      "No-reply identity only"
+    ]
+  },
+  "context": {
+    "facts": [],
+    "assumptions": [],
+    "blocking_unknowns": []
+  },
+  "artifacts": [
+    {
+      "id": "PLAN",
+      "path": "WORKFLOW_HANDOFFS/arch-be4fe-crates/plan.r1.approved.json",
+      "purpose": "Approved plan executed by this report",
+      "sha256": "66671e23e25e01c0bca21de1821ae7b377ca8c6bfe12ed676633dcd5bc65dad8"
+    }
+  ],
+  "acceptance_criteria": [
+    {
+      "id": "AC1",
+      "condition": "THINK 1-3, 5, 6: crates semola-settings and semola-logs; log_access capability test in the app; npm run verify passes.",
+      "verification": {
+        "kind": "command",
+        "instruction": "npm run verify",
+        "expected_result": "exit 0",
+        "match": {
+          "exit_code": 0
+        }
+      }
+    },
+    {
+      "id": "AC2",
+      "condition": "THINK 1-3, 6: crate semola-files (files + large); baseline entry rust files -> large removed; npm run verify passes.",
+      "verification": {
+        "kind": "command",
+        "instruction": "npm run verify",
+        "expected_result": "exit 0",
+        "match": {
+          "exit_code": 0
+        }
+      }
+    },
+    {
+      "id": "AC3",
+      "condition": "THINK 1-3, 6: crate semola-workspace; npm run verify passes.",
+      "verification": {
+        "kind": "command",
+        "instruction": "npm run verify",
+        "expected_result": "exit 0",
+        "match": {
+          "exit_code": 0
+        }
+      }
+    },
+    {
+      "id": "AC4",
+      "condition": "THINK 1-6: crate semola-dialogs with tauri and tauri-plugin-dialog; its scope test without files; dialog capability test in the app; no BE4FE module left in src-tauri/src; npm run verify passes.",
+      "verification": {
+        "kind": "command",
+        "instruction": "npm run verify",
+        "expected_result": "exit 0",
+        "match": {
+          "exit_code": 0
+        }
+      }
+    },
+    {
+      "id": "AC5",
+      "condition": "THINK 3, 7: cargo test per crate; debug build, explorer e2e, a real start compared with the build before; ARCHITECTURE.md, DEPENDENCIES.md, README.md, CHANGELOG.md; PR into env/dev, CI green on three systems, squash-merge.",
+      "verification": {
+        "kind": "command",
+        "instruction": "gh run list --branch chore/arch-be4fe-crates --workflow CI --limit 1",
+        "expected_result": "the latest run is listed",
+        "match": {
+          "exit_code": 0
+        }
+      }
+    }
+  ],
+  "approval": {
+    "status": "pending",
+    "evidence": null
+  },
+  "payload": {
+    "plan_ref": "PLAN",
+    "step_id": "S1",
+    "status": "PASS",
+    "correction_cycles": 2,
+    "changed_paths": [
+      "docs/architecture/layers.json",
+      "src-tauri/Cargo.lock",
+      "src-tauri/Cargo.toml",
+      "src-tauri/crates/log/Cargo.toml",
+      "src-tauri/crates/log/src/access.rs",
+      "src-tauri/crates/log/src/lib.rs",
+      "src-tauri/crates/log/src/retention.rs",
+      "src-tauri/crates/settings/Cargo.toml",
+      "src-tauri/crates/settings/src/lib.rs",
+      "src-tauri/src/gateway/bindings.rs",
+      "src-tauri/src/gateway/contract.rs",
+      "src-tauri/src/gateway/logs.rs",
+      "src-tauri/src/gateway/settings.rs",
+      "src-tauri/src/lib.rs",
+      "src-tauri/src/log_access.rs",
+      "src-tauri/src/retention.rs",
+      "src-tauri/src/settings.rs"
+    ],
+    "results": [
+      {
+        "criterion_ref": "AC1",
+        "status": "PASS",
+        "evidence": "exit_code=0; output_sha256=adbb2f07eeca9ab4b4a708b4e60535a1d83e96329c3fd186767ea1e1318ae30c; npm run verify passes: check:layers 54 dependencies / 4 known / 0 new / 0 stale; Rust tests app 45 + core 52 + semola-logs 11 + semola-settings 6 = 114 (the 62 app tests before: 18 moved to the crates, the opener capability test moved back into the app's gateway/logs.rs); bindings_are_current passes and src/lib/ipc/generated is unchanged; cargo +1.94.0 check --workspace passes; ts-rs still not in the app's normal dependency tree. semola-settings (src-tauri/crates/settings, lib = the former settings.rs) and semola-logs (src-tauri/crates/log: access.rs = former log_access.rs, retention.rs) moved with git mv; each depends on semola-core (and serde/serde_json, optional ts-rs) only; feature bindings derives TS and Deserialize for LogInfo, enabled by the app's dev-dependency. lib.rs, gateway/settings.rs, gateway/logs.rs, bindings.rs and contract.rs use them by crate name (semola_settings::…, semola_logs::access::…, semola_logs::retention::…). layers.json: modules settings, log_access, retention removed; crates semola_settings and semola_logs (be4fe). Deviation: the logs crate's folder is src-tauri/crates/log, not crates/logs: check:no-logs (npm run verify) refuses any tracked file under a logs/ folder (the never-commit-logs guard), and the guard stays as it is. Correction cycles: log was a missing dev-dependency of semola-logs (a test builds a LogConfig), and the crates/logs folder tripped check:no-logs.",
+        "evidence_ref": {
+          "path": "WORKFLOW_HANDOFFS/arch-be4fe-crates/evidence/S1.AC1.r1.json",
+          "sha256": "1a08e1bdcc887613c666a225c3c612dd411346f60367614e74508605e4d81326"
+        }
+      }
+    ],
+    "next_step": "S2"
+  },
+  "next_action": "Human reviews the report; the next step starts only on an explicit go-ahead."
+}

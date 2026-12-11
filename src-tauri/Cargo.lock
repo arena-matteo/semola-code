@@ -2982,6 +2982,8 @@ dependencies = [
  "log",
  "regex",
  "semola-core",
+ "semola-logs",
+ "semola-settings",
  "serde",
  "serde_json",
  "sha2",
@@ -3005,6 +3007,25 @@ dependencies = [
  "serde_json",
  "sha2",
  "ts-rs",
+]
+
+[[package]]
+name = "semola-logs"
+version = "0.1.0-alpha.1"
+dependencies = [
+ "log",
+ "semola-core",
+ "serde",
+ "serde_json",
+ "ts-rs",
+]
+
+[[package]]
+name = "semola-settings"
+version = "0.1.0-alpha.1"
+dependencies = [
+ "semola-core",
+ "serde_json",
 ]
 
 [[package]]

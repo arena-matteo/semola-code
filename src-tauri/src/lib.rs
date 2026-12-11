@@ -3,10 +3,7 @@ pub mod files;
 #[macro_use]
 pub mod gateway;
 pub mod large;
-pub mod log_access;
 pub mod log_plugin;
-pub mod retention;
-pub mod settings;
 pub mod workspace;
 
 use semola_core::data_dir::Resolved;
@@ -42,7 +39,7 @@ pub fn startup_lines(data_dir: &Resolved) -> Vec<String> {
 
 /// Logging options: `settings.json`, then `SEMOLA_LOG`, then `--log-level`.
 fn startup_log_config(data_dir: &std::path::Path) -> content::LogConfig {
-    let (settings, read_error) = match settings::read_settings(data_dir, "settings.json") {
+    let (settings, read_error) = match semola_settings::read_settings(data_dir, "settings.json") {
         Ok(v) => (v, None),
         Err(e) => (Value::Null, Some(e)),
     };
@@ -102,11 +99,11 @@ pub fn run() {
                         log::warn!(target: logging::EVENT_TARGET, "{}", logging::event("log.config", &serde_json::json!({ "warning": warning })));
                     }
                     content::log_environment(&log_config);
-                    let cleanup = retention::clean(
+                    let cleanup = semola_logs::retention::clean(
                         &launch.dir,
                         &launch.id,
                         std::time::SystemTime::now(),
-                        retention::DEFAULT_LIMITS,
+                        semola_logs::retention::DEFAULT_LIMITS,
                     );
                     if !cleanup.removed.is_empty() || !cleanup.errors.is_empty() {
                         let names: Vec<String> = cleanup

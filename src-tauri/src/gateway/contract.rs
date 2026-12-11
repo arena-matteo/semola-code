@@ -8,7 +8,7 @@
 
 use super::app::StartupHandout;
 use super::bindings;
-use crate::{dialog, files, large, log_access, workspace};
+use crate::{dialog, files, large, workspace};
 use semola_core::data_dir::test_support::TempDir;
 use semola_core::data_dir::{Resolved, Source};
 use semola_core::ipc_error::IpcErrorCode;
@@ -252,7 +252,7 @@ fn contract_every_command_answers_with_its_declared_type() {
         "log_content",
         json!({ "kind": "file", "source": "a.txt", "text": "alpha" }),
     );
-    let logs: log_access::LogInfo = h.ok("get_log_info", json!({}));
+    let logs: semola_logs::access::LogInfo = h.ok("get_log_info", json!({}));
     assert!(logs.file.is_none());
     let names: Vec<String> = h.ok("list_encodings", json!({}));
     assert!(names.iter().any(|n| n == "UTF-8"));

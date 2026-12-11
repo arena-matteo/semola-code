@@ -9,10 +9,7 @@
       "files": "be4fe",
       "gateway": "gateway",
       "large": "be4fe",
-      "log_access": "be4fe",
       "log_plugin": "gateway",
-      "retention": "be4fe",
-      "settings": "be4fe",
       "workspace": "be4fe"
     },
     "ignore": [
@@ -34,6 +31,14 @@
       "semola_core": {
         "root": "src-tauri/crates/core/src",
         "layer": "core"
+      },
+      "semola_settings": {
+        "root": "src-tauri/crates/settings/src",
+        "layer": "be4fe"
+      },
+      "semola_logs": {
+        "root": "src-tauri/crates/log/src",
+        "layer": "be4fe"
       }
     }
   },
