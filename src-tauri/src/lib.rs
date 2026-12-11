@@ -95,6 +95,7 @@ pub fn run() {
                         log::warn!(target: logging::EVENT_TARGET, "{}", logging::event("log.config", &serde_json::json!({ "warning": warning })));
                     }
                     content::log_environment(&log_config);
+                    semola_dialogs::questions::log_backend();
                     let cleanup = semola_logs::retention::clean(
                         &launch.dir,
                         &launch.id,

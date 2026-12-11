@@ -38,16 +38,20 @@ pub struct AppInfo {
     pub data_dir: String,
     pub data_dir_is_portable: bool,
     pub data_dir_warnings: Vec<String>,
+    /// Whether the OS shows the save and close questions; false on Linux without zenity, where
+    /// the front end asks them itself (xdg-portal-dialogs).
+    pub native_questions: bool,
 }
 
 /// Builds the `get_app_info` payload.
-pub fn app_info(version: &str, os: &str, data_dir: &Resolved) -> AppInfo {
+pub fn app_info(version: &str, os: &str, data_dir: &Resolved, native_questions: bool) -> AppInfo {
     AppInfo {
         version: version.to_string(),
         os: os.to_string(),
         data_dir: data_dir.path.display().to_string(),
         data_dir_is_portable: data_dir.is_portable(),
         data_dir_warnings: data_dir.warnings.clone(),
+        native_questions,
     }
 }
 
@@ -60,6 +64,7 @@ pub fn get_app_info<R: tauri::Runtime>(
         &app.package_info().version.to_string(),
         std::env::consts::OS,
         &state.data_dir,
+        semola_dialogs::questions::native_questions(),
     )
 }
 
@@ -202,7 +207,7 @@ mod tests {
 
     #[test]
     fn app_info_serializes_the_ipc_contract_in_camel_case() {
-        let value = serde_json::to_value(app_info("0.0.0", "linux", &fallback())).unwrap();
+        let value = serde_json::to_value(app_info("0.0.0", "linux", &fallback(), false)).unwrap();
         assert_eq!(
             value,
             serde_json::json!({
@@ -210,7 +215,8 @@ mod tests {
                 "os": "linux",
                 "dataDir": "/home/u/.config/semola-code",
                 "dataDirIsPortable": false,
-                "dataDirWarnings": ["Not portable: settings are stored in /home/u/.config/semola-code"]
+                "dataDirWarnings": ["Not portable: settings are stored in /home/u/.config/semola-code"],
+                "nativeQuestions": false
             })
         );
     }

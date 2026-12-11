@@ -28,6 +28,7 @@ const info: AppInfo = {
   dataDir: "/opt/semola/data",
   dataDirIsPortable: true,
   dataDirWarnings: [],
+  nativeQuestions: true,
 };
 
 const entry = (path: string, extra: Partial<DirEntry> = {}): DirEntry => ({

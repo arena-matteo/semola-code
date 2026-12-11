@@ -5,6 +5,8 @@
 //! the path the user picks is added to the session [`Scope`], which is what lets `read_file`
 //! and `write_file` reach it. The UI passes the dialog texts, so they go through `t()`.
 
+pub mod questions;
+
 use semola_core::ipc_error::{IpcError, IpcErrorCode};
 use semola_core::logging;
 use semola_core::scope::Scope;
