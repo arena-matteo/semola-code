@@ -55,6 +55,8 @@ The CodeMirror packages bring these transitive packages, all MIT: `@codemirror/s
 
 ## Rust (`src-tauri`)
 
+`src-tauri` is a Cargo workspace (docs/ARCHITECTURE.md). The workspace crate `semola-core` (`src-tauri/crates/core`, the core layer) uses `serde`, `serde_json`, `log`, `regex`, `sha2`, `encoding_rs` and `chardetng` at the versions below, and no Tauri crate; the app depends on it by path. The table lists the app's direct dependencies.
+
 | Crate | Version | Kind | License | Purpose |
 | --- | --- | --- | --- | --- |
 | `tauri` | 2.13.0 | normal | Apache-2.0 OR MIT | Application shell, windows, IPC |

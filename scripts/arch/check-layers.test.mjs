@@ -21,6 +21,10 @@ const layers = {
     modules: { lib: "gateway", files: "be4fe", workspace: "be4fe", core: "core", util: "core" },
     ignore: ["main"],
     allowed: { gateway: ["be4fe", "core"], be4fe: ["core"], core: ["core"] },
+    crates: {
+      kore: { root: "crates/kore/src", layer: "core" },
+      dialogs: { root: "crates/dialogs/src", layer: "be4fe" },
+    },
   },
   fe: {
     root: "fe",
@@ -58,7 +62,10 @@ const clean = {
   "be/main.rs": "fn main() { semola::run() }\n",
   "be/files.rs":
     "use crate::{core, util::x};\n#[cfg(test)]\nmod tests {\n  use crate::workspace::w;\n  fn f() { if true { } }\n}\n",
-  "be/workspace.rs": "use crate::core::Scope;\n",
+  "be/workspace.rs": "use crate::core::Scope;\nuse kore::{scope, Session};\n",
+  "crates/kore/src/lib.rs": "pub mod scope;\nuse crate::scope::Scope;\n",
+  "crates/dialogs/src/lib.rs":
+    "use kore::Session;\n#[cfg(test)]\nmod tests { use files_crate::x; }\n",
   "be/core.rs": "use crate::util;\n",
   "be/util.rs": "",
   "fe/env.d.ts": "",
@@ -102,11 +109,13 @@ test("a tree that follows the layers has no violations; tests and cfg(test) are 
       "fe lib/editor -> lib/ipc",
       "fe lib/log.ts -> lib/ipc",
       "rust core -> util",
+      "rust dialogs -> kore",
       "rust files -> core",
       "rust files -> util",
       "rust lib -> core",
       "rust lib -> files",
       "rust workspace -> core",
+      "rust workspace -> kore",
     ]);
     assert.deepEqual(violations(edges, layers), []);
   } finally {
@@ -131,6 +140,31 @@ test("module-to-module calls, upward uses, feature to feature and back-end packa
       "rust core -> lib",
       "rust files -> workspace",
     ]);
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test("workspace crates: a crate using another crate of its layer, or one above, is a violation", () => {
+  const root = tree({
+    ...clean,
+    "crates/dialogs/src/lib.rs": "use kore::Session;\nuse dialogs2::x;\n",
+    "crates/kore/src/lib.rs": "use dialogs::pick;\n",
+  });
+  const withSecond = {
+    ...layers,
+    rust: {
+      ...layers.rust,
+      crates: { ...layers.rust.crates, dialogs2: { root: "crates/dialogs/src", layer: "be4fe" } },
+    },
+  };
+  try {
+    assert.deepEqual(
+      violations(collectEdges(root, withSecond), withSecond).filter(
+        (e) => !e.includes("dialogs2 ->"),
+      ),
+      ["rust dialogs -> dialogs2", "rust kore -> dialogs"],
+    );
   } finally {
     rmSync(root, { recursive: true, force: true });
   }

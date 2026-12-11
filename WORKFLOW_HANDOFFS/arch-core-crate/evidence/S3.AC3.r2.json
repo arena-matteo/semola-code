@@ -1,0 +1,20 @@
+{
+  "schema": 1,
+  "task_id": "arch-core-crate",
+  "plan_path": "WORKFLOW_HANDOFFS/arch-core-crate/plan.r1.approved.json",
+  "plan_sha256": "db9d46e9f352ae9eb6d74bf8c76035228745194f134fa16609ba145108e9647a",
+  "step_id": "S3",
+  "criterion_ref": "AC3",
+  "command": "gh run list --branch chore/arch-core-crate --workflow CI --limit 1",
+  "cwd": ".",
+  "started_at": "2026-12-11T11:56:05Z",
+  "duration_seconds": 1.119,
+  "exit_code": 0,
+  "timed_out": false,
+  "output_tail": "completed\tsuccess\trefactor: semola-core crate and Session (A1)\tCI\tchore/arch-core-crate\tpull_request\t48776419733\t7m40s\t2026-12-11T11:47:58Z\n",
+  "output_sha256": "5e9a6a4eef6123413418ab476b5890c2a13c6865e7fc9c4e4e97e170c9104e34",
+  "match": {
+    "exit_code": 0
+  },
+  "match_result": true
+}

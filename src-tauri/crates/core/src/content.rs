@@ -232,7 +232,12 @@ pub struct TerminalLog {
     file: File,
     filter: PromptFilter,
     capture_content: bool,
+    clock: Clock,
 }
+
+/// The time written at the start of each terminal-log line (the app passes the log's own local
+/// time, `log_plugin::local_now`).
+pub type Clock = fn() -> String;
 
 impl TerminalLog {
     /// `terminal` may hold only letters, digits, `-` and `_`.
@@ -241,6 +246,7 @@ impl TerminalLog {
         launch: &str,
         terminal: &str,
         capture_content: bool,
+        clock: Clock,
     ) -> io::Result<Self> {
         let safe = |s: &str| {
             !s.is_empty()
@@ -262,6 +268,7 @@ impl TerminalLog {
             file,
             filter: PromptFilter::default(),
             capture_content,
+            clock,
         })
     }
 
@@ -285,7 +292,7 @@ impl TerminalLog {
     }
 
     fn write(&mut self, direction: &str, text: &str) -> io::Result<()> {
-        let now = tauri_plugin_log::TimezoneStrategy::UseLocal.get_now();
+        let now = (self.clock)();
         let body = if self.capture_content {
             Value::String(crate::redact::global().redact(text)).to_string()
         } else {
@@ -301,6 +308,10 @@ mod tests {
     use super::*;
     use crate::data_dir::test_support::TempDir;
 
+    fn test_clock() -> String {
+        "2026-12-11 10:00:00.0 +01:00:00".to_string()
+    }
+
     fn r() -> Redactor {
         Redactor::new(Some("semola".into()), false)
     }
@@ -310,7 +321,7 @@ mod tests {
     #[test]
     fn log_settings_match_the_schema() {
         let schema: Value =
-            serde_json::from_str(include_str!("../../src/lib/settings/schema.json")).unwrap();
+            serde_json::from_str(include_str!("../../../../src/lib/settings/schema.json")).unwrap();
         let settings = &schema["settings"];
         let defaults = LogConfig::default();
 
@@ -536,7 +547,7 @@ mod tests {
     fn content_terminal_log_hides_passwords_and_redacts() {
         let tmp = TempDir::new("content-terminal");
         let logs = tmp.path().join("logs");
-        let mut t = TerminalLog::create(&logs, "6b142a93-1a2b", "t1", true).unwrap();
+        let mut t = TerminalLog::create(&logs, "6b142a93-1a2b", "t1", true, test_clock).unwrap();
         assert_eq!(t.path(), logs.join("terminal").join("6b142a93-1a2b-t1.log"));
         t.output("$ ").unwrap();
         t.input("echo $GITHUB_TOKEN\r").unwrap();
@@ -584,16 +595,16 @@ mod tests {
     #[test]
     fn content_terminal_log_off_and_unsafe_names() {
         let tmp = TempDir::new("content-terminal-off");
-        let mut t = TerminalLog::create(tmp.path(), "l", "t", false).unwrap();
+        let mut t = TerminalLog::create(tmp.path(), "l", "t", false, test_clock).unwrap();
         t.output("secret output").unwrap();
         let text = fs::read_to_string(t.path()).unwrap();
         assert!(text.trim_end().ends_with("OUT <13 bytes>"), "{text}");
         for bad in ["", "../x", "a/b", "a b"] {
             assert!(
-                TerminalLog::create(tmp.path(), "l", bad, true).is_err(),
+                TerminalLog::create(tmp.path(), "l", bad, true, test_clock).is_err(),
                 "{bad}"
             );
         }
-        assert!(TerminalLog::create(tmp.path(), "..", "t", true).is_err());
+        assert!(TerminalLog::create(tmp.path(), "..", "t", true, test_clock).is_err());
     }
 }

@@ -5,9 +5,10 @@
 //! the path the user picks is added to the session [`Scope`], which is what lets `read_file`
 //! and `write_file` reach it. The UI passes the dialog texts, so they go through `t()`.
 
-use crate::files::Scope;
-use crate::ipc_error::{IpcError, IpcErrorCode};
-use crate::{logging, AppState};
+use semola_core::ipc_error::{IpcError, IpcErrorCode};
+use semola_core::logging;
+use semola_core::scope::Scope;
+use semola_core::Session;
 use serde::{Deserialize, Serialize};
 use std::path::PathBuf;
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -118,7 +119,7 @@ fn picked_path(picked: Option<tauri_plugin_dialog::FilePath>) -> Result<Option<P
 #[tauri::command]
 pub async fn pick_open_file(
     window: WebviewWindow,
-    state: State<'_, AppState>,
+    state: State<'_, Session>,
     title: Option<String>,
 ) -> Result<Option<String>, IpcError> {
     let mut dialog = window.dialog().file().set_parent(&window);
@@ -132,7 +133,7 @@ pub async fn pick_open_file(
 #[tauri::command]
 pub async fn pick_save_file(
     window: WebviewWindow,
-    state: State<'_, AppState>,
+    state: State<'_, Session>,
     title: Option<String>,
     suggested_name: Option<String>,
 ) -> Result<Option<String>, IpcError> {
@@ -151,7 +152,7 @@ pub async fn pick_save_file(
 #[tauri::command]
 pub async fn pick_folder(
     window: WebviewWindow,
-    state: State<'_, AppState>,
+    state: State<'_, Session>,
     title: Option<String>,
 ) -> Result<Option<String>, IpcError> {
     let mut dialog = window.dialog().file().set_parent(&window);
@@ -162,7 +163,7 @@ pub async fn pick_folder(
         None => Ok(None),
         Some(path) => {
             let root = state.scope.add_root(&path)?;
-            crate::logging::log_event(
+            semola_core::logging::log_event(
                 "explorer.root",
                 serde_json::json!({"action": "add", "path": root.display().to_string(), "source": "dialog"}),
             );
@@ -176,7 +177,7 @@ pub async fn pick_folder(
 #[tauri::command]
 pub async fn pick_workspace_file(
     window: WebviewWindow,
-    state: State<'_, AppState>,
+    state: State<'_, Session>,
     save: bool,
     title: Option<String>,
     filter_name: Option<String>,
@@ -184,7 +185,7 @@ pub async fn pick_workspace_file(
 ) -> Result<Option<String>, IpcError> {
     let mut dialog = window.dialog().file().set_parent(&window).add_filter(
         filter_name.unwrap_or_else(|| "Semola Code workspace".into()),
-        &[crate::workspace::WORKSPACE_EXTENSION],
+        &[semola_core::startup::WORKSPACE_EXTENSION],
     );
     if let Some(title) = title {
         dialog = dialog.set_title(title);
@@ -236,8 +237,8 @@ pub async fn confirm_save(window: WebviewWindow, prompt: SavePrompt) -> SaveChoi
 
 /// The UI reports unsaved changes (and the texts of the close question).
 #[tauri::command]
-pub fn set_dirty(state: State<'_, AppState>, dirty: bool, prompt: Option<Prompt>) {
-    state.guard.set(dirty, prompt);
+pub fn set_dirty(guard: State<'_, Guard>, dirty: bool, prompt: Option<Prompt>) {
+    guard.set(dirty, prompt);
 }
 
 /// Field of the `app.closeGuard` event.
@@ -250,10 +251,10 @@ pub fn on_window_event<R: Runtime>(window: &tauri::Window<R>, event: &tauri::Win
     let tauri::WindowEvent::CloseRequested { api, .. } = event else {
         return;
     };
-    let Some(state) = window.try_state::<AppState>() else {
+    let Some(guard) = window.try_state::<Guard>() else {
         return;
     };
-    let Some(prompt) = state.guard.close_prompt() else {
+    let Some(prompt) = guard.close_prompt() else {
         return;
     };
     let Some(webview) = window.get_webview_window(window.label()) else {
@@ -264,8 +265,8 @@ pub fn on_window_event<R: Runtime>(window: &tauri::Window<R>, event: &tauri::Win
     ask(&webview, prompt).show(move |discard| {
         logging::log_event("app.closeGuard", close_choice(discard));
         if discard {
-            if let Some(state) = target.try_state::<AppState>() {
-                state.guard.set(false, None);
+            if let Some(guard) = target.try_state::<Guard>() {
+                guard.set(false, None);
             }
             let _ = target.destroy();
         }
@@ -275,8 +276,8 @@ pub fn on_window_event<R: Runtime>(window: &tauri::Window<R>, event: &tauri::Win
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::data_dir::test_support::TempDir;
     use crate::files;
+    use semola_core::data_dir::test_support::TempDir;
 
     #[test]
     fn dialog_guard_blocks_close_only_with_unsaved_changes() {

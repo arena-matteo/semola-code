@@ -1,15 +1,13 @@
 //! Activity log (docs/ROADMAP.md D13): one file per launch in `<data>/logs/`, written through
-//! `tauri-plugin-log` with a `Folder` target, never the OS log directory.
+//! `tauri-plugin-log` with a `Folder` target, never the OS log directory. The plugin itself is
+//! built by the app (`log_plugin.rs`), so this crate needs no Tauri.
 
-use crate::redact::{self, Redactor};
+use crate::redact::Redactor;
 use serde_json::{json, Value};
 use std::any::Any;
 use std::fmt::Display;
 use std::path::{Path, PathBuf};
 use std::time::{SystemTime, UNIX_EPOCH};
-use tauri::plugin::TauriPlugin;
-use tauri::Runtime;
-use tauri_plugin_log::{RotationStrategy, Target, TargetKind, TimezoneStrategy};
 
 /// Folder of the log files inside the data directory.
 pub const LOG_DIR_NAME: &str = "logs";
@@ -118,35 +116,6 @@ pub fn format_record(
     redactor: &Redactor,
 ) -> String {
     format_line(time, level, target, redactor.redact(message))
-}
-
-/// Log plugin for `session`: a single `Folder` target, local time, new file after 50 MB,
-/// records below `level` dropped.
-pub fn plugin<R: Runtime>(session: &Session, level: log::LevelFilter) -> TauriPlugin<R> {
-    tauri_plugin_log::Builder::new()
-        .clear_targets()
-        .target(Target::new(TargetKind::Folder {
-            path: session.dir.clone(),
-            file_name: Some(session.file_stem.clone()),
-        }))
-        .max_file_size(MAX_FILE_SIZE)
-        .rotation_strategy(RotationStrategy::KeepAll)
-        .timezone_strategy(TimezoneStrategy::UseLocal)
-        .level(level)
-        .format(|out, message, record| {
-            let now = TimezoneStrategy::UseLocal.get_now();
-            out.finish(format_args!(
-                "{}",
-                format_record(
-                    now,
-                    record.level(),
-                    record.target(),
-                    &message.to_string(),
-                    redact::global()
-                )
-            ))
-        })
-        .build()
 }
 
 /// Text of a panic payload.

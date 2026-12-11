@@ -3,7 +3,7 @@
 //! holds at most 500 MB. Files of the current launch are never removed, nor anything that is
 //! not a regular `.log` file directly in `logs/` or `logs/terminal/`.
 
-use crate::content::TERMINAL_DIR_NAME;
+use semola_core::content::TERMINAL_DIR_NAME;
 use std::fs;
 use std::io;
 use std::path::{Path, PathBuf};
@@ -178,7 +178,7 @@ pub fn clean(log_dir: &Path, launch: &str, now: SystemTime, limits: Limits) -> O
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::data_dir::test_support::TempDir;
+    use semola_core::data_dir::test_support::TempDir;
     use std::fs::File;
 
     const DAY: Duration = Duration::from_secs(24 * 60 * 60);

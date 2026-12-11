@@ -1,18 +1,18 @@
 //! Workspace folders and the explorer's listing (m1-explorer-multiroot, THINK decisions 1-3, 5):
 //! `list_dir` one level at a time, `.semola-workspace` files (JSON with comments, like VS Code's
-//! `.code-workspace`) read and written atomically, and the command-line paths sorted into a
-//! workspace file, folders and files.
+//! `.code-workspace`) read and written atomically. The command-line paths are sorted by
+//! `semola_core::startup`.
 
-use crate::files::{canonical, Scope};
-use crate::fsutil::atomic_write;
-use crate::ipc_error::{IpcError, IpcErrorCode};
+use semola_core::fsutil::atomic_write;
+use semola_core::ipc_error::{IpcError, IpcErrorCode};
+use semola_core::scope::{canonical, Scope};
 use serde::Serialize;
 use serde_json::{Map, Value};
 use std::fs;
 use std::path::{Component, Path, PathBuf};
 
 /// Extension of workspace files.
-pub const WORKSPACE_EXTENSION: &str = "semola-workspace";
+pub use semola_core::startup::WORKSPACE_EXTENSION;
 
 /// What an entry is; a symbolic link is listed as such, with what it points to in `target`.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
@@ -415,37 +415,10 @@ pub fn write_workspace(scope: &Scope, path: &Path, json: &Value) -> Result<(), I
     atomic_write(&path, text.as_bytes()).map_err(|e| IpcError::from_io(&e, &path))
 }
 
-/// Command-line paths sorted (THINK decision 5): the first `.semola-workspace` file opens that
-/// workspace, folders become workspace folders, everything else opens as a file.
-#[derive(Debug, Default, Clone, PartialEq, Eq)]
-pub struct StartupPaths {
-    pub workspace: Option<PathBuf>,
-    pub folders: Vec<PathBuf>,
-    pub files: Vec<PathBuf>,
-}
-
-pub fn sort_startup_paths(paths: Vec<PathBuf>) -> StartupPaths {
-    let mut out = StartupPaths::default();
-    for path in paths {
-        let is_workspace = path
-            .extension()
-            .is_some_and(|e| e.eq_ignore_ascii_case(WORKSPACE_EXTENSION))
-            && path.is_file();
-        if is_workspace && out.workspace.is_none() {
-            out.workspace = Some(path);
-        } else if path.is_dir() {
-            out.folders.push(path);
-        } else {
-            out.files.push(path);
-        }
-    }
-    out
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::data_dir::test_support::TempDir;
+    use semola_core::data_dir::test_support::TempDir;
     use serde_json::json;
 
     fn scope_with(tmp: &TempDir, roots: &[&str]) -> Scope {
@@ -468,56 +441,13 @@ mod tests {
     }
 
     #[test]
-    fn roots_widen_the_scope_and_dot_dot_cannot_leave_them() {
-        let tmp = TempDir::new("ws-scope");
-        touch(&tmp.path().join("a/inside.txt"));
-        touch(&tmp.path().join("secret.txt"));
-        touch(&tmp.path().join("b/other.txt"));
-        let scope = scope_with(&tmp, &["a"]);
-        assert!(scope.check(&tmp.path().join("a/inside.txt")).is_ok());
-        assert!(scope.check(&tmp.path().join("a/new.txt")).is_ok()); // a Save target
-        for outside in [
-            "a/../secret.txt",
-            "a/../b/other.txt",
-            "secret.txt",
-            "a/../b/new.txt",
-        ] {
-            let err = scope.check(&tmp.path().join(outside)).unwrap_err();
-            assert_eq!(err.code, IpcErrorCode::OutOfScope, "{outside}");
-        }
-        // A folder whose name starts like the root's is not inside it.
-        touch(&tmp.path().join("ab/x.txt"));
-        assert!(scope.check(&tmp.path().join("ab/x.txt")).is_err());
-        assert_eq!(
-            scope
-                .add_root(&tmp.path().join("secret.txt"))
-                .unwrap_err()
-                .code,
-            IpcErrorCode::InvalidName
-        );
-        assert!(scope.add_root(&tmp.path().join("missing")).is_err());
-    }
-
-    #[test]
-    fn removing_a_root_keeps_the_files_opened_from_it() {
+    fn a_removed_root_is_no_longer_listed() {
         let tmp = TempDir::new("ws-remove");
-        touch(&tmp.path().join("a/opened.txt"));
-        touch(&tmp.path().join("a/never.txt"));
+        touch(&tmp.path().join("a/x.txt"));
         let scope = scope_with(&tmp, &["a"]);
-        let opened = scope.check(&tmp.path().join("a/opened.txt")).unwrap();
-        scope.keep(&opened);
-        assert_eq!(scope.roots().len(), 1);
+        assert!(list_dir(&scope, &tmp.path().join("a")).is_ok());
         assert!(scope.remove_root(&tmp.path().join("a")));
-        assert!(!scope.remove_root(&tmp.path().join("a")));
-        assert!(scope.roots().is_empty());
-        assert!(scope.check(&tmp.path().join("a/opened.txt")).is_ok());
-        assert!(scope.check(&tmp.path().join("a/never.txt")).is_err());
         assert!(list_dir(&scope, &tmp.path().join("a")).is_err());
-        scope.add_root(&tmp.path().join("a")).unwrap();
-        scope.add_root(&tmp.path().join("a")).unwrap(); // once
-        assert_eq!(scope.roots().len(), 1);
-        scope.clear_roots();
-        assert!(scope.roots().is_empty());
     }
 
     #[test]
@@ -845,30 +775,5 @@ mod tests {
                 Some("../../x")
             );
         }
-    }
-
-    #[test]
-    fn startup_paths_are_sorted_into_workspace_folders_and_files() {
-        let tmp = TempDir::new("ws-cli");
-        let ws = tmp.path().join("a.semola-workspace");
-        let ws2 = tmp.path().join("b.SEMOLA-WORKSPACE");
-        let dir = tmp.path().join("dir");
-        let file = tmp.path().join("f.txt");
-        fs::write(&ws, "{}").unwrap();
-        fs::write(&ws2, "{}").unwrap();
-        fs::create_dir_all(&dir).unwrap();
-        fs::write(&file, "x").unwrap();
-        let missing = tmp.path().join("missing.semola-workspace");
-        let sorted = sort_startup_paths(vec![
-            file.clone(),
-            ws.clone(),
-            dir.clone(),
-            ws2.clone(),
-            missing.clone(),
-        ]);
-        assert_eq!(sorted.workspace, Some(ws));
-        assert_eq!(sorted.folders, vec![dir]);
-        // A second workspace file, and a missing one, open as files (the usual error).
-        assert_eq!(sorted.files, vec![file, ws2, missing]);
     }
 }

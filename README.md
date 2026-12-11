@@ -46,7 +46,7 @@ npm run build       # build the front end into dist/
 Single gates: `npm run check:layers`, `npm run lint`, `npm run format:check`, `npm run typecheck`,
 `npm run test -- --run`, `cargo test --manifest-path src-tauri/Cargo.toml`.
 
-**Module layers.** The code is split into four layers, FE → gateway → lib-BE4FE → core, described in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md). `npm run check:layers` reads the Rust and front-end imports and fails on a dependency the layers do not allow (`docs/architecture/layers.json`), unless `docs/architecture/baseline.json` lists it. That list holds today's known violations; it may only shrink, as the refactor tasks A1–A4 remove them. A new module must be given a layer in `layers.json`, or the check fails. Its tests: `npm run test:arch`.
+**Module layers.** The code is split into four layers, FE → gateway → lib-BE4FE → core, described in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md). The core is the `semola-core` crate in `src-tauri/crates/core`, without Tauri. `npm run check:layers` reads the Rust and front-end imports and fails on a dependency the layers do not allow (`docs/architecture/layers.json`), unless `docs/architecture/baseline.json` lists it. That list holds today's known violations; it may only shrink, as the refactor tasks A1–A4 remove them. A new module must be given a layer in `layers.json`, or the check fails. Its tests: `npm run test:arch`.
 
 ## Continuous integration
 

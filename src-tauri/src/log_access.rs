@@ -5,9 +5,9 @@ use std::path::{Path, PathBuf};
 
 use serde::Serialize;
 
-use crate::content::LogConfig;
-use crate::ipc_error::{IpcError, IpcErrorCode};
-use crate::logging;
+use semola_core::content::LogConfig;
+use semola_core::ipc_error::{IpcError, IpcErrorCode};
+use semola_core::logging;
 
 /// Payload of `get_log_info`.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
