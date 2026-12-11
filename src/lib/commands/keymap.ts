@@ -1,9 +1,7 @@
-// Default keymap (m1-command-palette, THINK decisions 2-3): keymap.json is data in VS Code's format
+// Default keymap (m1-command-palette, THINK decisions 2-3): each module's keymap.json is data in VS Code's format
 // (`key` for Windows and Linux, `mac` for macOS), so user overrides (ED-10) can replace entries
 // later. A chord is matched on the physical key (`event.code`) and on the character
 // (`event.key`), as the hand-written matchers did, so other keyboard layouts keep working.
-import DEFAULT_KEYMAP from "./keymap.json";
-
 export interface KeymapEntry {
   key: string;
   mac?: string;
@@ -26,7 +24,16 @@ export interface Binding {
   command: string;
 }
 
-export const KEYMAP: readonly KeymapEntry[] = DEFAULT_KEYMAP;
+const keymap: KeymapEntry[] = [];
+
+/** The default keymap, in contribution order; filled by setKeymap. */
+export const KEYMAP: readonly KeymapEntry[] = keymap;
+
+/** Contribution point: replaces the default keymap's content in place. */
+export function setKeymap(entries: readonly KeymapEntry[]): void {
+  keymap.length = 0;
+  for (const entry of entries) keymap.push({ ...entry });
+}
 
 /** Characters and names to KeyboardEvent.code (keys that have no letter or digit). */
 const NAMED: Record<string, string> = {

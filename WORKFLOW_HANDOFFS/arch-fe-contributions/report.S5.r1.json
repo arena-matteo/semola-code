@@ -1,0 +1,150 @@
+{
+  "schema_version": "2.0",
+  "task_id": "arch-fe-contributions",
+  "handoff_id": "arch-fe-contributions.report.S5.r1",
+  "revision": 1,
+  "created_at": "2026-12-11T14:28:28Z",
+  "stage": "report",
+  "producer": "Executor",
+  "consumer": "User",
+  "predecessor": {
+    "path": "WORKFLOW_HANDOFFS/arch-fe-contributions/plan.r1.approved.json",
+    "handoff_id": "arch-fe-contributions.plan.r1.approved",
+    "revision": 1,
+    "sha256": "a8272e3c64930105784be73af1f32b99bcd5f6a6c09f795e1f4891c554979f34"
+  },
+  "intent": {
+    "objective": "Refactor A4 of ADR-0002: each FE module declares its commands, keys, settings and texts as a contribution, merged by the shell with uniqueness checks and proven equal to today's catalogs; Workbench.svelte keeps only state, layout and views; editor no longer imports workspace; the log client moves into lib/ipc; the layer baseline becomes empty; no behaviour change.",
+    "task_class": "substantial"
+  },
+  "scope": {
+    "allowed_paths": [
+      "src",
+      "vitest.config.ts",
+      "docs/architecture",
+      "src-tauri/crates/core/src/content.rs",
+      "docs/ARCHITECTURE.md",
+      "README.md",
+      "CHANGELOG.md",
+      "project-context.md",
+      "WORKFLOW_HANDOFFS/arch-fe-contributions"
+    ],
+    "exclusions": [
+      "New features",
+      "Changes to command ids, keys, setting keys or texts",
+      "Moving the Svelte views into feature folders",
+      "Behaviour changes"
+    ],
+    "constraints": [
+      "ADR-0002 (docs/ARCHITECTURE.md) is binding; layers.json and baseline.json change only as this plan says",
+      "The merged catalogs equal the reference fixtures of today's catalogs",
+      "No behaviour change: every existing test and the end-to-end check pass; tests change only imports or file paths",
+      "Verification commands are single exact commands",
+      "Every edited file must be inside the current step's paths",
+      "Merge only after green CI",
+      "No-reply identity only"
+    ]
+  },
+  "context": {
+    "facts": [],
+    "assumptions": [],
+    "blocking_unknowns": []
+  },
+  "artifacts": [
+    {
+      "id": "PLAN",
+      "path": "WORKFLOW_HANDOFFS/arch-fe-contributions/plan.r1.approved.json",
+      "purpose": "Approved plan executed by this report",
+      "sha256": "a8272e3c64930105784be73af1f32b99bcd5f6a6c09f795e1f4891c554979f34"
+    }
+  ],
+  "acceptance_criteria": [
+    {
+      "id": "AC1",
+      "condition": "THINK 1, 2, 4: lib/contributions (type, merge, uniqueness tests); contribution points in commands, settings, i18n; today's catalogs as one shell contribution and as reference fixtures; merged equals reference; npm run verify passes.",
+      "verification": {
+        "kind": "command",
+        "instruction": "npm run verify",
+        "expected_result": "exit 0",
+        "match": {
+          "exit_code": 0
+        }
+      }
+    },
+    {
+      "id": "AC2",
+      "condition": "THINK 3, 4: contributions of editor, explorer, workspace, statusbar in their folders, the rest in the shell; core content.rs test reads the shell's settings.json; merged still equals reference; npm run verify passes.",
+      "verification": {
+        "kind": "command",
+        "instruction": "npm run verify",
+        "expected_result": "exit 0",
+        "match": {
+          "exit_code": 0
+        }
+      }
+    },
+    {
+      "id": "AC3",
+      "condition": "THINK 5: command handlers and their functions in shell modules under src/app/commands; Workbench.svelte keeps state, layout and views; npm run verify passes.",
+      "verification": {
+        "kind": "command",
+        "instruction": "npm run verify",
+        "expected_result": "exit 0",
+        "match": {
+          "exit_code": 0
+        }
+      }
+    },
+    {
+      "id": "AC4",
+      "condition": "THINK 6-8: startup.ts in the shell; log client in lib/ipc; layers.json lists lib/contributions; baseline.json empty; npm run verify passes.",
+      "verification": {
+        "kind": "command",
+        "instruction": "npm run verify",
+        "expected_result": "exit 0",
+        "match": {
+          "exit_code": 0
+        }
+      }
+    },
+    {
+      "id": "AC5",
+      "condition": "THINK 9: debug build, explorer e2e, a real start compared with the build before; ARCHITECTURE.md, README.md, CHANGELOG.md, project-context.md; PR into env/dev, CI green on three systems, squash-merge.",
+      "verification": {
+        "kind": "command",
+        "instruction": "gh run list --branch chore/arch-fe-contributions --workflow CI --limit 1",
+        "expected_result": "the latest run is listed",
+        "match": {
+          "exit_code": 0
+        }
+      }
+    }
+  ],
+  "approval": {
+    "status": "pending",
+    "evidence": null
+  },
+  "payload": {
+    "plan_ref": "PLAN",
+    "step_id": "S5",
+    "status": "PASS",
+    "correction_cycles": 1,
+    "changed_paths": [
+      "WORKFLOW_HANDOFFS/arch-fe-contributions/evidence/S5.AC5.r1.json",
+      "WORKFLOW_HANDOFFS/arch-fe-contributions/evidence/S5.ci.txt"
+    ],
+    "results": [
+      {
+        "criterion_ref": "AC5",
+        "status": "PASS",
+        "evidence": "exit_code=0; output_sha256=fa05bb3507978d7956623e1339c0848d0e363d33793e3584ed69bc3fa67b2059; WORKFLOW_HANDOFFS/arch-fe-contributions/evidence/S5.runtime.txt and S5.ci.txt. Debug builds of env/dev 202c0c5 (before) and of this branch (after); since a debug build loads its page from the Vite dev server, each ran with Vite serving its own front end (the env/dev worktree's, then this branch's). A real start with a folder and a file logs the same 10 events with the same fields, timings aside; explorer e2e 8/8 on the new build. npm run verify passes (check:layers 57 / 0 known / 0 new / 0 stale; 572 front-end tests). Docs (commit d225604): ARCHITECTURE.md (rules met, gateway log-client note, FE sub-layers met, empty baseline with what A1, A3, A4 removed, the contributions section: lib/contributions, module folders, installation, reference test, src/app/commands, views still in the shell), README.md (where keys, texts and settings live; module layers paragraph), CHANGELOG.md (A4 entry), project-context.md (where a command, its key, settings and texts go). PR #41 into env/dev; CI run 48800664331 green: actionlint, changes, msrv, handoffs, verify on Ubuntu, macOS and Windows (572 front-end tests each; Rust 114/114/108, Windows skips 6 Unix-only tests; check:layers with 0 known violations on all three). Squash-merge into env/dev follows. No correction cycle.",
+        "evidence_ref": {
+          "path": "WORKFLOW_HANDOFFS/arch-fe-contributions/evidence/S5.AC5.r1.json",
+          "sha256": "165e7ad594ccc664fdb074894fa0b10067a72fa6de0b0dedf25d80a11deb5512"
+        }
+      }
+    ],
+    "next_step": null
+  },
+  "next_action": "Human reviews the report; the next step starts only on an explicit go-ahead."
+}

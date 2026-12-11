@@ -5,7 +5,15 @@ import globals from "globals";
 
 export default ts.config(
   {
-    ignores: ["dist/", "node_modules/", "src-tauri/", ".venv/", "agent-workflow-docs/", "skills/"],
+    ignores: [
+      "dist/",
+      "node_modules/",
+      "src-tauri/",
+      ".venv/",
+      "agent-workflow-docs/",
+      "skills/",
+      "src/lib/ipc/generated/",
+    ],
   },
   js.configs.recommended,
   ...ts.configs.recommended,

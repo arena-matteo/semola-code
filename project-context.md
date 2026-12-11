@@ -22,11 +22,21 @@ belong in `agents/`, `instructions/` and `skills/`.
 - One Executor invocation runs one approved atomic step and its check.
 - Application stack (proposed in ADR-0001, confirmed by M0): Tauri 2 (Rust backend) + TypeScript
   (Svelte) UI + CodeMirror 6 + xterm.js + portable-pty.
-- **Commands** (since `m1-command-palette`): every user action registers a command
-  (`src/lib/commands/`: id in VS Code style, title and category as i18n keys in
-  `catalog.ts`, handler and `when` in the component that owns the action). Its default key, if any,
-  goes in `src/lib/commands/keymap.json`, never in a hand-written key handler; the keymap tests must
-  stay free of duplicate keys and of clashes with CodeMirror's keymaps.
+- **Module architecture** (ADR-0002, [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), since
+  `arch-module-boundaries`): layers FE (shell → features → platform) → gateway → lib-BE4FE → core, dependencies
+  only downwards; a feature never imports another feature; BE4FE modules never call each other and communicate
+  only through the core (Session state, core traits, core events); only `src/lib/ipc` talks to the back end.
+  `npm run check:layers` (in `npm run verify`) enforces it against `docs/architecture/layers.json`; the baseline
+  `docs/architecture/baseline.json` may only shrink. Changes to the core, the IPC contract, `layers.json` or the
+  baseline need the owner's approval in a plan.
+- **Commands** (since `m1-command-palette`): every user action registers a command: id in VS Code
+  style, title and category as i18n keys in the owning module's `contributions/commands.json`
+  (today the shell's `src/app/contributions/workbench/`), handler and `when` in the area module
+  of `src/app/commands/` (A4). Its default key, if any, goes in the same module's
+  `contributions/keymap.json`, never in a hand-written key handler; settings and texts go in that
+  module's `contributions/settings.json` and `locales/{en,it}.json`. Update
+  `src/app/contributions/reference/` in the same change. The keymap tests must stay free of
+  duplicate keys and of clashes with CodeMirror's keymaps.
 
 ## Repository Conventions
 

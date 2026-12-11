@@ -26,39 +26,15 @@ Inconsistencies and gaps found while reading the three inputs, each with its res
 | D12 | The owner asked on 2026-12-05 for Notepad++-like text conversions (e.g. Base64 ↔ text). FEATURES had no such group. | Added FEATURES TX-01…TX-09 (KB §n). Base64, URL and the framework are Must in M1 (`m1-text-conversions`); the rest is Should/Could in M2 (`m2-text-conversions-extra`); SAML decoding is Won't. Evolution EV-001 of task `roadmap` (change-assurance). | Base64 ↔ text is the owner's named example, so it belongs in the MVP; the other conversions refine it. |
 | D13 | The owner asked on 2026-12-05 to log all activity from the start, for debugging and for checking manual test sessions: file contents, typed text, clipboard, terminal I/O and environment included, but no passwords, usernames or session tokens; local only, never uploaded. FEATURES had no logging feature. | Added FEATURES DG-01 (Must, M0, `m0-activity-log`) and DG-02 (Should, M1, `m1-log-access`) and the §Logging architecture rule: every later task logs its user-visible actions through the logging module, and content only through its content API (redaction, size caps, setting). Evolution EV-002 of task `roadmap`. | Logging must exist before the editor and terminal so their events are captured from the first build. |
 | D14 | The owner asked on 2026-12-09, after T20, for an intermediate branch: `main` = PROD, `env/dev` = SYST TEST, feature branches cut from `env/dev`. Until then every task was squash-merged into `main`. | Task branches start from `env/dev` and are squash-merged into it; a pull request `env/dev` → `main` with a merge commit promotes to PROD, then `env/dev` is fast-forwarded; hotfixes go from `main` and are merged back. CI runs on both branches (perf on `main` only); `env/dev` is the default branch; `.githooks/pre-push` refuses direct pushes to both. Task `env-dev-branching` (CONTRIBUTING §Branches). | Finished tasks are tested together before they reach what is released, and teams can work on modules in parallel (module architecture: next task, issue #31). |
+| D15 | The owner asked on 2026-12-11 for a modular structure so that teams can own confined modules and test only integration and non-regression between them, and decided the layers FE → gateway → lib-BE4FE → core, BE4FE modules that communicate only through the core, and the Session contents. The code was one Rust crate with commands in `lib.rs` and `dialog.rs`, and 7 module dependencies broke those layers. | ADR-0002 in [ARCHITECTURE.md](ARCHITECTURE.md); `npm run check:layers` in `npm run verify` with a baseline of the 7 violations that may only shrink; refactor tasks A1–A4 ([Architecture refactor](#architecture-refactor)) before T21, then native file dialogs as the first module built under the rules. Task `arch-module-boundaries`. | Boundaries that a tool checks hold when several people work in parallel; a baseline lets the check start today without a big-bang refactor. |
 
 ## Architecture
 
 ### Module boundaries
 
-```text
-src/                         TypeScript + Svelte (UI process / webview)
-  app/                       bootstrap, workbench layout, focus management
-  lib/ipc/                   typed wrappers for every Tauri command/event (only place that calls invoke)
-  lib/commands/              command registry, palette, keymap
-  lib/settings/              schema, layering, change events
-  lib/i18n/                  t(), locales/en.json, locales/it.json, CodeMirror phrases
-  lib/editor/                DocumentManager, CodeMirror setup, large-file mode
-  lib/languages/             registry (generated), detection pipeline, lazy loaders, keyword lists
-  lib/explorer/              workspace model, tree view
-  lib/outline/               syntax-tree → outline model (JSON, XML, YAML)
-  lib/terminal/              xterm.js view, PTY client, flow control
-  lib/format/                formatter registry, JSON/XML formatters, Prettier loader, rules engine (+ Worker)
-  lib/diff/                  text/JSON/XML compare modes
-  lib/tools/epoch/           epoch engine (BigInt ns) and panel
-  lib/themes/                theme loader, VS Code subset mapping, bundled themes
-src-tauri/src/               Rust (core process)
-  main.rs / lib.rs           app setup, plugin registration, command registration
-  paths.rs                   portable data-dir resolution, scope registry (roots + data dir)
-  fs_cmds.rs                 read/write (atomic), list_dir, create/rename/delete-to-trash, search
-  encoding.rs                decode/encode (encoding_rs, chardetng), EOL detection
-  watch.rs                   notify watchers per root, debounced events
-  pty.rs                     portable-pty sessions, output channel, flow control
-  settings.rs                load/save JSON files in the data dir (atomic)
-  error.rs                   IpcError {code, message, path?}
-```
+The module architecture (ADR-0002, task `arch-module-boundaries`) is in [ARCHITECTURE.md](ARCHITECTURE.md): four layers FE → gateway → lib-BE4FE → core, FE sub-layers shell, features and platform, the Session, the module map and the rules that `npm run check:layers` checks. The tree that used to be here was the M0 plan; it no longer matched the code. The refactor that brings the code to the target is [Architecture refactor](#architecture-refactor) (A1–A4).
 
-Rules:
+Rules that stay:
 
 - The UI never touches the file system or processes directly; only `lib/ipc` calls the backend.
 - The backend holds no UI state, only resources: PTY sessions, watchers and the scope registry.
@@ -600,6 +576,82 @@ Out of scope: Create/rename/delete. Fixes to delivered work go through skills/ch
 Depends on: m1-tabs-documents
 Narrowest verification: cargo test --manifest-path src-tauri/Cargo.toml scope && npm run test:e2e -- --spec explorer (PROPOSED; real command per project-context.md after M0)
 HIGH-risk triggers: file-system writes (workspace file); path-scope security
+```
+
+#### Architecture refactor
+
+Four tasks bring the code to ADR-0002 ([ARCHITECTURE.md](ARCHITECTURE.md)) one layer at a time, before T21. Each removes baseline entries of `docs/architecture/baseline.json`; after A4 the baseline is empty. Then the native file dialogs (xdg-portal) are the first module built under the rules.
+
+#### A1 `arch-core-crate` — Core crate and Session
+
+Risk: **HIGH-risk candidate — path-scope security (Scope moves)**. Expected plan size: 4 steps. Branch: `chore/arch-core-crate` from `env/dev`.
+
+```text
+TASK REQUEST — paste into Promptizer
+Slug: arch-core-crate
+Intent: Cargo workspace under src-tauri; crate semola-core with the Session (data dir, scope with picked files and roots, open workspace, resolved settings, log context, startup arguments) and the primitives (IpcError, canonical paths and the scope check, fsutil, encoding, redaction, logging and the content API, data-dir resolution); the app crate uses it; AppState becomes the Session plus module resources.
+Task class: substantial
+Context: ADR-0002 in docs/ARCHITECTURE.md (D15). Project rules: project-context.md. Audit trail: WORKFLOW_HANDOFFS/arch-core-crate/.
+Constraints: semola-core depends on no other workspace crate and has no Tauri dependency except where the log plugin needs it; Scope keeps its tests, including ../ and symlink escapes. No behaviour change: every existing test and the end-to-end scripts pass unchanged. Plan ≤ 6 atomic steps, one Conventional Commit per step on branch chore/arch-core-crate from env/dev, PR into env/dev, no-reply identity only, manual handoffs, human approval of the exact plan revision before any edit.
+Expected evidence: cargo test of semola-core; npm run verify; check:layers with the baseline entries workspace → files and part of dialog → lib removed.
+Out of scope: Gateway split (A2), BE4FE crates (A3). Fixes to delivered work go through skills/change-assurance/SKILL.md, not this task.
+Depends on: arch-module-boundaries
+Narrowest verification: npm run verify
+HIGH-risk triggers: path-scope security (Scope moves crate)
+```
+
+#### A2 `arch-gateway` — Gateway and generated IPC client
+
+Risk: **HIGH-risk candidate — new dependency (binding generator); IPC contract**. Expected plan size: 5 steps. Branch: `chore/arch-gateway` from `env/dev`.
+
+```text
+TASK REQUEST — paste into Promptizer
+Slug: arch-gateway
+Intent: Every #[tauri::command] and event in a gateway module with no logic; dialog logic out of it; the TS types in src/lib/ipc generated from the Rust types (spike: ts-rs or specta, decided in the task's THINK); CI fails when the generated files are stale; a contract test calls every command with a fixture.
+Task class: substantial
+Context: ADR-0002 in docs/ARCHITECTURE.md (D15). Project rules: project-context.md. Audit trail: WORKFLOW_HANDOFFS/arch-gateway/.
+Constraints: The command names and payloads seen by the FE do not change; the generator's license goes in docs/DEPENDENCIES.md. No behaviour change: every existing test and the end-to-end scripts pass unchanged. Plan ≤ 6 atomic steps, one Conventional Commit per step on branch chore/arch-gateway from env/dev, PR into env/dev, no-reply identity only, manual handoffs, human approval of the exact plan revision before any edit.
+Expected evidence: Contract test; stale-bindings check in CI; npm run verify; the baseline entry dialog → lib removed.
+Out of scope: BE4FE crates (A3), FE contributions (A4). Fixes to delivered work go through skills/change-assurance/SKILL.md, not this task.
+Depends on: arch-core-crate
+Narrowest verification: npm run verify
+HIGH-risk triggers: new dependency; IPC contract
+```
+
+#### A3 `arch-be4fe-crates` — BE4FE crates
+
+Risk: **HIGH-risk candidate — more than 10 files; file-system code moves**. Expected plan size: 5 steps. Branch: `chore/arch-be4fe-crates` from `env/dev`.
+
+```text
+TASK REQUEST — paste into Promptizer
+Slug: arch-be4fe-crates
+Intent: Crates files (with large files), workspace, settings, dialogs, logs, each depending only on semola-core; their cross-calls replaced by traits the core defines and events it publishes, wired by the app at start.
+Task class: substantial
+Context: ADR-0002 in docs/ARCHITECTURE.md (D15). Project rules: project-context.md. Audit trail: WORKFLOW_HANDOFFS/arch-be4fe-crates/.
+Constraints: A BE4FE crate never depends on another; each crate's tests run alone with a fake Session. No behaviour change: every existing test and the end-to-end scripts pass unchanged. Plan ≤ 6 atomic steps, one Conventional Commit per step on branch chore/arch-be4fe-crates from env/dev, PR into env/dev, no-reply identity only, manual handoffs, human approval of the exact plan revision before any edit.
+Expected evidence: cargo test per crate; npm run verify; check:layers with every Rust baseline entry removed.
+Out of scope: FE contributions (A4). Fixes to delivered work go through skills/change-assurance/SKILL.md, not this task.
+Depends on: arch-gateway
+Narrowest verification: npm run verify
+HIGH-risk triggers: more than 10 files
+```
+
+#### A4 `arch-fe-contributions` — FE contributions and module-owned files
+
+Risk: **HIGH-risk candidate — more than 10 files**. Expected plan size: 5 steps. Branch: `chore/arch-fe-contributions` from `env/dev`.
+
+```text
+TASK REQUEST — paste into Promptizer
+Slug: arch-fe-contributions
+Intent: Each FE feature registers its contributions (commands, keys, settings, texts, views) with the shell; the catalog, keymap, settings schema and locales split per module and merged with uniqueness tests; Workbench.svelte reduced to the host; editor no longer imports workspace; the log client moves into lib/ipc.
+Task class: substantial
+Context: ADR-0002 in docs/ARCHITECTURE.md (D15). Project rules: project-context.md. Audit trail: WORKFLOW_HANDOFFS/arch-fe-contributions/.
+Constraints: Command ids, keys, setting keys and texts do not change; the merged catalogs equal today's. No behaviour change: every existing test and the end-to-end scripts pass unchanged. Plan ≤ 6 atomic steps, one Conventional Commit per step on branch chore/arch-fe-contributions from env/dev, PR into env/dev, no-reply identity only, manual handoffs, human approval of the exact plan revision before any edit.
+Expected evidence: Tests that the merged catalogs equal today's; npm run verify; the baseline empty.
+Out of scope: New features. Fixes to delivered work go through skills/change-assurance/SKILL.md, not this task.
+Depends on: arch-be4fe-crates
+Narrowest verification: npm run verify
+HIGH-risk triggers: more than 10 files
 ```
 
 #### T21 `m1-explorer-create` — Create file/folder with any extension

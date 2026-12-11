@@ -1,0 +1,166 @@
+{
+  "schema_version": "2.0",
+  "task_id": "arch-gateway",
+  "handoff_id": "arch-gateway.report.S4.r1",
+  "revision": 1,
+  "created_at": "2026-12-11T12:28:17Z",
+  "stage": "report",
+  "producer": "Executor",
+  "consumer": "User",
+  "predecessor": {
+    "path": "WORKFLOW_HANDOFFS/arch-gateway/plan.r1.approved.json",
+    "handoff_id": "arch-gateway.plan.r1.approved",
+    "revision": 1,
+    "sha256": "507e42c12db57b7ef348f389a4272dba73588b570fdd9cfd1f2fdf860c687469"
+  },
+  "intent": {
+    "objective": "Refactor A2 of ADR-0002: every Tauri command in a gateway module (src-tauri/src/gateway) with no logic, the dialog logic left in its BE4FE module; the IPC types generated with ts-rs into src/lib/ipc/generated (a Rust test fails when they are stale); the FE client typed against the generated command table; a contract test calls every command through the real IPC layer; no behaviour change.",
+    "task_class": "substantial"
+  },
+  "scope": {
+    "allowed_paths": [
+      "src-tauri/Cargo.toml",
+      "src-tauri/Cargo.lock",
+      "src-tauri/crates/core",
+      "src-tauri/src",
+      "src/lib/ipc",
+      "src/lib/log.ts",
+      ".prettierignore",
+      "eslint.config.js",
+      "docs/architecture",
+      "docs/ARCHITECTURE.md",
+      "docs/DEPENDENCIES.md",
+      "README.md",
+      "CHANGELOG.md",
+      "WORKFLOW_HANDOFFS/arch-gateway"
+    ],
+    "exclusions": [
+      "BE4FE crates (A3)",
+      "FE contributions (A4)",
+      "New commands or events",
+      "Changing command names, argument names or payloads",
+      "ts-rs in the release binary"
+    ],
+    "constraints": [
+      "ADR-0002 (docs/ARCHITECTURE.md) is binding",
+      "Owner approval needed for the IPC contract and the new dependency: this plan",
+      "No behaviour change: every existing test and the end-to-end check pass unchanged",
+      "Verification commands are single exact commands",
+      "Every edited file must be inside the current step's paths",
+      "Merge only after green CI",
+      "No-reply identity only"
+    ]
+  },
+  "context": {
+    "facts": [],
+    "assumptions": [],
+    "blocking_unknowns": []
+  },
+  "artifacts": [
+    {
+      "id": "PLAN",
+      "path": "WORKFLOW_HANDOFFS/arch-gateway/plan.r1.approved.json",
+      "purpose": "Approved plan executed by this report",
+      "sha256": "507e42c12db57b7ef348f389a4272dba73588b570fdd9cfd1f2fdf860c687469"
+    }
+  ],
+  "acceptance_criteria": [
+    {
+      "id": "AC1",
+      "condition": "THINK 1: every command in src-tauri/src/gateway, same names and payloads; lib.rs holds run() and the module list; dialog.rs only dialog logic; layers.json knows gateway; npm run verify passes.",
+      "verification": {
+        "kind": "command",
+        "instruction": "npm run verify",
+        "expected_result": "exit 0",
+        "match": {
+          "exit_code": 0
+        }
+      }
+    },
+    {
+      "id": "AC2",
+      "condition": "THINK 2-3: ts-rs behind the core feature bindings and as an app dev-dependency; generated types and commands.ts in src/lib/ipc/generated; the bindings test fails on stale files; npm run verify passes.",
+      "verification": {
+        "kind": "command",
+        "instruction": "npm run verify",
+        "expected_result": "exit 0",
+        "match": {
+          "exit_code": 0
+        }
+      }
+    },
+    {
+      "id": "AC3",
+      "condition": "THINK 4: types.ts re-exports the generated types; the client functions keep their names and signatures and are typed against commands.ts; every FE test passes unchanged; npm run verify passes.",
+      "verification": {
+        "kind": "command",
+        "instruction": "npm run verify",
+        "expected_result": "exit 0",
+        "match": {
+          "exit_code": 0
+        }
+      }
+    },
+    {
+      "id": "AC4",
+      "condition": "THINK 5: the contract test calls every command in COMMANDS through the real IPC layer; npm run verify passes.",
+      "verification": {
+        "kind": "command",
+        "instruction": "npm run verify",
+        "expected_result": "exit 0",
+        "match": {
+          "exit_code": 0
+        }
+      }
+    },
+    {
+      "id": "AC5",
+      "condition": "THINK 6-7: debug build, explorer e2e, a real start compared with the build before; ARCHITECTURE.md, DEPENDENCIES.md (ts-rs, MIT), README.md, CHANGELOG.md; PR into env/dev, CI green on three systems, squash-merge.",
+      "verification": {
+        "kind": "command",
+        "instruction": "gh run list --branch chore/arch-gateway --workflow CI --limit 1",
+        "expected_result": "the latest run is listed",
+        "match": {
+          "exit_code": 0
+        }
+      }
+    }
+  ],
+  "approval": {
+    "status": "pending",
+    "evidence": null
+  },
+  "payload": {
+    "plan_ref": "PLAN",
+    "step_id": "S4",
+    "status": "PASS",
+    "correction_cycles": 4,
+    "changed_paths": [
+      "src-tauri/Cargo.toml",
+      "src-tauri/src/dialog.rs",
+      "src-tauri/src/files.rs",
+      "src-tauri/src/gateway/app.rs",
+      "src-tauri/src/gateway/contract.rs",
+      "src-tauri/src/gateway/dialogs.rs",
+      "src-tauri/src/gateway/logs.rs",
+      "src-tauri/src/gateway/mod.rs",
+      "src-tauri/src/large.rs",
+      "src-tauri/src/lib.rs",
+      "src-tauri/src/log_access.rs",
+      "src-tauri/src/workspace.rs"
+    ],
+    "results": [
+      {
+        "criterion_ref": "AC4",
+        "status": "PASS",
+        "evidence": "exit_code=0; output_sha256=a493e9da4de7b338a128d63a9c16eba6aff0e11f7e8689ba0ad71f8f83e9d46a; npm run verify passes (62 app tests, 3 new contract tests; 52 core; 563 Vitest; check:layers 53 / 4 known / 0 new / 0 stale); cargo +1.94.0 check --workspace passes; neither ts-rs nor tauri's test feature is in the app's normal dependency tree (cargo tree). tauri dev-dependency with feature test. The handler list is one macro, invoke_handler!, in gateway/mod.rs, used by run() and by the contract test, so both register the same commands. get_app_info, open_logs_folder and the dialog commands are generic over the Tauri runtime (same behaviour with the real runtime). src-tauri/src/gateway/contract.rs: a mock app (tauri::test::mock_builder) with the Session on a temporary data directory, dialog::Guard, large::Sessions and StartupHandout calls the commands by name through get_ipc_response with JSON arguments shaped as the front end sends them: 23 run and their answers are parsed into their result types (Deserialize derived for the result types in test builds only; IpcError and StartupWorkspace through wire mirrors with deny_unknown_fields); 6 errors checked for their IpcError code (read_settings OutOfScope, read_file NotFound, write_chunk after abort Internal, list_dir after remove_root OutOfScope, open_logs_folder NotFound without opening a file manager); the 5 OS-dialog commands called with a wrong argument answer 'invalid args ... <command>'; the set of commands called equals the table. An unknown command is not an argument error. Proof: renaming list_dir in the test, and removing remove_root from the handler list, each failed the test with 'Command ... not found'; both restored. Deviations: ReadResult (untagged, with &'static str fields) is parsed as the variant expected (FileText, LargeOpen) instead of the enum; open_logs_folder runs for real (no logs folder: NotFound) rather than being registration-only. Correction cycles: Deserialize of the untagged ReadResult (lifetime), an expected error code (the code answers OutOfScope for a non-settings file), an unused field, and the handler macro first placed in lib.rs, which made the known lib -> gateway edge visible as a new violation; it now lives in the gateway module.",
+        "evidence_ref": {
+          "path": "WORKFLOW_HANDOFFS/arch-gateway/evidence/S4.AC4.r1.json",
+          "sha256": "c187060b36e5fc3d882c137e45ff4593d0f495bb2cb963d6d785ad78c104934f"
+        }
+      }
+    ],
+    "next_step": "S5"
+  },
+  "next_action": "Human reviews the report; the next step starts only on an explicit go-ahead."
+}

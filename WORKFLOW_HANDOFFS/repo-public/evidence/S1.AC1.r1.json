@@ -1,0 +1,20 @@
+{
+  "schema": 1,
+  "task_id": "repo-public",
+  "plan_path": "WORKFLOW_HANDOFFS/repo-public/plan.r1.approved.json",
+  "plan_sha256": "88d2dfe20a66afc831993e9f3935aeb0e5a25a3657d21da30bd28676ab4b1b9e",
+  "step_id": "S1",
+  "criterion_ref": "AC1",
+  "command": "gh api repos/arena-matteo/semola-code --jq .visibility",
+  "cwd": ".",
+  "started_at": "2026-12-11T10:33:16Z",
+  "duration_seconds": 0.534,
+  "exit_code": 0,
+  "timed_out": false,
+  "output_tail": "public\n",
+  "output_sha256": "cde1925e8f892f5ddaadebfecbdd060398f5d76d3d19224f60d08343d3bbde20",
+  "match": {
+    "exit_code": 0
+  },
+  "match_result": true
+}

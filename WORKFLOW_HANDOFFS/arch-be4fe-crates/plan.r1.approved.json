@@ -1,0 +1,296 @@
+{
+  "schema_version": "2.0",
+  "task_id": "arch-be4fe-crates",
+  "revision": 1,
+  "intent": {
+    "objective": "Refactor A3 of ADR-0002: the BE4FE modules become five crates in src-tauri/crates (semola-files with large files, semola-workspace, semola-settings, semola-dialogs, semola-logs), each depending only on semola-core and external crates; the layer check knows them and the last Rust baseline entry (files -> large) is removed; the IPC contract and behaviour do not change.",
+    "task_class": "substantial"
+  },
+  "scope": {
+    "allowed_paths": [
+      "src-tauri/Cargo.toml",
+      "src-tauri/Cargo.lock",
+      "src-tauri/crates",
+      "src-tauri/src",
+      "docs/architecture",
+      "docs/ARCHITECTURE.md",
+      "docs/DEPENDENCIES.md",
+      "README.md",
+      "CHANGELOG.md",
+      "WORKFLOW_HANDOFFS/arch-be4fe-crates"
+    ],
+    "exclusions": [
+      "FE contributions (A4)",
+      "Changes to the IPC contract or the generated bindings",
+      "New commands, traits or events (no cross-call is left to replace)",
+      "Behaviour changes"
+    ],
+    "constraints": [
+      "ADR-0002 (docs/ARCHITECTURE.md) is binding; layers.json and baseline.json change only as this plan says",
+      "A BE4FE crate never depends on another, not even as a dev-dependency",
+      "No behaviour change: every existing test and the end-to-end check pass unchanged",
+      "Verification commands are single exact commands",
+      "Every edited file must be inside the current step's paths",
+      "Merge only after green CI",
+      "No-reply identity only"
+    ]
+  },
+  "context": {
+    "facts": [
+      {
+        "id": "F1",
+        "statement": "The owner asked to proceed with the next architecture task, A3.",
+        "source_ref": "A1",
+        "locator": "Request"
+      },
+      {
+        "id": "F2",
+        "statement": "The BE4FE modules use only semola_core and external crates, except files -> large (the last Rust baseline entry).",
+        "source_ref": "A2",
+        "locator": "Evidence"
+      },
+      {
+        "id": "F3",
+        "statement": "dialog and log_access tests read the app's capabilities file; a dialog test uses files::read_file.",
+        "source_ref": "A2",
+        "locator": "Evidence"
+      }
+    ],
+    "assumptions": [
+      "U1: moving the modules does not change the ts-rs output (checked by the bindings test in every step)."
+    ],
+    "blocking_unknowns": []
+  },
+  "artifacts": [
+    {
+      "id": "A1",
+      "path": "WORKFLOW_HANDOFFS/arch-be4fe-crates/REQUEST.md",
+      "purpose": "Owner request and the roadmap task request"
+    },
+    {
+      "id": "A2",
+      "path": "WORKFLOW_HANDOFFS/arch-be4fe-crates/THINK.md",
+      "purpose": "Decision record"
+    }
+  ],
+  "acceptance_criteria": [
+    {
+      "id": "AC1",
+      "condition": "THINK 1-3, 5, 6: crates semola-settings and semola-logs; log_access capability test in the app; npm run verify passes.",
+      "verification": {
+        "kind": "command",
+        "instruction": "npm run verify",
+        "expected_result": "exit 0",
+        "match": {
+          "exit_code": 0
+        }
+      }
+    },
+    {
+      "id": "AC2",
+      "condition": "THINK 1-3, 6: crate semola-files (files + large); baseline entry rust files -> large removed; npm run verify passes.",
+      "verification": {
+        "kind": "command",
+        "instruction": "npm run verify",
+        "expected_result": "exit 0",
+        "match": {
+          "exit_code": 0
+        }
+      }
+    },
+    {
+      "id": "AC3",
+      "condition": "THINK 1-3, 6: crate semola-workspace; npm run verify passes.",
+      "verification": {
+        "kind": "command",
+        "instruction": "npm run verify",
+        "expected_result": "exit 0",
+        "match": {
+          "exit_code": 0
+        }
+      }
+    },
+    {
+      "id": "AC4",
+      "condition": "THINK 1-6: crate semola-dialogs with tauri and tauri-plugin-dialog; its scope test without files; dialog capability test in the app; no BE4FE module left in src-tauri/src; npm run verify passes.",
+      "verification": {
+        "kind": "command",
+        "instruction": "npm run verify",
+        "expected_result": "exit 0",
+        "match": {
+          "exit_code": 0
+        }
+      }
+    },
+    {
+      "id": "AC5",
+      "condition": "THINK 3, 7: cargo test per crate; debug build, explorer e2e, a real start compared with the build before; ARCHITECTURE.md, DEPENDENCIES.md, README.md, CHANGELOG.md; PR into env/dev, CI green on three systems, squash-merge.",
+      "verification": {
+        "kind": "command",
+        "instruction": "gh run list --branch chore/arch-be4fe-crates --workflow CI --limit 1",
+        "expected_result": "the latest run is listed",
+        "match": {
+          "exit_code": 0
+        }
+      }
+    }
+  ],
+  "approval": {
+    "status": "approved",
+    "evidence": {
+      "source_ref": "wf approve WORKFLOW_HANDOFFS/arch-be4fe-crates/plan.r1.json",
+      "statement": "Approved arch-be4fe-crates plan r1",
+      "approved_revision": 1,
+      "approved_sha256": "e641e065349d74d37815161898115cfb1da681c2f4312cdce48e3e807921a370",
+      "approved_by": "semola",
+      "approved_at": "2026-12-11T12:56:57Z"
+    }
+  },
+  "created_at": "2026-12-11T12:56:57Z",
+  "predecessor": {
+    "path": "WORKFLOW_HANDOFFS/arch-be4fe-crates/prompt.r1.json",
+    "handoff_id": "arch-be4fe-crates.prompt.r1",
+    "revision": 1
+  },
+  "handoff_id": "arch-be4fe-crates.plan.r1.approved",
+  "stage": "plan",
+  "producer": "Planner",
+  "consumer": "Executor",
+  "payload": {
+    "summary": "5 steps: crates settings and logs (S1); files with large files, removing the last Rust baseline entry (S2); workspace (S3); dialogs (S4); per-crate tests, end-to-end, docs, PR, CI, merge (S5). Risk HIGH: more than 10 files, file-system code moves crate. Rollback: revert the squash commit.",
+    "decision_record": "A2",
+    "risk": {
+      "level": "HIGH",
+      "triggers": [
+        "more than 10 files",
+        "file-system code moves crate"
+      ]
+    },
+    "steps": [
+      {
+        "id": "S1",
+        "action": "THINK 1-3, 5, 6: crates/settings (semola-settings: settings.rs) and crates/logs (semola-logs: log_access.rs + retention.rs) with git mv and their tests; feature bindings for their IPC types (LogInfo); gateway and lib.rs use them by crate name; the log_access capability test moves to gateway/logs.rs; layers.json lists both crates (be4fe) and drops the modules.",
+        "paths": [
+          "src-tauri/Cargo.toml",
+          "src-tauri/Cargo.lock",
+          "src-tauri/crates",
+          "src-tauri/src",
+          "docs/architecture"
+        ],
+        "depends_on": [],
+        "acceptance_refs": [
+          "AC1"
+        ],
+        "verification": {
+          "kind": "command",
+          "instruction": "npm run verify",
+          "expected_result": "exit 0",
+          "match": {
+            "exit_code": 0
+          }
+        }
+      },
+      {
+        "id": "S2",
+        "action": "THINK 1-3, 6: crates/files (semola-files: files.rs + large.rs, encoding_rs) with git mv and their tests; feature bindings for FileText, ReadResult, WriteResult, LargeOpen, TooLarge, Limits, Chunk; gateway uses semola_files; layers.json; baseline.json loses rust files -> large.",
+        "paths": [
+          "src-tauri/Cargo.toml",
+          "src-tauri/Cargo.lock",
+          "src-tauri/crates",
+          "src-tauri/src",
+          "docs/architecture"
+        ],
+        "depends_on": [
+          "S1"
+        ],
+        "acceptance_refs": [
+          "AC2"
+        ],
+        "verification": {
+          "kind": "command",
+          "instruction": "npm run verify",
+          "expected_result": "exit 0",
+          "match": {
+            "exit_code": 0
+          }
+        }
+      },
+      {
+        "id": "S3",
+        "action": "THINK 1-3, 6: crates/workspace (semola-workspace: workspace.rs) with git mv and its tests; feature bindings for EntryKind, LinkTarget, Entry, Listing, WorkspaceFolder, Workspace; gateway uses semola_workspace; layers.json.",
+        "paths": [
+          "src-tauri/Cargo.toml",
+          "src-tauri/Cargo.lock",
+          "src-tauri/crates",
+          "src-tauri/src",
+          "docs/architecture"
+        ],
+        "depends_on": [
+          "S2"
+        ],
+        "acceptance_refs": [
+          "AC3"
+        ],
+        "verification": {
+          "kind": "command",
+          "instruction": "npm run verify",
+          "expected_result": "exit 0",
+          "match": {
+            "exit_code": 0
+          }
+        }
+      },
+      {
+        "id": "S4",
+        "action": "THINK 1-6: crates/dialogs (semola-dialogs: dialog.rs, tauri, tauri-plugin-dialog) with git mv and its tests; dialog_picked_paths_enter_the_scope checks Scope::check instead of files::read_file; the capability test moves to gateway/dialogs.rs; feature bindings for Prompt, SavePrompt, SaveChoice; lib.rs registers on_window_event from semola_dialogs; layers.json; no BE4FE module left in src-tauri/src.",
+        "paths": [
+          "src-tauri/Cargo.toml",
+          "src-tauri/Cargo.lock",
+          "src-tauri/crates",
+          "src-tauri/src",
+          "docs/architecture"
+        ],
+        "depends_on": [
+          "S3"
+        ],
+        "acceptance_refs": [
+          "AC4"
+        ],
+        "verification": {
+          "kind": "command",
+          "instruction": "npm run verify",
+          "expected_result": "exit 0",
+          "match": {
+            "exit_code": 0
+          }
+        }
+      },
+      {
+        "id": "S5",
+        "action": "THINK 3, 7: cargo test -p for each of the six crates; debug build; scripts/e2e/explorer.py; a real start with a folder and a file compared with the env/dev build before this task; ARCHITECTURE.md (module map, baseline: no Rust entry), DEPENDENCIES.md (the crates and their dependencies), README.md, CHANGELOG.md; push, PR into env/dev, CI green on Ubuntu, macOS and Windows, squash-merge.",
+        "paths": [
+          "docs/ARCHITECTURE.md",
+          "docs/DEPENDENCIES.md",
+          "README.md",
+          "CHANGELOG.md",
+          "WORKFLOW_HANDOFFS/arch-be4fe-crates/evidence"
+        ],
+        "depends_on": [
+          "S4"
+        ],
+        "acceptance_refs": [
+          "AC5"
+        ],
+        "verification": {
+          "kind": "command",
+          "instruction": "gh run list --branch chore/arch-be4fe-crates --workflow CI --limit 1",
+          "expected_result": "the latest run is listed",
+          "match": {
+            "exit_code": 0
+          }
+        }
+      }
+    ]
+  },
+  "next_action": "Owner reviews and approves the exact plan revision with wf approve."
+}

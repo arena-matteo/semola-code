@@ -1,0 +1,132 @@
+{
+  "schema_version": "2.0",
+  "task_id": "arch-module-boundaries",
+  "handoff_id": "arch-module-boundaries.report.S2.r1",
+  "revision": 1,
+  "created_at": "2026-12-11T09:47:42Z",
+  "stage": "report",
+  "producer": "Executor",
+  "consumer": "User",
+  "predecessor": {
+    "path": "WORKFLOW_HANDOFFS/arch-module-boundaries/plan.r1.approved.json",
+    "handoff_id": "arch-module-boundaries.plan.r1.approved",
+    "revision": 1,
+    "sha256": "54a40303ab9285c1dbabc96797b1ef97279d9b8a70518093e00f161895a10dd2"
+  },
+  "intent": {
+    "objective": "Module architecture decided by the owner: FE (shell, features, platform) -> gateway (Tauri commands, generated TS client) -> lib-BE4FE (modules that never call each other) -> core (shared Session and primitives); ADR-0002 and docs/ARCHITECTURE.md, ROADMAP refactor tasks A1-A4, and an automatic layer check in npm run verify with a shrinking baseline of today's violations.",
+    "task_class": "substantial"
+  },
+  "scope": {
+    "allowed_paths": [
+      "docs/ARCHITECTURE.md",
+      "docs/ROADMAP.md",
+      "project-context.md",
+      "docs/architecture",
+      "scripts/arch",
+      "package.json",
+      "README.md",
+      "CHANGELOG.md",
+      "WORKFLOW_HANDOFFS/arch-module-boundaries"
+    ],
+    "exclusions": [
+      "Moving any application code (refactor tasks A1-A4)",
+      "Generated IPC bindings and the contract test (A2)",
+      "Cargo workspace and crates (A1, A3)",
+      "FE contributions and splitting shared files (A4)",
+      "Native file dialogs (xdg-portal)",
+      "CODEOWNERS (when a second person joins)",
+      "Fixes to delivered work (change-assurance)"
+    ],
+    "constraints": [
+      "Owner decisions: layers FE -> gateway -> lib-BE4FE -> core; BE4FE modules communicate only through the core; Session contents as proposed",
+      "The layer check uses only Node's standard library and runs on Windows, macOS and Linux",
+      "A baseline entry may only be removed, never added to hide a parser error",
+      "Verification commands are single exact commands",
+      "Every edited file must be inside the current step's paths",
+      "Plan <= 6 atomic steps, one Conventional Commit per step on branch chore/arch-module-boundaries from env/dev, PR into env/dev, no-reply identity only, manual handoffs",
+      "Owner approves the exact plan revision with wf approve before any edit (MEDIUM: binding rules, new check in npm run verify)"
+    ]
+  },
+  "context": {
+    "facts": [],
+    "assumptions": [],
+    "blocking_unknowns": []
+  },
+  "artifacts": [
+    {
+      "id": "PLAN",
+      "path": "WORKFLOW_HANDOFFS/arch-module-boundaries/plan.r1.approved.json",
+      "purpose": "Approved plan executed by this report",
+      "sha256": "54a40303ab9285c1dbabc96797b1ef97279d9b8a70518093e00f161895a10dd2"
+    }
+  ],
+  "acceptance_criteria": [
+    {
+      "id": "AC1",
+      "condition": "THINK decisions 1, 2, 4-6: docs/ARCHITECTURE.md (ADR-0002 and the reference: layers, module map today and target, rules, Session, communication through the core, IPC contract, test levels, ownership); ROADMAP §Module boundaries replaced by a pointer, decision D15, section Architecture refactor with task requests A1-A4; project-context.md architecture rule; Prettier clean.",
+      "verification": {
+        "kind": "command",
+        "instruction": "npx prettier --check docs/ARCHITECTURE.md docs/ROADMAP.md project-context.md",
+        "expected_result": "exit 0",
+        "match": {
+          "exit_code": 0
+        }
+      }
+    },
+    {
+      "id": "AC2",
+      "condition": "THINK decision 3: docs/architecture/layers.json and baseline.json (7 entries, each naming its refactor task); scripts/arch/check-layers.mjs fails on a new violation and on a stale baseline entry; unit tests with node --test; npm run check:layers in npm run verify; npm run verify passes.",
+      "verification": {
+        "kind": "command",
+        "instruction": "npm run verify",
+        "expected_result": "exit 0",
+        "match": {
+          "exit_code": 0
+        }
+      }
+    },
+    {
+      "id": "AC3",
+      "condition": "README and CHANGELOG mention the architecture and the check; the PR into env/dev is merged after green CI, or the owner records an exception with local CI evidence while the Actions quota is used up.",
+      "verification": {
+        "kind": "command",
+        "instruction": "gh run list --branch chore/arch-module-boundaries --workflow CI --limit 1",
+        "expected_result": "the latest run is listed",
+        "match": {
+          "exit_code": 0
+        }
+      }
+    }
+  ],
+  "approval": {
+    "status": "pending",
+    "evidence": null
+  },
+  "payload": {
+    "plan_ref": "PLAN",
+    "step_id": "S2",
+    "status": "PASS",
+    "correction_cycles": 1,
+    "changed_paths": [
+      "docs/architecture/baseline.json",
+      "docs/architecture/layers.json",
+      "package.json",
+      "scripts/arch/check-layers.mjs",
+      "scripts/arch/check-layers.test.mjs"
+    ],
+    "results": [
+      {
+        "criterion_ref": "AC2",
+        "status": "PASS",
+        "evidence": "exit_code=0; output_sha256=31490bb9a953ccbc9125c7e50aba990b039d633568b17bb9b2a946eadbad9936; npm run verify passes (check:layers and test:arch now first in the chain, then lint, format, typecheck, 563 Vitest tests, cargo fmt/clippy/test). evidence/S2.check-layers.txt: the real tree gives 60 module dependencies, 8 known violations, 0 new, 0 stale; with a baseline missing one entry and holding a fake one the check exits 1 naming both; node --test: 8 tests pass. docs/architecture/layers.json: 15 Rust modules (lib gateway; dialog, files, large, workspace, settings, log_access, retention be4fe; content, logging, redact, data_dir, fsutil, ipc_error, encoding core; main ignored), FE paths (app, App.svelte, main.ts shell; lib/editor, explorer, workspace, statusbar feature; lib/commands, settings, i18n, ipc, log.ts, app-info.ts platform), allowed directions, Tauri back-end packages only in lib/ipc. docs/architecture/baseline.json: 8 edges = the 7 violations of THINK (lib/log.ts counted once there, here once per package: api/core and plugin-log), each with the task that removes it. scripts/arch/check-layers.mjs: Node standard library; strips #[cfg(test)] items (braced blocks and `mod x;`), reads crate:: uses including grouped ones, maps non-module names to the crate root (lib); reads FE static, re-export, side-effect and dynamic imports outside *.test.ts; a file or module without a layer is an error (exit 2), so new modules must be classified. Correction cycle: the first version missed extensionless imports of a file module ('../log' -> lib/log.ts), 54 instead of 60 edges against the prototype; fixed and compared edge by edge. ESLint and Prettier clean on scripts/arch.",
+        "evidence_ref": {
+          "path": "WORKFLOW_HANDOFFS/arch-module-boundaries/evidence/S2.AC2.r1.json",
+          "sha256": "11d28c1cdf7fd32d923f34c2127787db60639a1b75d6a094f61ac6664a669aeb"
+        }
+      }
+    ],
+    "next_step": "S3"
+  },
+  "next_action": "Human reviews the report; the next step starts only on an explicit go-ahead."
+}

@@ -1,0 +1,22 @@
+$ npm run check:layers
+check:layers: 60 module dependencies, 8 known violations in the baseline, 0 new, 0 stale
+exit 0
+
+$ node scripts/arch/check-layers.mjs --baseline <scratch>/bad-baseline.json   (first entry dropped, a fake 'rust lib -> pty' added)
+check:layers: NEW violation rust dialog -> files (ADR-0002, docs/ARCHITECTURE.md)
+check:layers: baseline entry no longer occurs, remove it from baseline.json: rust lib -> pty
+check:layers: 60 module dependencies, 7 known violations in the baseline, 1 new, 1 stale
+exit 1
+
+$ npm run test:arch
+ok 1 - stripCfgTest drops test blocks with nested braces and `mod tests;`
+ok 2 - rustUses reads plain, nested and grouped uses and root items
+ok 3 - feImports reads static imports, re-exports, side-effect and dynamic imports
+ok 4 - a tree that follows the layers has no violations; tests and cfg(test) are ignored
+ok 5 - module-to-module calls, upward uses, feature to feature and back-end packages are violations
+ok 6 - a module without a layer is an error, not a silent pass
+ok 7 - compare: known entries pass, new violations and stale entries fail
+ok 8 - main exits 0 with a matching baseline and 1 with a new or stale entry
+# tests 8
+# pass 8
+# fail 0

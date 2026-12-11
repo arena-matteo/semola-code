@@ -2,7 +2,6 @@
   // The workbench shell: activity bar, side bar, editor area, panel and status bar,
   // with two splitters. Layout state lives in the layout store (single source of truth).
   import { onMount } from "svelte";
-  import { get } from "svelte/store";
   import { t } from "../lib/i18n";
   import type { AppInfo } from "../lib/ipc/types";
   import ActivityBar from "./ActivityBar.svelte";
@@ -11,27 +10,14 @@
   import CommandPalette from "./CommandPalette.svelte";
   import InputBox from "./InputBox.svelte";
   import QuickPick, { type QuickPickItem } from "./QuickPick.svelte";
-  import {
-    EOLS,
-    encodingChoices,
-    encodingLabel,
-    encodingStatus,
-    type EncodingChoice,
-  } from "../lib/editor/encodings";
+  import { encodingStatus } from "../lib/editor/encodings";
   import { listEncodings } from "../lib/ipc/files";
-  import { SAMPLE_CHARS } from "../lib/editor/large";
   import {
     createStatusBarItems,
     type StatusBarItemHandle,
     type StatusBarItems,
   } from "../lib/statusbar/items";
-  import { INDENT_SIZES, detectIndentation, type Indentation } from "../lib/editor/indentation";
   import { gotoPrompt, parseGotoLine } from "../lib/editor/goto";
-  import {
-    addSelectionToNextFindMatch,
-    insertCursor,
-    selectHighlights,
-  } from "../lib/editor/multicursor";
   import FindWidget from "./FindWidget.svelte";
   import {
     EMPTY_FIND,
@@ -50,49 +36,45 @@
     type Match,
   } from "../lib/editor/find";
   import { EditorView } from "@codemirror/view";
-  import type { Encoding, Eol } from "../lib/ipc/types";
-  import { MAX_MARKER_LENGTH, markerDropped, markerText } from "../lib/commands/log-access";
+  import type { Encoding } from "../lib/ipc/types";
+  import { MAX_MARKER_LENGTH } from "../lib/commands/log-access";
   import { getLogInfo, openLogsFolder } from "../lib/ipc/log";
-  import { describeIpcError } from "../lib/ipc/app";
   import type { LogInfo } from "../lib/ipc/types";
   import Panel from "./Panel.svelte";
   import Sidebar from "./Sidebar.svelte";
   import Explorer from "./Explorer.svelte";
-  import { explorer as appExplorer, isInside, type ExplorerTree } from "../lib/explorer/tree";
+  import { explorer as appExplorer, type ExplorerTree } from "../lib/explorer/tree";
   import { explorerOptions, setShowHidden } from "../lib/explorer/options.svelte";
-  import {
-    isWorkspaceFile,
-    workspace as appWorkspace,
-    type WorkspaceStore,
-  } from "../lib/workspace/workspace";
+  import { workspace as appWorkspace, type WorkspaceStore } from "../lib/workspace/workspace";
   import Splitter from "./Splitter.svelte";
   import StatusBar from "./StatusBar.svelte";
   import { UNBOUNDED, panelBounds, sidebarBounds, type Container } from "./layout/model";
   import { createLayoutActions, type LogFn } from "./layout/actions";
-  import { COMMANDS, type CommandId } from "../lib/commands/catalog";
+  import type { CommandId } from "../lib/commands/catalog";
   import { bindingsFor, commandForEvent, commandLabel } from "../lib/commands/keymap";
-  import {
-    createCommandRegistry,
-    type CommandRegistry,
-    type CommandSource,
-  } from "../lib/commands/registry";
+  import { createCommandRegistry, type CommandRegistry } from "../lib/commands/registry";
   import { switchLocale } from "../lib/i18n/switch";
   import { activeSettingsStore } from "../lib/settings/app";
-  import { isSettingsFile, settingsFilePath } from "../lib/settings/file";
   import type { SettingsStore } from "../lib/settings/store";
-  import { writeSettings } from "../lib/ipc/app";
   import { layout as appLayout, type LayoutStore } from "./layout/store";
   import { logContent, logEvent, type ContentKind } from "../lib/log";
-  import {
-    documents as appDocuments,
-    type DocumentsStore,
-    type TabKey,
-  } from "../lib/editor/documents";
+  import { documents as appDocuments, type DocumentsStore } from "../lib/editor/documents";
   import { createEditBatcher, type Cursor } from "../lib/editor/editor";
   import type { EditorApi } from "./CodeEditor.svelte";
   import type { ViewUpdate } from "@codemirror/view";
   import { isMacPlatform } from "./platform";
   import { afterNextPaint, reportReady } from "./ready-events";
+  import { registerHandlers, type WorkbenchContext } from "./commands/context";
+  import { SHOW_COMMANDS, layoutCommands } from "./commands/layout";
+  import { createFileActions, fileCommands } from "./commands/files";
+  import { preferenceCommands } from "./commands/preferences";
+  import { createLogActions, logCommands } from "./commands/logs";
+  import { createTabActions, tabCommands } from "./commands/tabs";
+  import { createEncodingActions, encodingCommands } from "./commands/encoding";
+  import { createIndentationActions, indentationCommands } from "./commands/indentation";
+  import { findCommands, type FindOption } from "./commands/find";
+  import { selectionCommands } from "./commands/selection";
+  import { createExplorerActions, explorerCommands } from "./commands/explorer";
 
   interface Props {
     info: AppInfo | null;
@@ -210,117 +192,49 @@
     documents.showSpecial("settings");
   }
 
-  function activate(key: TabKey) {
-    documents.activate(key);
-    if (typeof key === "number") editor?.focus();
-  }
-
-  const activeKey = () => get(documents).active;
-  const tabCount = () => get(documents).tabs.length;
-
-  /** Runs a close and gives the focus to the document that is now shown. */
-  async function closing(run: () => Promise<unknown>) {
-    edits.flush();
-    await run();
-    if (documents.current()) editor?.focus();
-  }
-
-  const closeTab = (key: TabKey) => closing(() => documents.close(key));
-  const closeOthers = (key: TabKey) => closing(() => documents.closeOthers(key));
-  const closeAll = () => closing(() => documents.closeAll());
-
-  function step(delta: -1 | 1) {
-    if (delta === 1) documents.next();
-    else documents.previous();
-    if (documents.current()) editor?.focus();
-  }
-
-  const isSettingsPath = (path: string) =>
-    info !== null && isSettingsFile(path, info.dataDir, info.os === "windows");
-
-  /** Opens settings.json in the editor, creating it as {} when it does not exist yet. */
-  async function openSettingsFile() {
-    if (!info) return;
-    const path = settingsFilePath(info.dataDir);
-    if ((await documents.openPath(path, { create: () => writeSettings({}) })) === "opened") {
-      editor?.focus();
-    }
-  }
-
-  async function openFile() {
-    if ((await documents.open()) === "opened") editor?.focus();
-  }
-
-  const canSave = () =>
-    editor !== null && documents.current() !== null && !documents.current()!.readOnly;
-
-  async function saveFile(action: "save" | "saveAs") {
-    edits.flush();
-    if (!editor || !documents.current()) return;
-    const text = documents.current()?.large ? editor.getDoc() : editor.getText();
-    const outcome = await (action === "save" ? documents.save(text) : documents.saveAs(text));
-    // A hand edit of settings.json applies at once (and updates the warning).
-    const path = documents.current()?.path ?? "";
-    if (outcome === "saved" && isSettingsPath(path)) {
-      (settings ?? activeSettingsStore())?.load().catch(() => undefined);
-    }
-    // So does a hand edit of the open workspace file (m1-explorer-multiroot).
-    if (outcome === "saved" && isWorkspaceFile(path)) void workspace.reloadIfOpen(path);
-    editor?.focus();
-  }
-
-  // The explorer (m1-explorer-multiroot, THINK decision 4).
-  /** Opens a file from the explorer: a preview stays in the tree, a kept file goes to the editor. */
-  async function openFromExplorer(path: string, preview: boolean) {
-    const outcome = await documents.openPath(path, { preview });
-    const doc = documents.current();
-    if (!preview && doc?.path === path && doc.preview) documents.pin(doc.id);
-    log("explorer.open", { preview, outcome });
-    if (!preview) editor?.focus();
-  }
-
-  /** The workspace folder holding the explorer's selection, or the only one. */
-  function selectedRoot(): string | null {
-    const selected = tree.state().selected;
-    const roots = tree.state().roots;
-    if (selected) return roots.find((root) => isInside(selected, root)) ?? null;
-    return roots.length === 1 ? roots[0]! : null;
-  }
-
-  async function explorerCommand(
-    id:
-      | "addFolder"
-      | "openWorkspace"
-      | "saveWorkspaceAs"
-      | "refresh"
-      | "collapseAll"
-      | "removeFolder",
-    path?: string,
-  ) {
-    switch (id) {
-      case "addFolder":
-        await workspace.addFolder();
-        break;
-      case "openWorkspace":
-        await workspace.open();
-        break;
-      case "saveWorkspaceAs":
-        await workspace.saveAs();
-        break;
-      case "refresh":
-        await tree.refresh(path);
-        break;
-      case "collapseAll":
-        tree.collapseAll();
-        break;
-      case "removeFolder": {
-        const root = path ?? selectedRoot();
-        if (root) await workspace.removeFolder(root);
-        else say(t("message.removeFolderSelect"), true);
-        break;
-      }
-    }
-  }
+  // What the command modules need from the workbench (src/app/commands/context.ts).
+  const ctx: WorkbenchContext = {
+    get documents() {
+      return documents;
+    },
+    get workspace() {
+      return workspace;
+    },
+    get tree() {
+      return tree;
+    },
+    get log() {
+      return log;
+    },
+    editor: () => editor,
+    info: () => info,
+    settings: () => settings,
+    flushEdits: () => edits.flush(),
+    say: (text, warning) => say(text, warning),
+    show: (text) => {
+      clearTimeout(messageTimer);
+      message = { text, warning: false };
+    },
+    quickPick: (title, items, activeId) => quickPick(title, items, activeId),
+    closePick: () => closePick(),
+    pickOpen: () => pick !== null,
+    logInfo: () => logInfo,
+    get logAccess() {
+      return logAccess;
+    },
+    get encodings() {
+      return encodings;
+    },
+  };
+  const tabs = createTabActions(ctx);
+  const { activate, closeTab, closeOthers, closeAll } = tabs;
+  const files = createFileActions(ctx);
+  const { openSettingsFile } = files;
+  const explorer = createExplorerActions(ctx);
+  const { openFromExplorer, explorerCommand } = explorer;
+  const logs = createLogActions(ctx);
+  const encoding = createEncodingActions(ctx);
+  const indent = createIndentationActions(ctx);
 
   // Language switch shared by the status-bar item and the command.
   let localeError = $state<string | null>(null);
@@ -357,35 +271,7 @@
 
   function addMarker(raw: string) {
     closeMarker();
-    const text = markerText(raw);
-    if (!text || !logInfo) return;
-    if (markerDropped(logInfo.level)) {
-      say(t("message.markerDropped", { level: logInfo.level }), true);
-      return;
-    }
-    void logAccess.marker(text);
-    say(t("message.markerAdded"));
-  }
-
-  async function copyLogPath() {
-    const file = logInfo?.file;
-    if (!file) return;
-    try {
-      await logAccess.copy(file);
-      say(t("message.pathCopied"));
-    } catch {
-      // The webview refused the clipboard: show the path so it can be selected.
-      clearTimeout(messageTimer);
-      message = { text: t("message.pathShown", { path: file }), warning: false };
-    }
-  }
-
-  async function openLogs() {
-    try {
-      await logAccess.openFolder();
-    } catch (error) {
-      say(t("message.openFolderFailed", { reason: describeIpcError(error) }), true);
-    }
+    logs.addMarker(raw);
   }
 
   // Quick picks (m1-encoding-eol, THINK decision 6): one at a time; Esc gives the focus back.
@@ -413,86 +299,6 @@
     pick = null;
     pickFocus?.focus();
     pickFocus = null;
-  }
-
-  const choiceId = (c: EncodingChoice) => `${c.encoding}${c.bom ? "+bom" : ""}`;
-
-  /** Change File Encoding: Reopen or Save with Encoding, then the encoding. */
-  async function changeEncoding() {
-    const doc = documents.current();
-    if (!doc) return;
-    const actions: QuickPickItem[] = [
-      {
-        id: "reopen",
-        label: t("encoding.pick.reopen"),
-        description: t("encoding.pick.reopenDetail"),
-      },
-    ];
-    if (!doc.readOnly) {
-      actions.push({
-        id: "save",
-        label: t("encoding.pick.save"),
-        description: t("encoding.pick.saveDetail"),
-      });
-    }
-    const action = await quickPick(t("encoding.pick.action"), actions, "reopen");
-    if (action !== "reopen" && action !== "save") return closePick();
-    let names: Encoding[];
-    try {
-      names = await encodings();
-    } catch (reason) {
-      closePick();
-      say(describeIpcError(reason), true);
-      return;
-    }
-    const current = { encoding: doc.encoding, bom: doc.bom };
-    const choices = encodingChoices(names, action, current);
-    const items = choices.map((c) => ({
-      id: choiceId(c),
-      label: c.bom ? t("encoding.withBom", { name: c.encoding }) : c.encoding,
-      description: [
-        encodingLabel(c.encoding),
-        c.encoding === doc.encoding && (action === "reopen" || c.bom === doc.bom)
-          ? t("encoding.pick.current")
-          : "",
-      ]
-        .filter(Boolean)
-        .join(" · "),
-    }));
-    const activeId = choiceId(action === "reopen" ? { ...current, bom: false } : current);
-    const picked = await quickPick(
-      t(action === "reopen" ? "encoding.pick.reopenTitle" : "encoding.pick.saveTitle"),
-      items,
-      activeId,
-    );
-    closePick();
-    const choice = choices.find((c) => choiceId(c) === picked);
-    if (!choice) return;
-    edits.flush();
-    if (action === "reopen") {
-      await documents.reopenWithEncoding(doc.id, choice.encoding);
-    } else {
-      // The editor's latest text is the document's (reported on every change).
-      await documents.saveWithEncoding(doc.id, choice.encoding, choice.bom);
-    }
-    editor?.focus();
-  }
-
-  /** Change End of Line Sequence: LF, CRLF or CR for the next save. */
-  async function changeEol() {
-    const doc = documents.current();
-    if (!doc || doc.readOnly) return;
-    const items = EOLS.map((eol) => ({
-      id: eol,
-      label: t(`eol.${eol}`),
-      description: eol === doc.eol ? t("encoding.pick.current") : "",
-    }));
-    const picked = await quickPick(t("eol.pick.title"), items, doc.eol);
-    closePick();
-    if (picked && (EOLS as readonly string[]).includes(picked)) {
-      documents.setEol(doc.id, picked as Eol);
-    }
-    editor?.focus();
   }
 
   // Go to Line/Column (m1-status-bar, THINK decision 4): the InputBox, kept open on bad input.
@@ -525,72 +331,6 @@
     editor?.goTo(target);
   }
 
-  // Indentation (m1-status-bar, THINK decision 3): per document, never makes it modified.
-  function setIndentation(change: Indentation) {
-    const doc = documents.current();
-    if (doc) documents.setIndentation(doc.id, change);
-  }
-
-  async function pickIndentSize(useTabs: boolean) {
-    const doc = documents.current();
-    if (!doc) return;
-    const items = INDENT_SIZES.map((size) => ({
-      id: String(size),
-      label: String(size),
-      description:
-        doc.indentation.useTabs === useTabs && doc.indentation.size === size
-          ? t("encoding.pick.current")
-          : "",
-    }));
-    const picked = await quickPick(t("indent.pick.sizeTitle"), items, String(doc.indentation.size));
-    closePick();
-    const size = Number(picked);
-    if (picked !== null && (INDENT_SIZES as readonly number[]).includes(size)) {
-      setIndentation({ useTabs, size });
-    }
-    editor?.focus();
-  }
-
-  function detectIndent() {
-    if (!editor || !documents.current()) return;
-    // Large documents: from the first 1 MB only (m1-large-file-mode).
-    const sample = documents.current()?.large
-      ? editor.view().state.sliceDoc(0, SAMPLE_CHARS)
-      : editor.getText();
-    setIndentation(detectIndentation(sample));
-    editor.focus();
-  }
-
-  /** The indentation item's click: the three actions, then what each asks. */
-  async function changeIndentation() {
-    const doc = documents.current();
-    if (!doc) return;
-    const items = [
-      {
-        id: "editor.action.indentUsingSpaces",
-        label: t("command.editor.action.indentUsingSpaces"),
-        description: t("indent.pick.spacesDetail"),
-      },
-      {
-        id: "editor.action.indentUsingTabs",
-        label: t("command.editor.action.indentUsingTabs"),
-        description: t("indent.pick.tabsDetail"),
-      },
-      {
-        id: "editor.action.detectIndentation",
-        label: t("command.editor.action.detectIndentation"),
-        description: t("indent.pick.detectDetail"),
-      },
-    ];
-    const active = doc.indentation.useTabs ? items[1]!.id : items[0]!.id;
-    const picked = await quickPick(t("indent.pick.title"), items, active);
-    if (picked === "editor.action.indentUsingSpaces") return pickIndentSize(false);
-    if (picked === "editor.action.indentUsingTabs") return pickIndentSize(true);
-    closePick();
-    if (picked === "editor.action.detectIndentation") detectIndent();
-    else editor?.focus();
-  }
-
   // Find and replace (m1-editing-essentials, THINK decisions 4 and 6). The search state is the
   // workbench's (one box for every tab); each editor gets it through `setFind`.
   let findOpen = $state(false);
@@ -603,13 +343,6 @@
 
   const editorView = () => (editor ? editor.view() : null);
 
-  /** Runs an editor command on the active view and gives the editor the focus back. */
-  function withView(run: (view: EditorView) => boolean) {
-    const view = editorView();
-    if (!view) return;
-    run(view);
-    view.focus();
-  }
   const findReadOnly = () => documents.current()?.readOnly === true;
 
   function findConfig(view: EditorView): FindConfig {
@@ -805,9 +538,7 @@
     select(view, forward ? nextMatch(view.state, config) : previousMatch(view.state, config));
   }
 
-  function toggleFind(
-    option: "caseSensitive" | "wholeWord" | "regexp" | "preserveCase" | "inSelection",
-  ) {
+  function toggleFind(option: FindOption) {
     const view = editorView();
     if (option !== "inSelection") {
       findOptions[option] = !findOptions[option];
@@ -931,7 +662,6 @@
   });
 
   // Command palette (m1-command-palette, THINK decision 6): gives the focus back when it closes.
-  const SHOW_COMMANDS = "workbench.action.showCommands";
   let paletteOpen = $state(false);
   let returnFocus: HTMLElement | null = null;
 
@@ -952,164 +682,30 @@
     void commands.run(id, "palette");
   }
 
-  const via = (source: CommandSource) => (source === "palette" ? "palette" : "keyboard");
-
-  /** The workbench's commands (m1-command-palette, THINK decision 4): every user action. */
+  // The handlers live in src/app/commands, one module per area (A4, THINK decision 5); the
+  // workbench gives them its context, and keeps the state its views are bound to.
   function registerCommands(): () => void {
-    const handlers: Partial<
-      Record<CommandId, { run: (source: CommandSource) => unknown; when?: () => boolean }>
-    > = {
-      [SHOW_COMMANDS]: { run: () => openPalette() },
-      "workbench.action.toggleSidebarVisibility": {
-        run: (source) => actions.toggle("sidebar", via(source)),
-      },
-      "workbench.action.togglePanel": { run: (source) => actions.toggle("panel", via(source)) },
-      "workbench.view.explorer": { run: (source) => actions.showView("explorer", via(source)) },
-      "workbench.view.search": { run: (source) => actions.showView("search", via(source)) },
-      "workbench.action.files.openFile": { run: () => openFile() },
-      "workbench.action.files.save": { run: () => saveFile("save"), when: canSave },
-      "workbench.action.files.saveAs": { run: () => saveFile("saveAs"), when: canSave },
-      "workbench.action.openSettings": { run: () => openSettings() },
-      "workbench.action.openSettingsJson": {
-        run: () => openSettingsFile(),
-        when: () => info !== null,
-      },
-      "workbench.action.switchLanguage": { run: () => runSwitchLanguage() },
-      "workbench.action.openLogsFolder": { run: () => openLogs(), when: () => logInfo !== null },
-      "workbench.action.copyLogPath": { run: () => copyLogPath(), when: () => !!logInfo?.file },
-      "workbench.action.addLogMarker": { run: () => openMarker(), when: () => !!logInfo?.file },
-      // Tabs (m1-tabs-documents, THINK decision 6).
-      "workbench.action.closeActiveEditor": {
-        run: () => activeKey() !== null && closeTab(activeKey()!),
-        when: () => activeKey() !== null,
-      },
-      "workbench.action.closeOtherEditors": {
-        run: () => closeOthers(activeKey()!),
-        when: () => activeKey() !== null && tabCount() > 1,
-      },
-      "workbench.action.closeAllEditors": { run: () => closeAll(), when: () => tabCount() > 0 },
-      "workbench.action.nextEditor": { run: () => step(1), when: () => tabCount() > 1 },
-      "workbench.action.previousEditor": { run: () => step(-1), when: () => tabCount() > 1 },
-      "workbench.action.moveEditorLeft": {
-        run: () => documents.moveBy(activeKey()!, -1),
-        when: () => activeKey() !== null && tabCount() > 1,
-      },
-      "workbench.action.moveEditorRight": {
-        run: () => documents.moveBy(activeKey()!, 1),
-        when: () => activeKey() !== null && tabCount() > 1,
-      },
-      "workbench.action.keepEditor": {
-        run: () => documents.pin(documents.current()!.id),
-        when: () => documents.current()?.preview === true,
-      },
-      // Encoding and line breaks (m1-encoding-eol, THINK decision 6).
-      "workbench.action.editor.changeEncoding": {
-        run: () => changeEncoding(),
-        when: () => documents.current() !== null && !pick,
-      },
-      "workbench.action.editor.changeEOL": {
-        run: () => changeEol(),
-        when: () => documents.current() !== null && !documents.current()!.readOnly && !pick,
-      },
-      // Status bar, Go to Line and indentation (m1-status-bar, THINK decisions 3-5).
-      "workbench.action.gotoLine": {
-        run: () => openGoto(),
-        when: () => editor !== null && documents.current() !== null && !gotoOpen,
-      },
-      "workbench.action.editor.changeIndentation": {
-        run: () => changeIndentation(),
-        when: () => documents.current() !== null && !pick,
-      },
-      "editor.action.indentUsingSpaces": {
-        run: () => pickIndentSize(false),
-        when: () => documents.current() !== null && !pick,
-      },
-      "editor.action.indentUsingTabs": {
-        run: () => pickIndentSize(true),
-        when: () => documents.current() !== null && !pick,
-      },
-      "editor.action.detectIndentation": {
-        run: () => detectIndent(),
-        when: () => editor !== null && documents.current() !== null,
-      },
-      // Find and replace (m1-editing-essentials, THINK decision 6).
-      "actions.find": {
-        run: () => openFind(false),
-        when: () => editor !== null && documents.current() !== null,
-      },
-      "editor.action.startFindReplaceAction": {
-        run: () => openFind(true),
-        when: () => editor !== null && documents.current() !== null,
-      },
-      "editor.action.nextMatchFindAction": {
-        run: () => findStep(true),
-        when: () => editor !== null && documents.current() !== null,
-      },
-      "editor.action.previousMatchFindAction": {
-        run: () => findStep(false),
-        when: () => editor !== null && documents.current() !== null,
-      },
-      "editor.action.replaceOne": {
-        run: () => replaceFind(false),
-        when: () => findOpen && findOptions.search !== "" && !findReadOnly(),
-      },
-      "editor.action.replaceAll": {
-        run: () => replaceFind(true),
-        when: () => findOpen && findOptions.search !== "" && !findReadOnly(),
-      },
-      toggleFindCaseSensitive: { run: () => toggleFind("caseSensitive"), when: () => findOpen },
-      toggleFindWholeWord: { run: () => toggleFind("wholeWord"), when: () => findOpen },
-      toggleFindRegex: { run: () => toggleFind("regexp"), when: () => findOpen },
-      togglePreserveCase: {
-        run: () => toggleFind("preserveCase"),
-        when: () => findOpen && !findReadOnly(),
-      },
-      toggleFindInSelection: { run: () => toggleFind("inSelection"), when: () => findOpen },
-      closeFindWidget: { run: () => closeFind(), when: () => findOpen },
-      // Multi-cursor (m1-editing-essentials, THINK decision 5).
-      "editor.action.insertCursorAbove": {
-        run: () => withView((view) => insertCursor(view, false)),
-        when: () => editor !== null && documents.current() !== null,
-      },
-      "editor.action.insertCursorBelow": {
-        run: () => withView((view) => insertCursor(view, true)),
-        when: () => editor !== null && documents.current() !== null,
-      },
-      "editor.action.addSelectionToNextFindMatch": {
-        run: () => withView(addSelectionToNextFindMatch),
-        when: () => editor !== null && documents.current() !== null,
-      },
-      "editor.action.selectHighlights": {
-        run: () => withView(selectHighlights),
-        when: () => editor !== null && documents.current() !== null,
-      },
-      "workbench.action.addRootFolder": { run: () => explorerCommand("addFolder") },
-      "workbench.action.removeRootFolder": {
-        run: () => explorerCommand("removeFolder"),
-        when: () => workspace.state().folders.length > 0,
-      },
-      "workbench.action.openWorkspace": { run: () => explorerCommand("openWorkspace") },
-      "workbench.action.saveWorkspaceAs": {
-        run: () => explorerCommand("saveWorkspaceAs"),
-        when: () => workspace.state().folders.length > 0,
-      },
-      "workbench.action.closeFolder": {
-        run: () => workspace.close(),
-        when: () => workspace.state().folders.length > 0 || workspace.state().file !== null,
-      },
-      "workbench.files.action.refreshFilesExplorer": {
-        run: () => explorerCommand("refresh"),
-        when: () => workspace.state().folders.length > 0,
-      },
-      "workbench.files.action.collapseExplorerFolders": {
-        run: () => explorerCommand("collapseAll"),
-        when: () => workspace.state().folders.length > 0,
-      },
-    };
-    const stops = Object.entries(handlers).map(([id, handler]) =>
-      commands.register({ id, ...COMMANDS[id as CommandId], ...handler }),
-    );
-    return () => stops.forEach((stop) => stop());
+    return registerHandlers(commands, [
+      layoutCommands(() => actions, openPalette),
+      fileCommands(files),
+      preferenceCommands(ctx, openSettings, files, runSwitchLanguage),
+      logCommands(ctx, logs, openMarker),
+      tabCommands(ctx, tabs),
+      encodingCommands(ctx, encoding),
+      selectionCommands(ctx, { open: openGoto, isOpen: () => gotoOpen }),
+      indentationCommands(ctx, indent),
+      findCommands(ctx, {
+        isOpen: () => findOpen,
+        canReplace: () => findOpen && findOptions.search !== "" && !findReadOnly(),
+        readOnly: findReadOnly,
+        open: openFind,
+        step: findStep,
+        replace: replaceFind,
+        toggle: toggleFind,
+        close: closeFind,
+      }),
+      explorerCommands(ctx, explorer),
+    ]);
   }
 
   function onkeydown(event: KeyboardEvent) {

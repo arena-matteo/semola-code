@@ -1,0 +1,4 @@
+{
+  "$comment": "Layer violations known on 2026-12-11 (arch-module-boundaries). The list may only shrink: remove an entry in the change that fixes it; adding one needs the owner's approval in a plan. Empty since A4 (arch-fe-contributions): every Rust and front-end dependency follows the layers.",
+  "violations": []
+}

@@ -11,9 +11,12 @@ files in an explorer and files in tabs of a CodeMirror editor; the terminal and 
 with the next roadmap tasks. Portable builds for Windows, macOS and Linux are produced on each version tag
 (see [Portable builds](#portable-builds)).
 
+The repository is public: anyone can read, clone and download the code. For now only the owner changes it; see [CONTRIBUTING.md](CONTRIBUTING.md#public-repository).
+
 - Knowledge base: [docs/KNOWLEDGE_BASE.md](docs/KNOWLEDGE_BASE.md)
 - Feature specification: [docs/FEATURES.md](docs/FEATURES.md)
 - Stack decision (ADR-0001): [docs/STACK_DECISION.md](docs/STACK_DECISION.md)
+- Module architecture (ADR-0002): [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)
 - Roadmap: [docs/ROADMAP.md](docs/ROADMAP.md)
 - Dependencies and licenses: [docs/DEPENDENCIES.md](docs/DEPENDENCIES.md)
 - Performance budgets and baselines: [docs/PERFORMANCE.md](docs/PERFORMANCE.md)
@@ -32,7 +35,7 @@ Prerequisites: Node.js ≥ 22.22.2, Rust ≥ 1.94, and the
 ```sh
 npm ci              # install the exact locked front-end dependencies
 npm run tauri dev   # run the app with hot reload
-npm run verify      # every quality gate: lint, format, types, Vitest, cargo fmt, clippy, cargo test
+npm run verify      # every quality gate: module layers, lint, format, types, Vitest, cargo fmt, clippy, cargo test
 npm run build       # build the front end into dist/
 ```
 
@@ -40,8 +43,10 @@ npm run build       # build the front end into dist/
 
 `python3 scripts/e2e/explorer.py -- src-tauri/target/debug/semola-code` checks the explorer end to end on a generated fixture (two folders, hidden files, links, a workspace file) by reading the app's log; CI runs it on Ubuntu under Xvfb.
 
-Single gates: `npm run lint`, `npm run format:check`, `npm run typecheck`,
+Single gates: `npm run check:layers`, `npm run lint`, `npm run format:check`, `npm run typecheck`,
 `npm run test -- --run`, `cargo test --manifest-path src-tauri/Cargo.toml`.
+
+**Module layers.** The code is split into four layers, FE → gateway → lib-BE4FE → core, described in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md). The core is the `semola-core` crate in `src-tauri/crates/core`, without Tauri. The back-end modules are crates next to it (`semola-files`, `semola-workspace`, `semola-settings`, `semola-dialogs`, `semola-logs`); each depends only on the core, and `cargo test --manifest-path src-tauri/Cargo.toml -p semola-files` runs one alone. The gateway is `src-tauri/src/gateway/`; the front end's IPC types in `src/lib/ipc/generated/` are generated from it (rewrite them with `SEMOLA_BLESS_BINDINGS=1 cargo test --manifest-path src-tauri/Cargo.toml bindings`). `npm run check:layers` reads the Rust and front-end imports and fails on a dependency the layers do not allow (`docs/architecture/layers.json`), unless `docs/architecture/baseline.json` lists it. That list is empty since the refactor tasks A1–A4, so any violation fails the check. A new module must be given a layer in `layers.json`, or the check fails. Its tests: `npm run test:arch`. Each module declares its commands, keys, settings and texts as a contribution in its own folder; the shell merges them (`src/app/contributions.ts`) and a test checks the merged catalogs (docs/ARCHITECTURE.md, Shared files and contributions).
 
 ## Continuous integration
 
@@ -61,9 +66,9 @@ GitHub Actions runs `.github/workflows/ci.yml` on every pull request to `main` o
 - npm and cargo downloads are cached.
 - Rust 1.100 matches the local toolchain, so lints agree.
 
-**Cost.** The repository is private, so runs use the account's Actions minutes, and macOS and Windows count more than Linux. A full pull-request run costs about 55 billed minutes with a warm cache, mostly Windows; a push to `main` or `env/dev` costs a few. That is why pushes run Linux only.
+**Cost.** Since 2026-12-11 the repository is public, so runs on GitHub's standard runners cost no Actions minutes. Before, a full pull-request run cost about 55 billed minutes, mostly Windows, and the quota ran out until 2027-01-01; while it was out, every CI job was reproduced locally and merges were recorded as owner exceptions. Pushes still run Linux only, to keep runs short.
 
-**Merge rule.** A pull request is merged only after its CI run is green: task pull requests into `env/dev` by squash, promotions `env/dev` → `main` by a merge commit. On GitHub Free, private repositories cannot require status checks, so this is a working rule, not a setting.
+**Merge rule.** A pull request is merged only after its CI run is green: task pull requests into `env/dev` by squash, promotions `env/dev` → `main` by a merge commit. GitHub protects `main` and `env/dev` (pull request required, no force push, no deletion); a green run is not yet a required check, so it is a working rule.
 
 The release workflow also measures each package on its own OS (see [docs/PERFORMANCE.md](docs/PERFORMANCE.md)). To measure locally: `pip install psutil==7.2.2`, a release build, then `npm run perf:check -- -- src-tauri/target/release/semola-code`.
 
@@ -109,7 +114,7 @@ Every action of the workbench is a command with an id, as in VS Code (for exampl
 - with nothing typed, the commands used since the app started come first, marked **recently used**;
 - Up and Down (wrapping), Page Up and Page Down, Home and End move; Enter runs; Esc or a click outside closes it and gives the focus back.
 
-**Default keys** (`src/lib/commands/keymap.json`, in VS Code's format: `key` for Windows and Linux, `linux` where Linux differs, `mac` for macOS):
+**Default keys** (each module's `contributions/keymap.json`, today `src/app/contributions/workbench/keymap.json`, in VS Code's format: `key` for Windows and Linux, `linux` where Linux differs, `mac` for macOS):
 
 | Command | Windows / Linux | macOS |
 | --- | --- | --- |
@@ -188,7 +193,7 @@ The interface is in English or Italian. By default it follows the operating syst
 
 Values: `"system"` (default), `"en"`, `"it"`; any other value counts as `"system"` and shows the [invalid-settings warning](#settings). The editor's own texts (folding, screen-reader announcements) follow too. Each change is logged as `ui.locale`. Warnings about the data directory still come in English.
 
-Translations live in `src/lib/i18n/locales/en.json` and `it.json`. Tests check that both files have the same keys and placeholders, and that no component shows text that does not come from them.
+Translations live in each module's `contributions/locales/en.json` and `it.json` (the shell's in `src/app/contributions/workbench/locales/`, the editor's and the workspace's in `src/lib/{editor,workspace}/contributions/locales/`). Tests check that every module's files have the same keys and placeholders, that no text is declared twice, and that no component shows text that does not come from them.
 
 ## Editor
 
@@ -391,7 +396,7 @@ During development (`npm run tauri dev`) the executable lives in `src-tauri/targ
 
 ## Settings
 
-Settings are stored in `settings.json` in the data directory, as one flat JSON object. A key that is not there uses its default. `src/lib/settings/schema.json` is the single source of every setting's type, allowed values, default, level and description.
+Settings are stored in `settings.json` in the data directory, as one flat JSON object. A key that is not there uses its default. The modules' `contributions/settings.json` files (today `src/app/contributions/workbench/settings.json`) are the single source of every setting's type, allowed values, default, level and description.
 
 | Key | Values | Default | Takes effect |
 | --- | --- | --- | --- |
@@ -439,7 +444,7 @@ Two cases give no warning:
 - **Unknown keys** are kept in the file and ignored, as they may belong to a newer version.
 - **A `settings.json` that is not valid JSON** leaves every setting at its default, and the app never writes over it.
 
-The `log.*` settings are read by the Rust side at startup, which also notes invalid values in the log (`log.config`). A test checks that its defaults and allowed values match `schema.json`.
+The `log.*` settings are read by the Rust side at startup, which also notes invalid values in the log (`log.config`). A test checks that its defaults and allowed values match that `settings.json`.
 
 ## Activity log
 

@@ -1,0 +1,295 @@
+//! Contract test (ADR-0002, docs/ARCHITECTURE.md §Test levels): every command in
+//! [`super::bindings::commands`] is called by name through the real IPC layer of a mock app
+//! that registers the app's own handler list (`invoke_handler!`) and states, with arguments
+//! shaped as the front end sends them. The answer must deserialize into the command's result
+//! type, or be an `IpcError`. The commands that open an OS dialog cannot run headless: they are
+//! called with a wrong argument and must answer with an argument error naming them, which
+//! proves they are registered under that name. Test builds only.
+
+use super::app::StartupHandout;
+use super::bindings;
+use semola_core::data_dir::test_support::TempDir;
+use semola_core::data_dir::{Resolved, Source};
+use semola_core::ipc_error::IpcErrorCode;
+use semola_core::{content, startup, Session};
+use serde::Deserialize;
+use serde_json::{json, Value};
+use std::collections::BTreeSet;
+use tauri::ipc::{CallbackFn, InvokeBody};
+use tauri::test::{get_ipc_response, mock_builder, mock_context, noop_assets, MockRuntime};
+use tauri::webview::InvokeRequest;
+use tauri::WebviewWindow;
+use ts_rs::TS;
+
+/// `IpcError` as it travels (the core type is serialize-only).
+#[derive(Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+#[allow(dead_code)]
+struct WireError {
+    code: String,
+    message: String,
+    path: Option<String>,
+}
+
+/// `StartupWorkspace` as it travels (it holds an `IpcError`).
+#[derive(Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+#[allow(dead_code)]
+struct WireStartupWorkspace {
+    workspace: Option<semola_workspace::Workspace>,
+    error: Option<WireError>,
+    folders: Vec<String>,
+}
+
+struct Harness {
+    _data: TempDir,
+    data: std::path::PathBuf,
+    webview: WebviewWindow<MockRuntime>,
+    called: BTreeSet<&'static str>,
+}
+
+impl Harness {
+    fn new() -> Self {
+        let data = TempDir::new("contract");
+        let path = std::fs::canonicalize(data.path()).unwrap();
+        let session = Session::new(
+            Resolved {
+                path: path.clone(),
+                source: Source::Portable,
+                warnings: vec![],
+            },
+            content::LogConfig::default(),
+            None,
+            startup::StartupPaths::default(),
+        );
+        let app = mock_builder()
+            .manage(session)
+            .manage(semola_dialogs::Guard::default())
+            .manage(semola_files::large::Sessions::default())
+            .manage(StartupHandout::default())
+            .invoke_handler(invoke_handler!())
+            .build(mock_context(noop_assets()))
+            .expect("mock app");
+        let webview = tauri::WebviewWindowBuilder::new(&app, "main", Default::default())
+            .build()
+            .expect("mock webview");
+        Harness {
+            _data: data,
+            data: path,
+            webview,
+            called: BTreeSet::new(),
+        }
+    }
+
+    fn invoke(&mut self, name: &'static str, args: Value) -> Result<String, Value> {
+        self.called.insert(name);
+        let url = if cfg!(windows) {
+            "http://tauri.localhost"
+        } else {
+            "tauri://localhost"
+        };
+        get_ipc_response(
+            &self.webview,
+            InvokeRequest {
+                cmd: name.into(),
+                callback: CallbackFn(0),
+                error: CallbackFn(1),
+                url: url.parse().unwrap(),
+                body: InvokeBody::Json(args),
+                headers: Default::default(),
+                invoke_key: tauri::test::INVOKE_KEY.to_string(),
+            },
+        )
+        .map(|body| body.deserialize::<Value>().unwrap().to_string())
+    }
+
+    /// Calls `name` and parses its answer as `T` (leaked, for the `&'static str` fields).
+    fn ok<T: Deserialize<'static>>(&mut self, name: &'static str, args: Value) -> T {
+        match self.invoke(name, args) {
+            Ok(json) => serde_json::from_str::<T>(Box::leak(json.into_boxed_str()))
+                .unwrap_or_else(|e| panic!("{name}: answer does not match its type: {e}")),
+            Err(e) => panic!("{name}: expected a result, got {e}"),
+        }
+    }
+
+    /// Calls `name` and expects an `IpcError` with `code`.
+    fn err(&mut self, name: &'static str, args: Value, code: IpcErrorCode) {
+        let error = match self.invoke(name, args) {
+            Ok(json) => panic!("{name}: expected an IpcError, got {json}"),
+            Err(e) => serde_json::from_value::<WireError>(e)
+                .unwrap_or_else(|e| panic!("{name}: error is not an IpcError: {e}")),
+        };
+        let codes = <IpcErrorCode as TS>::inline(&bindings::config());
+        assert!(
+            codes.contains(&format!("\"{}\"", error.code)),
+            "{name}: {error:?}"
+        );
+        assert_eq!(
+            serde_json::to_value(code).unwrap(),
+            json!(error.code),
+            "{name}: {}",
+            error.message
+        );
+    }
+
+    /// Calls an OS-dialog command with a wrong argument: an argument error naming the command,
+    /// not "command not found".
+    fn registered(&mut self, name: &'static str, wrong: Value) {
+        let message = match self.invoke(name, wrong) {
+            Ok(json) => panic!("{name}: a wrong argument was accepted: {json}"),
+            Err(e) => e.to_string(),
+        };
+        assert!(
+            message.contains("invalid args") && message.contains(name),
+            "{name}: {message}"
+        );
+    }
+
+    fn file(&self, name: &str, text: &str) -> String {
+        let path = self.data.join(name);
+        std::fs::create_dir_all(path.parent().unwrap()).unwrap();
+        std::fs::write(&path, text).unwrap();
+        path.display().to_string()
+    }
+}
+
+#[test]
+fn contract_every_command_answers_with_its_declared_type() {
+    let mut h = Harness::new();
+
+    let info: super::app::AppInfo = h.ok("get_app_info", json!({}));
+    assert_eq!(info.data_dir, h.data.display().to_string());
+
+    let _: Value = h.ok("read_settings", json!({ "file": "settings.json" }));
+    let () = h.ok(
+        "write_settings",
+        json!({ "file": "settings.json", "json": { "ui.colorScheme": "dark" } }),
+    );
+    let settings: Value = h.ok("read_settings", json!({ "file": "settings.json" }));
+    assert_eq!(settings["ui.colorScheme"], "dark");
+    h.err(
+        "read_settings",
+        json!({ "file": "../x.json" }),
+        IpcErrorCode::OutOfScope,
+    );
+
+    let a = h.file("a.txt", "alpha\n");
+    // `ReadResult` is untagged: each answer is parsed as the variant it must be.
+    let text: semola_files::FileText = h.ok("read_file", json!({ "path": a }));
+    assert_eq!(text.text, "alpha\n");
+    let open: semola_files::large::LargeOpen = h.ok(
+        "read_file",
+        json!({ "path": a, "encoding": "UTF-8", "limits": { "largeMb": 0, "maxMb": 10 } }),
+    );
+    assert!(open.large);
+    let chunk: semola_files::large::Chunk = h.ok("read_file_chunk", json!({ "id": open.id }));
+    assert!(chunk.done);
+    let () = h.ok("close_large_read", json!({ "id": open.id }));
+    h.err(
+        "read_file",
+        // Absolute on every system, inside the data directory: in scope, but missing.
+        json!({ "path": h.data.join("missing.txt") }),
+        IpcErrorCode::NotFound,
+    );
+
+    let b = h.file("b.txt", "");
+    let saved: semola_files::WriteResult = h.ok(
+        "write_file",
+        json!({ "path": b, "text": "beta\n", "encoding": "UTF-8", "bom": false, "eol": "lf" }),
+    );
+    assert_eq!(saved.size, 5);
+    let id: u64 = h.ok(
+        "write_begin",
+        json!({ "path": b, "encoding": "UTF-8", "bom": false, "eol": "crlf" }),
+    );
+    let () = h.ok("write_chunk", json!({ "id": id, "text": "x\ny\n" }));
+    let committed: semola_files::WriteResult = h.ok("write_commit", json!({ "id": id }));
+    assert_eq!(committed.size, 6);
+    let id: u64 = h.ok(
+        "write_begin",
+        json!({ "path": b, "encoding": "UTF-8", "bom": false, "eol": "lf" }),
+    );
+    let () = h.ok("write_abort", json!({ "id": id }));
+    h.err(
+        "write_chunk",
+        json!({ "id": id, "text": "z" }),
+        IpcErrorCode::Internal,
+    );
+
+    let named: Vec<String> = h.ok("get_startup_files", json!({}));
+    assert!(named.is_empty());
+    let start: WireStartupWorkspace = h.ok("get_startup_workspace", json!({}));
+    assert!(start.workspace.is_none() && start.error.is_none());
+
+    h.file("root/sub/x.txt", "x");
+    let ws = h.file("w.semola-workspace", r#"{"folders": [{"path": "root"}]}"#);
+    let opened: semola_workspace::Workspace =
+        h.ok("open_workspace", json!({ "path": ws, "source": "dialog" }));
+    assert_eq!(opened.folders.len(), 1);
+    let root = opened.folders[0].path.clone();
+    let listing: semola_workspace::Listing = h.ok("list_dir", json!({ "path": root }));
+    assert_eq!(listing.entries.len(), 1);
+    let () = h.ok(
+        "save_workspace",
+        json!({ "path": ws, "json": { "folders": [{ "path": root }] } }),
+    );
+    let removed: bool = h.ok("remove_root", json!({ "path": root }));
+    assert!(removed);
+    h.err(
+        "list_dir",
+        json!({ "path": root }),
+        IpcErrorCode::OutOfScope,
+    );
+    let () = h.ok("close_workspace", json!({}));
+
+    let () = h.ok(
+        "set_dirty",
+        json!({ "dirty": true, "prompt": { "title": "t", "message": "m", "discard": "d", "cancel": "c" } }),
+    );
+    let () = h.ok("set_dirty", json!({ "dirty": false }));
+    let () = h.ok(
+        "log_content",
+        json!({ "kind": "file", "source": "a.txt", "text": "alpha" }),
+    );
+    let logs: semola_logs::access::LogInfo = h.ok("get_log_info", json!({}));
+    assert!(logs.file.is_none());
+    let names: Vec<String> = h.ok("list_encodings", json!({}));
+    assert!(names.iter().any(|n| n == "UTF-8"));
+    // No logs folder in the fresh data directory: NotFound, and no file manager opens.
+    h.err("open_logs_folder", json!({}), IpcErrorCode::NotFound);
+
+    h.registered("pick_open_file", json!({ "title": 5 }));
+    h.registered("pick_save_file", json!({ "title": 5 }));
+    h.registered("pick_folder", json!({ "title": 5 }));
+    h.registered("pick_workspace_file", json!({}));
+    h.registered("confirm_save", json!({}));
+
+    // Every command of the table was called, and nothing else.
+    let listed: BTreeSet<&'static str> = bindings::commands().iter().map(|c| c.name).collect();
+    assert_eq!(h.called, listed);
+}
+
+#[test]
+fn contract_an_unknown_command_is_not_an_argument_error() {
+    let mut h = Harness::new();
+    let message = h
+        .invoke("no_such_command", json!({}))
+        .expect_err("unknown command")
+        .to_string();
+    assert!(!message.contains("invalid args"), "{message}");
+}
+
+/// The dialog types the commands read: shaped as the front end sends them.
+#[test]
+fn contract_prompts_deserialize_from_the_front_end_shape() {
+    let p: semola_dialogs::Prompt = serde_json::from_value(
+        json!({ "title": "t", "message": "m", "discard": "d", "cancel": "c" }),
+    )
+    .unwrap();
+    assert_eq!(p.cancel, "c");
+    let _: semola_dialogs::SavePrompt = serde_json::from_value(
+        json!({ "title": "t", "message": "m", "save": "s", "discard": "d", "cancel": "c" }),
+    )
+    .unwrap();
+    let _: semola_dialogs::SaveChoice = serde_json::from_value(json!("discard")).unwrap();
+}

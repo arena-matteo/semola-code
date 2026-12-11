@@ -11,6 +11,16 @@ git config --local user.email "<id>+<user>@users.noreply.github.com"
 On GitHub, turn on **Settings → Emails → "Keep my email addresses private"** and
 **"Block command line pushes that expose my email"**.
 
+## Public repository
+
+Since 2026-12-11 the repository is public: anyone can read, clone, download and fork it. For now nobody but the owner changes it (task `repo-public`):
+
+- the owner is the only collaborator, so nobody else can push;
+- interactions are limited to collaborators (renewed every six months): others cannot open issues or pull requests, or comment;
+- workflows started by pull requests from forks wait for the owner's approval;
+- secret scanning and push protection are on;
+- commits, merges and pushes keep the owner's no-reply address, enforced by `.githooks/pre-push`.
+
 ## Commit convention
 
 The subject follows [Conventional Commits](https://www.conventionalcommits.org/en/v1.0.0/).
@@ -47,7 +57,7 @@ Two long-lived branches (owner decision, `WORKFLOW_HANDOFFS/env-dev-branching/`)
 - **Task pull requests** target `env/dev` (the default) and are merged by **squash**, after green CI and the owner's approval. A pull request lists the task's acceptance criteria as a checklist, with evidence for each.
 - **Promotion to PROD**, when the owner decides: a pull request `env/dev` → `main` titled `release: promote env/dev to main (<date>)`, listing the tasks it brings, merged with a **merge commit** (`gh pr merge --merge`), never squash, so both branches keep one history. Then `env/dev` is fast-forwarded to `main`: `SEMOLA_PROTECTED_PUSH=1 git push origin main:env/dev`.
 - **Hotfix**: `fix/<task-slug>` from `main`, pull request into `main` (`--base main`, squash), then a pull request `main` → `env/dev` merged with a merge commit to bring the fix back.
-- **No direct pushes** to `main` or `env/dev`. GitHub Free cannot protect branches of a private repository, so `.githooks/pre-push` refuses any push that updates them, unless `SEMOLA_PROTECTED_PUSH=1` is set for that one command; even then it refuses a push that is not a fast-forward. The only uses are creating `env/dev` and the fast-forward after a promotion.
+- **No direct pushes** to `main` or `env/dev`. GitHub protects both (pull request required, no force push, no deletion; administrators are not enforced, for the fast-forward after a promotion), and `.githooks/pre-push` refuses any push that updates them locally, unless `SEMOLA_PROTECTED_PUSH=1` is set for that one command; even then it refuses a push that is not a fast-forward. The only uses are creating `env/dev` and the fast-forward after a promotion.
 - The repository bootstrap commits were the only direct commits to `main`; `env-dev-branching` was the last task merged straight into `main`.
 
 ## Workflow rules

@@ -1,0 +1,60 @@
+// File commands: open, save, save as (m1-editor-core); a saved settings.json or workspace file
+// applies at once.
+import { activeSettingsStore } from "../../lib/settings/app";
+import { isSettingsFile, settingsFilePath } from "../../lib/settings/file";
+import { writeSettings } from "../../lib/ipc/app";
+import { isWorkspaceFile } from "../../lib/workspace/workspace";
+import type { Handlers, WorkbenchContext } from "./context";
+
+export function createFileActions(ctx: WorkbenchContext) {
+  const isSettingsPath = (path: string) => {
+    const info = ctx.info();
+    return info !== null && isSettingsFile(path, info.dataDir, info.os === "windows");
+  };
+
+  /** Opens settings.json in the editor, creating it as {} when it does not exist yet. */
+  async function openSettingsFile() {
+    const info = ctx.info();
+    if (!info) return;
+    const path = settingsFilePath(info.dataDir);
+    if ((await ctx.documents.openPath(path, { create: () => writeSettings({}) })) === "opened") {
+      ctx.editor()?.focus();
+    }
+  }
+
+  async function openFile() {
+    if ((await ctx.documents.open()) === "opened") ctx.editor()?.focus();
+  }
+
+  const canSave = () =>
+    ctx.editor() !== null && ctx.documents.current() !== null && !ctx.documents.current()!.readOnly;
+
+  async function saveFile(action: "save" | "saveAs") {
+    ctx.flushEdits();
+    const editor = ctx.editor();
+    const documents = ctx.documents;
+    if (!editor || !documents.current()) return;
+    const text = documents.current()?.large ? editor.getDoc() : editor.getText();
+    const outcome = await (action === "save" ? documents.save(text) : documents.saveAs(text));
+    // A hand edit of settings.json applies at once (and updates the warning).
+    const path = documents.current()?.path ?? "";
+    if (outcome === "saved" && isSettingsPath(path)) {
+      (ctx.settings() ?? activeSettingsStore())?.load().catch(() => undefined);
+    }
+    // So does a hand edit of the open workspace file (m1-explorer-multiroot).
+    if (outcome === "saved" && isWorkspaceFile(path)) void ctx.workspace.reloadIfOpen(path);
+    ctx.editor()?.focus();
+  }
+
+  return { openSettingsFile, openFile, canSave, saveFile };
+}
+
+export type FileActions = ReturnType<typeof createFileActions>;
+
+export function fileCommands(files: FileActions): Handlers {
+  return {
+    "workbench.action.files.openFile": { run: () => files.openFile() },
+    "workbench.action.files.save": { run: () => files.saveFile("save"), when: files.canSave },
+    "workbench.action.files.saveAs": { run: () => files.saveFile("saveAs"), when: files.canSave },
+  };
+}

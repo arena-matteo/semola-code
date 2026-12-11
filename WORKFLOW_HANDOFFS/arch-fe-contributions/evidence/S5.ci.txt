@@ -1,0 +1,16 @@
+CI run 48800664331 on PR #41 (head d225604), workflow CI:
+conclusion: success
+  actionlint: success
+  changes: success
+  msrv: success
+  handoffs: success
+  perf (linux): skipped
+  verify (windows-latest): success
+  verify (ubuntu-22.04): success
+  verify (macos-latest): success
+
+Per OS (gh run view --log):
+  verify (macos-latest): front end 572 tests passed; Rust 114 passed, 0 failed; check:layers: 57 module dependencies, 0 known violations in the baseline, 0 new, 0 stale
+  verify (ubuntu-22.04): front end 572 tests passed; Rust 114 passed, 0 failed; check:layers: 57 module dependencies, 0 known violations in the baseline, 0 new, 0 stale
+  verify (windows-latest): front end 572 tests passed; Rust 108 passed, 0 failed; check:layers: 57 module dependencies, 0 known violations in the baseline, 0 new, 0 stale
+  Windows runs 6 fewer Rust tests: the Unix-only tests (permissions, symlinks), as on env/dev.

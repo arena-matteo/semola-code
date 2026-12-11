@@ -136,7 +136,7 @@ jobs:
 
       # Debug builds use devUrl, so the front end (dist/) is not needed here.
       - name: cargo check with the declared rust-version
-        run: cargo check --manifest-path src-tauri/Cargo.toml --locked --all-targets
+        run: cargo check --manifest-path src-tauri/Cargo.toml --locked --workspace --all-targets
 
   # Performance budgets on Linux for pushes to main and manual runs (owner decision; the three
   # OS are measured by release.yml). Release build, packaged as for a release, measured on the

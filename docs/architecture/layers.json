@@ -1,0 +1,94 @@
+{
+  "$comment": "Module layers of ADR-0002 (docs/ARCHITECTURE.md), checked by npm run check:layers. Changes need the owner's approval in a plan.",
+  "rust": {
+    "root": "src-tauri/src",
+    "root_module": "lib",
+    "modules": {
+      "lib": "gateway",
+      "gateway": "gateway",
+      "log_plugin": "gateway"
+    },
+    "ignore": [
+      "main"
+    ],
+    "allowed": {
+      "gateway": [
+        "be4fe",
+        "core"
+      ],
+      "be4fe": [
+        "core"
+      ],
+      "core": [
+        "core"
+      ]
+    },
+    "crates": {
+      "semola_core": {
+        "root": "src-tauri/crates/core/src",
+        "layer": "core"
+      },
+      "semola_settings": {
+        "root": "src-tauri/crates/settings/src",
+        "layer": "be4fe"
+      },
+      "semola_logs": {
+        "root": "src-tauri/crates/log/src",
+        "layer": "be4fe"
+      },
+      "semola_files": {
+        "root": "src-tauri/crates/files/src",
+        "layer": "be4fe"
+      },
+      "semola_workspace": {
+        "root": "src-tauri/crates/workspace/src",
+        "layer": "be4fe"
+      },
+      "semola_dialogs": {
+        "root": "src-tauri/crates/dialogs/src",
+        "layer": "be4fe"
+      }
+    }
+  },
+  "fe": {
+    "root": "src",
+    "modules": {
+      "app": "shell",
+      "App.svelte": "shell",
+      "main.ts": "shell",
+      "lib/editor": "feature",
+      "lib/explorer": "feature",
+      "lib/workspace": "feature",
+      "lib/statusbar": "feature",
+      "lib/commands": "platform",
+      "lib/contributions": "platform",
+      "lib/settings": "platform",
+      "lib/i18n": "platform",
+      "lib/ipc": "platform",
+      "lib/log.ts": "platform",
+      "lib/app-info.ts": "platform"
+    },
+    "ignore": [
+      "vite-env.d.ts"
+    ],
+    "allowed": {
+      "shell": [
+        "shell",
+        "feature",
+        "platform"
+      ],
+      "feature": [
+        "platform"
+      ],
+      "platform": [
+        "platform"
+      ]
+    },
+    "backend_packages": {
+      "pattern": "^@tauri-apps/(api/core|api/event|plugin-)",
+      "only_in": [
+        "lib/ipc"
+      ]
+    }
+  }
+}

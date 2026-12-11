@@ -1,0 +1,30 @@
+CI run 48783407267 on PR #38 (head cd37863):
+run: failure
+actionlint: success
+changes: success
+handoffs: success
+msrv: success
+perf (linux): skipped
+verify (ubuntu-22.04): success
+verify (macos-latest): success
+verify (windows-latest): failure
+
+The Windows failure: gateway::contract::contract_every_command_answers_with_its_declared_type (added in S4):
+  read_file: path is not absolute; expected NotFound, got OutOfScope
+The fixture path /no/such/semola/file is absolute on Unix but not on Windows, where the scope rightly refuses it (OutOfScope). The test, not the code, is wrong; its fix is in src-tauri/src (S4's paths): S4 can be reopened only by a new approved plan revision (r2).
+
+Second run, after the S4 correction of plan revision 2 (42ee081):
+CI run 48785388892 on PR #38:
+run: success
+msrv: success, 9 steps
+handoffs: success, 11 steps
+actionlint: success, 5 steps
+changes: success, 5 steps
+perf (linux): skipped, 0 steps
+verify (ubuntu-22.04): success, 15 steps
+verify (macos-latest): success, 15 steps
+verify (windows-latest): success, 15 steps
+Contract test on each system:
+  ubuntu: test gateway::contract::contract_every_command_answers_with_its_declared_type ... ok
+  macos: test gateway::contract::contract_every_command_answers_with_its_declared_type ... ok
+  windows: test gateway::contract::contract_every_command_answers_with_its_declared_type ... ok

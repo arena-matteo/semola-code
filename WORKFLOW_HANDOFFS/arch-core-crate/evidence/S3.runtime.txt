@@ -1,0 +1,25 @@
+Real-app start, the same fixture (a folder with a file and a subfolder, plus a separate file on the command line), with the debug build of env/dev ee003e4 (before the refactor) and of this branch (after). Timing and per-run values (ms, pid, launch, version, at, sinceNavigation) shown as <n>; the fixture folder as <base>.
+
+events before the refactor: 10, after: 10
+  same  app.start {"arch": "x86_64", "captureContent": true, "dataDir": "<base>/data", "dataDirWarnings": [], "launch": "<n>", "logLevel": "info", "os": "linux", "pid": "<n>", "portable": true, "version": "<n>"}
+  same  app.args {"files": 1, "folders": 1, "workspace": false}
+  same  explorer.root {"action": "add", "path": "<base>/proj", "source": "cli"}
+  same  ui.colorScheme {"scheme": "light", "source": "system"}
+  same  ui.locale {"locale": "en", "source": "system"}
+  same  settings.read {"file": "settings.json"}
+  same  workbench.ready {"at": "<n>", "sinceNavigation": "<n>"}
+  same  explorer.list {"entries": 2, "ms": "<n>", "outcome": "ok", "path": "<base>/proj", "skipped": 0}
+  same  file.open {"binary": false, "bom": false, "decodeErrors": false, "encoding": "UTF-8", "eol": "lf", "forced": false, "mixedEol": false, "ms": "<n>", "outcome": "ok", "path": "<base>/note.txt", "size": 5}
+  same  editor.ready {"at": "<n>", "sinceNavigation": "<n>"}
+RESULT: identical
+
+Explorer end-to-end check (scripts/e2e/explorer.py) on the new debug build, on the desktop display:
+PASS  app.args: 2 files and a workspace  ({"files": 2, "folders": 0, "workspace": true})
+PASS  workspace.open from the command line  ({"folders": 2, "missing": 1, "path": "<tmp>/two.semola-workspace", "settings": 1, "source": "cli"})
+PASS  workspace: 2 folders, 1 missing, 1 setting  ({"folders": 2, "missing": 1, "path": "<tmp>/two.semola-workspace", "settings": 1, "source": "cli"})
+PASS  file.open ok in rootA  (2 file.open)
+PASS  file.open ok in rootB  (2 file.open)
+PASS  explorer.root added from the command line  ({"action": "add", "path": "<tmp>/rootA", "source": "cli"})
+PASS  explorer.list of rootA ok  ({"entries": 6, "ms": 0, "outcome": "ok", "path": "<tmp>/rootA", "skipped": 0})
+PASS  rootA lists 6 entries, none skipped  ({"entries": 6, "ms": 0, "outcome": "ok", "path": "<tmp>/rootA", "skipped": 0})
+explorer e2e: 8 passed, 0 failed

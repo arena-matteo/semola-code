@@ -12,7 +12,7 @@ import { createWorkspaceStore, type WorkspaceStore } from "../lib/workspace/work
 import { createExplorerTree, type ExplorerTree } from "../lib/explorer/tree";
 import { createSettingsStore, type SettingsStore } from "../lib/settings/store";
 import { explorerOptions } from "../lib/explorer/options.svelte";
-import { openStartupWorkspace } from "../lib/editor/startup";
+import { openStartupWorkspace } from "./startup";
 import type { AppInfo, DirEntry, ReadResult } from "../lib/ipc/types";
 import { setCurrentLocale } from "../lib/i18n/state.svelte";
 

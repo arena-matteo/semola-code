@@ -1,0 +1,20 @@
+{
+  "schema": 1,
+  "task_id": "explorer-case-test",
+  "plan_path": "WORKFLOW_HANDOFFS/explorer-case-test/plan.r1.approved.json",
+  "plan_sha256": "a5fd6ff2b1991b12819fb104bcb182075209cae582d3ee7060017385f9dfcae0",
+  "step_id": "S2",
+  "criterion_ref": "AC2",
+  "command": "gh run list --branch test/explorer-case-test --workflow CI --limit 1",
+  "cwd": ".",
+  "started_at": "2026-12-11T11:47:39Z",
+  "duration_seconds": 0.906,
+  "exit_code": 0,
+  "timed_out": false,
+  "output_tail": "completed\tsuccess\ttest(explorer): allow case-insensitive file systems in the listing test\tCI\ttest/explorer-case-test\tpull_request\t48775257290\t6m22s\t2026-12-11T11:40:26Z\n",
+  "output_sha256": "aed10f84c2acc6fd564ed59e0bd26057a48b3d489b30d77e4d9d8b5b108f9fd4",
+  "match": {
+    "exit_code": 0
+  },
+  "match_result": true
+}

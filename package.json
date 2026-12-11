@@ -18,7 +18,9 @@
     "format:check": "prettier --check .",
     "typecheck": "svelte-check --tsconfig ./tsconfig.json --fail-on-warnings",
     "test": "vitest",
-    "verify": "npm run check:no-logs && npm run lint && npm run format:check && npm run typecheck && npm run test -- --run && cargo fmt --manifest-path src-tauri/Cargo.toml --check && cargo clippy --manifest-path src-tauri/Cargo.toml --all-targets -- -D warnings && cargo test --manifest-path src-tauri/Cargo.toml",
+    "verify": "npm run check:no-logs && npm run check:layers && npm run test:arch && npm run lint && npm run format:check && npm run typecheck && npm run test -- --run && cargo fmt --manifest-path src-tauri/Cargo.toml --all --check && cargo clippy --manifest-path src-tauri/Cargo.toml --workspace --all-targets -- -D warnings && cargo test --manifest-path src-tauri/Cargo.toml --workspace",
+    "check:layers": "node scripts/arch/check-layers.mjs",
+    "test:arch": "node --test scripts/arch/check-layers.test.mjs",
     "perf:check": "python3 scripts/perf/measure.py --check",
     "check:no-logs": "node -e \"const o=require('node:child_process').execFileSync('git',['ls-files','--','*.log',':(glob)**/logs/**'],{encoding:'utf8'});if(o){console.error('Tracked log files (never commit logs):\\n'+o);process.exit(1)}console.log('check:no-logs: no tracked log files')\""
   },

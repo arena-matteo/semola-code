@@ -108,9 +108,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - Setting `explorer.showHiddenFiles` (default `true`).
   - The command line also takes folders and a workspace file.
   - `scripts/e2e/explorer.py`, an end-to-end check run in CI on Ubuntu under Xvfb.
+- Module architecture (ADR-0002, `docs/ARCHITECTURE.md`): layers FE → gateway → lib-BE4FE → core, decided by the owner, and `npm run check:layers` in `npm run verify`, with a baseline of today's violations that may only shrink; refactor tasks A1–A4 in the roadmap.
 
 ### Changed
 
+- Architecture refactor A2: every Tauri command is in the gateway module (`src-tauri/src/gateway/`). The front end's IPC types are generated from the Rust types with `ts-rs` (`src/lib/ipc/generated/`, checked by a test), and its client is typed against the generated command table. A contract test runs every command on Tauri's mock runtime. No behaviour change: a real start logs the same events as before.
+- Architecture refactor A3: the back-end modules are five crates in `src-tauri/crates/`: `semola-files` (with large files), `semola-workspace`, `semola-settings`, `semola-dialogs` and `semola-logs`. Each depends only on `semola-core` and its tests run alone (`cargo test -p <crate>`). The layer check no longer lists any Rust violation and fails if one of these crates uses another. No behaviour change: the IPC types are the same and a real start logs the same events as before.
+- Architecture refactor A4: each front-end module declares its commands, default keys, settings and texts as a contribution in its own folder; the shell merges them, the merge refuses duplicates, and a test checks the result equals the catalogs before the change. The command handlers moved from `Workbench.svelte` to one module per area in `src/app/commands/`. Start-up moved to the shell and the log client into `src/lib/ipc`, so the list of known layer violations is empty. No behaviour change: a real start logs the same events as before.
+- Architecture refactor A1: `src-tauri` is a Cargo workspace with a `semola-core` crate (no Tauri) holding the Session (data directory, log context, path scope, command-line paths) and the shared primitives. The app's `AppState` is gone: commands take the Session and their module's own state. No behaviour change: a real start logs the same events as before.
+- The repository is public and read-only for everyone but the owner: GitHub protects `main` and `env/dev`, interactions are limited to collaborators, fork workflows need approval, secret scanning is on.
 - Branching: `main` is PROD and `env/dev` SYST TEST, the default branch. Task branches start from `env/dev` and are squash-merged into it; a merge-commit pull request promotes `env/dev` to `main`. CI runs on both branches (perf on `main` only), and `.githooks/pre-push` refuses direct pushes to them.
 - Files above 10 MB are no longer refused: up to 256 MB (a setting) they open, above 20 MB in large-file mode.
 - Files in encodings other than UTF-8 open instead of showing an error. Binary files open read-only instead of not opening.
