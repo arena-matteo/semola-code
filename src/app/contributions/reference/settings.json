@@ -79,6 +79,13 @@
         "declined": "settings.zenity.prompt.declined"
       }
     },
+    "languages.learning": {
+      "type": "boolean",
+      "default": true,
+      "scope": "application",
+      "title": "settings.languages.learning.title",
+      "description": "settings.languages.learning"
+    },
     "files.watcherExclude": {
       "type": "array",
       "default": [".git", "node_modules", "target"],

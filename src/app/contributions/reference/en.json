@@ -362,5 +362,18 @@
   "disk.changedDirty": "“{name}” was changed on disk, and you have unsaved changes. Reload drops them; Keep mine keeps them, and saving writes over the disk.",
   "disk.deleted": "“{name}” was deleted on disk. Its text stays here; saving creates the file again.",
   "disk.reload": "Reload",
-  "disk.keep": "Keep mine"
+  "disk.keep": "Keep mine",
+  "command.workbench.action.clearLanguageLearning": "Clear Language Detection Corrections…",
+  "settings.languages.learning.title": "Learn from language corrections",
+  "settings.languages.learning": "When you change a file's language by hand, remember it (the file type and the words of the file, in language-learning.json in the data directory) and use it to recognise similar files. Off: the corrections are neither used nor recorded; those already remembered stay until you clear them with \"Clear Language Detection Corrections…\".",
+  "learning.pick.title": "Clear the corrections of which language?",
+  "learning.pick.count": "{count} corrections",
+  "learning.pick.countOne": "1 correction",
+  "learning.pick.all": "All languages",
+  "learning.confirm.title": "Clear the corrections of {language}? Detection forgets them.",
+  "learning.confirm.titleAll": "Clear the corrections of all languages? Detection forgets them.",
+  "learning.confirm.clear": "Clear",
+  "learning.confirm.cancel": "Cancel",
+  "learning.empty": "No language corrections to clear",
+  "learning.cleared": "Language corrections cleared: {language}"
 }

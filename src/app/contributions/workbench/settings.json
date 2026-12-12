@@ -78,6 +78,13 @@
         "ask": "settings.zenity.prompt.ask",
         "declined": "settings.zenity.prompt.declined"
       }
+    },
+    "languages.learning": {
+      "type": "boolean",
+      "default": true,
+      "scope": "application",
+      "title": "settings.languages.learning.title",
+      "description": "settings.languages.learning"
     }
   }
 }

@@ -43,6 +43,10 @@
     "title": "command.workbench.action.switchLanguage",
     "category": "command.category.preferences"
   },
+  "workbench.action.clearLanguageLearning": {
+    "title": "command.workbench.action.clearLanguageLearning",
+    "category": "command.category.preferences"
+  },
   "workbench.action.openLogsFolder": {
     "title": "command.workbench.action.openLogsFolder",
     "category": "command.category.developer"

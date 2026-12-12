@@ -55,8 +55,17 @@ export interface Registry {
   heuristics: { extensions: string[]; rules: RegistryRule[] }[];
 }
 
+/** The step that decided; "learned" is the user's past corrections (learning.ts). */
 export type DetectedBy =
-  "override" | "filename" | "extension" | "shebang" | "heuristics" | "fallback" | "sniff" | "plain";
+  | "override"
+  | "filename"
+  | "extension"
+  | "shebang"
+  | "heuristics"
+  | "fallback"
+  | "sniff"
+  | "plain"
+  | "learned";
 
 export interface Detection {
   language: LanguageInfo;

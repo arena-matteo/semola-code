@@ -182,5 +182,18 @@
   "question.zenity.copied": "Comando copiato.",
   "question.zenity.copyFailed": "Copia non riuscita: seleziona il comando e copialo.",
   "question.zenity.notFound": "zenity non è ancora installato.",
-  "message.removeFolderSelect": "Seleziona prima una cartella in Esplora risorse."
+  "message.removeFolderSelect": "Seleziona prima una cartella in Esplora risorse.",
+  "command.workbench.action.clearLanguageLearning": "Cancella le correzioni del riconoscimento del linguaggio…",
+  "settings.languages.learning.title": "Impara dalle correzioni del linguaggio",
+  "settings.languages.learning": "Quando cambi a mano il linguaggio di un file, ricordalo (il tipo di file e le parole del file, in language-learning.json nella cartella dei dati) e usalo per riconoscere file simili. Disattivato: le correzioni non vengono né usate né registrate; quelle già ricordate restano finché non le cancelli con \"Cancella le correzioni del riconoscimento del linguaggio…\".",
+  "learning.pick.title": "Cancellare le correzioni di quale linguaggio?",
+  "learning.pick.count": "{count} correzioni",
+  "learning.pick.countOne": "1 correzione",
+  "learning.pick.all": "Tutti i linguaggi",
+  "learning.confirm.title": "Cancellare le correzioni di {language}? Il riconoscimento le dimentica.",
+  "learning.confirm.titleAll": "Cancellare le correzioni di tutti i linguaggi? Il riconoscimento le dimentica.",
+  "learning.confirm.clear": "Cancella",
+  "learning.confirm.cancel": "Annulla",
+  "learning.empty": "Nessuna correzione del linguaggio da cancellare",
+  "learning.cleared": "Correzioni del linguaggio cancellate: {language}"
 }

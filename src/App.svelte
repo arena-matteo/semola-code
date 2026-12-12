@@ -12,6 +12,7 @@
   import { workspace } from "./lib/workspace/workspace";
   import { setShowHidden } from "./lib/explorer/options.svelte";
   import { setWatchExclude, WATCH_EXCLUDE_SETTING } from "./app/watch";
+  import { learning, LEARNING_SETTING } from "./lib/languages";
   import { afterNextPaint } from "./lib/ready-events";
 
   let info = $state<AppInfo | null>(null);
@@ -44,6 +45,8 @@
       "explorer.showHiddenFiles": { setSetting: setShowHidden },
       // Folders file watching skips (m1-file-watching).
       [WATCH_EXCLUDE_SETTING]: { setSetting: setWatchExclude },
+      // Learning from language corrections (m1-language-registry).
+      [LEARNING_SETTING]: { setSetting: (value) => learning.setEnabled(value) },
     });
     // Files named on the command line open once the settings (their size limits) are read,
     // after the first paint so the workbench is there to show them.

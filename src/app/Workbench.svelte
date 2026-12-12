@@ -85,6 +85,8 @@
   import { SHOW_COMMANDS, layoutCommands } from "./commands/layout";
   import { createFileActions, fileCommands } from "./commands/files";
   import { preferenceCommands } from "./commands/preferences";
+  import { createClearLearning, languageCommands } from "./commands/languages";
+  import { languageById, learning } from "../lib/languages";
   import { createLogActions, logCommands } from "./commands/logs";
   import { createTabActions, tabCommands } from "../lib/editor/tab-commands";
   import { createEncodingActions, encodingCommands } from "./commands/encoding";
@@ -827,6 +829,7 @@
       layoutCommands(() => actions, openPalette),
       fileCommands(files),
       preferenceCommands(ctx, openSettings, files, runSwitchLanguage),
+      languageCommands(ctx, createClearLearning(ctx, learning, languageById)),
       logCommands(ctx, logs, openMarker),
       tabCommands(ctx, tabs),
       encodingCommands(ctx, encoding),
