@@ -1,0 +1,18 @@
+{
+  "schema": 1,
+  "task_id": "roadmap",
+  "plan_path": "WORKFLOW_HANDOFFS/roadmap/plan.r4.approved.json",
+  "plan_sha256": "e2e49045ab78a26b8771ca793f3e470ce381859cf9963d49a13910ec87eebd23",
+  "step_id": "E6-VERIFY",
+  "criterion_ref": "AC3",
+  "command": "git ls-files -- '*.ts' '*.js' '*.rs' '*.svelte' | wc -l",
+  "cwd": ".",
+  "started_at": "2026-12-12T16:31:47Z",
+  "duration_seconds": 0.006,
+  "exit_code": 0,
+  "timed_out": false,
+  "output_tail": "206\n",
+  "output_sha256": "5d5a4c108c8c7450f948d9e81796228b5d72d5e1d24389465c170ae0ea8608f1",
+  "match": null,
+  "match_result": null
+}
