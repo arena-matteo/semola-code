@@ -66,3 +66,14 @@ Evidence: autocomplete is T32 `m1-autocomplete-basic` (AC-01: keywords, buffer w
    - The token model of decision 7 is a per-language store, not tied to corrections: `language-learning.json` keeps, per language, token counts and next-token counts (for each token, the tokens that followed it, at most 20 per token), with a schema version. Corrections are one source that feeds it; which other files feed it (for example the files the user saves) is decided by the completion task, where the size and privacy limits are set.
    - `learning.ts` exposes `suggest(language, prefix, previous?)`: the learned tokens of that language starting with `prefix`, ranked by how often they followed `previous`, then by count. Tested in T23; not wired into the editor (T32 adds it as a completion source next to keywords and buffer words).
    - `docs/ROADMAP.md` T32 gains this source in its intent and dependencies (on m1-language-registry), so the completion task starts from it.
+
+## Revision 4 (2026-12-12, the owner's remark on r3)
+
+Evidence: FEATURES has AC-01 (autocomplete, M1, T32), AC-02 (snippets, M2), AC-03 (LSP, M3); no auto-correction feature exists yet. Settings are contributions with en/it texts and a reference catalog (m1-settings-layering, A4).
+
+9. **Auto-correction is prepared too** (owner's request: the same learning, for the detected or chosen language, should help avoid mistakes; prepared now, used later).
+   - `learning.ts` exposes `nearest(language, word)`: the learned tokens of that language within an edit distance of 2 (Damerau–Levenshtein, so a swap of two letters counts as one), ranked by distance, then by count; nothing when the word is itself known. Tested in T23; not wired into the editor.
+   - `docs/FEATURES.md` gains AC-04 "Language-aware auto-correction" (Should, M2, depends on SX-02 and AC-01) and `docs/ROADMAP.md` a matching M2 task, so it is planned with its own owner's decisions (when to correct, how to undo).
+10. **On and off from the settings** (owner's requirement).
+    - Now: the setting `languages.learning` (boolean, default true, scope application) turns the learning off as a whole: when false, detection ignores the memory and corrections are not recorded; the memory is kept until cleared.
+    - Auto fill and auto-correction get their own settings in the tasks that wire them (`editor.learnedSuggestions` in T32, `editor.autoCorrect` in the M2 task), both written into the roadmap entries now; a setting that does nothing yet is not added (it would show in the settings editor with no effect).

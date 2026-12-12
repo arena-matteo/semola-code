@@ -38,3 +38,7 @@ Owner's decisions on the learning (2026-12-12):
 ## Owner (2026-12-12, before approving r2)
 
 > '2. Il riconoscimento impara dalle correzioni' : questa feature ci serve anche per aiutare a chi scriverà codice tramite l'ide a fare un auto fill che completi quanto si vuole scrivere di codice. Aggiungi questo al piano, se necessario ora solo predisponi la feature poi la si può implementare in futuri task.
+
+## Owner (2026-12-12, before approving r3)
+
+> aggiungo una altra cosa. la feature precedentemente esposta, di auto fill, servirà pure a titolo di auto correttore in base al linguaggio riconosciuto e quello selezionato dall'utente. cosicché ci siano meno possibilità di commettere errori. Anche per questo fai che sia un predisporre il progetto per ora. Integra questo e riproponi l'approvazione del piano (specifico che questa feature, di auto fill e auto correzione deve essere attivabile e disattivabile dal config dell'applicazione) grazie
