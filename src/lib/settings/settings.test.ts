@@ -71,6 +71,7 @@ describe("schema.json", () => {
   it("holds the settings in use, each default valid against its own rules", () => {
     expect(Object.keys(SCHEMA.settings).sort()).toEqual([
       "explorer.showHiddenFiles",
+      "files.associations",
       "files.largeFileThresholdMB",
       "files.maxFileSizeMB",
       "files.watcherExclude",
@@ -100,6 +101,7 @@ describe("schema.json", () => {
       "explorer.showHiddenFiles": true,
       "zenity.prompt": "ask",
       "languages.learning": true,
+      "files.associations": {},
       "files.watcherExclude": [".git", "node_modules", "target"],
     });
   });
@@ -116,6 +118,7 @@ describe("schema.json", () => {
       "explorer.showHiddenFiles": true,
       "zenity.prompt": "ask",
       "languages.learning": true,
+      "files.associations": {},
       "files.watcherExclude": [".git", "node_modules", "target"],
     });
     expect(r.issues).toEqual([

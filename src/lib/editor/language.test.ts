@@ -4,7 +4,7 @@
 import { afterEach, describe, expect, it } from "vitest";
 import { clearMocks, mockIPC } from "@tauri-apps/api/mocks";
 import { createDocumentsStore, detectDocumentLanguage } from "./documents";
-import { learning } from "../languages";
+import { associations, learning } from "../languages";
 import type { ReadResult } from "../ipc/types";
 
 type Args = Record<string, unknown>;
@@ -53,6 +53,7 @@ const tick = () => new Promise((r) => setTimeout(r, 0));
 afterEach(async () => {
   clearMocks();
   learning.setEnabled(true);
+  associations.set({});
 });
 
 describe("document language", () => {
@@ -165,10 +166,76 @@ describe("document language", () => {
     expect(detectDocumentLanguage("/d/shapes.pl", text)).toEqual({
       language: "nim",
       languageBy: "learned",
+      languageOverride: null,
     });
     learning.setEnabled(false);
     expect(detectDocumentLanguage("/d/shapes.pl", text).languageBy).not.toBe("learned");
     learning.setEnabled(true);
     await learning.clear(null);
+  });
+
+  // m1-language-picker (THINK decisions 4, 5): the choice wins over detection everywhere.
+  it("files.associations: the file's own entry, else its extension; by override", async () => {
+    const io = backend({ "/d/a.txt": "x\n", "/d/b.txt": "x\n", "/d/c.md": "x\n" });
+    associations.set({ "/d/a.txt": "yaml", "*.TXT": "json" });
+    const docs = createDocumentsStore();
+    await docs.openPath("/d/a.txt");
+    expect(docs.current()).toMatchObject({ language: "yaml", languageBy: "override" });
+    await docs.openPath("/d/b.txt");
+    expect(docs.current()).toMatchObject({ language: "json", languageBy: "override" });
+    await docs.openPath("/d/c.md");
+    expect(docs.current()!.languageBy).not.toBe("override");
+    expect(io.languageEvents().join("\n")).not.toContain("/d/");
+  });
+
+  it("a changed setting decides the open documents' languages again", async () => {
+    backend({ "/d/a.txt": "x\n" });
+    const docs = createDocumentsStore();
+    await docs.openPath("/d/a.txt");
+    expect(docs.current()!.language).toBe("text");
+    associations.set({ "*.txt": "json" });
+    docs.redetectLanguages();
+    expect(docs.current()).toMatchObject({ language: "json", languageBy: "override" });
+    associations.set({});
+    docs.redetectLanguages();
+    expect(docs.current()!.language).toBe("text");
+    expect(docs.current()!.languageBy).not.toBe("override");
+  });
+
+  it("the session choice wins over associations, survives a reload, is dropped by Save As", async () => {
+    const files = { "/d/a.txt": "x\n" };
+    backend(files);
+    associations.set({ "*.txt": "json" });
+    const docs = createDocumentsStore();
+    await docs.openPath("/d/a.txt");
+    const id = docs.current()!.id;
+    docs.setLanguageOverride(id, "yaml");
+    expect(docs.current()).toMatchObject({
+      language: "yaml",
+      languageBy: "override",
+      languageOverride: "yaml",
+    });
+    files["/d/a.txt"] = "y\n";
+    await docs.reload(id);
+    expect(docs.current()).toMatchObject({ language: "yaml", languageOverride: "yaml" });
+    await docs.saveAs("y\n");
+    expect(docs.current()).toMatchObject({
+      path: "/d/renamed.py",
+      language: "python",
+      languageOverride: null,
+    });
+  });
+
+  it("clearing the session choice falls back to detection; unknown ids are ignored", async () => {
+    backend({ "/d/a.txt": "x\n" });
+    associations.set({ "*.txt": "no-such-language" });
+    const docs = createDocumentsStore();
+    await docs.openPath("/d/a.txt");
+    expect(docs.current()!.languageBy).not.toBe("override");
+    const id = docs.current()!.id;
+    docs.setLanguageOverride(id, "json");
+    expect(docs.latestText(id)).toBe("x\n");
+    docs.setLanguageOverride(id, null);
+    expect(docs.current()).toMatchObject({ language: "text", languageOverride: null });
   });
 });

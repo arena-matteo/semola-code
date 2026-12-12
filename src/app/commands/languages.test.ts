@@ -85,8 +85,13 @@ describe("Clear Language Detection Corrections…", () => {
   it("is a command, not runnable while a pick is open", () => {
     const { ctx } = setup([]);
     const run = vi.fn(async () => undefined);
-    const handlers = languageCommands(ctx, run);
-    expect(Object.keys(handlers)).toEqual(["workbench.action.clearLanguageLearning"]);
+    const handlers = languageCommands(ctx, run, run);
+    expect(Object.keys(handlers).sort()).toEqual([
+      "workbench.action.clearLanguageLearning",
+      "workbench.action.editor.changeLanguageMode",
+    ]);
     expect(handlers["workbench.action.clearLanguageLearning"]!.when?.()).toBe(true);
+    // No editor in this context: Change Language Mode is not available.
+    expect(handlers["workbench.action.editor.changeLanguageMode"]!.when?.()).toBe(false);
   });
 });

@@ -3,7 +3,7 @@
 import { t } from "../../lib/i18n";
 import type { LanguageLearning } from "../../lib/languages";
 import type { LanguageInfo } from "../../lib/languages";
-import type { Handlers, WorkbenchContext } from "./context";
+import { hasEditor, type Handlers, type WorkbenchContext } from "./context";
 
 const ALL = "*all*";
 
@@ -68,8 +68,13 @@ export function createClearLearning(
 export function languageCommands(
   ctx: WorkbenchContext,
   clearLearning: () => Promise<void>,
+  changeLanguageMode: () => Promise<void>,
 ): Handlers {
   return {
+    "workbench.action.editor.changeLanguageMode": {
+      run: () => changeLanguageMode(),
+      when: () => hasEditor(ctx) && !ctx.pickOpen(),
+    },
     "workbench.action.clearLanguageLearning": {
       run: () => clearLearning(),
       when: () => !ctx.pickOpen(),

@@ -227,9 +227,9 @@ The editor has:
 | Indentation | `Spaces: 4`, `Tab Size: 4` | Change Indentation |
 | Encoding | `UTF-8 with BOM`, `windows-1252` | Change File Encoding |
 | Line breaks | `LF`, `CRLF`, `CR` | Change End of Line Sequence (not for read-only files) |
-| Language | `Python`, `C++`, `Plain Text` | not clickable yet: the choice of the language comes with `m1-language-picker`; the tooltip says how it was detected |
+| Language | `Python`, `C++`, `Plain Text` | Change Language Mode; the tooltip says how the language was found |
 
-**Languages.** Each file's language is recognised when it is opened, reopened or reloaded, and again after Save As to another name. The 869 languages (programming, markup, data and prose) come from [GitHub Linguist](https://github.com/github-linguist/linguist) v9.8.2, MIT licensed. The first step that decides wins:
+**Languages.** Each file's language is recognised when it is opened, reopened or reloaded, and again after Save As to another name. The 869 languages (programming, markup, data and prose) come from [GitHub Linguist](https://github.com/github-linguist/linguist) v9.8.2, MIT licensed. The first step that decides wins (your own choice, below, comes before them all):
 1. the exact file name (`Dockerfile`, `Makefile`), then the name ignoring case;
 2. the extension, the longest first (`.d.ts` before `.ts`);
 3. the `#!` line (`#!/usr/bin/env python3`), alone or to choose among the extension's languages;
@@ -241,7 +241,13 @@ The editor has:
 
 All of Linguist's rules (450 Ruby patterns) are translated to JavaScript, none dropped. On Linguist's own 3,518 sample files the result is Linguist's for 97.8% of them; most of the rest are files Linguist settles with a statistical classifier the app does not have.
 
-**Learning from corrections.** When you set a file's language by hand (the choice itself comes with `m1-language-picker`), the app remembers it in `language-learning.json` in the data directory: the language you chose for that kind of file (extension, file name or `#!` interpreter) and the words of the file, with the words that follow them. Similar files are then recognised as that language (shown as *from your past corrections* in the tooltip). The file stays on your computer; the log records only languages and counts, never words.
+**Choosing the language.** **Change Language Mode…** (command palette, or a click on the language in the status bar) lists **Auto Detect** and every language by name, searchable by name or extension. After a language, it asks how long to remember it:
+- **Only now**: this file while it is open (also after it is reloaded from disk; Save As to another name detects again);
+- **Always for this file**, or **All .txt files** (the file's extension): saved in the setting `files.associations`, in the workspace file when one is open, otherwise in your `settings.json`. A file's own entry wins over its extension; keys are a full path or a pattern like `*.txt`, values a language id (`"*.txt": "json"`), and you can also edit them by hand.
+- **Auto Detect** forgets the choice for this file (the session choice and the file's own entry); if a rule for its extension still applies, the status bar says which.
+- Your choice wins over detection everywhere the language is used (highlighting now; outline, completion and the save-format suggestion later). The tooltip says *by your choice*.
+
+**Learning from corrections.** When you choose a file's language and remember it (for the file or its extension, not **Only now**) and it differs from what detection says, the app remembers it in `language-learning.json` in the data directory: the language you chose for that kind of file (extension, file name or `#!` interpreter) and the words of the file, with the words that follow them. Similar files are then recognised as that language (shown as *from your past corrections* in the tooltip). The file stays on your computer; the log records only languages and counts, never words.
 - The setting `languages.learning` (default `true`) turns it off: corrections are neither used nor recorded, and those remembered stay.
 - **Clear Language Detection Corrections…** (command palette) lists the languages with their number of corrections, plus **All languages**, and asks before clearing.
 - The same memory is ready for completion and auto-correction in the language, which come later, each with its own on/off setting.
@@ -251,7 +257,7 @@ All of Linguist's rules (450 Ruby patterns) are translated to JavaScript, none d
 - Colors follow the light or dark appearance, in a style close to VS Code's Modern themes with our own values (at least 4.5:1 contrast); the themes of `m1-themes` will replace them.
 - After Save As to another extension the colors follow the new language.
 
-**Log events.** `highlight.load {language, mode, ms, outcome}` the first time a CodeMirror mode is loaded (`loaded` or `failed`; no path or text), `doc.language {id, by}` for every detection (the language and the step that decided, no path or text) and `language.learning {action, language, corrections}`.
+**Log events.** `highlight.load {language, mode, ms, outcome}` the first time a CodeMirror mode is loaded (`loaded` or `failed`; no path or text), `doc.language {id, by}` for every detection (the language and the step that decided, no path or text) `language.learning {action, language, corrections}` and `language.pick {id, scope, by}` (the language chosen, `now`, `file`, `extension` or `auto`, and how it was found before; no path or text).
 
 - The selected count is in characters, over every selection, with a line break counting as one.
 - Each click is logged as `command.run {id, source: "statusBar"}`.
@@ -458,6 +464,7 @@ Settings are stored in `settings.json` in the data directory, as one flat JSON o
 | `explorer.showHiddenFiles` | `true`, `false` | `true` | at once |
 | `zenity.prompt` | `ask`, `declined` | `ask` | at the next question (Linux without zenity) |
 | `languages.learning` | `true`, `false` | `true` | at the next file opened |
+| `files.associations` | `{ "<path or *.ext>": "<language id>" }` | `{}` | at once (open files too) |
 
 **Settings editor.** The gear at the bottom of the activity bar, or Ctrl+, (Cmd+, on macOS), opens a **Settings** tab next to the document. It lists every setting of the schema with its title, key and description, in the interface language:
 - **Search** keeps the settings whose key, title, description or value names contain every word typed, in the interface language or in English.

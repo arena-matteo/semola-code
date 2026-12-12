@@ -86,6 +86,13 @@
       "title": "settings.languages.learning.title",
       "description": "settings.languages.learning"
     },
+    "files.associations": {
+      "type": "object",
+      "default": {},
+      "scope": "window",
+      "title": "settings.files.associations.title",
+      "description": "settings.files.associations"
+    },
     "files.watcherExclude": {
       "type": "array",
       "default": [".git", "node_modules", "target"],

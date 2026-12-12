@@ -86,7 +86,8 @@
   import { createFileActions, fileCommands } from "./commands/files";
   import { preferenceCommands } from "./commands/preferences";
   import { createClearLearning, languageCommands } from "./commands/languages";
-  import { languageById, learning, PLAIN_TEXT } from "../lib/languages";
+  import { createChangeLanguageMode } from "./commands/language-mode";
+  import { languageById, languages, learning, PLAIN_TEXT } from "../lib/languages";
   import { createLogActions, logCommands } from "./commands/logs";
   import { createTabActions, tabCommands } from "../lib/editor/tab-commands";
   import { createEncodingActions, encodingCommands } from "./commands/encoding";
@@ -803,6 +804,8 @@
       tooltip: t("status.language.title", {
         how: t(`status.language.by.${doc?.languageBy ?? "plain"}`),
       }),
+      // Change Language Mode (m1-language-picker).
+      command: doc ? "workbench.action.editor.changeLanguageMode" : undefined,
     });
   });
 
@@ -834,7 +837,11 @@
       layoutCommands(() => actions, openPalette),
       fileCommands(files),
       preferenceCommands(ctx, openSettings, files, runSwitchLanguage),
-      languageCommands(ctx, createClearLearning(ctx, learning, languageById)),
+      languageCommands(
+        ctx,
+        createClearLearning(ctx, learning, languageById),
+        createChangeLanguageMode(ctx, { learning, languages, languageById }),
+      ),
       logCommands(ctx, logs, openMarker),
       tabCommands(ctx, tabs),
       encodingCommands(ctx, encoding),

@@ -120,6 +120,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - Setting `files.watcherExclude` (folder names, default `.git`, `node_modules`, `target`).
   - New crate `semola-watch` (`notify` 9, `notify-debouncer-full` 0.8, 300 ms debounce; each folder watched alone on Linux, so excluded folders cost no inotify watch; polling every 2 s where native watching fails), command `set_watched`, event `files-changed`.
   - Log events `watch.set`, `watch.change` (counts only), `watch.fallback`, `doc.reload`, `doc.externalChange` and `doc.deleted`; `scripts/e2e/explorer.py` checks a change and a deletion outside the app.
+- Language choice (m1-language-picker): **Change Language Mode…** in the command palette and on a click of the status-bar language, with **Auto Detect**.
+  - The choice is kept only now, for the file, or for every file with its extension; the last two are saved in the new setting `files.associations` (a full path or `*.ext` to a language id), in the workspace file when one is open, otherwise in `settings.json`. Open files follow changes of the setting.
+  - The choice wins over detection; a remembered choice that differs from detection is a correction the detection learns from. Log event `language.pick` (no path or text).
 - Syntax highlighting (m1-syntax-highlighting): 301 languages, each loaded the first time a file of that language is shown.
   - CodeMirror's own parsers for the common languages (18 `@codemirror/lang-*` packages) and `@codemirror/legacy-modes` for the others, all MIT, pinned; `@lezer/highlight` declared. The registry gains each language's MIME dialect. Languages without a CodeMirror 6 mode and large files stay plain.
   - Syntax colors in the light and dark palettes, Modern style with our own values, at least 4.5:1 contrast; log event `highlight.load`.

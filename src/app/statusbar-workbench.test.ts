@@ -157,12 +157,12 @@ describe("status-bar items", () => {
     // The detected language's name (m1-language-registry), how it was found in the tooltip.
     expect(text("language")).toBe("JSON");
     expect(item("language")!.title).toBe(
-      "Language mode, detected from the extension and the content (language choice comes later)",
+      "Language mode, detected from the extension and the content. Click to change it.",
     );
-    // Clickable items are buttons with a tooltip; the language is plain text.
+    // Clickable items are buttons with a tooltip; the language too since m1-language-picker.
     expect(item("eol")!.tagName).toBe("BUTTON");
     expect(item("eol")!.title).toBe("Select End of Line Sequence");
-    expect(item("language")!.tagName).toBe("SPAN");
+    expect(item("language")!.tagName).toBe("BUTTON");
   });
 
   it("the cursor item counts the selected characters", async () => {
@@ -186,7 +186,7 @@ describe("status-bar items", () => {
     // Linguist's names are not translated; the tooltip is.
     expect(text("language")).toBe("JSON");
     expect(item("language")!.title).toBe(
-      "Linguaggio, riconosciuto dall'estensione e dal contenuto (la scelta del linguaggio arriverà più avanti)",
+      "Linguaggio, riconosciuto dall'estensione e dal contenuto. Fai clic per cambiarlo.",
     );
   });
 
