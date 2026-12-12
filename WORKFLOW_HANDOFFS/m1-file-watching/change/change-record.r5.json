@@ -1,0 +1,133 @@
+{
+  "record_version": "1.1",
+  "change_id": "CR-001",
+  "task_id": "m1-file-watching",
+  "kind": "fix",
+  "trigger": {
+    "source": "CI of PR #52 (m1-language-registry) and of env/dev (run 48986182856), macOS job, 2026-12-12",
+    "description": "Two semola-watch tests fail on macOS: a write to a file created moments earlier is reported as Created (FSEvents keeps the creation flag), where the tests expect Modified. The app treats every non-removed change the same, so only the tests are affected."
+  },
+  "baseline_plan": {
+    "path": "WORKFLOW_HANDOFFS/m1-file-watching/plan.r4.approved.json",
+    "revision": 4,
+    "sha256": "8a143331f5f679e6d6120eb7140a0bff17635180b7e3d42724e323e1875f4468"
+  },
+  "new_plan": {
+    "path": "WORKFLOW_HANDOFFS/m1-file-watching/plan.r5.approved.json",
+    "revision": 5
+  },
+  "impact": {
+    "affected_paths": [
+      "src-tauri/crates/watch/src/lib.rs"
+    ],
+    "expected_collateral": [
+      "WORKFLOW_HANDOFFS/m1-file-watching/evidence"
+    ],
+    "invariants": [
+      "The non-test code of semola-watch is unchanged",
+      "Creation and removal checks of the watch tests unchanged",
+      "On Linux and Windows a write must still be reported as Modified",
+      "Every other check of npm run verify unchanged"
+    ]
+  },
+  "insertion": {
+    "policy": "new_milestone",
+    "anchor_step": null,
+    "rationale": "Every revision 4 step (S1-S9) is complete; the fix follows S9."
+  },
+  "replan": [
+    {
+      "step_id": "F1-BASE",
+      "disposition": "added",
+      "role": "baseline",
+      "reason": "Add the watch-fix suite and freeze the baseline on unchanged code."
+    },
+    {
+      "step_id": "F2-CHANGE",
+      "disposition": "added",
+      "role": "change",
+      "reason": "Accept Created as a write on macOS in the two watch tests."
+    },
+    {
+      "step_id": "F3-CI",
+      "disposition": "added",
+      "role": "change",
+      "reason": "Deliver the fix as a PR; macOS can only be proven by CI."
+    },
+    {
+      "step_id": "F4-VERIFY",
+      "disposition": "added",
+      "role": "verify",
+      "reason": "Re-verify S1, S2 and S6 (paths include src-tauri/crates)."
+    },
+    {
+      "step_id": "F5-POST",
+      "disposition": "added",
+      "role": "post",
+      "reason": "Re-run the same suite."
+    },
+    {
+      "step_id": "F6-CERT",
+      "disposition": "added",
+      "role": "certify",
+      "reason": "Certify CR-001."
+    },
+    {
+      "step_id": "S1",
+      "disposition": "reopened",
+      "reason": "S1 created src-tauri/crates/watch with these tests."
+    },
+    {
+      "step_id": "S2",
+      "disposition": "reopened",
+      "reason": "S2's paths include src-tauri/crates."
+    },
+    {
+      "step_id": "S6",
+      "disposition": "reopened",
+      "reason": "S6's paths include src-tauri/crates."
+    }
+  ],
+  "reverification": [
+    {
+      "step_id": "S1",
+      "by_step": "F4-VERIFY"
+    },
+    {
+      "step_id": "S2",
+      "by_step": "F4-VERIFY"
+    },
+    {
+      "step_id": "S6",
+      "by_step": "F4-VERIFY"
+    }
+  ],
+  "regression": {
+    "suite_id": "watch-fix",
+    "command": "bash WORKFLOW_HANDOFFS/m1-file-watching/change/checks/run_suite.sh",
+    "baseline_run": "WORKFLOW_HANDOFFS/m1-file-watching/change/runs/baseline.r5.json",
+    "post_run": "WORKFLOW_HANDOFFS/m1-file-watching/change/runs/post.r5.json",
+    "coverage_map": [
+      {
+        "path": "src-tauri/crates/watch/src/lib.rs",
+        "checks": [
+          "semola-watch::tests::watch_reports_created_modified_and_removed_inside_a_root",
+          "semola-watch::tests::watch_an_outside_file_alone_and_change_the_set",
+          "verify"
+        ]
+      }
+    ],
+    "coverage_waivers": [],
+    "known_failures": [],
+    "allowed_removals": []
+  },
+  "change_criteria": [
+    "CR1",
+    "CR2"
+  ],
+  "dropped_criteria": [],
+  "contingencies": {
+    "mode": "as_written"
+  },
+  "rollback": "git revert the squash commit of the fix PR; the baseline run proves the pre-change state."
+}
