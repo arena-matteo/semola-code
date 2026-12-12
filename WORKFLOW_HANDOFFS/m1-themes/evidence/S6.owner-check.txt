@@ -1,0 +1,23 @@
+S6 owner check (2026-12-12): debug build with Vite on KDE Plasma (Wayland), separate data dir with themes/Night-Owl-Dark.json (dark only, JSON with comments) and themes/rotto.json (invalid on purpose), test folder progetto (esempio.ts, esempio.py, note.md).
+Owner: "funziona tutto" (all checks of the list: preview while moving and Esc, Enter saves, light/dark per family through Color scheme, the user theme Night Owl).
+Saved user settings at the end: {"ui.colorScheme": "dark", "ui.theme": "semola-classic"}.
+rotto.json was refused with its line number only (theme.user {file, error}); no theme content in the log.
+Owner's requests after the check, outside this plan (decided 2026-12-12, AskUserQuestion):
+- the window title bar stays light with dark themes and shows the Wayland "W" icon: KDE draws it (server-side decorations); new task m1-title-bar after T26: a title bar drawn by the app in the theme's colors, no icon, window buttons, drag, double-click to maximize; native buttons kept on macOS.
+- an in-app editor of syntax color palettes, light and dark, general per category with per-language exceptions, export to and import from a file: roadmap evolution EV-004, new feature TH-04 and an M1 task after m1-title-bar, folding in part of TH-03 (file import).
+Log lines of the theme events (time, event):
+2026-12-12 21:19:22.029130031 ui.theme {"scheme":"light","source":"system","family":"semola-classic","theme":"Semola Classic Light","fallback":false}
+2026-12-12 21:19:22.031643611 themes.list {"errors":1,"skipped":0,"themes":1}
+2026-12-12 21:19:22.04310671 theme.user {"file":"rotto.json","error":"invalid JSON at line 2"}
+2026-12-12 21:19:22.043581507 theme.users {"count":1,"errors":1,"skipped":0,"lowContrast":0}
+2026-12-12 21:20:12.314468124 themes.list {"errors":1,"skipped":0,"themes":1}
+2026-12-12 21:20:12.333501218 theme.user {"file":"rotto.json","error":"invalid JSON at line 2"}
+2026-12-12 21:20:12.335139892 theme.users {"count":1,"errors":1,"skipped":0,"lowContrast":0}
+2026-12-12 21:20:43.181604289 ui.theme {"scheme":"light","source":"system","family":"<user>","theme":"Semola Light","fallback":false}
+2026-12-12 21:20:43.202372073 theme.pick {"family":"<user>","outcome":"saved"}
+2026-12-12 21:20:58.045710232 ui.theme {"scheme":"dark","source":"setting","family":"<user>","theme":"Semola Dark","fallback":false}
+2026-12-12 21:21:11.757251612 themes.list {"errors":1,"skipped":0,"themes":1}
+2026-12-12 21:21:11.767152608 theme.user {"file":"rotto.json","error":"invalid JSON at line 2"}
+2026-12-12 21:21:11.770099757 theme.users {"count":1,"errors":1,"skipped":0,"lowContrast":0}
+2026-12-12 21:21:25.019715865 ui.theme {"scheme":"dark","source":"setting","family":"semola-classic","theme":"Semola Classic Dark","fallback":false}
+2026-12-12 21:21:25.043686377 theme.pick {"family":"semola-classic","outcome":"saved"}
