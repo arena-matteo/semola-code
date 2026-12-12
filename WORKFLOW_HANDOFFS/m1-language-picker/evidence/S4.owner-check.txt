@@ -1,0 +1,23 @@
+S4 owner check (2026-12-12): debug build with Vite, test folder prova-linguaggio (dati.txt and altro.txt with JSON, config.conf with YAML, appunti.md), separate data dir.
+Owner: "tutto ok".
+Exercised: dati.txt set to JSON Only now (reopened: text again), then Always for this file (reopened: JSON, entry in files.associations), altro.txt set to JSON for All .txt files (rule *.txt), config.conf set to YAML Only now; dark scheme. Auto Detect was not exercised in the app (covered by language-mode.test.ts 'Auto Detect drops the session choice…' and the document tests).
+Saved user settings (files.associations): {"*.txt": "json", "<tmp>/s/<session>/scratchpad/prova-linguaggio/dati.txt": "json"}. Learning written twice (file and extension scopes), not for Only now.
+language.pick events carry no path (paths appear only in the approved full-content capture of settings.json).
+Log lines (time, event):
+2026-12-12 20:05:07.601932261 doc.language {"id":"text","by":"heuristics"}
+2026-12-12 20:05:38.846900095 doc.language {"id":"json","by":"override"}
+2026-12-12 20:05:38.849005845 language.pick {"id":"json","scope":"now","by":"heuristics"}
+2026-12-12 20:05:52.438706937 doc.language {"id":"text","by":"heuristics"}
+2026-12-12 20:06:08.78517657 doc.language {"id":"json","by":"override"}
+2026-12-12 20:06:08.821587809 doc.language {"id":"json","by":"override"}
+2026-12-12 20:06:08.827335123 language.pick {"id":"json","scope":"file","by":"heuristics"}
+2026-12-12 20:06:23.422348512 doc.language {"id":"json","by":"override"}
+2026-12-12 20:06:35.788232609 doc.language {"id":"text","by":"heuristics"}
+2026-12-12 20:06:49.302454146 doc.language {"id":"json","by":"override"}
+2026-12-12 20:06:49.304999551 doc.language {"id":"json","by":"override"}
+2026-12-12 20:06:49.336944202 doc.language {"id":"json","by":"override"}
+2026-12-12 20:06:49.344214257 language.pick {"id":"json","scope":"extension","by":"heuristics"}
+2026-12-12 20:07:32.145073889 doc.language {"id":"text","by":"plain"}
+2026-12-12 20:08:05.712796744 doc.language {"id":"yaml","by":"override"}
+2026-12-12 20:08:05.717130893 language.pick {"id":"yaml","scope":"now","by":"plain"}
+2026-12-12 20:08:52.988606228 doc.language {"id":"text","by":"plain"}
