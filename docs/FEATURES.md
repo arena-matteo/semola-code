@@ -1,13 +1,13 @@
 # Semola Code — Feature Specification
 
-Status: draft, 2026-12-04; TX group added 2026-12-05 by evolution EV-001, DG group by EV-002. Workflow task: `kb-feature-spec`. Derived from `docs/KNOWLEDGE_BASE.md` (KB topic letters in brackets) and `docs/STACK_DECISION.md`.
+Status: draft, 2026-12-04; TX group added 2026-12-05 by evolution EV-001, DG group by EV-002; FX-06, SC and AI groups and milestone M4 on 2026-12-12 by EV-003. Workflow task: `kb-feature-spec`. Derived from `docs/KNOWLEDGE_BASE.md` (KB topic letters in brackets) and `docs/STACK_DECISION.md`.
 
 ## Legend
 
 - **Origin**: `requested` = explicitly asked for by the product owner; `baseline` = expected of any modern editor (KB §a).
 - **Priority** (MoSCoW): Must / Should / Could / Won't (this release).
 - **Complexity**: S (≤ 2 days), M (≤ 1 week), L (> 1 week) — rough, single developer, **UNVERIFIED** until M0 calibrates velocity.
-- **Milestone**: M0 Skeleton → M1 MVP → M2 Full → M3 Later.
+- **Milestone**: M0 Skeleton → M1 MVP → M2 Full → M3 Later → M4 Integrations.
 
 ## Requested features (owner list)
 
@@ -33,6 +33,9 @@ Every owner-requested feature, by exact name, with its matrix IDs:
 | VS Code / Xcode-like layout | UI-01, UI-02 |
 | Text conversions (Notepad++-like, e.g. Base64 ↔ text) | TX-01, TX-02, TX-03, TX-04, TX-05, TX-06, TX-07, TX-08, TX-09 |
 | Activity log (debugging and test verification) | DG-01, DG-02 |
+| File and folder icons and colors (explorer) | FX-06 |
+| Source control (git status, history, GitHub/GitLab) | SC-01, SC-02, SC-03 |
+| Claude integration (chat, Claude Code in the terminal) | AI-01, AI-02 |
 
 ## Feature matrix
 
@@ -69,6 +72,7 @@ Every owner-requested feature, by exact name, with its matrix IDs:
 | FX-03 | Rename/delete/move | Rename, delete to OS trash, drag-move, copy path, reveal in OS file manager | baseline | Should | M | FX-01 | M2 |
 | FX-04 | File watching | External changes refresh tree; clean buffers reload, dirty buffers prompt (KB §f) | baseline | Must | M | FX-01 | M1 |
 | FX-05 | Import `.code-workspace` | Read folder list from VS Code workspace files (KB §f) | baseline | Could | S | FX-01 | M3 |
+| FX-06 | File and folder icons and colors | Explorer rows and tabs show an icon per file type (from the language registry and special file names) and per folder kind (`src`, `test`, `docs`, `.git`, `node_modules`…, open and closed), colored by the active theme; icons original or permissively licensed (KB §p). Added 2026-12-12 (owner, EV-003) | requested | Should | M | FX-01, SX-02, TH-01 | M1 |
 | OL-01 | JSON/XML structure outline | Sidebar tree of objects/arrays/keys (JSON) and elements/attributes (XML), built from syntax tree, live-updated (KB §g) | requested | Must | M | SX-01, UI-01 | M1 |
 | OL-02 | Outline click-to-jump | Click node → cursor to source position and select; cursor move highlights node (KB §g) | requested | Must | S | OL-01 | M1 |
 | OL-03 | YAML/TOML structure outline | Same outline for YAML (and TOML if a tree parser is available) (KB §g) | requested | Could | M | OL-01 | M2 |
@@ -107,23 +111,29 @@ Every owner-requested feature, by exact name, with its matrix IDs:
 | TX-09 | Base32 encode/decode | RFC 4648 Base32 conversion (KB §n) | requested | Could | S | TX-01 | M2 |
 | DG-01 | Activity log | Local log of all activity in `data/logs/` from the first launch: lifecycle, commands, file operations, settings, terminal, errors; full content capture (file text, editor changes, clipboard, terminal I/O, environment) with redaction of passwords, usernames and session tokens; retention and size caps; never uploaded (KB §o) | requested | Must | M | PL-01 | M0 |
 | DG-02 | Log access | Commands "Open logs folder", "Copy current log path", "Add log marker…" (for test sessions); "Full log" status-bar indicator; log level and content capture in settings (KB §o) | requested | Should | S | DG-01, ED-08, ED-11 | M1 |
+| SC-01 | Source control: git status | Files of a local git repository marked modified, added, untracked, deleted, ignored or in conflict, with a color and a letter on explorer rows, their folders and tabs; current branch in the status bar; refreshed by file watching; read-only, no account (KB §p). Added 2026-12-12 (owner, EV-003) | requested | Should | M | FX-01, FX-04, FX-06 | M2 |
+| SC-02 | Source control: history and graph | A section of the activity bar: branches, commit list, a graph of branches and merges, a commit's details and changed files with their diff; local repository (KB §p) | requested | Could | L | SC-01, DF-01 | M4 |
+| SC-03 | Source control: GitHub and GitLab accounts | Sign in to GitHub and GitLab (also self-hosted) with the device flow; list the user's projects, browse branches and commit history in the history section, clone a project into a chosen folder; tokens only in the OS credential store, never in settings or logs (KB §p) | requested | Could | L | SC-02, PL-01, DG-01 | M4 |
+| AI-01 | Claude integration: chat | A panel to chat with Claude through the Messages API with streaming, with the selection or file as context on request; the API key only in the OS credential store, never in settings or logs (KB §p) | requested | Could | L | UI-01, DG-01 | M4 |
+| AI-02 | Claude integration: Claude Code in the terminal | `claude` runs in the integrated terminal once installed; a ready "Claude Code" terminal profile when the command is found (KB §p) | requested | Could | S | TM-01, TM-02 | M2 |
 
 ## Milestones
 
 | Milestone | Goal | Feature IDs |
 | --- | --- | --- |
 | **M0 Skeleton** | Runnable Tauri window with workbench layout and a plain CodeMirror editor; portable data dir; activity log; CI building portable artifacts on 3 OSes; start/RAM measured | PL-01, PL-02, PL-03, UI-01, ED-01, ED-02, DG-01 |
-| **M1 MVP** | Daily-usable editor: explorer, tabs, highlighting + detection, themes, terminal, JSON/XML outline, epoch converter, suggest save format, basic autocomplete, text conversions (Base64, URL), IT/EN | UI-02, ED-03, ED-04, ED-06, ED-08, ED-09, ED-11, ED-13, ED-14, ED-15, ED-16, ED-17, FX-01, FX-02, FX-04, OL-01, OL-02, TM-01, SX-01, SX-02, SX-03, TH-01, TH-02, SF-01, EP-01, AC-01, TX-01, TX-02, TX-03, DG-02 |
-| **M2 Full** | Formatter + rules engine/UI, comparators, split view, session restore, search, snippets, theme import, terminal profiles, more text conversions | PL-04, ED-05, ED-07, ED-10, ED-12, ED-18, ED-19, FX-03, OL-03, TM-02, SX-04, TH-03, FM-01, FM-02, FM-03, FM-04, EP-02, DF-01, DF-02, DF-03, AC-02, AC-04, TX-04, TX-05, TX-06, TX-07, TX-08, TX-09 |
+| **M1 MVP** | Daily-usable editor: explorer with file icons, tabs, highlighting + detection, themes, terminal, JSON/XML outline, epoch converter, suggest save format, basic autocomplete, text conversions (Base64, URL), IT/EN | UI-02, ED-03, ED-04, ED-06, ED-08, ED-09, ED-11, ED-13, ED-14, ED-15, ED-16, ED-17, FX-01, FX-02, FX-04, FX-06, OL-01, OL-02, TM-01, SX-01, SX-02, SX-03, TH-01, TH-02, SF-01, EP-01, AC-01, TX-01, TX-02, TX-03, DG-02 |
+| **M2 Full** | Formatter + rules engine/UI, comparators, split view, session restore, search, snippets, theme import, terminal profiles (with Claude Code), git status, more text conversions | PL-04, ED-05, ED-07, ED-10, ED-12, ED-18, ED-19, FX-03, OL-03, TM-02, SX-04, TH-03, FM-01, FM-02, FM-03, FM-04, EP-02, DF-01, DF-02, DF-03, AC-02, AC-04, TX-04, TX-05, TX-06, TX-07, TX-08, TX-09, SC-01, AI-02 |
 | **M3 Later** | Optional extras | ED-20, FX-05, FM-05, AC-03 |
+| **M4 Integrations** | Git history with a graph, GitHub/GitLab accounts and remote history, Claude chat (added 2026-12-12, EV-003) | SC-02, SC-03, AI-01 |
 
 ## Won't (this release)
 
 - Extension marketplace / third-party plugin API (runtime code loading conflicts with "light" and the security model).
-- Git integration UI, debugger, remote development.
+- Debugger, remote development. (Git integration moved out of this list on 2026-12-12: SC-01 to SC-03, EV-003.)
 - Bundled language servers.
 - SAML decoding among the text conversions (offered by the Notepad++ MIME Tools plugin, KB §n; too niche).
 
 ## Counts
 
-69 features: Must 40 · Should 19 · Could 10. Every `requested` feature is Must except OL-03 (Could; owner said "optionally YAML/TOML"), TM-02, SX-04, TH-02, TH-03, AC-02, AC-04, TX-04, TX-05, TX-06, DG-02 (Should) and EP-02, AC-03, TX-07, TX-08, TX-09 (Could), which are refinements of a Must feature.
+75 features: Must 40 · Should 21 · Could 14. Every `requested` feature is Must except OL-03 (Could; owner said "optionally YAML/TOML"), TM-02, SX-04, TH-02, TH-03, AC-02, AC-04, TX-04, TX-05, TX-06, DG-02 (Should) and EP-02, AC-03, TX-07, TX-08, TX-09 (Could), which are refinements of a Must feature, and the features added by EV-003 on 2026-12-12: FX-06, SC-01 (Should) and SC-02, SC-03, AI-01, AI-02 (Could), because the owner left their timing to the agent ("quando lo ritieni opportuno") and they come after the MVP's Musts.

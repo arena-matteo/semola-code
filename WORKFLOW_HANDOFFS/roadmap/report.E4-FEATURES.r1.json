@@ -1,0 +1,209 @@
+{
+  "schema_version": "2.0",
+  "task_id": "roadmap",
+  "handoff_id": "roadmap.report.E4-FEATURES.r1",
+  "revision": 1,
+  "created_at": "2026-12-12T16:27:54Z",
+  "stage": "report",
+  "producer": "Executor",
+  "consumer": "User",
+  "predecessor": {
+    "path": "WORKFLOW_HANDOFFS/roadmap/plan.r4.approved.json",
+    "handoff_id": "roadmap.plan.r4.approved",
+    "revision": 4,
+    "sha256": "e2e49045ab78a26b8771ca793f3e470ce381859cf9963d49a13910ec87eebd23"
+  },
+  "intent": {
+    "objective": "Decompose FEATURES.md and STACK_DECISION.md into docs/ROADMAP.md: architecture, quality gates and milestones of ready-to-paste Promptizer task requests. Design only.",
+    "task_class": "substantial"
+  },
+  "scope": {
+    "allowed_paths": [
+      "docs/ROADMAP.md",
+      "WORKFLOW_HANDOFFS/roadmap",
+      "docs/FEATURES.md",
+      "docs/KNOWLEDGE_BASE.md",
+      "WORKFLOW_HANDOFFS/kb-feature-spec/checks"
+    ],
+    "exclusions": [
+      "Implementing any task",
+      "Editing project-context.md",
+      "Creating WORKFLOW_HANDOFFS for backlog tasks"
+    ],
+    "constraints": [
+      "Stop after writing the file",
+      "Verification commands marked PROPOSED until M0",
+      "Direct entry: the owner supplied the technical prompt verbatim (REQUEST.md)",
+      "Scope extension to docs/FEATURES.md, docs/KNOWLEDGE_BASE.md and WORKFLOW_HANDOFFS/kb-feature-spec/checks is authorized only by the owner's approval of r2 (K8)",
+      "EV-003 (2026-12-12): the same paths plus WORKFLOW_HANDOFFS/roadmap/checks, authorized only by the owner's approval of r4 (K8)"
+    ]
+  },
+  "context": {
+    "facts": [],
+    "assumptions": [],
+    "blocking_unknowns": []
+  },
+  "artifacts": [
+    {
+      "id": "PLAN",
+      "path": "WORKFLOW_HANDOFFS/roadmap/plan.r4.approved.json",
+      "purpose": "Approved plan executed by this report",
+      "sha256": "e2e49045ab78a26b8771ca793f3e470ce381859cf9963d49a13910ec87eebd23"
+    }
+  ],
+  "acceptance_criteria": [
+    {
+      "id": "AC1",
+      "condition": "ROADMAP.md contains Decisions, Architecture, milestones M0..Mn, tasks with all required fields, the coverage table and quality gates.",
+      "verification": {
+        "kind": "command",
+        "instruction": "python3 -I WORKFLOW_HANDOFFS/roadmap/checks/check_roadmap.py",
+        "expected_result": "no missing section or field"
+      }
+    },
+    {
+      "id": "AC2",
+      "condition": "Every Must ID maps to at least one slug; no duplicate slug; every dependency is an earlier slug.",
+      "verification": {
+        "kind": "command",
+        "instruction": "python3 -I WORKFLOW_HANDOFFS/roadmap/checks/check_roadmap.py",
+        "expected_result": "unique=True covered=36 (100%)"
+      }
+    },
+    {
+      "id": "AC3",
+      "condition": "No source code written.",
+      "verification": {
+        "kind": "command",
+        "instruction": "git ls-files -- '*.ts' '*.js' '*.rs' '*.svelte' | wc -l",
+        "expected_result": "0"
+      }
+    },
+    {
+      "id": "CR1",
+      "condition": "KNOWLEDGE_BASE.md has topic 'n. Text conversions' citing only retrieved sources (Notepad++ MIME Tools/Converter/manual, RFC 4648, MDN).",
+      "verification": {
+        "kind": "command",
+        "instruction": "python3 -I WORKFLOW_HANDOFFS/kb-feature-spec/checks/check_docs.py",
+        "expected_result": "topic n: OK; ALL PASS"
+      }
+    },
+    {
+      "id": "CR2",
+      "condition": "FEATURES.md lists TX-01..TX-09 (and SAML Won't), maps the requested feature 'Text conversions', and updates milestone lists and counts.",
+      "verification": {
+        "kind": "command",
+        "instruction": "python3 -I WORKFLOW_HANDOFFS/kb-feature-spec/checks/check_docs.py",
+        "expected_result": "feature \"Text conversions\": OK; rows unique; ALL PASS"
+      }
+    },
+    {
+      "id": "CR3",
+      "condition": "ROADMAP.md adds tasks m1-text-conversions and m2-text-conversions-extra with all fields, D12, demos, counts and coverage of TX-01..TX-03.",
+      "verification": {
+        "kind": "command",
+        "instruction": "python3 -I WORKFLOW_HANDOFFS/roadmap/checks/check_roadmap.py",
+        "expected_result": "unique=True, 100% Must coverage, ALL PASS"
+      }
+    },
+    {
+      "id": "REG1",
+      "condition": "The spec-docs suite is green before and after the change.",
+      "verification": {
+        "kind": "command",
+        "instruction": "bash WORKFLOW_HANDOFFS/roadmap/change/checks/run_suite.sh",
+        "expected_result": "every check PASS in baseline and post"
+      }
+    },
+    {
+      "id": "CR4",
+      "condition": "KNOWLEDGE_BASE.md has topic 'o. Activity logging' citing only retrieved sources (S78-S81).",
+      "verification": {
+        "kind": "command",
+        "instruction": "python3 -I WORKFLOW_HANDOFFS/kb-feature-spec/checks/check_docs.py",
+        "expected_result": "topic o: OK; ALL PASS"
+      }
+    },
+    {
+      "id": "CR5",
+      "condition": "FEATURES.md has DG-01 (Must, M0) and DG-02 (Should, M1), the requested feature 'Activity log', the TX-02 warning popup, and updated milestones and counts (68: Must 40, Should 18, Could 10).",
+      "verification": {
+        "kind": "command",
+        "instruction": "python3 -I WORKFLOW_HANDOFFS/kb-feature-spec/checks/check_docs.py",
+        "expected_result": "feature \"Activity log\": OK; ALL PASS"
+      }
+    },
+    {
+      "id": "CR6",
+      "condition": "ROADMAP.md has tasks m0-activity-log and m1-log-access with all fields, D13, an Architecture 'Logging' subsection, the m1-text-conversions warning constraint, demos, counts and DG-01 coverage.",
+      "verification": {
+        "kind": "command",
+        "instruction": "python3 -I WORKFLOW_HANDOFFS/roadmap/checks/check_roadmap.py",
+        "expected_result": "covered=40 (100%), ALL PASS"
+      }
+    },
+    {
+      "id": "CR7",
+      "condition": "check_roadmap.py accepts a dependency that is an earlier task block or a task done outside the backlog with an approved plan in WORKFLOW_HANDOFFS/<slug>/; an unknown dependency still fails; it passes on the unchanged ROADMAP.",
+      "verification": {
+        "kind": "command",
+        "instruction": "python3 -I WORKFLOW_HANDOFFS/roadmap/checks/check_roadmap.py",
+        "expected_result": "ALL PASS"
+      }
+    },
+    {
+      "id": "CR8",
+      "condition": "KNOWLEDGE_BASE.md has a topic 'p. Source control, accounts and AI integration' (git libraries, OS credential stores, GitHub and GitLab APIs and sign-in, the Claude API, file-icon sets and licenses) citing only retrieved sources.",
+      "verification": {
+        "kind": "command",
+        "instruction": "python3 -I WORKFLOW_HANDOFFS/kb-feature-spec/checks/check_docs.py",
+        "expected_result": "ALL PASS"
+      }
+    },
+    {
+      "id": "CR9",
+      "condition": "FEATURES.md has FX-06 (Should, M1), SC-01 (Should, M2), SC-02, SC-03, AI-01 (Could, M4), AI-02 (Could, M2), the three requested-feature rows, milestone M4, 'Git integration UI' out of the Won't list, and updated counts.",
+      "verification": {
+        "kind": "command",
+        "instruction": "python3 -I WORKFLOW_HANDOFFS/kb-feature-spec/checks/check_docs.py",
+        "expected_result": "ALL PASS"
+      }
+    },
+    {
+      "id": "CR10",
+      "condition": "ROADMAP.md has m1-file-icons and m2-git-status (dependencies of their release tasks), section M4 Integrations with m4-git-history, m4-git-accounts, m4-remote-history and m4-claude-chat, all fields; the m2-terminal-profiles Claude Code constraint; D16; an Architecture 'Credentials' subsection; milestone counts; HIGH-risk rows.",
+      "verification": {
+        "kind": "command",
+        "instruction": "python3 -I WORKFLOW_HANDOFFS/roadmap/checks/check_roadmap.py",
+        "expected_result": "covered=40 (100%), ALL PASS"
+      }
+    }
+  ],
+  "approval": {
+    "status": "pending",
+    "evidence": null
+  },
+  "payload": {
+    "plan_ref": "PLAN",
+    "step_id": "E4-FEATURES",
+    "status": "PASS",
+    "correction_cycles": 0,
+    "changed_paths": [
+      "docs/FEATURES.md",
+      "WORKFLOW_HANDOFFS/kb-feature-spec/checks/check_docs.py"
+    ],
+    "results": [
+      {
+        "criterion_ref": "CR9",
+        "status": "PASS",
+        "evidence": "exit_code=0; output_sha256=90346936a1dd1fd4ba1cfe9aa6d0d2b0e9473fbc513cf6577f163066ecdc9e00; docs/FEATURES.md: FX-06 File and folder icons and colors (Should, M1), SC-01 git status (Should, M2), SC-02 history and graph, SC-03 GitHub and GitLab accounts, AI-01 Claude chat (Could, M4), AI-02 Claude Code in the terminal (Could, M2); requested-feature rows 'File and folder icons and colors', 'Source control', 'Claude integration'; legend and milestone table with M4 Integrations; M1 and M2 goals; 'Git integration UI' out of the Won't list (debugger and remote development stay); counts 75 (Must 40, Should 21, Could 14) with the reason for the priorities. check_docs.py extended to topic p and the three requested names: ALL PASS (75 rows unique, every dependency an existing ID). check_roadmap.py still ALL PASS (40 Musts covered).",
+        "evidence_ref": {
+          "path": "WORKFLOW_HANDOFFS/roadmap/evidence/E4-FEATURES.CR9.r1.json",
+          "sha256": "b58f7b2dc3a48054bc93f33410213e62c77380c9cbad8d30d4b62cc93cd4bb71"
+        }
+      }
+    ],
+    "next_step": "E5-ROADMAP"
+  },
+  "next_action": "Human reviews the report; the next step starts only on an explicit go-ahead."
+}
