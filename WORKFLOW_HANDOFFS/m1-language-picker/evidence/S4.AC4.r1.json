@@ -1,0 +1,20 @@
+{
+  "schema": 1,
+  "task_id": "m1-language-picker",
+  "plan_path": "WORKFLOW_HANDOFFS/m1-language-picker/plan.r1.approved.json",
+  "plan_sha256": "b75cf1e294939f16af1fc60548ae901000f71ef81f41b59f96b18ef675cd6253",
+  "step_id": "S4",
+  "criterion_ref": "AC4",
+  "command": "gh run list --branch feat/m1-language-picker --workflow CI --limit 1",
+  "cwd": ".",
+  "started_at": "2026-12-12T19:12:24Z",
+  "duration_seconds": 0.931,
+  "exit_code": 0,
+  "timed_out": false,
+  "output_tail": "completed\tsuccess\tfeat(editor): language picker and files.associations (T25)\tCI\tfeat/m1-language-picker\tpull_request\t49013856377\t7m22s\t2026-12-12T19:04:33Z\n",
+  "output_sha256": "a4532f1f256b4dcf0768241bed0c8f9e54688b74c4cb3b9fa8a357e06b2d8feb",
+  "match": {
+    "exit_code": 0
+  },
+  "match_result": true
+}
