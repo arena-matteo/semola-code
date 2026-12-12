@@ -1,0 +1,156 @@
+{
+  "schema_version": "2.0",
+  "task_id": "m1-language-registry",
+  "revision": 1,
+  "intent": {
+    "objective": "Generated language registry from Linguist (languages.yml, heuristics.yml, popular.yml at one commit; programming, markup, data and prose languages) with id, name, extensions, filenames, interpreters, loader key and preferred save extension; detection pipeline override → filename → extension → shebang → heuristics for ambiguous extensions → content sniff → plain text; documents carry their language and the status bar shows its name.",
+    "task_class": "substantial"
+  },
+  "scope": {
+    "allowed_paths": [
+      "scripts/languages",
+      ".github/workflows/ci.yml",
+      "src",
+      "docs/architecture/layers.json",
+      "README.md",
+      "CHANGELOG.md",
+      "docs/ARCHITECTURE.md",
+      "docs/DEPENDENCIES.md",
+      "WORKFLOW_HANDOFFS/m1-language-registry"
+    ],
+    "exclusions": [
+      "Highlighting packages (T24)",
+      "The language picker and per-file overrides (T25)",
+      "Untitled buffers and sniffing while typing (SX-04, M2)",
+      "Emacs/Vim modelines"
+    ],
+    "constraints": [
+      "The generator is dev-only; its output is committed with the Linguist commit hash; attribution in docs/DEPENDENCIES.md",
+      "No new runtime or dev dependency in package.json or Cargo.toml",
+      "ADR-0002: lib/languages is a platform module",
+      "Verification commands are single exact commands",
+      "Every edited file must be inside the current step's paths",
+      "Merge only after green CI on the three systems and the owner's check",
+      "No-reply identity only"
+    ]
+  },
+  "context": {
+    "facts": [
+      {
+        "id": "F1",
+        "statement": "The owner chose: the status bar shows the detected language; every programming, markup and data language; content heuristics for ambiguous extensions plus the manual choice of T25.",
+        "source_ref": "A1",
+        "locator": "Owner's decisions"
+      },
+      {
+        "id": "F2",
+        "statement": "Linguist v9.8.2 (ebda35e): 869 languages; 176 ambiguous extensions among programming/markup/data; heuristics.yml has 152 disambiguations, 59 of 377 regexes need translating to JavaScript.",
+        "source_ref": "A2",
+        "locator": "Evidence"
+      },
+      {
+        "id": "F3",
+        "statement": "The status bar has a language item showing Plain Text; documents are read on open, reopen and reload and change path on Save As.",
+        "source_ref": "A2",
+        "locator": "Evidence"
+      }
+    ],
+    "assumptions": [
+      "U1: PyYAML on the development machine reads languages.yml as Linguist means it (safe_load)."
+    ],
+    "blocking_unknowns": []
+  },
+  "artifacts": [
+    {
+      "id": "A1",
+      "path": "WORKFLOW_HANDOFFS/m1-language-registry/REQUEST.md",
+      "purpose": "Owner request and decisions"
+    },
+    {
+      "id": "A2",
+      "path": "WORKFLOW_HANDOFFS/m1-language-registry/THINK.md",
+      "purpose": "Decision record"
+    }
+  ],
+  "acceptance_criteria": [
+    {
+      "id": "AC1",
+      "condition": "THINK 1, 2: scripts/languages/generate.py and its fixture tests (in CI); src/lib/languages/registry.json generated from Linguist v9.8.2 with the commit hash, translated heuristics and counts; attribution in docs/DEPENDENCIES.md; npm run verify passes.",
+      "verification": {
+        "kind": "command",
+        "instruction": "npm run verify",
+        "expected_result": "exit 0",
+        "match": {
+          "exit_code": 0
+        }
+      }
+    },
+    {
+      "id": "AC2",
+      "condition": "THINK 3, 5: src/lib/languages/detect.ts with the pipeline; lib/languages in layers.json; a Vitest table of at least 150 cases and the registry's shape test; npm run verify passes.",
+      "verification": {
+        "kind": "command",
+        "instruction": "npm run verify",
+        "expected_result": "exit 0",
+        "match": {
+          "exit_code": 0
+        }
+      }
+    },
+    {
+      "id": "AC3",
+      "condition": "THINK 4: documents carry their language (open, reopen, reload, Save As), the status bar shows its name, doc.language is logged; tests; npm run verify passes.",
+      "verification": {
+        "kind": "command",
+        "instruction": "npm run verify",
+        "expected_result": "exit 0",
+        "match": {
+          "exit_code": 0
+        }
+      }
+    },
+    {
+      "id": "AC4",
+      "condition": "README, docs/ARCHITECTURE.md, CHANGELOG.md describe the registry and the detection; npm run verify passes.",
+      "verification": {
+        "kind": "command",
+        "instruction": "npm run verify",
+        "expected_result": "exit 0",
+        "match": {
+          "exit_code": 0
+        }
+      }
+    },
+    {
+      "id": "AC5",
+      "condition": "THINK 6: the owner's check in the app recorded; PR into env/dev, CI green on Ubuntu, macOS and Windows, squash-merge.",
+      "verification": {
+        "kind": "command",
+        "instruction": "gh run list --branch feat/m1-language-registry --workflow CI --limit 1",
+        "expected_result": "the latest run is listed",
+        "match": {
+          "exit_code": 0
+        }
+      }
+    }
+  ],
+  "approval": {
+    "status": "pending",
+    "evidence": null
+  },
+  "created_at": "2026-12-12T13:07:06Z",
+  "predecessor": {
+    "path": "WORKFLOW_HANDOFFS/m1-language-registry/brief.r1.json",
+    "handoff_id": "m1-language-registry.brief.r1",
+    "revision": 1
+  },
+  "handoff_id": "m1-language-registry.prompt.r1",
+  "stage": "prompt",
+  "producer": "Prompter",
+  "consumer": "Planner",
+  "payload": {
+    "implementation_prompt": "Follow THINK.md decisions 1-6: generate the registry from Linguist v9.8.2 with a dev-only script, write the detection pipeline in the platform module lib/languages, give documents their language and show it in the status bar; then docs and the owner's check.",
+    "done_when": "AC1-AC5 pass and the PR is squash-merged into env/dev."
+  },
+  "next_action": "Planner writes the plan."
+}
