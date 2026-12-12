@@ -1,0 +1,20 @@
+{
+  "schema": 1,
+  "task_id": "m1-file-watching",
+  "plan_path": "WORKFLOW_HANDOFFS/m1-file-watching/plan.r5.approved.json",
+  "plan_sha256": "12c2a61d6b74fdc1ceee5d1cbdb9764863956f083b96cad051262f18dc64d788",
+  "step_id": "F6-CERT",
+  "criterion_ref": "CR1",
+  "command": "cargo test --manifest-path src-tauri/Cargo.toml -p semola-watch",
+  "cwd": ".",
+  "started_at": "2026-12-12T14:57:23Z",
+  "duration_seconds": 2.49,
+  "exit_code": 0,
+  "timed_out": false,
+  "output_tail": "    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.08s\n     Running unittests src/lib.rs (src-tauri/target/debug/build/semola-watch/2939a4f4fbd7fb35/out/semola_watch-2939a4f4fbd7fb35)\n\nrunning 5 tests\ntest tests::watch_falls_back_to_polling ... ok\ntest tests::a_change_of_exclusions_watches_again ... ok\ntest tests::watch_drops_excluded_folders_and_follows_new_folders ... ok\ntest tests::watch_reports_created_modified_and_removed_inside_a_root ... ok\ntest tests::watch_an_outside_file_alone_and_change_the_set ... ok\n\ntest result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.30s\n\n   Doc-tests semola_watch\n\nrunning 0 tests\n\ntest result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s\n\n",
+  "output_sha256": "d93b00685ba8978fe9a3f4b7a16b9e6fa393f0060a0df8156a0b1876c078e1a8",
+  "match": {
+    "exit_code": 0
+  },
+  "match_result": true
+}

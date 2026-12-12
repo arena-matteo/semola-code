@@ -1,0 +1,235 @@
+{
+  "schema_version": "2.0",
+  "task_id": "m1-file-watching",
+  "handoff_id": "m1-file-watching.report.F5-POST.r1",
+  "revision": 1,
+  "created_at": "2026-12-12T14:56:41Z",
+  "stage": "report",
+  "producer": "Executor",
+  "consumer": "User",
+  "predecessor": {
+    "path": "WORKFLOW_HANDOFFS/m1-file-watching/plan.r5.approved.json",
+    "handoff_id": "m1-file-watching.plan.r5.approved",
+    "revision": 5,
+    "sha256": "12c2a61d6b74fdc1ceee5d1cbdb9764863956f083b96cad051262f18dc64d788"
+  },
+  "intent": {
+    "objective": "Watch the workspace folders (and open files outside them) with notify and a debouncer, excluding .git, node_modules and target by default (setting files.watcherExclude), with a poll fallback; the explorer follows changes; clean documents reload, dirty ones show a bar (Reload / Keep mine), deleted ones stay marked.",
+    "task_class": "substantial"
+  },
+  "scope": {
+    "allowed_paths": [
+      "src-tauri/Cargo.toml",
+      "src-tauri/Cargo.lock",
+      "src-tauri/crates",
+      "src-tauri/src",
+      "src",
+      "scripts/e2e",
+      "README.md",
+      "CHANGELOG.md",
+      "docs/ARCHITECTURE.md",
+      "docs/DEPENDENCIES.md",
+      "WORKFLOW_HANDOFFS/m1-file-watching"
+    ],
+    "exclusions": [
+      "Search index",
+      "Watching folders that are not workspace folders (other than open files' folders, non-recursively)",
+      "Glob patterns in files.watcherExclude (folder names only)"
+    ],
+    "constraints": [
+      "ADR-0002: the watcher in a new BE4FE crate semola-watch, the command and event in the gateway, the views in their features",
+      "New dependencies pinned with =: notify 9.0.0, notify-debouncer-full 0.8.0; docs/DEPENDENCIES.md updated",
+      "A dirty document is never replaced without the user's Reload",
+      "Verification commands are single exact commands",
+      "Every edited file must be inside the current step's paths",
+      "Merge only after green CI on the three systems and the owner's check",
+      "No-reply identity only",
+      "CR-001 (revision 5): only the tests module of src-tauri/crates/watch/src/lib.rs changes; on macOS a write may be reported as Created or Modified, elsewhere it must be Modified"
+    ]
+  },
+  "context": {
+    "facts": [],
+    "assumptions": [],
+    "blocking_unknowns": []
+  },
+  "artifacts": [
+    {
+      "id": "PLAN",
+      "path": "WORKFLOW_HANDOFFS/m1-file-watching/plan.r5.approved.json",
+      "purpose": "Approved plan executed by this report",
+      "sha256": "12c2a61d6b74fdc1ceee5d1cbdb9764863956f083b96cad051262f18dc64d788"
+    }
+  ],
+  "acceptance_criteria": [
+    {
+      "id": "AC1",
+      "condition": "THINK 1: crate semola-watch (Watches::set with roots recursive and outside files non-recursive, 300 ms debounce, batches with created/modified/removed and rescan, folder-name exclusions, PollWatcher fallback) with temp-dir tests; dependencies pinned and listed in docs/DEPENDENCIES.md; npm run verify passes.",
+      "verification": {
+        "kind": "command",
+        "instruction": "npm run verify",
+        "expected_result": "exit 0",
+        "match": {
+          "exit_code": 0
+        }
+      }
+    },
+    {
+      "id": "AC2",
+      "condition": "THINK 2: command set_watched (scope-checked) and event files-changed in the gateway, logs watch.set / watch.change / watch.fallback, the setting files.watcherExclude, bindings and contract test; npm run verify passes.",
+      "verification": {
+        "kind": "command",
+        "instruction": "npm run verify",
+        "expected_result": "exit 0",
+        "match": {
+          "exit_code": 0
+        }
+      }
+    },
+    {
+      "id": "AC3",
+      "condition": "THINK 3: src/lib/ipc/watch.ts; the shell keeps the watched set in step with the folders, the open documents and the setting; the explorer lists changed folders again; tests; npm run verify passes.",
+      "verification": {
+        "kind": "command",
+        "instruction": "npm run verify",
+        "expected_result": "exit 0",
+        "match": {
+          "exit_code": 0
+        }
+      }
+    },
+    {
+      "id": "AC4",
+      "condition": "THINK 4, 5: documents reload when clean, show the bar when dirty or large (Reload / Keep mine), are marked deleted and recover when created again, ignore the app's own saves; the bar and the deleted tab in the editor area; texts; tests; npm run verify passes.",
+      "verification": {
+        "kind": "command",
+        "instruction": "npm run verify",
+        "expected_result": "exit 0",
+        "match": {
+          "exit_code": 0
+        }
+      }
+    },
+    {
+      "id": "AC5",
+      "condition": "THINK 6: scripts/e2e/explorer.py checks an external edit reloading a clean document and a deletion; README, ARCHITECTURE, CHANGELOG; npm run verify passes.",
+      "verification": {
+        "kind": "command",
+        "instruction": "npm run verify",
+        "expected_result": "exit 0",
+        "match": {
+          "exit_code": 0
+        }
+      }
+    },
+    {
+      "id": "AC7",
+      "condition": "THINK 7: changes reach the front end under the paths it holds (given or canonical): aliases from set_watched, expanded in the shell; Rust and front-end tests; the e2e through a symbolic link; npm run verify passes.",
+      "verification": {
+        "kind": "command",
+        "instruction": "npm run verify",
+        "expected_result": "exit 0",
+        "match": {
+          "exit_code": 0
+        }
+      }
+    },
+    {
+      "id": "AC8",
+      "condition": "THINK 8, 9: the disk bar's buttons grouped at the right with Reload as the main action; the deleted tab shows the struck-through name only (the text for screen readers and the tooltip); tests; npm run verify passes.",
+      "verification": {
+        "kind": "command",
+        "instruction": "npm run verify",
+        "expected_result": "exit 0",
+        "match": {
+          "exit_code": 0
+        }
+      }
+    },
+    {
+      "id": "AC9",
+      "condition": "THINK 10: README and CHANGELOG match the deleted tab and the bar as approved by the owner; npm run verify passes.",
+      "verification": {
+        "kind": "command",
+        "instruction": "npm run verify",
+        "expected_result": "exit 0",
+        "match": {
+          "exit_code": 0
+        }
+      }
+    },
+    {
+      "id": "AC6",
+      "condition": "THINK 6: the owner's check in the app recorded; PR into env/dev, CI green on Ubuntu, macOS and Windows, squash-merge.",
+      "verification": {
+        "kind": "command",
+        "instruction": "gh run list --branch feat/m1-file-watching --workflow CI --limit 1",
+        "expected_result": "the latest run is listed",
+        "match": {
+          "exit_code": 0
+        }
+      }
+    },
+    {
+      "id": "CR1",
+      "condition": "CR-001: in semola-watch's tests a write is accepted as Created or Modified on macOS (FSEvents reports a file created moments earlier as created) and must be Modified on other systems; creation and removal checks unchanged; the crate's non-test code unchanged; cargo test -p semola-watch passes.",
+      "verification": {
+        "kind": "command",
+        "instruction": "cargo test --manifest-path src-tauri/Cargo.toml -p semola-watch",
+        "expected_result": "exit 0",
+        "match": {
+          "exit_code": 0
+        }
+      }
+    },
+    {
+      "id": "CR2",
+      "condition": "CR-001: the fix's pull request into env/dev is green on Ubuntu, macOS and Windows.",
+      "verification": {
+        "kind": "command",
+        "instruction": "gh run list --branch fix/m1-file-watching-macos-tests --workflow CI --limit 1",
+        "expected_result": "the latest run is listed and succeeded on the three systems",
+        "match": {
+          "exit_code": 0
+        }
+      }
+    },
+    {
+      "id": "REG1",
+      "condition": "CR-001: the suite watch-fix (every semola-watch test by name and npm run verify) has no check that passed before and not after.",
+      "verification": {
+        "kind": "command",
+        "instruction": "bash WORKFLOW_HANDOFFS/m1-file-watching/change/checks/run_suite.sh post WORKFLOW_HANDOFFS/m1-file-watching/change/runs/post.r5.json",
+        "expected_result": "exit 0, every check PASS, same ids as the baseline",
+        "match": {
+          "exit_code": 0
+        }
+      }
+    }
+  ],
+  "approval": {
+    "status": "pending",
+    "evidence": null
+  },
+  "payload": {
+    "plan_ref": "PLAN",
+    "step_id": "F5-POST",
+    "status": "PASS",
+    "correction_cycles": 0,
+    "changed_paths": [
+      "WORKFLOW_HANDOFFS/m1-file-watching/change/runs/post.r5.json"
+    ],
+    "results": [
+      {
+        "criterion_ref": "REG1",
+        "status": "PASS",
+        "evidence": "exit_code=0; output_sha256=578f1a8da4f398d950cb2e8ed1560363086652c01841311fbe832301953b6571; post suite watch-fix after the change (commit 2a9f9a8): the same 6 check ids as the baseline, all PASS (WORKFLOW_HANDOFFS/m1-file-watching/change/runs/post.r5.json); no check passed before and not after.",
+        "evidence_ref": {
+          "path": "WORKFLOW_HANDOFFS/m1-file-watching/evidence/F5-POST.REG1.r1.json",
+          "sha256": "298048cfc06ed28a987d069926e12eaf8e80024826cf9dd85f436663d1c79343"
+        }
+      }
+    ],
+    "next_step": "F6-CERT"
+  },
+  "next_action": "Human reviews the report; the next step starts only on an explicit go-ahead."
+}
