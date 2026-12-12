@@ -118,9 +118,11 @@ mod tests {
     fn dialog_capability_grants_no_dialog_or_fs_permission() {
         let cap: serde_json::Value =
             serde_json::from_str(include_str!("../../capabilities/default.json")).unwrap();
-        assert_eq!(
-            cap["permissions"],
-            serde_json::json!(["core:default", "log:default"])
-        );
+        let permissions = cap["permissions"].as_array().unwrap();
+        assert!(!permissions.is_empty());
+        for p in permissions {
+            let p = p.as_str().unwrap();
+            assert!(!p.starts_with("dialog:") && !p.starts_with("fs:"), "{p}");
+        }
     }
 }

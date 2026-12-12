@@ -11,6 +11,7 @@
   import { LOCALE_SETTING, createLocaleController } from "./lib/i18n";
   import { describeIpcError, getAppInfo } from "./lib/ipc/app";
   import type { AppInfo } from "./lib/ipc/types";
+  import { logEvent } from "./lib/log";
   import { connectSettings, realSettingsIo, setActiveSettingsStore } from "./lib/settings/app";
   import { createSettingsStore } from "./lib/settings/store";
   import { documents } from "./lib/editor/documents";
@@ -32,7 +33,11 @@
     // Same for the UI language: the system's until the settings arrive, then per ui.locale.
     const locale = createLocaleController();
     getAppInfo()
-      .then((result) => (info = result))
+      .then((result) => {
+        info = result;
+        // The title bar drawn by the app (m1-title-bar, THINK decision 7).
+        logEvent("window.titleBar", { style: "custom", platform: result.os });
+      })
       .catch((e: unknown) => (error = describeIpcError(e)));
     // Layered settings (m1-settings-layering): defaults until settings.json is read, then the
     // user layer; the scheme and the language follow the store's change events. An unreadable
