@@ -751,7 +751,7 @@ Risk: **not a HIGH-risk candidate (Planner computes LOW/MEDIUM)**. Features: TH-
 ```text
 TASK REQUEST — paste into Promptizer
 Slug: m1-themes
-Intent: Theme file format (VS Code theme JSON subset) → shell CSS variables + CodeMirror theme/HighlightStyle; bundle Semola Light/Dark (Google-like) and Semola Classic Light/Dark (Xcode-like); follow OS appearance.
+Intent: Theme file format (VS Code theme JSON subset) → shell CSS variables + CodeMirror theme/HighlightStyle; bundle Semola Light/Dark (Google-like) and Semola Classic Light/Dark (Xcode-like), plus original palettes in the styles of the owner's examples (2026-12-12): GitHub Light/Dark Default, Solarized Light/Dark, Light/Dark Modern (the style of m1-syntax-highlighting's default colors, which become a theme) and Gruvbox Light/Dark; follow OS appearance.
 Task class: substantial
 Context: KB §k; TH-01, TH-02. Project rules: project-context.md. Audit trail: WORKFLOW_HANDOFFS/m1-themes/.
 Constraints: Original palettes only. Contrast test: text/background ≥ 4.5:1 for editor foreground and comments (threshold UNVERIFIED, see KB). Themes are JSON under src/themes and in data/themes for user themes. Plan ≤ 6 atomic steps, one Conventional Commit per step on branch feat/m1-themes, no-reply identity only, manual handoffs, human approval of the exact plan revision before any edit.

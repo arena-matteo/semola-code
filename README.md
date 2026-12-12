@@ -7,8 +7,8 @@ VS Code and Xcode: left sidebar, tabbed editor, bottom panel, status bar.
 ## Status
 
 Pre-alpha, milestone M1, version `0.1.0-alpha.1`. The workbench opens folders and workspace
-files in an explorer and files in tabs of a CodeMirror editor; the terminal and languages arrive
-with the next roadmap tasks. Portable builds for Windows, macOS and Linux are produced on each version tag
+files in an explorer and files in tabs of a CodeMirror editor, with each file's language recognised and
+highlighted; the terminal arrives with the next roadmap tasks. Portable builds for Windows, macOS and Linux are produced on each version tag
 (see [Portable builds](#portable-builds)).
 
 The repository is public: anyone can read, clone and download the code. For now only the owner changes it; see [CONTRIBUTING.md](CONTRIBUTING.md#public-repository).
@@ -216,7 +216,8 @@ The editor has:
 - line numbers and active-line highlight (not under a selection, so the selection stays visible);
 - undo and redo, with a history per file that survives tab switches;
 - bracket matching;
-- folding by indentation, until languages arrive.
+- syntax highlighting for 301 languages (below);
+- folding by indentation (the languages' own folding comes later).
 
 **Status bar.** For the file in the active tab, from left to right. Every item except the language is a button:
 
@@ -245,7 +246,12 @@ All of Linguist's rules (450 Ruby patterns) are translated to JavaScript, none d
 - **Clear Language Detection Corrections…** (command palette) lists the languages with their number of corrections, plus **All languages**, and asks before clearing.
 - The same memory is ready for completion and auto-correction in the language, which come later, each with its own on/off setting.
 
-**Log events.** `doc.language {id, by}` for every detection (the language and the step that decided, no path or text) and `language.learning {action, language, corrections}`.
+**Highlighting.** The editor colors the file in the active tab as its language: 301 of the registry's languages, those Linguist links to a CodeMirror mode. The common ones (C and C++, Java, JavaScript, TypeScript, JSX/TSX, JSON, Python, HTML and templates that embed it, CSS, Less, SCSS, Sass, XML, Markdown, Rust, SQL, PHP, YAML, Go, Vue, WebAssembly) use CodeMirror's own parsers; the others use its stream modes. Each language is loaded the first time a file of that language is shown, so starting the app costs nothing more.
+- Plain text: languages without a CodeMirror mode, nine whose mode has no CodeMirror 6 version (Haml, Slim, Smarty, Latte, Mustache, Twig, Closure Templates, reStructuredText, Literate Haskell), and large files (above the large-file threshold).
+- Colors follow the light or dark appearance, in a style close to VS Code's Modern themes with our own values (at least 4.5:1 contrast); the themes of `m1-themes` will replace them.
+- After Save As to another extension the colors follow the new language.
+
+**Log events.** `highlight.load {language, mode, ms, outcome}` the first time a CodeMirror mode is loaded (`loaded` or `failed`; no path or text), `doc.language {id, by}` for every detection (the language and the step that decided, no path or text) and `language.learning {action, language, corrections}`.
 
 - The selected count is in characters, over every selection, with a line break counting as one.
 - Each click is logged as `command.run {id, source: "statusBar"}`.
