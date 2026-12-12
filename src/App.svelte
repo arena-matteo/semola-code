@@ -29,6 +29,8 @@
     // Layered settings (m1-settings-layering): defaults until settings.json is read, then the
     // user layer; the scheme and the language follow the store's change events. An unreadable
     // settings.json keeps the defaults, as before.
+    // The memory of language corrections, read once for detection (m1-language-registry).
+    void learning.load();
     const settings = createSettingsStore(realSettingsIo);
     setActiveSettingsStore(settings);
     const disconnect = connectSettings(settings, {

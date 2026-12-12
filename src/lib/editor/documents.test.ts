@@ -70,7 +70,10 @@ describe("documents store", () => {
       ["read_file", { path: "/home/u/notes.txt", limits: { largeMb: 20, maxMb: 256 } }],
     ]);
     await tick();
-    expect(io.events).toEqual(['file.dialog {"kind":"open","outcome":"picked"}']);
+    expect(io.events).toEqual([
+      'file.dialog {"kind":"open","outcome":"picked"}',
+      'doc.language {"id":"text","by":"heuristics"}',
+    ]);
   });
 
   it("is dirty while the text differs from the saved text, and tells Rust", async () => {

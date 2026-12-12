@@ -36,6 +36,7 @@ import type {
 } from "../ipc/types";
 import { logEvent } from "../log";
 import { askSave } from "../ipc/questions";
+import { detectLanguage, learning, learningKey, type DetectedBy } from "../languages";
 import {
   DEFAULT_INDENTATION,
   detectIndentation,
@@ -89,6 +90,31 @@ export interface OpenDocument {
   diskBar: boolean;
   /** The document this one replaced when read again from disk: the editor keeps its cursor. */
   replaces: number | null;
+  /** The language's registry id (m1-language-registry), detected when read and on Save As. */
+  language: string;
+  /** The detection step that decided `language`. */
+  languageBy: DetectedBy;
+}
+
+/** Text read for language detection, at most (detect.ts reads less for its heuristics). */
+const LANGUAGE_SAMPLE = 1024 * 1024;
+
+/**
+ * The language of `path` with `text`, after the learned step (the user's past corrections);
+ * logs `doc.language {id, by}` (no path, no text).
+ */
+export function detectDocumentLanguage(
+  path: string,
+  text: DocText,
+): Pick<OpenDocument, "language" | "languageBy"> {
+  const sample =
+    typeof text === "string"
+      ? text.slice(0, LANGUAGE_SAMPLE)
+      : text.sliceString(0, LANGUAGE_SAMPLE);
+  const base = detectLanguage({ path, text: sample });
+  const found = learning.apply(learningKey(path, sample), sample, base);
+  void logEvent("doc.language", { id: found.language.id, by: found.by });
+  return { language: found.language.id, languageBy: found.by };
 }
 
 /** Tabs that are not documents. */
@@ -433,6 +459,8 @@ export function createDocumentsStore(): DocumentsStore {
       entry.saved = text;
       entry.format = format;
       updateDocument(id, {
+        // Save As to another name: the language may change with it.
+        ...(path !== doc.path ? detectDocumentLanguage(path, text) : {}),
         path,
         name,
         size: result.size,
@@ -550,6 +578,8 @@ export function createDocumentsStore(): DocumentsStore {
       disk: null,
       diskBar: false,
       replaces: null,
+      // From the name only; the text decides again once it is read.
+      ...detectDocumentLanguage(path, ""),
     };
     texts.set(doc.id, {
       saved: Text.empty,
@@ -601,6 +631,7 @@ export function createDocumentsStore(): DocumentsStore {
           indentation,
           large: { loading: false, loaded: chunk.bytesRead },
           content,
+          ...detectDocumentLanguage(doc.path, content),
         };
         texts.delete(id);
         texts.set(fresh.id, {
@@ -656,6 +687,7 @@ export function createDocumentsStore(): DocumentsStore {
       disk: null,
       diskBar: false,
       replaces: null,
+      ...detectDocumentLanguage(path, text),
     };
     texts.set(doc.id, {
       saved: text,

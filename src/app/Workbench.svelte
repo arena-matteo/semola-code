@@ -86,7 +86,7 @@
   import { createFileActions, fileCommands } from "./commands/files";
   import { preferenceCommands } from "./commands/preferences";
   import { createClearLearning, languageCommands } from "./commands/languages";
-  import { languageById, learning } from "../lib/languages";
+  import { languageById, learning, PLAIN_TEXT } from "../lib/languages";
   import { createLogActions, logCommands } from "./commands/logs";
   import { createTabActions, tabCommands } from "../lib/editor/tab-commands";
   import { createEncodingActions, encodingCommands } from "./commands/encoding";
@@ -794,10 +794,15 @@
       // A read-only document cannot change its line breaks.
       command: doc?.readOnly ? undefined : "workbench.action.editor.changeEOL",
     });
+    // The detected language's name (m1-language-registry); Linguist's names are not translated,
+    // plain text is.
+    const lang = doc ? languageById(doc.language) : undefined;
     language!.update({
       visible,
-      text: t("status.language.plain"),
-      tooltip: t("status.language.title"),
+      text: !lang || lang.id === PLAIN_TEXT ? t("status.language.plain") : lang.name,
+      tooltip: t("status.language.title", {
+        how: t(`status.language.by.${doc?.languageBy ?? "plain"}`),
+      }),
     });
   });
 
