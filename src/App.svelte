@@ -11,6 +11,11 @@
   import { LOCALE_SETTING, createLocaleController } from "./lib/i18n";
   import { describeIpcError, getAppInfo } from "./lib/ipc/app";
   import type { AppInfo } from "./lib/ipc/types";
+  import { logEvent } from "./lib/log";
+  import { createTitleBarController, TITLE_BAR_SETTING } from "./app/title-bar-style";
+  import { isMacPlatform } from "./app/platform";
+  import { windowControls } from "./lib/ipc/window";
+
   import { connectSettings, realSettingsIo, setActiveSettingsStore } from "./lib/settings/app";
   import { createSettingsStore } from "./lib/settings/store";
   import { documents } from "./lib/editor/documents";
@@ -21,6 +26,11 @@
   import { associations, ASSOCIATIONS_SETTING, learning, LEARNING_SETTING } from "./lib/languages";
   import { afterNextPaint } from "./lib/ready-events";
 
+  // The title bar: the app's or the system's, chosen at start (m1-title-bar, THINK 6 and 13).
+  const titleBar = createTitleBarController({ log: logEvent, mac: isMacPlatform() });
+  void windowControls
+    .isDecorated()
+    .then((decorated) => titleBar.setStart(decorated ? "native" : "custom"));
   let info = $state<AppInfo | null>(null);
   let error = $state<string | null>(null);
 
@@ -32,7 +42,11 @@
     // Same for the UI language: the system's until the settings arrive, then per ui.locale.
     const locale = createLocaleController();
     getAppInfo()
-      .then((result) => (info = result))
+      .then((result) => {
+        info = result;
+        // The title bar in use (m1-title-bar, THINK decision 7).
+        titleBar.setPlatform(result.os);
+      })
       .catch((e: unknown) => (error = describeIpcError(e)));
     // Layered settings (m1-settings-layering): defaults until settings.json is read, then the
     // user layer; the scheme and the language follow the store's change events. An unreadable
@@ -46,6 +60,7 @@
     const disconnect = connectSettings(settings, {
       [SCHEME_SETTING]: scheme,
       [THEME_SETTING]: { setSetting: (value) => scheme.setFamily(value) },
+      [TITLE_BAR_SETTING]: titleBar,
       [LOCALE_SETTING]: locale,
       // Size limits for opening files (m1-large-file-mode).
       "files.largeFileThresholdMB": {

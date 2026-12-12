@@ -1,0 +1,405 @@
+{
+  "schema_version": "2.0",
+  "task_id": "m1-title-bar",
+  "intent": {
+    "objective": "A title bar drawn by the app in the colors of the selected color theme on Linux and Windows (no system bar, no Wayland icon), with drag, double-click to maximize, minimize/maximize/close buttons and native traffic lights on macOS; a window.titleBarStyle setting, read at start, to use the system bar instead.",
+    "task_class": "substantial"
+  },
+  "scope": {
+    "allowed_paths": [
+      "src",
+      "src-tauri",
+      "README.md",
+      "CHANGELOG.md",
+      "docs/ARCHITECTURE.md",
+      "docs/FEATURES.md",
+      "docs/ROADMAP.md",
+      "WORKFLOW_HANDOFFS/m1-title-bar"
+    ],
+    "exclusions": [
+      "The in-app syntax palette editor (EV-004, TH-04)",
+      "The taskbar icon of the portable app (needs an installed .desktop file)",
+      "Menus in the title bar",
+      "Showing the open file or folder in the title"
+    ],
+    "constraints": [
+      "The title bar follows the selected theme, family and light/dark (owner)",
+      "Form controls follow the selected theme too: no native drop-down list in system colors (owner, revision 2)",
+      "The window never ends up without any title bar; window.titleBarStyle takes effect at the next start (owner's check, revision 3)",
+      "macOS keeps its native window buttons",
+      "Closing from our button goes through the same unsaved-changes question",
+      "Only the window permissions of THINK 5 are added, main window only",
+      "Every bundled theme passes the TEXT_ON contrast pairs at 4.5:1, the title pairs included (test)",
+      "No content in logs",
+      "IT and EN strings (parity test)",
+      "Verification commands are single exact commands",
+      "Every edited file must be inside the current step's paths",
+      "Merge only after green CI on the three systems and the owner's check",
+      "No-reply identity only"
+    ]
+  },
+  "context": {
+    "facts": [
+      {
+        "id": "F1",
+        "statement": "On KDE Wayland KWin draws the title bar in the system colors and shows the Wayland icon for an app without a .desktop file; the app cannot recolor it.",
+        "source_ref": "A2",
+        "locator": "Evidence"
+      },
+      {
+        "id": "F2",
+        "statement": "Tauri 2.13 drags and double-click-maximizes through data-tauri-drag-region and resizes undecorated windows from the edges on Linux and Windows; macOS can overlay the title bar keeping the traffic lights.",
+        "source_ref": "A2",
+        "locator": "Evidence"
+      },
+      {
+        "id": "F3",
+        "statement": "The owner chose an app-drawn title bar matching the selected theme, as a task after T26.",
+        "source_ref": "A1",
+        "locator": "Owner's decisions"
+      },
+      {
+        "id": "F4",
+        "statement": "WebKitGTK draws a native select's list as a GTK popup in the desktop's colors; CSS cannot recolor it, so Settings shows a light list in dark themes.",
+        "source_ref": "A2",
+        "locator": "Revision 2"
+      },
+      {
+        "id": "F5",
+        "statement": "At the owner's check setDecorations(true) on the mapped window did not bring KWin's bar back on Wayland: GTK announces server-side decorations when the surface is created.",
+        "source_ref": "A2",
+        "locator": "Revision 3"
+      }
+    ],
+    "assumptions": [
+      "U1: KWin on Wayland moves and resizes an undecorated GTK window through Tauri's drag and resize handlers (checked by the owner in the last step)."
+    ],
+    "blocking_unknowns": []
+  },
+  "artifacts": [
+    {
+      "id": "A1",
+      "path": "WORKFLOW_HANDOFFS/m1-title-bar/REQUEST.md",
+      "purpose": "Owner request and decisions"
+    },
+    {
+      "id": "A2",
+      "path": "WORKFLOW_HANDOFFS/m1-title-bar/THINK.md",
+      "purpose": "Decision record"
+    }
+  ],
+  "acceptance_criteria": [
+    {
+      "id": "AC1",
+      "condition": "THINK 3: palette tokens titleBg, titleText, titleMuted mapped from titleBar.* ids, values in the 12 bundled themes, TEXT_ON title pairs at 4.5:1, a user theme without them derives them from its own palette; tests; npm run verify passes.",
+      "verification": {
+        "kind": "command",
+        "instruction": "npm run verify",
+        "expected_result": "exit 0",
+        "match": {
+          "exit_code": 0
+        }
+      }
+    },
+    {
+      "id": "AC2",
+      "condition": "THINK 1, 2, 4, 5, 7, 8: decorations off on Linux and Windows, macOS overlay config, the window permissions, TitleBar.svelte (drag region, double-click, minimize/maximize-restore/close, macOS layout, window edge), window.control and window.titleBar logged, IT/EN; tests; npm run verify passes.",
+      "verification": {
+        "kind": "command",
+        "instruction": "npm run verify",
+        "expected_result": "exit 0",
+        "match": {
+          "exit_code": 0
+        }
+      }
+    },
+    {
+      "id": "AC3",
+      "condition": "THINK 12: Dropdown.svelte replaces the native select in Settings (theme colors, keyboard and ARIA of a native select, click outside closes), themed checkboxes, no native select left in any component; tests; npm run verify passes.",
+      "verification": {
+        "kind": "command",
+        "instruction": "npm run verify",
+        "expected_result": "exit 0",
+        "match": {
+          "exit_code": 0
+        }
+      }
+    },
+    {
+      "id": "AC4",
+      "condition": "THINK 6: setting window.titleBarStyle custom|native applied at once (setDecorations and the bar hidden), IT/EN, logged; tests; npm run verify passes.",
+      "verification": {
+        "kind": "command",
+        "instruction": "npm run verify",
+        "expected_result": "exit 0",
+        "match": {
+          "exit_code": 0
+        }
+      }
+    },
+    {
+      "id": "AC5",
+      "condition": "THINK 10: README, ARCHITECTURE, CHANGELOG, FEATURES UI-03 and ROADMAP T70 with D17; npm run verify passes.",
+      "verification": {
+        "kind": "command",
+        "instruction": "npm run verify",
+        "expected_result": "exit 0",
+        "match": {
+          "exit_code": 0
+        }
+      }
+    },
+    {
+      "id": "AC6",
+      "condition": "THINK 13: the main window created in setup from the configuration (create false) with decorations from window.titleBarStyle read by Rust; the front end keeps the style it started with and says that a change applies at the next start; set-decorations permission and call removed; Rust and Vitest tests; npm run verify passes.",
+      "verification": {
+        "kind": "command",
+        "instruction": "npm run verify",
+        "expected_result": "exit 0",
+        "match": {
+          "exit_code": 0
+        }
+      }
+    },
+    {
+      "id": "AC7",
+      "condition": "THINK 13: README, ARCHITECTURE, CHANGELOG, FEATURES UI-03 and ROADMAP T70/D17 say the title bar setting applies at the next start; npm run verify passes.",
+      "verification": {
+        "kind": "command",
+        "instruction": "npm run verify",
+        "expected_result": "exit 0",
+        "match": {
+          "exit_code": 0
+        }
+      }
+    },
+    {
+      "id": "AC8",
+      "condition": "THINK 11 (with THINK 12 and 13): the owner's check recorded; PR into env/dev, CI green on Ubuntu, macOS and Windows, squash-merge.",
+      "verification": {
+        "kind": "command",
+        "instruction": "gh run list --branch feat/m1-title-bar --workflow CI --limit 1",
+        "expected_result": "the latest run is listed",
+        "match": {
+          "exit_code": 0
+        }
+      }
+    }
+  ],
+  "approval": {
+    "status": "approved",
+    "evidence": {
+      "source_ref": "wf approve WORKFLOW_HANDOFFS/m1-title-bar/plan.r3.json",
+      "statement": "semola reviewed plan revision 3 (digest f036a261df31) and approved it with `wf approve` (explicit --confirm f036a261).",
+      "approved_revision": 3,
+      "approved_sha256": "f036a261df31829749b8ed23fdf74f874029b06c305754cefe06acc4ae97d898",
+      "approved_by": "semola",
+      "approved_at": "2026-12-12T21:16:02Z"
+    }
+  },
+  "revision": 3,
+  "created_at": "2026-12-12T21:16:02Z",
+  "predecessor": {
+    "path": "WORKFLOW_HANDOFFS/m1-title-bar/prompt.r1.json",
+    "handoff_id": "m1-title-bar.prompt.r1",
+    "revision": 1
+  },
+  "handoff_id": "m1-title-bar.plan.r3.approved",
+  "stage": "plan",
+  "producer": "Planner",
+  "consumer": "Executor",
+  "payload": {
+    "summary": "8 steps (revision 3, the owner's check of S6: switching to the system's title bar at run time left KWin Wayland windows without any bar; S1-S5 done under r1 and r2): title-bar colors (S1), our title bar and the window permissions (S2), themed drop-downs and checkboxes (S3), window.titleBarStyle (S4), docs (S5), the window created by Rust with the title bar chosen at start and the setting applying at the next start (S6), docs updated for it (S7), the owner's check, CI and merge (S8). Risk MEDIUM: the window loses its system decorations on Linux and Windows unless the setting says native; the main window is created in setup instead of from the configuration; the capability keeps four window-control permissions (one fewer than r2). No new dependency. Rollback: revert the squash commit.",
+    "decision_record": "A2",
+    "risk": {
+      "level": "MEDIUM",
+      "triggers": []
+    },
+    "steps": [
+      {
+        "id": "S1",
+        "action": "THINK 3: src/app/style/themes.ts tokens titleBg, titleText, titleMuted (PALETTE_KEYS, COLOR_IDS titleBar.activeBackground/activeForeground/inactiveForeground), derivation from tabsBg/tabText/sidebarMuted when a theme leaves them out; values in the 12 src/themes files; TEXT_ON title pairs; tests.",
+        "paths": [
+          "src",
+          "WORKFLOW_HANDOFFS/m1-title-bar/evidence"
+        ],
+        "depends_on": [],
+        "acceptance_refs": [
+          "AC1"
+        ],
+        "verification": {
+          "kind": "command",
+          "instruction": "npm run verify",
+          "expected_result": "exit 0",
+          "match": {
+            "exit_code": 0
+          }
+        }
+      },
+      {
+        "id": "S2",
+        "action": "THINK 1, 2, 4, 5, 7, 8: src-tauri/tauri.conf.json decorations false, src-tauri/tauri.macos.conf.json overlay with hidden title, src-tauri/capabilities/default.json window permissions; src/app/TitleBar.svelte in the workbench (drag region, buttons, maximize state, focus state, macOS layout, window edge), window.control and window.titleBar events, IT/EN strings; tests.",
+        "paths": [
+          "src",
+          "src-tauri",
+          "WORKFLOW_HANDOFFS/m1-title-bar/evidence"
+        ],
+        "depends_on": [
+          "S1"
+        ],
+        "acceptance_refs": [
+          "AC2"
+        ],
+        "verification": {
+          "kind": "command",
+          "instruction": "npm run verify",
+          "expected_result": "exit 0",
+          "match": {
+            "exit_code": 0
+          }
+        }
+      },
+      {
+        "id": "S3",
+        "action": "THINK 12: src/app/Dropdown.svelte (button and in-page listbox in --wb-* colors, keyboard: Enter/Space/Alt+Down/Down open, Up/Down/Home/End move, Enter picks, Esc/Tab close, type-ahead, click outside closes; ARIA listbox) used by SettingsView for enum settings; Settings checkboxes drawn with appearance none in the theme's colors; Settings tests updated, Dropdown tests, a test that no component uses a native select.",
+        "paths": [
+          "src",
+          "WORKFLOW_HANDOFFS/m1-title-bar/evidence"
+        ],
+        "depends_on": [
+          "S2"
+        ],
+        "acceptance_refs": [
+          "AC3"
+        ],
+        "verification": {
+          "kind": "command",
+          "instruction": "npm run verify",
+          "expected_result": "exit 0",
+          "match": {
+            "exit_code": 0
+          }
+        }
+      },
+      {
+        "id": "S4",
+        "action": "THINK 6, 7, 8: setting window.titleBarStyle (custom|native, application scope, IT/EN) applied at once through setDecorations and the bar's visibility, logged; tests.",
+        "paths": [
+          "src",
+          "WORKFLOW_HANDOFFS/m1-title-bar/evidence"
+        ],
+        "depends_on": [
+          "S3"
+        ],
+        "acceptance_refs": [
+          "AC4"
+        ],
+        "verification": {
+          "kind": "command",
+          "instruction": "npm run verify",
+          "expected_result": "exit 0",
+          "match": {
+            "exit_code": 0
+          }
+        }
+      },
+      {
+        "id": "S5",
+        "action": "THINK 10: README (Look, Settings), docs/ARCHITECTURE.md, CHANGELOG.md, docs/FEATURES.md UI-03, docs/ROADMAP.md T70 m1-title-bar and D17.",
+        "paths": [
+          "README.md",
+          "CHANGELOG.md",
+          "docs/ARCHITECTURE.md",
+          "docs/FEATURES.md",
+          "docs/ROADMAP.md",
+          "WORKFLOW_HANDOFFS/m1-title-bar/evidence"
+        ],
+        "depends_on": [
+          "S4"
+        ],
+        "acceptance_refs": [
+          "AC5"
+        ],
+        "verification": {
+          "kind": "command",
+          "instruction": "npm run verify",
+          "expected_result": "exit 0",
+          "match": {
+            "exit_code": 0
+          }
+        }
+      },
+      {
+        "id": "S6",
+        "action": "THINK 13: src-tauri/tauri.conf.json (and tauri.macos.conf.json) main window create false; src-tauri/src/lib.rs builds it in setup with WebviewWindowBuilder::from_config and decorations from window.titleBarStyle (read through semola-settings; missing or invalid = custom; macOS unchanged); capability without allow-set-decorations; src: title-bar controller keeps the start style, says 'changes at the next start' on a change, logs style and next; WindowControls without setDecorations; setting description IT/EN; Rust and Vitest tests.",
+        "paths": [
+          "src",
+          "src-tauri",
+          "WORKFLOW_HANDOFFS/m1-title-bar/evidence"
+        ],
+        "depends_on": [
+          "S5"
+        ],
+        "acceptance_refs": [
+          "AC6"
+        ],
+        "verification": {
+          "kind": "command",
+          "instruction": "npm run verify",
+          "expected_result": "exit 0",
+          "match": {
+            "exit_code": 0
+          }
+        }
+      },
+      {
+        "id": "S7",
+        "action": "THINK 13: README, docs/ARCHITECTURE.md, CHANGELOG.md, docs/FEATURES.md UI-03, docs/ROADMAP.md T70 and D17: the title bar setting applies at the next start.",
+        "paths": [
+          "README.md",
+          "CHANGELOG.md",
+          "docs/ARCHITECTURE.md",
+          "docs/FEATURES.md",
+          "docs/ROADMAP.md",
+          "WORKFLOW_HANDOFFS/m1-title-bar/evidence"
+        ],
+        "depends_on": [
+          "S6"
+        ],
+        "acceptance_refs": [
+          "AC7"
+        ],
+        "verification": {
+          "kind": "command",
+          "instruction": "npm run verify",
+          "expected_result": "exit 0",
+          "match": {
+            "exit_code": 0
+          }
+        }
+      },
+      {
+        "id": "S8",
+        "action": "THINK 11 (with THINK 12 and 13): the owner's check in the debug build on KDE Wayland, point 7 now: Title bar set to System, restart, the system's bar; back to App, restart, the app's bar (the r2 check of the other points is in evidence/S6.owner-check.r2.txt); recorded in evidence/S8.owner-check.txt; PR into env/dev; CI green on the three systems recorded; squash-merge (record committed and pushed first, PR head checked); branch deleted.",
+        "paths": [
+          "WORKFLOW_HANDOFFS/m1-title-bar"
+        ],
+        "depends_on": [
+          "S7"
+        ],
+        "acceptance_refs": [
+          "AC8"
+        ],
+        "verification": {
+          "kind": "command",
+          "instruction": "gh run list --branch feat/m1-title-bar --workflow CI --limit 1",
+          "expected_result": "the latest run is listed",
+          "match": {
+            "exit_code": 0
+          }
+        }
+      }
+    ]
+  },
+  "next_action": "Owner reviews and approves the exact plan revision with wf approve."
+}

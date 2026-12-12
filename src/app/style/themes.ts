@@ -47,6 +47,9 @@ export const PALETTE_KEYS = [
   "warningBg",
   "warningText",
   "warningBorder",
+  "titleBg",
+  "titleText",
+  "titleMuted",
   "syntaxKeyword",
   "syntaxControl",
   "syntaxString",
@@ -96,7 +99,20 @@ export const COLOR_IDS: ReadonlyArray<readonly [string, ChromeKey]> = [
   ["inputValidation.warningBackground", "warningBg"],
   ["inputValidation.warningForeground", "warningText"],
   ["inputValidation.warningBorder", "warningBorder"],
+  ["titleBar.activeBackground", "titleBg"],
+  ["titleBar.activeForeground", "titleText"],
+  ["titleBar.inactiveForeground", "titleMuted"],
 ];
+
+/**
+ * Tokens a theme may leave out that come from its own palette rather than the base (m1-title-bar,
+ * THINK decision 3): a dark user theme without title-bar colors gets a dark title bar.
+ */
+export const DERIVED: Readonly<Partial<Record<PaletteKey, PaletteKey>>> = {
+  titleBg: "tabsBg",
+  titleText: "tabText",
+  titleMuted: "sidebarMuted",
+};
 
 /** The TextMate scopes each syntax token follows (the first is the one written). */
 export const SYNTAX_SCOPES: Readonly<Record<SyntaxKey, readonly string[]>> = {
@@ -266,10 +282,14 @@ export function parseTheme(
   const palette = {} as Palette;
   for (const key of PALETTE_KEYS) {
     const color = set[key];
+    const from = DERIVED[key];
     if (color) palette[key] = opaque(color, editorBg);
     else {
       missing.push(key);
-      palette[key] = basePalette?.[key] ?? toHex(type === "light" ? black : white);
+      palette[key] =
+        from !== undefined
+          ? palette[from]
+          : (basePalette?.[key] ?? toHex(type === "light" ? black : white));
     }
   }
   return { name, type, family, palette, issues, missing };

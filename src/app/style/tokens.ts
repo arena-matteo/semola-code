@@ -27,6 +27,8 @@ export const TEXT_ON: ReadonlyArray<readonly [keyof Palette, keyof Palette]> = [
   ["editorText", "foldPlaceholderBg"],
   ["tabText", "tabActiveBg"],
   ["tabText", "tabsBg"],
+  ["titleText", "titleBg"],
+  ["titleMuted", "titleBg"],
   ["panelText", "panelBg"],
   ["panelMuted", "panelBg"],
   ["segmentText", "segmentActiveBg"],

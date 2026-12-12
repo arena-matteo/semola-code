@@ -1,0 +1,9 @@
+S8 CI of PR #60 (head 8758bf4), run 49028589552, 2026-12-12:
+actionlint	pass
+changes	pass
+handoffs	pass
+msrv	pass
+verify (macos-latest)	pass
+verify (ubuntu-22.04)	pass
+verify (windows-latest)	pass
+perf (linux)	skipping

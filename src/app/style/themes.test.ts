@@ -135,7 +135,51 @@ describe("parseTheme", () => {
       expect(SYNTAX_SCOPES[key as keyof typeof SYNTAX_SCOPES].length).toBeGreaterThan(0);
     expect(new Set(COLOR_IDS.map(([id]) => id)).size).toBe(COLOR_IDS.length);
     const json = themeJson("X", "x", "dark", PALETTES.dark);
-    expect(Object.keys(json.colors as object)).toHaveLength(37);
+    expect(Object.keys(json.colors as object)).toHaveLength(40);
     expect(json.tokenColors).toHaveLength(17);
+  });
+});
+
+// m1-title-bar (THINK decision 3): the title bar follows the theme.
+describe("title-bar colors", () => {
+  it("are read from the VS Code titleBar ids", () => {
+    const theme = parseTheme(
+      {
+        type: "dark",
+        colors: {
+          "titleBar.activeBackground": "#102030",
+          "titleBar.activeForeground": "#f0f0f0",
+          "titleBar.inactiveForeground": "#a0a0a0",
+        },
+      },
+      PALETTES,
+    );
+    expect([theme.palette.titleBg, theme.palette.titleText, theme.palette.titleMuted]).toEqual([
+      "#102030",
+      "#f0f0f0",
+      "#a0a0a0",
+    ]);
+  });
+
+  it("left out, come from the theme's own tab strip, not from Semola Classic", () => {
+    const theme = parseTheme(
+      {
+        type: "dark",
+        colors: {
+          "editorGroupHeader.tabsBackground": "#011627",
+          "tab.activeForeground": "#d6deeb",
+          "semola.sidebarMuted": "#8899aa",
+        },
+      },
+      PALETTES,
+    );
+    expect(theme.palette.titleBg).toBe("#011627");
+    expect(theme.palette.titleText).toBe("#d6deeb");
+    expect(theme.palette.titleMuted).toBe("#8899aa");
+    expect(theme.missing).toContain("titleBg");
+    // Nothing set: the base's tab strip, so Semola Classic's own title colors.
+    const empty = parseTheme({ type: "light" }, PALETTES);
+    expect(empty.palette.titleBg).toBe(PALETTES.light.tabsBg);
+    expect(PALETTES.light.titleBg).toBe(PALETTES.light.tabsBg);
   });
 });
