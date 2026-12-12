@@ -87,6 +87,8 @@
   import { preferenceCommands } from "./commands/preferences";
   import { createClearLearning, languageCommands } from "./commands/languages";
   import { createChangeLanguageMode } from "./commands/language-mode";
+  import { createSelectTheme, themeCommands } from "./commands/theme";
+  import { activeThemeController } from "./style/scheme";
   import { languageById, languages, learning, PLAIN_TEXT } from "../lib/languages";
   import { createLogActions, logCommands } from "./commands/logs";
   import { createTabActions, tabCommands } from "../lib/editor/tab-commands";
@@ -235,7 +237,7 @@
       clearTimeout(messageTimer);
       message = { text, warning: false };
     },
-    quickPick: (title, items, activeId) => quickPick(title, items, activeId),
+    quickPick: (title, items, activeId, onactive) => quickPick(title, items, activeId, onactive),
     closePick: () => closePick(),
     pickOpen: () => pick !== null,
     logInfo: () => logInfo,
@@ -300,16 +302,22 @@
     items: QuickPickItem[];
     activeId?: string;
     onpick: (id: string) => void;
+    onactive?: (id: string) => void;
   } | null>(null);
   let pickFocus: HTMLElement | null = null;
 
   /** Shows a quick pick; resolves to the picked id, or null when cancelled. */
-  function quickPick(title: string, items: QuickPickItem[], activeId?: string) {
+  function quickPick(
+    title: string,
+    items: QuickPickItem[],
+    activeId?: string,
+    onactive?: (id: string) => void,
+  ) {
     if (!pick) {
       pickFocus = document.activeElement instanceof HTMLElement ? document.activeElement : null;
     }
     return new Promise<string | null>((resolve) => {
-      pick = { title, items, activeId, onpick: (id) => resolve(id) };
+      pick = { title, items, activeId, onpick: (id) => resolve(id), onactive };
       cancelPick = () => resolve(null);
     });
   }
@@ -842,6 +850,7 @@
         createClearLearning(ctx, learning, languageById),
         createChangeLanguageMode(ctx, { learning, languages, languageById }),
       ),
+      themeCommands(ctx, createSelectTheme(ctx, activeThemeController)),
       logCommands(ctx, logs, openMarker),
       tabCommands(ctx, tabs),
       encodingCommands(ctx, encoding),
@@ -1113,6 +1122,7 @@
         items={pick.items}
         activeId={pick.activeId}
         onpick={pick.onpick}
+        onactive={pick.onactive}
         oncancel={() => {
           cancelPick();
           closePick();

@@ -219,5 +219,19 @@
   "languageMode.scope.extension": "Tutti i file {pattern}",
   "languageMode.scope.extensionDetail": "salvato in files.associations",
   "languageMode.ruleStays": "Resta {language}: vale la regola {pattern} in files.associations",
-  "languageMode.saveFailed": "Non è stato possibile salvare la scelta del linguaggio nelle impostazioni"
+  "languageMode.saveFailed": "Non è stato possibile salvare la scelta del linguaggio nelle impostazioni",
+  "command.workbench.action.selectTheme": "Tema colori…",
+  "settings.ui.theme.title": "Tema colori",
+  "settings.ui.theme": "La famiglia di colori dell'app e dell'editor: semola-classic (predefinita), semola, github-style, solarized-style, modern, gruvbox-style, oppure un tuo tema nella cartella themes della cartella dei dati. La variante segue Schema colori. Più comodo da scegliere con il comando Tema colori…, che mostra ogni famiglia mentre scorri l'elenco.",
+  "theme.pick.title": "Scegli il tema colori",
+  "theme.user": "tuo tema",
+  "theme.only.light": "solo chiaro",
+  "theme.only.dark": "solo scuro",
+  "theme.saveFailed": "Non è stato possibile salvare il tema colori nelle impostazioni",
+  "theme.family.semola-classic": "Semola Classic",
+  "theme.family.semola": "Semola",
+  "theme.family.github-style": "Stile GitHub",
+  "theme.family.solarized-style": "Stile Solarized",
+  "theme.family.modern": "Modern",
+  "theme.family.gruvbox-style": "Stile Gruvbox"
 }

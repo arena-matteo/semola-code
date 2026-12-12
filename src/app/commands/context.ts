@@ -33,7 +33,13 @@ export interface WorkbenchContext {
   /** A message that stays (a path shown for copying). */
   show(text: string): void;
   /** Shows a quick pick; resolves to the picked id, or null when cancelled. */
-  quickPick(title: string, items: QuickPickItem[], activeId?: string): Promise<string | null>;
+  quickPick(
+    title: string,
+    items: QuickPickItem[],
+    activeId?: string,
+    /** Told the active row's id as the user moves through the list (a preview). */
+    onactive?: (id: string) => void,
+  ): Promise<string | null>;
   closePick(): void;
   pickOpen(): boolean;
   logInfo(): LogInfo | null;

@@ -25,8 +25,10 @@
     activeId?: string;
     onpick: (id: string) => void;
     oncancel: () => void;
+    /** Told the active row's id whenever it changes (m1-themes: the theme preview). */
+    onactive?: (id: string) => void;
   }
-  let { title, items, activeId, onpick, oncancel }: Props = $props();
+  let { title, items, activeId, onpick, oncancel, onactive }: Props = $props();
 
   const PAGE = 8;
   let query = $state("");
@@ -53,6 +55,11 @@
         )
       : 0,
   );
+
+  $effect(() => {
+    const id = rows[active]?.id;
+    if (id !== undefined) onactive?.(id);
+  });
 
   $effect(() => {
     const row = list?.querySelector<HTMLElement>(`#quick-pick-option-${active}`);

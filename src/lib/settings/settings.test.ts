@@ -80,6 +80,7 @@ describe("schema.json", () => {
       "log.level",
       "ui.colorScheme",
       "ui.locale",
+      "ui.theme",
       "zenity.prompt",
     ]);
     for (const [key, spec] of Object.entries(SCHEMA.settings)) {
@@ -93,6 +94,7 @@ describe("schema.json", () => {
     }
     expect(defaults()).toEqual({
       "ui.colorScheme": "system",
+      "ui.theme": "semola-classic",
       "ui.locale": "system",
       "log.captureContent": true,
       "log.level": "info",
@@ -110,6 +112,7 @@ describe("schema.json", () => {
     const r = resolveSettings({ user: { "ui.locale": "it", "log.level": "loud", other: 1 } });
     expect(r.values).toEqual({
       "ui.colorScheme": "system",
+      "ui.theme": "semola-classic",
       "ui.locale": "it",
       "log.captureContent": true,
       "log.level": "info",
