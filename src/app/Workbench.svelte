@@ -1,7 +1,7 @@
 <script lang="ts">
   // The workbench shell: activity bar, side bar, editor area, panel and status bar,
   // with two splitters. Layout state lives in the layout store (single source of truth).
-  import { onMount } from "svelte";
+  import { onMount, untrack } from "svelte";
   import { t } from "../lib/i18n";
   import type { AppInfo } from "../lib/ipc/types";
   import ActivityBar from "./ActivityBar.svelte";
@@ -81,7 +81,11 @@
   import type { ViewUpdate } from "@codemirror/view";
   import { isMacPlatform } from "./platform";
   import TitleBar from "./TitleBar.svelte";
-  import { titleBarStyle as appTitleBarStyle, type TitleBarStyle } from "./title-bar-style";
+  import {
+    titleBarNext as appTitleBarNext,
+    titleBarStyle as appTitleBarStyle,
+    type TitleBarStyle,
+  } from "./title-bar-style";
   import type { Readable } from "svelte/store";
   import { APP_TITLE } from "../lib/app-info";
   import { windowControls as tauriWindow, type WindowControls } from "../lib/ipc/window";
@@ -137,6 +141,8 @@
     windowControls?: WindowControls;
     /** `native` hides the app's bar (window.titleBarStyle); the app's setting when not given. */
     titleBarStyle?: Readable<TitleBarStyle>;
+    /** The title bar of the next start, when the setting changed (m1-title-bar, THINK 13). */
+    titleBarNext?: Readable<TitleBarStyle | null>;
   }
   let {
     info,
@@ -161,8 +167,13 @@
     tree = appExplorer,
     windowControls = tauriWindow,
     titleBarStyle = appTitleBarStyle,
+    titleBarNext = appTitleBarNext,
   }: Props = $props();
   const customTitleBar = $derived($titleBarStyle === "custom");
+  // A changed title bar applies at the next start: said once per change.
+  $effect(() => {
+    if ($titleBarNext !== null) untrack(() => say(t("titleBar.nextStart")));
+  });
 
   // The title bar drawn by the app (m1-title-bar, THINK decisions 2, 4 and 7): the window's
   // maximized and focused state, and the buttons, logged as window.control.

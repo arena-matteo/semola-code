@@ -53,7 +53,7 @@ mod tests {
         let capability: serde_json::Value =
             serde_json::from_str(include_str!("../../capabilities/default.json")).unwrap();
         assert_eq!(capability["windows"], serde_json::json!(["main"]));
-        // Plus the window controls of the app's own title bar (m1-title-bar, THINK decision 5).
+        // Plus the window controls of the app's own title bar (m1-title-bar, THINK decisions 5, 13).
         assert_eq!(
             capability["permissions"],
             serde_json::json!([
@@ -62,8 +62,7 @@ mod tests {
                 "core:window:allow-start-dragging",
                 "core:window:allow-minimize",
                 "core:window:allow-toggle-maximize",
-                "core:window:allow-close",
-                "core:window:allow-set-decorations"
+                "core:window:allow-close"
             ])
         );
         let folder = Path::new(env!("CARGO_MANIFEST_DIR")).join("capabilities");

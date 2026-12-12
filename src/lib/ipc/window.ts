@@ -9,7 +9,8 @@ export interface WindowControls {
   /** Asks to close: the unsaved-changes question comes first, as for the system's close. */
   close(): Promise<void>;
   isMaximized(): Promise<boolean>;
-  setDecorations(on: boolean): Promise<void>;
+  /** Whether the window has the system's title bar (window.titleBarStyle at start). */
+  isDecorated(): Promise<boolean>;
   /** Calls `handler` after each resize (maximize and restore included); returns the unlisten. */
   onResized(handler: () => void): Promise<() => void>;
   onFocusChanged(handler: (focused: boolean) => void): Promise<() => void>;
@@ -31,7 +32,7 @@ export const windowControls: WindowControls = {
   toggleMaximize: () => safely(() => getCurrentWindow().toggleMaximize(), undefined),
   close: () => safely(() => getCurrentWindow().close(), undefined),
   isMaximized: () => safely(() => getCurrentWindow().isMaximized(), false),
-  setDecorations: (on) => safely(() => getCurrentWindow().setDecorations(on), undefined),
+  isDecorated: () => safely(() => getCurrentWindow().isDecorated(), false),
   onResized: (handler) => safely(() => getCurrentWindow().onResized(() => handler()), nothing),
   onFocusChanged: (handler) =>
     safely(() => getCurrentWindow().onFocusChanged((event) => handler(event.payload)), nothing),

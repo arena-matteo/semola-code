@@ -156,7 +156,7 @@ describe("filterRows", () => {
     ["ui.locale", ["ui.locale"]],
     ["dark", ["ui.colorScheme"]],
     ["errors only", ["log.level"]],
-    ["next start", ["log.captureContent", "log.level"]],
+    ["next start", ["window.titleBarStyle", "log.captureContent", "log.level"]],
     ["nothing-matches", []],
   ])("%j → %j", (query, expected) => expect(keys(query)).toEqual(expected));
 

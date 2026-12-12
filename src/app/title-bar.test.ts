@@ -14,7 +14,14 @@ import config from "../../src-tauri/tauri.conf.json";
 import macConfig from "../../src-tauri/tauri.macos.conf.json";
 import capability from "../../src-tauri/capabilities/default.json";
 import { writable } from "svelte/store";
-import { createTitleBarController, type TitleBarStyle } from "./title-bar-style";
+import { get } from "svelte/store";
+import {
+  createTitleBarController,
+  parseTitleBarStyle,
+  titleBarNext,
+  titleBarStyle,
+  type TitleBarStyle,
+} from "./title-bar-style";
 
 beforeAll(() => {
   const rect = { x: 0, y: 0, top: 0, left: 0, right: 0, bottom: 0, width: 0, height: 0 };
@@ -46,7 +53,7 @@ function fakeWindow() {
     }),
     close: vi.fn(async () => undefined),
     isMaximized: vi.fn(async () => state.maximized),
-    setDecorations: vi.fn(async () => undefined),
+    isDecorated: vi.fn(async () => false),
     onResized: async (handler) => {
       resized = handler;
       return () => (resized = () => undefined);
@@ -59,7 +66,11 @@ function fakeWindow() {
   return { controls, state, focus: (value: boolean) => focus(value) };
 }
 
-async function setup(mac = false, style = writable<TitleBarStyle>("custom")) {
+async function setup(
+  mac = false,
+  style = writable<TitleBarStyle>("custom"),
+  next = writable<TitleBarStyle | null>(null),
+) {
   setCurrentLocale("en");
   const win = fakeWindow();
   const events: [string, unknown][] = [];
@@ -78,6 +89,7 @@ async function setup(mac = false, style = writable<TitleBarStyle>("custom")) {
       content: () => undefined,
       windowControls: win.controls,
       titleBarStyle: style,
+      titleBarNext: next,
     },
   });
   flushSync();
@@ -197,69 +209,70 @@ describe("window configuration", () => {
       "core:window:allow-minimize",
       "core:window:allow-toggle-maximize",
       "core:window:allow-close",
-      "core:window:allow-set-decorations",
     ]);
   });
 });
 
 describe("window.titleBarStyle", () => {
   function controller(mac = false) {
-    const win = fakeWindow();
     const events: [string, unknown][] = [];
     const bar = createTitleBarController({
-      controls: win.controls,
       log: (name, fields) => events.push([name, fields]),
       mac,
     });
-    return { win, events, bar };
+    return { events, bar };
   }
 
-  it("native puts the system's decorations back at once, custom takes them away", () => {
-    const { win, events, bar } = controller();
+  it("keeps the bar the window started with; a change waits for the next start", () => {
+    const { events, bar } = controller();
+    // The settings store gives its default before the file is read, then the file's value.
     bar.setSetting("custom");
-    expect(win.controls.setDecorations).not.toHaveBeenCalled();
+    bar.setSetting("native");
     bar.setPlatform("linux");
-    expect(events).toEqual([["window.titleBar", { style: "custom", platform: "linux" }]]);
-    bar.setSetting("native");
-    expect(win.controls.setDecorations).toHaveBeenLastCalledWith(true);
-    expect(bar.current()).toBe("native");
-    bar.setSetting("bogus");
-    expect(win.controls.setDecorations).toHaveBeenLastCalledWith(false);
-    expect(bar.current()).toBe("custom");
-    expect(events.slice(1)).toEqual([
-      ["window.titleBar", { style: "native", platform: "linux" }],
-      ["window.titleBar", { style: "custom", platform: "linux" }],
-    ]);
-  });
-
-  it("native at start is applied before the platform is known, logged once it is", () => {
-    const { win, events, bar } = controller();
-    bar.setSetting("native");
-    expect(win.controls.setDecorations).toHaveBeenCalledWith(true);
     expect(events).toEqual([]);
-    bar.setPlatform("windows");
-    bar.setPlatform("windows");
-    expect(events).toEqual([["window.titleBar", { style: "native", platform: "windows" }]]);
-  });
-
-  it("has no effect on macOS", () => {
-    const { win, bar } = controller(true);
+    bar.setStart("native");
+    expect(get(titleBarStyle)).toBe("native");
+    expect(get(titleBarNext)).toBeNull();
+    expect(events).toEqual([["window.titleBar", { style: "native", platform: "linux" }]]);
+    bar.setSetting("custom");
+    expect(bar.current()).toBe("native");
+    expect(get(titleBarStyle)).toBe("native");
+    expect(get(titleBarNext)).toBe("custom");
+    // An invalid value is custom too: no change.
+    bar.setSetting("bogus");
+    // Back to the bar in use: nothing pending.
     bar.setSetting("native");
-    expect(bar.current()).toBe("custom");
-    expect(win.controls.setDecorations).not.toHaveBeenCalled();
+    expect(get(titleBarNext)).toBeNull();
+    expect(events.slice(1)).toEqual([
+      ["window.titleBar", { style: "native", next: "custom", platform: "linux" }],
+      ["window.titleBar", { style: "native", next: "native", platform: "linux" }],
+    ]);
+    bar.setStart("custom");
+    expect(bar.current()).toBe("native");
   });
 
-  it("the workbench hides its bar and edge while native", async () => {
+  it("an invalid value is the app's bar, as in Rust; macOS is always the app's", () => {
+    expect(parseTitleBarStyle("bogus", false)).toBe("custom");
+    expect(parseTitleBarStyle("native", false)).toBe("native");
+    expect(parseTitleBarStyle("native", true)).toBe("custom");
+    const { bar } = controller(true);
+    bar.setStart("native");
+    expect(bar.current()).toBe("custom");
+  });
+
+  it("the workbench hides its bar and edge while native, and says when a change waits", async () => {
     const style = writable<TitleBarStyle>("custom");
-    await setup(false, style);
+    const next = writable<TitleBarStyle | null>(null);
+    await setup(false, style, next);
     const bar = () => target!.querySelector('[data-testid="titlebar"]');
+    expect(bar()).not.toBeNull();
+    next.set("native");
+    flushSync();
+    expect(target!.textContent).toContain("The title bar changes at the next start");
     expect(bar()).not.toBeNull();
     style.set("native");
     flushSync();
     expect(bar()).toBeNull();
     expect(target!.querySelector(".workbench")!.classList.contains("framed")).toBe(false);
-    style.set("custom");
-    flushSync();
-    expect(bar()).not.toBeNull();
   });
 });

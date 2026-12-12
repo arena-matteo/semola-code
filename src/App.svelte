@@ -13,8 +13,8 @@
   import type { AppInfo } from "./lib/ipc/types";
   import { logEvent } from "./lib/log";
   import { createTitleBarController, TITLE_BAR_SETTING } from "./app/title-bar-style";
-  import { windowControls } from "./lib/ipc/window";
   import { isMacPlatform } from "./app/platform";
+  import { windowControls } from "./lib/ipc/window";
 
   import { connectSettings, realSettingsIo, setActiveSettingsStore } from "./lib/settings/app";
   import { createSettingsStore } from "./lib/settings/store";
@@ -26,12 +26,11 @@
   import { associations, ASSOCIATIONS_SETTING, learning, LEARNING_SETTING } from "./lib/languages";
   import { afterNextPaint } from "./lib/ready-events";
 
-  // The title bar: the app's or the system's (m1-title-bar, THINK decision 6).
-  const titleBar = createTitleBarController({
-    controls: windowControls,
-    log: logEvent,
-    mac: isMacPlatform(),
-  });
+  // The title bar: the app's or the system's, chosen at start (m1-title-bar, THINK 6 and 13).
+  const titleBar = createTitleBarController({ log: logEvent, mac: isMacPlatform() });
+  void windowControls
+    .isDecorated()
+    .then((decorated) => titleBar.setStart(decorated ? "native" : "custom"));
   let info = $state<AppInfo | null>(null);
   let error = $state<string | null>(null);
 
