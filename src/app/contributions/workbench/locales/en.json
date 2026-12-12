@@ -147,7 +147,7 @@
   "status.encoding.title": "Select Encoding",
   "status.eol.title": "Select End of Line Sequence",
   "status.language.plain": "Plain Text",
-  "status.language.title": "Language mode, detected {how} (language choice comes later)",
+  "status.language.title": "Language mode, detected {how}. Click to change it.",
   "status.language.by.override": "by your choice",
   "status.language.by.filename": "from the file name",
   "status.language.by.extension": "from the extension",
@@ -206,5 +206,18 @@
   "learning.empty": "No language corrections to clear",
   "learning.cleared": "Language corrections cleared: {language}",
   "settings.files.associations.title": "Language of files",
-  "settings.files.associations": "The language of particular files or of every file with an extension, chosen with Change Language Mode: keys are a file's full path or a pattern like *.txt, values a language id (for example \"json\"). A file's own entry wins over its extension. Can be set in a workspace file too."
+  "settings.files.associations": "The language of particular files or of every file with an extension, chosen with Change Language Mode: keys are a file's full path or a pattern like *.txt, values a language id (for example \"json\"). A file's own entry wins over its extension. Can be set in a workspace file too.",
+  "command.workbench.action.editor.changeLanguageMode": "Change Language Mode…",
+  "languageMode.pick.title": "Select the language of this file",
+  "languageMode.auto": "Auto Detect",
+  "languageMode.autoDetail": "forget the choice for this file",
+  "languageMode.scope.title": "Remember {language} for…",
+  "languageMode.scope.now": "Only now",
+  "languageMode.scope.nowDetail": "while this file is open",
+  "languageMode.scope.file": "Always for this file",
+  "languageMode.scope.fileDetail": "saved in files.associations",
+  "languageMode.scope.extension": "All {pattern} files",
+  "languageMode.scope.extensionDetail": "saved in files.associations",
+  "languageMode.ruleStays": "Still {language}: the rule {pattern} in files.associations applies",
+  "languageMode.saveFailed": "The language choice could not be saved in the settings"
 }

@@ -211,4 +211,33 @@ describe("workspace store", () => {
       { save: false, title: "Apri workspace", filterName: "Workspace di Semola Code" },
     ]);
   });
+
+  // m1-language-picker (THINK decision 4): files.associations goes to the workspace file.
+  it("updates one workspace setting and saves the file; untitled: cancelled; failure: undone", async () => {
+    const { io, calls } = fakeIpc();
+    const settings = settingsStore();
+    const ws = createWorkspaceStore({ ipc: io, settings: () => settings });
+    await expect(ws.updateSetting("files.associations", { "*.txt": "json" })).resolves.toBe(
+      "cancelled",
+    );
+    await ws.open();
+    await expect(ws.updateSetting("files.associations", { "*.txt": "json" })).resolves.toBe("done");
+    expect(calls.at(-1)).toEqual([
+      "saveWorkspace",
+      [
+        "/w/team.semola-workspace",
+        expect.objectContaining({
+          settings: { "ui.colorScheme": "dark", "files.associations": { "*.txt": "json" } },
+          extensions: { keep: 1 },
+        }),
+      ],
+    ]);
+    expect(settings.get("files.associations")).toEqual({ "*.txt": "json" });
+    await ws.updateSetting("files.associations", undefined);
+    expect(settings.get("files.associations")).toEqual({});
+    io.saveWorkspace = () => Promise.reject(new Error("disk full"));
+    await expect(ws.updateSetting("ui.colorScheme", "light")).resolves.toBe("failed");
+    expect(ws.serialize().settings).toEqual({ "ui.colorScheme": "dark" });
+    expect(settings.get("ui.colorScheme")).toBe("dark");
+  });
 });

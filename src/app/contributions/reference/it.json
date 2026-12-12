@@ -243,7 +243,7 @@
   "status.encoding.title": "Scegli la codifica",
   "status.eol.title": "Scegli la sequenza di fine riga",
   "status.language.plain": "Testo normale",
-  "status.language.title": "Linguaggio, riconosciuto {how} (la scelta del linguaggio arriverà più avanti)",
+  "status.language.title": "Linguaggio, riconosciuto {how}. Fai clic per cambiarlo.",
   "status.language.by.override": "dalla tua scelta",
   "status.language.by.filename": "dal nome del file",
   "status.language.by.extension": "dall'estensione",
@@ -386,5 +386,18 @@
   "learning.empty": "Nessuna correzione del linguaggio da cancellare",
   "learning.cleared": "Correzioni del linguaggio cancellate: {language}",
   "settings.files.associations.title": "Linguaggio dei file",
-  "settings.files.associations": "Il linguaggio di file precisi o di tutti i file con un'estensione, scelto con Cambia linguaggio: le chiavi sono il percorso completo di un file o un modello come *.txt, i valori l'id di un linguaggio (per esempio \"json\"). La voce di un file vale più di quella della sua estensione. Si può impostare anche in un file workspace."
+  "settings.files.associations": "Il linguaggio di file precisi o di tutti i file con un'estensione, scelto con Cambia linguaggio: le chiavi sono il percorso completo di un file o un modello come *.txt, i valori l'id di un linguaggio (per esempio \"json\"). La voce di un file vale più di quella della sua estensione. Si può impostare anche in un file workspace.",
+  "command.workbench.action.editor.changeLanguageMode": "Cambia linguaggio…",
+  "languageMode.pick.title": "Scegli il linguaggio di questo file",
+  "languageMode.auto": "Rileva automaticamente",
+  "languageMode.autoDetail": "dimentica la scelta per questo file",
+  "languageMode.scope.title": "Ricorda {language} per…",
+  "languageMode.scope.now": "Solo ora",
+  "languageMode.scope.nowDetail": "finché questo file è aperto",
+  "languageMode.scope.file": "Sempre per questo file",
+  "languageMode.scope.fileDetail": "salvato in files.associations",
+  "languageMode.scope.extension": "Tutti i file {pattern}",
+  "languageMode.scope.extensionDetail": "salvato in files.associations",
+  "languageMode.ruleStays": "Resta {language}: vale la regola {pattern} in files.associations",
+  "languageMode.saveFailed": "Non è stato possibile salvare la scelta del linguaggio nelle impostazioni"
 }

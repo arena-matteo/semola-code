@@ -99,6 +99,10 @@
     "title": "command.workbench.action.editor.changeEOL",
     "category": "command.category.file"
   },
+  "workbench.action.editor.changeLanguageMode": {
+    "title": "command.workbench.action.editor.changeLanguageMode",
+    "category": "command.category.preferences"
+  },
   "workbench.action.gotoLine": {
     "title": "command.workbench.action.gotoLine",
     "category": "command.category.go"

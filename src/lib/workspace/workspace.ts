@@ -43,6 +43,11 @@ export interface WorkspaceStore extends Readable<WorkspaceState> {
   save(): Promise<WorkspaceOutcome>;
   /** Close Workspace: no folders, no file, no workspace settings. */
   close(): Promise<WorkspaceOutcome>;
+  /**
+   * Sets one key of the workspace file's `settings` (undefined removes it) and saves the file;
+   * "cancelled" when the workspace is untitled (no workspace layer to write).
+   */
+  updateSetting(key: string, value: unknown): Promise<WorkspaceOutcome>;
   /** After the workspace file was saved in the editor: read it again. False for other files. */
   reloadIfOpen(path: string): Promise<boolean>;
   /** The command line's workspace file and folders (already reachable in Rust). */
@@ -206,6 +211,24 @@ export function createWorkspaceStore(
     async save() {
       const file = current().file;
       return file ? saveTo(file) : "cancelled";
+    },
+
+    async updateSetting(key, value) {
+      const file = current().file;
+      if (!file) return "cancelled";
+      const before = current().raw;
+      const old = before.settings;
+      const next: Record<string, unknown> =
+        typeof old === "object" && old !== null && !Array.isArray(old)
+          ? { ...(old as Record<string, unknown>) }
+          : {};
+      if (value === undefined) delete next[key];
+      else next[key] = value;
+      store.update((s) => ({ ...s, raw: { ...s.raw, settings: next } }));
+      const outcome = await saveTo(file);
+      if (outcome === "done") applySettings(next);
+      else store.update((s) => ({ ...s, raw: before }));
+      return outcome;
     },
 
     async close() {
