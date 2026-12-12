@@ -1,0 +1,18 @@
+{
+  "schema": 1,
+  "task_id": "roadmap",
+  "plan_path": "WORKFLOW_HANDOFFS/roadmap/plan.r4.approved.json",
+  "plan_sha256": "e2e49045ab78a26b8771ca793f3e470ce381859cf9963d49a13910ec87eebd23",
+  "step_id": "E3-KB",
+  "criterion_ref": "CR8",
+  "command": "python3 -I WORKFLOW_HANDOFFS/kb-feature-spec/checks/check_docs.py",
+  "cwd": ".",
+  "started_at": "2026-12-12T16:25:26Z",
+  "duration_seconds": 0.023,
+  "exit_code": 0,
+  "timed_out": false,
+  "output_tail": "topic a: OK\ntopic b: OK\ntopic c: OK\ntopic d: OK\ntopic e: OK\ntopic f: OK\ntopic g: OK\ntopic h: OK\ntopic i: OK\ntopic j: OK\ntopic k: OK\ntopic l: OK\ntopic m: OK\ntopic n: OK\ntopic o: OK\nfeature \"Multi-root project explorer\": OK\nfeature \"Create file/folder with any extension\": OK\nfeature \"JSON/XML structure outline\": OK\nfeature \"YAML/TOML structure outline\": OK\nfeature \"Integrated terminal\": OK\nfeature \"Syntax detection and highlighting\": OK\nfeature \"Color themes\": OK\nfeature \"Formatter\": OK\nfeature \"User-defined formatting rules\": OK\nfeature \"Suggest save format\": OK\nfeature \"Epoch converter\": OK\nfeature \"JSON/XML/text comparator\": OK\nfeature \"Syntax-aware autocomplete\": OK\nfeature \"Portable\": OK\nfeature \"i18n IT/EN\": OK\nfeature \"Text conversions\": OK\nfeature \"Activity log\": OK\nrows 69 unique True\nCounter({'Must': 40, 'Should': 19, 'Could': 10})\nrecommendation: OK\nALL PASS\n",
+  "output_sha256": "7f10831dc5cc0ba15b85375f57abb93e289e3bf5adb6eb1b45e6941f57e50c1d",
+  "match": null,
+  "match_result": null
+}

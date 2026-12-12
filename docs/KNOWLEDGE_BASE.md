@@ -1,6 +1,6 @@
 # Semola Code — Knowledge Base
 
-Status: research snapshot, 2026-12-04 (topics n and o added 2026-12-05 by evolutions EV-001 and EV-002). Workflow task: `kb-feature-spec`.
+Status: research snapshot, 2026-12-04 (topics n and o added 2026-12-05 by evolutions EV-001 and EV-002, topic p 2026-12-12 by EV-003). Workflow task: `kb-feature-spec`.
 
 Conventions used in this document:
 
@@ -468,9 +468,47 @@ Added on 2026-12-05 by evolution EV-002 (owner request: log all activity from th
 
 ---
 
+## p. Source control, accounts and AI integration
+
+Added on 2026-12-12 by evolution EV-003 (owner request: icons and colors for files and folders, git status, GitHub/GitLab accounts with project and commit-history browsing in a graphical section, Claude in the app and Claude Code from its terminal). Retrieved on 2026-12-12.
+
+**Summary.**
+
+- **Git in Rust.**
+  - `gix` 0.91.0, the `Repository` hub of gitoxide [S82], "a tasteful, lean, fast & safe pure Rust implementation of Git", Apache-2.0 or MIT [S83]. Default feature `status` ("information similar to `git status`") and revision walking (`revwalk`, `revision`) [S82]. Its README puts `gix`, `gix-status` and `gix-revwalk` in the "usable" tier: rough but complete docs, "possibly incomplete functionality" [S83]; it does not yet run the integrity checks git2 runs by default [S82].
+  - `git2` 0.21.0: bindings to the libgit2 C library, with `repo.statuses()` and a revwalk over the commit graph; "a work in progress … likely lacking some bindings" [S84]. Its and libgit2's licenses are not on the page (**UNVERIFIED**).
+  - The `git` executable is the third option (not researched here): no library, but it must be installed.
+- **OS credential stores.** `keyring` 4.2.0, Apache-2.0 or MIT [S85][S87]. Default mode `v1` reads and writes secrets "in the native secure stores on Mac, Windows, and *nix" [S87]; it enables the Apple Keychain, Windows native and zbus Secret Service store crates [S86]. Applications that choose their stores per platform should use `keyring-core` with the store crates instead [S85].
+- **GitHub.**
+  - Device flow for a desktop app: `POST https://github.com/login/device/code`, the user enters the code at `https://github.com/login/device`, the app polls `POST https://github.com/login/oauth/access_token` no faster than `interval` (`slow_down` adds 5 s); the flow must be enabled in the app's settings; no client secret is needed [S88].
+  - Commits: `GET /repos/{owner}/{repo}/commits` with `sha` (branch or SHA), `path`, `author`, `since`, `until`, `per_page` (max 100) and `page` [S89].
+- **GitLab** (also self-hosted).
+  - OAuth 2.0 Device Authorization Grant: `/oauth/authorize_device`, then `/oauth/token` with the device-code grant; introduced in 17.2 behind a flag, on by default in 17.3, generally available in 17.9 [S90] (the same page also says "17.1 and later"). Authorization code with PKCE (S256) is supported and called the most secure [S90].
+  - Commits: `GET /projects/:id/repository/commits` with `ref_name`, `path`, `since`, `until`, `all`, `first_parent`, `order` (`default` or `topo`) [S91]; pagination parameters are not on that page (**UNVERIFIED**).
+- **Claude.**
+  - Messages API: `POST /v1/messages`, optional `anthropic-version` header, streaming with server-sent events (`stream`) [S92]. Base URL and API-key header are not in the part of the page read (**UNVERIFIED**).
+  - Claude Code: an agentic coding tool that reads a codebase, edits files and runs commands, in the terminal, IDEs, a desktop app and the browser; installed with a script (`curl … install.sh | bash`, `irm … install.ps1 | iex`), Homebrew or WinGet; started with `claude` in a project folder; it asks to log in (a Claude subscription or Console account) or uses `ANTHROPIC_API_KEY` [S93].
+- **File-icon sets.**
+  - vscode-icons: code MIT, icons CC BY-SA 4.0, branded icons under their own copyright [S94].
+  - Material Icon Theme: MIT; icons drawn from Material Design Icons and Material Symbols, whose licenses the README does not state [S95].
+  - Seti UI: MIT [S96].
+  - Codicons: code MIT, other content CC BY 4.0; no rights to Microsoft names or logos [S97].
+
+**Key design decisions.**
+
+1. **Icons (FX-06).** Icons are drawn for Semola Code or taken from a set whose license allows bundling (MIT: Seti UI [S96], Material Icon Theme's own icons [S95]); CC BY-SA icons [S94] would oblige share-alike for the icons and attribution; brand logos keep their owners' rights [S94][S97] and are avoided or used per their terms. The task records the chosen set and its notice in `docs/DEPENDENCIES.md`. Colors come from theme tokens.
+2. **Git status (SC-01).** Read-only, local. Library choice in the task: `gix` (pure Rust, dual license, status and revwalk [S82][S83]) is preferred to avoid a C dependency; `git2` [S84] or the `git` executable are the fallbacks if `gix` status proves incomplete for the cases needed.
+3. **History (SC-02).** The commit graph is built from a revwalk [S82][S84] locally; remote history uses the providers' commit APIs [S89][S91].
+4. **Accounts (SC-03).** Sign-in with the device flow on both providers [S88][S90] (no client secret in the app; GitLab self-hosted needs 17.3 or later, otherwise PKCE [S90]). Tokens only in the OS store through `keyring` or `keyring-core` [S85][S86]; never in settings or logs (DG-01).
+5. **Claude (AI-01, AI-02).** The chat panel calls the Messages API with streaming [S92]; the user's key is stored like the tokens above. Claude Code needs no integration beyond the terminal: `claude` runs there once installed [S93]; a terminal profile only saves typing.
+
+**Sources.** S82–S97.
+
+---
+
 ## Sources
 
-S1–S69 were retrieved on 2026-12-04 and S70–S81 on 2026-12-05. "No content" means the page answered but rendered no readable text; it is listed for transparency, and no claim rests on it.
+S1–S69 were retrieved on 2026-12-04, S70–S81 on 2026-12-05 and S82–S97 on 2026-12-12. "No content" means the page answered but rendered no readable text; it is listed for transparency, and no claim rests on it.
 
 | ID | URL | Used for |
 | --- | --- | --- |
@@ -555,5 +593,21 @@ S1–S69 were retrieved on 2026-12-04 and S70–S81 on 2026-12-05. "No content" 
 | S79 | https://docs.rs/tauri-plugin-log/latest/tauri_plugin_log/ | tauri-plugin-log 2.10.2 API |
 | S80 | https://github.com/tauri-apps/plugins-workspace/tree/v2/plugins/log | Log plugin licence and platforms |
 | S81 | https://docs.rs/log/latest/log/ | log crate 0.4.35 |
+| S82 | https://docs.rs/gix/latest/gix/ | gix 0.91.0 API: status, revwalk, caveats |
+| S83 | https://github.com/GitoxideLabs/gitoxide | gitoxide: pure Rust git, Apache-2.0/MIT, crate maturity tiers |
+| S84 | https://docs.rs/git2/latest/git2/ | git2 0.21.0: libgit2 bindings, statuses, revwalk |
+| S85 | https://docs.rs/keyring/latest/keyring/ | keyring 4.2.0: v1 and cli modes, keyring-core advice |
+| S86 | https://docs.rs/crate/keyring/latest/features | keyring 4.2.0 feature flags and store crates |
+| S87 | https://github.com/open-source-cooperative/keyring-rs | keyring-rs: license, native stores per OS |
+| S88 | https://docs.github.com/en/apps/oauth-apps/building-oauth-apps/authorizing-oauth-apps | GitHub OAuth device flow |
+| S89 | https://docs.github.com/en/rest/commits/commits | GitHub REST: list commits |
+| S90 | https://docs.gitlab.com/api/oauth2/ | GitLab OAuth 2.0: device grant, PKCE |
+| S91 | https://docs.gitlab.com/api/commits/ | GitLab REST: list repository commits |
+| S92 | https://platform.claude.com/docs/en/api/messages | Claude Messages API reference |
+| S93 | https://code.claude.com/docs/en/overview | Claude Code overview and installation |
+| S94 | https://github.com/vscode-icons/vscode-icons | vscode-icons: MIT code, CC BY-SA 4.0 icons |
+| S95 | https://github.com/material-extensions/vscode-material-icon-theme | Material Icon Theme: MIT, icon sources |
+| S96 | https://github.com/jesseweed/seti-ui | Seti UI: MIT |
+| S97 | https://github.com/microsoft/vscode-codicons | Codicons: MIT code, CC BY 4.0 content, trademarks |
 
 Attempted but not retrieved (HTTP 403), so not cited: `https://www.npmjs.com/package/@codemirror/view`, `https://www.npmjs.com/package/monaco-editor`, `https://www.npmjs.com/package/fast-xml-parser`. On 2026-12-05, `https://npp-user-manual.org/docs/other-tools/` returned HTTP 404 and is not cited.
