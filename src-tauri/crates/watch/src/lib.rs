@@ -539,6 +539,14 @@ mod tests {
         seen.iter().any(|c| c.path == path && c.kind == kind)
     }
 
+    /// A write to an existing file. macOS's FSEvents keeps a path's flags for a while, so a file
+    /// created moments earlier and written again can arrive as created (CR-001); the app treats
+    /// both the same. Elsewhere a write must be reported as modified.
+    fn written(seen: &[Change], path: &Path) -> bool {
+        has(seen, path, ChangeKind::Modified)
+            || (cfg!(target_os = "macos") && has(seen, path, ChangeKind::Created))
+    }
+
     /// Lets the watchers settle after `set`, then drops what came meanwhile.
     fn settle(rx: &mpsc::Receiver<Batch>) {
         std::thread::sleep(Duration::from_millis(500));
@@ -559,8 +567,8 @@ mod tests {
         assert!(has(&seen, &a, ChangeKind::Created), "{seen:?}");
         settle(&rx);
         fs::write(&a, "22").unwrap();
-        let seen = until(&rx, |s| has(s, &a, ChangeKind::Modified));
-        assert!(has(&seen, &a, ChangeKind::Modified), "{seen:?}");
+        let seen = until(&rx, |s| written(s, &a));
+        assert!(written(&seen, &a), "{seen:?}");
         fs::remove_file(&a).unwrap();
         let seen = until(&rx, |s| has(s, &a, ChangeKind::Removed));
         assert!(has(&seen, &a, ChangeKind::Removed), "{seen:?}");
@@ -615,8 +623,8 @@ mod tests {
         settle(&rx);
         fs::write(&g, "g2").unwrap();
         fs::write(&f, "f2").unwrap();
-        let seen = until(&rx, |s| has(s, &f, ChangeKind::Modified));
-        assert!(has(&seen, &f, ChangeKind::Modified), "{seen:?}");
+        let seen = until(&rx, |s| written(s, &f));
+        assert!(written(&seen, &f), "{seen:?}");
         assert!(
             !seen.iter().any(|c| c.path == g.display().to_string()),
             "{seen:?}"

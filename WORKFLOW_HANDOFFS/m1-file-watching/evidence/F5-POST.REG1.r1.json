@@ -1,0 +1,20 @@
+{
+  "schema": 1,
+  "task_id": "m1-file-watching",
+  "plan_path": "WORKFLOW_HANDOFFS/m1-file-watching/plan.r5.approved.json",
+  "plan_sha256": "12c2a61d6b74fdc1ceee5d1cbdb9764863956f083b96cad051262f18dc64d788",
+  "step_id": "F5-POST",
+  "criterion_ref": "REG1",
+  "command": "bash WORKFLOW_HANDOFFS/m1-file-watching/change/checks/run_suite.sh post WORKFLOW_HANDOFFS/m1-file-watching/change/runs/post.r5.json",
+  "cwd": ".",
+  "started_at": "2026-12-12T14:55:43Z",
+  "duration_seconds": 50.765,
+  "exit_code": 0,
+  "timed_out": false,
+  "output_tail": "semola-watch::tests::a_change_of_exclusions_watches_again PASS\nsemola-watch::tests::watch_an_outside_file_alone_and_change_the_set PASS\nsemola-watch::tests::watch_drops_excluded_folders_and_follows_new_folders PASS\nsemola-watch::tests::watch_falls_back_to_polling PASS\nsemola-watch::tests::watch_reports_created_modified_and_removed_inside_a_root PASS\nverify PASS\n",
+  "output_sha256": "578f1a8da4f398d950cb2e8ed1560363086652c01841311fbe832301953b6571",
+  "match": {
+    "exit_code": 0
+  },
+  "match_result": true
+}
