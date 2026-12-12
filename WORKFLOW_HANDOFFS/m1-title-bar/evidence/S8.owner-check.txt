@@ -1,0 +1,18 @@
+S8 owner check under plan r3 (2026-12-12): debug build with Vite on KDE Plasma (Wayland), new data dir, folder progetto (esempio.py); the app restarted by the owner with a start script on the same data dir.
+Owner: "confermo, funziona tutto".
+Point 7: Title bar set to System: the app's bar stays and the change waits for the next start (window.titleBar {style: custom, next: native}); after a restart the window has KDE's title bar (window.titleBar {style: native}); set back to App and restarted: the app's bar in the theme's colors (window.titleBar {style: custom}).
+Points 1-6 and 8 were checked under plan r2 and passed (evidence/S6.owner-check.r2.txt).
+Log lines of the window events (time, event), in time order:
+2026-12-12 22:27:18.741401341 app.start
+2026-12-12 22:27:20.524554125 window.titleBar {"style":"custom","platform":"linux"}
+2026-12-12 22:27:31.240548622 window.titleBar {"style":"custom","next":"native","platform":"linux"}
+2026-12-12 22:27:37.174600161 window.titleBar {"style":"custom","next":"custom","platform":"linux"}
+2026-12-12 22:27:47.126806507 window.titleBar {"style":"custom","next":"native","platform":"linux"}
+2026-12-12 22:27:56.115625206 window.control {"action":"close"}
+2026-12-12 22:28:16.097713583 app.start
+2026-12-12 22:28:16.944904266 window.titleBar {"style":"native","platform":"linux"}
+2026-12-12 22:28:35.002245134 window.titleBar {"style":"native","next":"custom","platform":"linux"}
+2026-12-12 22:28:40.32500922 app.start
+2026-12-12 22:28:41.106241844 window.titleBar {"style":"custom","platform":"linux"}
+2026-12-12 22:28:44.792223775 window.control {"action":"restore"}
+2026-12-12 22:28:46.559302753 window.control {"action":"close"}
