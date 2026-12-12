@@ -1,0 +1,148 @@
+{
+  "name": "Solarized Style Dark",
+  "type": "dark",
+  "family": "solarized-style",
+  "colors": {
+    "activityBar.background": "#01242d",
+    "activityBar.inactiveForeground": "#7d9094",
+    "sideBar.background": "#01242d",
+    "sideBar.foreground": "#93a2a2",
+    "editor.background": "#022b36",
+    "editor.foreground": "#a8b0b0",
+    "editorGutter.background": "#022b36",
+    "editorLineNumber.foreground": "#8f9ca0",
+    "editor.lineHighlightBackground": "#07343f",
+    "editor.selectionBackground": "#0b4655",
+    "editorCursor.foreground": "#2f8cd4",
+    "editorBracketMatch.background": "#0b4655",
+    "editorGroupHeader.tabsBackground": "#01242d",
+    "tab.activeBackground": "#022b36",
+    "tab.activeForeground": "#93a2a2",
+    "panel.background": "#022b36",
+    "statusBar.background": "#01242d",
+    "statusBar.foreground": "#93a2a2",
+    "panel.border": "#0d4150",
+    "focusBorder": "#2f8cd4",
+    "inputValidation.warningBackground": "#233333",
+    "inputValidation.warningForeground": "#efb69b",
+    "inputValidation.warningBorder": "#cf5a22",
+    "semola.activityActiveBg": "#0b4655",
+    "semola.sidebarMuted": "#7d9094",
+    "semola.editorMuted": "#809296",
+    "semola.foldPlaceholderBg": "#0d4150",
+    "semola.panelText": "#93a2a2",
+    "semola.panelMuted": "#809296",
+    "semola.segmentBg": "#0d4150",
+    "semola.segmentActiveBg": "#135e73",
+    "semola.segmentText": "#cccece",
+    "semola.segmentMuted": "#a1a8ac",
+    "semola.iconExplorer": "#2f8cd4",
+    "semola.iconSearch": "#cf5a22",
+    "semola.portableDot": "#8a9a00",
+    "semola.notPortableDot": "#cf5a22"
+  },
+  "tokenColors": [
+    {
+      "scope": "keyword",
+      "settings": {
+        "foreground": "#94a400"
+      }
+    },
+    {
+      "scope": "keyword.control",
+      "settings": {
+        "foreground": "#94a400"
+      }
+    },
+    {
+      "scope": "string",
+      "settings": {
+        "foreground": "#31aca2"
+      }
+    },
+    {
+      "scope": "constant.numeric",
+      "settings": {
+        "foreground": "#e675a3"
+      }
+    },
+    {
+      "scope": "comment",
+      "settings": {
+        "foreground": "#8e9ca2"
+      }
+    },
+    {
+      "scope": "entity.name.type",
+      "settings": {
+        "foreground": "#c59400"
+      }
+    },
+    {
+      "scope": "entity.name.function",
+      "settings": {
+        "foreground": "#539edd"
+      }
+    },
+    {
+      "scope": "variable",
+      "settings": {
+        "foreground": "#539edd"
+      }
+    },
+    {
+      "scope": "variable.other.property",
+      "settings": {
+        "foreground": "#539edd"
+      }
+    },
+    {
+      "scope": "keyword.operator",
+      "settings": {
+        "foreground": "#93a2a2"
+      }
+    },
+    {
+      "scope": "punctuation",
+      "settings": {
+        "foreground": "#93a2a2"
+      }
+    },
+    {
+      "scope": "entity.name.tag",
+      "settings": {
+        "foreground": "#539edd"
+      }
+    },
+    {
+      "scope": "entity.other.attribute-name",
+      "settings": {
+        "foreground": "#c59400"
+      }
+    },
+    {
+      "scope": "meta.annotation",
+      "settings": {
+        "foreground": "#e57e4e"
+      }
+    },
+    {
+      "scope": "markup.heading",
+      "settings": {
+        "foreground": "#94a400"
+      }
+    },
+    {
+      "scope": "markup.underline.link",
+      "settings": {
+        "foreground": "#539edd"
+      }
+    },
+    {
+      "scope": "invalid",
+      "settings": {
+        "foreground": "#ed7473"
+      }
+    }
+  ]
+}
