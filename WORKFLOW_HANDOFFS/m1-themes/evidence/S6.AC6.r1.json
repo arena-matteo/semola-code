@@ -1,0 +1,20 @@
+{
+  "schema": 1,
+  "task_id": "m1-themes",
+  "plan_path": "WORKFLOW_HANDOFFS/m1-themes/plan.r1.approved.json",
+  "plan_sha256": "0286884588d2b2a7e325c1ea9f193e96af8c4ac681e4093723b975901824b5de",
+  "step_id": "S6",
+  "criterion_ref": "AC6",
+  "command": "gh run list --branch feat/m1-themes --workflow CI --limit 1",
+  "cwd": ".",
+  "started_at": "2026-12-12T20:33:46Z",
+  "duration_seconds": 0.904,
+  "exit_code": 0,
+  "timed_out": false,
+  "output_tail": "completed\tsuccess\tfeat: color themes with families, preview and user themes (m1-themes)\tCI\tfeat/m1-themes\tpull_request\t49022424560\t4m56s\t2026-12-12T20:28:20Z\n",
+  "output_sha256": "d88bbc88901f30654c9912dd5c420029b5415c38a4d8d39d073ed1a35ddc8f00",
+  "match": {
+    "exit_code": 0
+  },
+  "match_result": true
+}
