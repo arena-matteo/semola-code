@@ -30,7 +30,7 @@ Every owner-requested feature, by exact name, with its matrix IDs:
 | Syntax-aware autocomplete | AC-01, AC-02, AC-03, AC-04 |
 | Portable, cross-platform, lightweight | PL-01, PL-02, PL-03 |
 | Italian and English UI | ED-15 |
-| VS Code / Xcode-like layout | UI-01, UI-02 |
+| VS Code / Xcode-like layout | UI-01, UI-02, UI-03 |
 | Text conversions (Notepad++-like, e.g. Base64 ↔ text) | TX-01, TX-02, TX-03, TX-04, TX-05, TX-06, TX-07, TX-08, TX-09 |
 | Activity log (debugging and test verification) | DG-01, DG-02 |
 | File and folder icons and colors (explorer) | FX-06 |
@@ -47,6 +47,7 @@ Every owner-requested feature, by exact name, with its matrix IDs:
 | PL-04 | Single instance and open-with | Second launch forwards file paths to the running window; CLI `semola <path…>` | baseline | Should | M | PL-01 | M2 |
 | UI-01 | Workbench layout | Activity bar, left sidebar, tabbed editor area, bottom panel, status bar; resizable, collapsible (KB §a) | requested | Must | M | — | M0 |
 | UI-02 | Layout persistence | Panel sizes/visibility remembered per workspace | baseline | Should | S | UI-01, PL-01 | M1 |
+| UI-03 | Title bar drawn by the app | The window's title bar, drag, double-click and buttons drawn in the selected theme's colors on Linux and Windows (native buttons on macOS), `window.titleBarStyle` to use the system's; form controls in the theme's colors too. Owner request 2026-12-12 (ROADMAP D17). Delivered by m1-title-bar | requested | Must | S | UI-01, TH-01 | M1 |
 | ED-01 | Core text editing | CodeMirror 6 editor: line numbers, folding, bracket matching, auto-indent, soft wrap toggle (KB §c) | baseline | Must | S | UI-01 | M0 |
 | ED-02 | Undo/redo | Per-buffer transactional history, survives tab switches (KB §a) | baseline | Must | S | ED-01 | M0 |
 | ED-03 | Multi-cursor and column selection | Alt+Click, add cursor above/below, select all occurrences, box selection (KB §a) | baseline | Must | S | ED-01 | M1 |
@@ -122,7 +123,7 @@ Every owner-requested feature, by exact name, with its matrix IDs:
 | Milestone | Goal | Feature IDs |
 | --- | --- | --- |
 | **M0 Skeleton** | Runnable Tauri window with workbench layout and a plain CodeMirror editor; portable data dir; activity log; CI building portable artifacts on 3 OSes; start/RAM measured | PL-01, PL-02, PL-03, UI-01, ED-01, ED-02, DG-01 |
-| **M1 MVP** | Daily-usable editor: explorer with file icons, tabs, highlighting + detection, themes, terminal, JSON/XML outline, epoch converter, suggest save format, basic autocomplete, text conversions (Base64, URL), IT/EN | UI-02, ED-03, ED-04, ED-06, ED-08, ED-09, ED-11, ED-13, ED-14, ED-15, ED-16, ED-17, FX-01, FX-02, FX-04, FX-06, OL-01, OL-02, TM-01, SX-01, SX-02, SX-03, TH-01, TH-02, SF-01, EP-01, AC-01, TX-01, TX-02, TX-03, DG-02 |
+| **M1 MVP** | Daily-usable editor: explorer with file icons, tabs, highlighting + detection, themes, terminal, JSON/XML outline, epoch converter, suggest save format, basic autocomplete, text conversions (Base64, URL), IT/EN | UI-02, UI-03, ED-03, ED-04, ED-06, ED-08, ED-09, ED-11, ED-13, ED-14, ED-15, ED-16, ED-17, FX-01, FX-02, FX-04, FX-06, OL-01, OL-02, TM-01, SX-01, SX-02, SX-03, TH-01, TH-02, SF-01, EP-01, AC-01, TX-01, TX-02, TX-03, DG-02 |
 | **M2 Full** | Formatter + rules engine/UI, comparators, split view, session restore, search, snippets, theme import, terminal profiles (with Claude Code), git status, more text conversions | PL-04, ED-05, ED-07, ED-10, ED-12, ED-18, ED-19, FX-03, OL-03, TM-02, SX-04, TH-03, FM-01, FM-02, FM-03, FM-04, EP-02, DF-01, DF-02, DF-03, AC-02, AC-04, TX-04, TX-05, TX-06, TX-07, TX-08, TX-09, SC-01, AI-02 |
 | **M3 Later** | Optional extras | ED-20, FX-05, FM-05, AC-03 |
 | **M4 Integrations** | Git history with a graph, GitHub/GitLab accounts and remote history, Claude chat (added 2026-12-12, EV-003) | SC-02, SC-03, AI-01 |
@@ -136,4 +137,4 @@ Every owner-requested feature, by exact name, with its matrix IDs:
 
 ## Counts
 
-75 features: Must 40 · Should 21 · Could 14. Every `requested` feature is Must except OL-03 (Could; owner said "optionally YAML/TOML"), TM-02, SX-04, TH-02, TH-03, AC-02, AC-04, TX-04, TX-05, TX-06, DG-02 (Should) and EP-02, AC-03, TX-07, TX-08, TX-09 (Could), which are refinements of a Must feature, and the features added by EV-003 on 2026-12-12: FX-06, SC-01 (Should) and SC-02, SC-03, AI-01, AI-02 (Could), because the owner left their timing to the agent ("quando lo ritieni opportuno") and they come after the MVP's Musts.
+76 features: Must 41 · Should 21 · Could 14. Every `requested` feature is Must except OL-03 (Could; owner said "optionally YAML/TOML"), TM-02, SX-04, TH-02, TH-03, AC-02, AC-04, TX-04, TX-05, TX-06, DG-02 (Should) and EP-02, AC-03, TX-07, TX-08, TX-09 (Could), which are refinements of a Must feature, and the features added by EV-003 on 2026-12-12: FX-06, SC-01 (Should) and SC-02, SC-03, AI-01, AI-02 (Could), because the owner left their timing to the agent ("quando lo ritieni opportuno") and they come after the MVP's Musts.
