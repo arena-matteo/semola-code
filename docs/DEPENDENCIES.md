@@ -29,8 +29,27 @@ Last updated: 2026-12-05 by `m0-tauri-scaffold`.
 | `@codemirror/commands` | 6.11.2 | MIT | Undo/redo history and the default keymap |
 | `@codemirror/language` | 6.13.1 | MIT | Folding (fold gutter, fold service) and bracket matching |
 | `@codemirror/search` | 6.7.3 | MIT | Search engine of the find box (`SearchQuery`: case, whole word, regex) and the occurrence commands; its only dependency, `crelt`, was already installed |
+| `@codemirror/lang-javascript` | 6.2.5 | MIT | Syntax highlighting (m1-syntax-highlighting): JavaScript, TypeScript, JSX/TSX, loaded on first use |
+| `@codemirror/lang-python` | 6.2.1 | MIT | Syntax highlighting (m1-syntax-highlighting): Python, loaded on first use |
+| `@codemirror/lang-html` | 6.4.12 | MIT | Syntax highlighting (m1-syntax-highlighting): HTML, also for embedded-HTML templates (ASP.NET, EJS, ERB, JSP), loaded on first use |
+| `@codemirror/lang-css` | 6.3.1 | MIT | Syntax highlighting (m1-syntax-highlighting): CSS, loaded on first use |
+| `@codemirror/lang-json` | 6.0.2 | MIT | Syntax highlighting (m1-syntax-highlighting): JSON, loaded on first use |
+| `@codemirror/lang-xml` | 6.1.0 | MIT | Syntax highlighting (m1-syntax-highlighting): XML, loaded on first use |
+| `@codemirror/lang-markdown` | 6.5.3 | MIT | Syntax highlighting (m1-syntax-highlighting): Markdown, loaded on first use |
+| `@codemirror/lang-cpp` | 6.0.3 | MIT | Syntax highlighting (m1-syntax-highlighting): C and C++, loaded on first use |
+| `@codemirror/lang-java` | 6.0.3 | MIT | Syntax highlighting (m1-syntax-highlighting): Java, loaded on first use |
+| `@codemirror/lang-rust` | 6.0.2 | MIT | Syntax highlighting (m1-syntax-highlighting): Rust, loaded on first use |
+| `@codemirror/lang-sql` | 6.10.0 | MIT | Syntax highlighting (m1-syntax-highlighting): SQL dialects, loaded on first use |
+| `@codemirror/lang-php` | 6.0.2 | MIT | Syntax highlighting (m1-syntax-highlighting): PHP, loaded on first use |
+| `@codemirror/lang-yaml` | 6.1.3 | MIT | Syntax highlighting (m1-syntax-highlighting): YAML, loaded on first use |
+| `@codemirror/lang-go` | 6.0.1 | MIT | Syntax highlighting (m1-syntax-highlighting): Go, loaded on first use |
+| `@codemirror/lang-sass` | 6.0.2 | MIT | Syntax highlighting (m1-syntax-highlighting): Sass and SCSS, loaded on first use |
+| `@codemirror/lang-less` | 6.0.2 | MIT | Syntax highlighting (m1-syntax-highlighting): Less, loaded on first use |
+| `@codemirror/lang-vue` | 0.1.3 | MIT | Syntax highlighting (m1-syntax-highlighting): Vue single-file components, loaded on first use |
+| `@codemirror/lang-wast` | 6.0.2 | MIT | Syntax highlighting (m1-syntax-highlighting): WebAssembly text, loaded on first use |
+| `@codemirror/legacy-modes` | 6.5.5 | MIT | Syntax highlighting of the other languages with a CodeMirror mode (stream modes ported from CodeMirror 5), each mode loaded on first use |
 
-The CodeMirror packages bring these transitive packages, all MIT: `@codemirror/streamparser` 6.0.0, `@lezer/common` 1.5.7, `@lezer/highlight` 1.2.5, `@lezer/lr` 1.4.13, `@marijn/find-cluster-break` 1.0.4, `crelt` 1.0.7, `style-mod` 4.1.5, `w3c-keyname` 2.2.8. The `codemirror` meta package is not used: it would also pull autocomplete, lint and search, which later tasks add when they need them.
+The CodeMirror packages bring these transitive packages, all MIT: `@codemirror/autocomplete` 6.20.4 and `@codemirror/lint` 6.9.8 (required by some language packages, not used by the editor yet), `@codemirror/streamparser` 6.0.0, `@lezer/common` 1.5.7, `@lezer/highlight` 1.2.5, `@lezer/lr` 1.4.13, the parsers `@lezer/cpp` 1.1.6, `@lezer/css` 1.3.9, `@lezer/go` 1.0.3, `@lezer/html` 1.3.14, `@lezer/java` 1.2.4, `@lezer/javascript` 1.5.8, `@lezer/json` 1.0.3, `@lezer/markdown` 1.8.3, `@lezer/php` 1.0.6, `@lezer/python` 1.1.22, `@lezer/rust` 1.0.3, `@lezer/sass` 1.1.0, `@lezer/xml` 1.0.7, `@lezer/yaml` 1.0.4, `@marijn/find-cluster-break` 1.0.4, `crelt` 1.0.7, `style-mod` 4.1.5, `w3c-keyname` 2.2.8. One copy each of `@codemirror/state`, `view` and `language` is installed. The `codemirror` meta package and `@codemirror/language-data` are not used: the language packages are imported one by one from the registry's loader (m1-syntax-highlighting).
 
 ## Front end: data
 

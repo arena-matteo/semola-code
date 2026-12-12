@@ -75,6 +75,7 @@ def build_languages(languages: dict) -> tuple[list[dict], dict[str, str]]:
             "filenames": list(spec.get("filenames") or []),
             "interpreters": list(spec.get("interpreters") or []),
             "loader": spec.get("codemirror_mode"),
+            "mime": spec.get("codemirror_mime_type"),
             "saveExtension": extensions[0] if extensions else None,
         }
         if spec.get("group"):

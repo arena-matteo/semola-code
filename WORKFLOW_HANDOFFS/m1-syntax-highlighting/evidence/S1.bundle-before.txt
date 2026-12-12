@@ -1,0 +1,5 @@
+S1 bundle before (vite build, commit a74dd47)
+entry chunk: index-CTmF3afl.js 760454 bytes (gzip 217161)
+js chunks: 1; all assets: 2 files, 782586 bytes (gzip 221276)
+  index-C1fI1IrX.css 22132 4115
+  index-CTmF3afl.js 760454 217161
