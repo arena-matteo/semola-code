@@ -81,6 +81,7 @@ describe("schema.json", () => {
       "ui.colorScheme",
       "ui.locale",
       "ui.theme",
+      "window.titleBarStyle",
       "zenity.prompt",
     ]);
     for (const [key, spec] of Object.entries(SCHEMA.settings)) {
@@ -95,6 +96,7 @@ describe("schema.json", () => {
     expect(defaults()).toEqual({
       "ui.colorScheme": "system",
       "ui.theme": "semola-classic",
+      "window.titleBarStyle": "custom",
       "ui.locale": "system",
       "log.captureContent": true,
       "log.level": "info",
@@ -113,6 +115,7 @@ describe("schema.json", () => {
     expect(r.values).toEqual({
       "ui.colorScheme": "system",
       "ui.theme": "semola-classic",
+      "window.titleBarStyle": "custom",
       "ui.locale": "it",
       "log.captureContent": true,
       "log.level": "info",

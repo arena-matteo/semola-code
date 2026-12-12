@@ -12,6 +12,10 @@
   import { describeIpcError, getAppInfo } from "./lib/ipc/app";
   import type { AppInfo } from "./lib/ipc/types";
   import { logEvent } from "./lib/log";
+  import { createTitleBarController, TITLE_BAR_SETTING } from "./app/title-bar-style";
+  import { windowControls } from "./lib/ipc/window";
+  import { isMacPlatform } from "./app/platform";
+
   import { connectSettings, realSettingsIo, setActiveSettingsStore } from "./lib/settings/app";
   import { createSettingsStore } from "./lib/settings/store";
   import { documents } from "./lib/editor/documents";
@@ -22,6 +26,12 @@
   import { associations, ASSOCIATIONS_SETTING, learning, LEARNING_SETTING } from "./lib/languages";
   import { afterNextPaint } from "./lib/ready-events";
 
+  // The title bar: the app's or the system's (m1-title-bar, THINK decision 6).
+  const titleBar = createTitleBarController({
+    controls: windowControls,
+    log: logEvent,
+    mac: isMacPlatform(),
+  });
   let info = $state<AppInfo | null>(null);
   let error = $state<string | null>(null);
 
@@ -35,8 +45,8 @@
     getAppInfo()
       .then((result) => {
         info = result;
-        // The title bar drawn by the app (m1-title-bar, THINK decision 7).
-        logEvent("window.titleBar", { style: "custom", platform: result.os });
+        // The title bar in use (m1-title-bar, THINK decision 7).
+        titleBar.setPlatform(result.os);
       })
       .catch((e: unknown) => (error = describeIpcError(e)));
     // Layered settings (m1-settings-layering): defaults until settings.json is read, then the
@@ -51,6 +61,7 @@
     const disconnect = connectSettings(settings, {
       [SCHEME_SETTING]: scheme,
       [THEME_SETTING]: { setSetting: (value) => scheme.setFamily(value) },
+      [TITLE_BAR_SETTING]: titleBar,
       [LOCALE_SETTING]: locale,
       // Size limits for opening files (m1-large-file-mode).
       "files.largeFileThresholdMB": {

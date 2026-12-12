@@ -114,7 +114,7 @@ describe("settings editor", () => {
   it("lists every setting with its translated title, description, key and control", async () => {
     await render();
     expect(keys()).toEqual(Object.keys(TEST.settings));
-    expect(count()).toBe("15 of 15 settings");
+    expect(count()).toBe("16 of 16 settings");
     expect(document.activeElement).toBe(search());
     const scheme = row("ui.colorScheme")!;
     expect(scheme.querySelector("label")!.textContent).toBe("Color scheme");
@@ -141,7 +141,7 @@ describe("settings editor", () => {
     type(search(), "log");
     flushSync();
     expect(keys()).toEqual(["log.captureContent", "log.level"]);
-    expect(count()).toBe("2 of 15 settings");
+    expect(count()).toBe("2 of 16 settings");
     type(search(), "dark");
     flushSync();
     expect(keys()).toEqual(["ui.colorScheme"]);
@@ -151,7 +151,7 @@ describe("settings editor", () => {
     expect(count()).toBe("No settings match “nothing here”.");
     type(search(), "");
     flushSync();
-    expect(keys()).toHaveLength(15);
+    expect(keys()).toHaveLength(16);
   });
 
   it("saves a choice at once, keeping the other keys of settings.json, and marks it modified", async () => {
@@ -268,7 +268,7 @@ describe("settings editor", () => {
     setCurrentLocale("it");
     flushSync();
     expect(row("ui.colorScheme")!.querySelector("label")!.textContent).toBe("Schema dei colori");
-    expect(count()).toBe("15 di 15 impostazioni");
+    expect(count()).toBe("16 di 16 impostazioni");
     type(search(), "scuro");
     flushSync();
     expect(keys()).toEqual(["ui.colorScheme"]);

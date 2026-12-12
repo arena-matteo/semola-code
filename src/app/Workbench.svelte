@@ -81,6 +81,8 @@
   import type { ViewUpdate } from "@codemirror/view";
   import { isMacPlatform } from "./platform";
   import TitleBar from "./TitleBar.svelte";
+  import { titleBarStyle as appTitleBarStyle, type TitleBarStyle } from "./title-bar-style";
+  import type { Readable } from "svelte/store";
   import { APP_TITLE } from "../lib/app-info";
   import { windowControls as tauriWindow, type WindowControls } from "../lib/ipc/window";
   import { afterNextPaint, reportReady } from "../lib/ready-events";
@@ -133,6 +135,8 @@
     tree?: ExplorerTree;
     /** The window's own controls for the title bar (m1-title-bar); Tauri's when not given. */
     windowControls?: WindowControls;
+    /** `native` hides the app's bar (window.titleBarStyle); the app's setting when not given. */
+    titleBarStyle?: Readable<TitleBarStyle>;
   }
   let {
     info,
@@ -156,7 +160,9 @@
     workspace = appWorkspace,
     tree = appExplorer,
     windowControls = tauriWindow,
+    titleBarStyle = appTitleBarStyle,
   }: Props = $props();
+  const customTitleBar = $derived($titleBarStyle === "custom");
 
   // The title bar drawn by the app (m1-title-bar, THINK decisions 2, 4 and 7): the window's
   // maximized and focused state, and the buttons, logged as window.control.
@@ -992,16 +998,18 @@
   });
 </script>
 
-<div class="workbench" class:framed={!mac && !maximized}>
-  <TitleBar
-    title={APP_TITLE}
-    {mac}
-    {maximized}
-    {focused}
-    onminimize={() => windowAction("minimize")}
-    ontogglemaximize={() => windowAction(maximized ? "restore" : "maximize")}
-    onclose={() => windowAction("close")}
-  />
+<div class="workbench" class:framed={customTitleBar && !mac && !maximized}>
+  {#if customTitleBar}
+    <TitleBar
+      title={APP_TITLE}
+      {mac}
+      {maximized}
+      {focused}
+      onminimize={() => windowAction("minimize")}
+      ontogglemaximize={() => windowAction(maximized ? "restore" : "maximize")}
+      onclose={() => windowAction("close")}
+    />
+  {/if}
   <div class="main" bind:this={main}>
     <ActivityBar
       activeView={current.activeView}

@@ -21,6 +21,18 @@
       "title": "settings.ui.theme.title",
       "description": "settings.ui.theme"
     },
+    "window.titleBarStyle": {
+      "type": "string",
+      "enum": ["custom", "native"],
+      "default": "custom",
+      "scope": "application",
+      "title": "settings.window.titleBarStyle.title",
+      "description": "settings.window.titleBarStyle",
+      "enumLabels": {
+        "custom": "settings.window.titleBarStyle.custom",
+        "native": "settings.window.titleBarStyle.native"
+      }
+    },
     "ui.locale": {
       "type": "string",
       "enum": ["system", "en", "it"],

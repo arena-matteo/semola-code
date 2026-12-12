@@ -13,6 +13,8 @@ import { windowControls as tauriWindow } from "../lib/ipc/window";
 import config from "../../src-tauri/tauri.conf.json";
 import macConfig from "../../src-tauri/tauri.macos.conf.json";
 import capability from "../../src-tauri/capabilities/default.json";
+import { writable } from "svelte/store";
+import { createTitleBarController, type TitleBarStyle } from "./title-bar-style";
 
 beforeAll(() => {
   const rect = { x: 0, y: 0, top: 0, left: 0, right: 0, bottom: 0, width: 0, height: 0 };
@@ -57,7 +59,7 @@ function fakeWindow() {
   return { controls, state, focus: (value: boolean) => focus(value) };
 }
 
-async function setup(mac = false) {
+async function setup(mac = false, style = writable<TitleBarStyle>("custom")) {
   setCurrentLocale("en");
   const win = fakeWindow();
   const events: [string, unknown][] = [];
@@ -75,6 +77,7 @@ async function setup(mac = false) {
       commands: createCommandRegistry(),
       content: () => undefined,
       windowControls: win.controls,
+      titleBarStyle: style,
     },
   });
   flushSync();
@@ -196,5 +199,67 @@ describe("window configuration", () => {
       "core:window:allow-close",
       "core:window:allow-set-decorations",
     ]);
+  });
+});
+
+describe("window.titleBarStyle", () => {
+  function controller(mac = false) {
+    const win = fakeWindow();
+    const events: [string, unknown][] = [];
+    const bar = createTitleBarController({
+      controls: win.controls,
+      log: (name, fields) => events.push([name, fields]),
+      mac,
+    });
+    return { win, events, bar };
+  }
+
+  it("native puts the system's decorations back at once, custom takes them away", () => {
+    const { win, events, bar } = controller();
+    bar.setSetting("custom");
+    expect(win.controls.setDecorations).not.toHaveBeenCalled();
+    bar.setPlatform("linux");
+    expect(events).toEqual([["window.titleBar", { style: "custom", platform: "linux" }]]);
+    bar.setSetting("native");
+    expect(win.controls.setDecorations).toHaveBeenLastCalledWith(true);
+    expect(bar.current()).toBe("native");
+    bar.setSetting("bogus");
+    expect(win.controls.setDecorations).toHaveBeenLastCalledWith(false);
+    expect(bar.current()).toBe("custom");
+    expect(events.slice(1)).toEqual([
+      ["window.titleBar", { style: "native", platform: "linux" }],
+      ["window.titleBar", { style: "custom", platform: "linux" }],
+    ]);
+  });
+
+  it("native at start is applied before the platform is known, logged once it is", () => {
+    const { win, events, bar } = controller();
+    bar.setSetting("native");
+    expect(win.controls.setDecorations).toHaveBeenCalledWith(true);
+    expect(events).toEqual([]);
+    bar.setPlatform("windows");
+    bar.setPlatform("windows");
+    expect(events).toEqual([["window.titleBar", { style: "native", platform: "windows" }]]);
+  });
+
+  it("has no effect on macOS", () => {
+    const { win, bar } = controller(true);
+    bar.setSetting("native");
+    expect(bar.current()).toBe("custom");
+    expect(win.controls.setDecorations).not.toHaveBeenCalled();
+  });
+
+  it("the workbench hides its bar and edge while native", async () => {
+    const style = writable<TitleBarStyle>("custom");
+    await setup(false, style);
+    const bar = () => target!.querySelector('[data-testid="titlebar"]');
+    expect(bar()).not.toBeNull();
+    style.set("native");
+    flushSync();
+    expect(bar()).toBeNull();
+    expect(target!.querySelector(".workbench")!.classList.contains("framed")).toBe(false);
+    style.set("custom");
+    flushSync();
+    expect(bar()).not.toBeNull();
   });
 });
