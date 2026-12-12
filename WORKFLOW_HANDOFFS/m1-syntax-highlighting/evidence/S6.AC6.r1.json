@@ -1,0 +1,20 @@
+{
+  "schema": 1,
+  "task_id": "m1-syntax-highlighting",
+  "plan_path": "WORKFLOW_HANDOFFS/m1-syntax-highlighting/plan.r2.approved.json",
+  "plan_sha256": "bac0f4ad620f2d8b467b4f9f8365327ec173c9b0e42479d3147964e62041711a",
+  "step_id": "S6",
+  "criterion_ref": "AC6",
+  "command": "gh run list --branch feat/m1-syntax-highlighting --workflow CI --limit 1",
+  "cwd": ".",
+  "started_at": "2026-12-12T16:00:27Z",
+  "duration_seconds": 0.886,
+  "exit_code": 0,
+  "timed_out": false,
+  "output_tail": "completed\tsuccess\tfeat(editor): syntax highlighting for 301 languages (T24)\tCI\tfeat/m1-syntax-highlighting\tpull_request\t48994368409\t4m15s\t2026-12-12T15:55:45Z\n",
+  "output_sha256": "6a7c157a333dd359f85ec6731888b46309070077e1f1131b65843ee1fcf1715b",
+  "match": {
+    "exit_code": 0
+  },
+  "match_result": true
+}

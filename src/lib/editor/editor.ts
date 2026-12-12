@@ -34,6 +34,8 @@ import {
 import { t } from "../i18n";
 import { findExtensions } from "./find";
 import { largeExtensions } from "./large";
+import { syntaxColors } from "./syntax";
+import { highlightExtensions } from "./highlight";
 import {
   DEFAULT_INDENTATION,
   indentationCompartment,
@@ -272,6 +274,9 @@ export function editorExtensions(
     // Tab indents; Esc then Tab moves focus out (CodeMirror's accessible tab handling).
     keymap.of([...EDITOR_KEYMAP]),
     tokenTheme,
+    // Syntax colors (m1-syntax-highlighting); a document's language is added by its editor.
+    syntaxColors(),
+    highlightExtensions(),
     findExtensions(),
     EditorView.updateListener.of((update) => {
       if (update.docChanged) callbacks.onDocChanged?.(update);

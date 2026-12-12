@@ -36,6 +36,7 @@ import type {
 } from "../ipc/types";
 import { logEvent } from "../log";
 import { askSave } from "../ipc/questions";
+import { associations, detectLanguage, learning, learningKey, type DetectedBy } from "../languages";
 import {
   DEFAULT_INDENTATION,
   detectIndentation,
@@ -89,6 +90,46 @@ export interface OpenDocument {
   diskBar: boolean;
   /** The document this one replaced when read again from disk: the editor keeps its cursor. */
   replaces: number | null;
+  /** The language's registry id (m1-language-registry), detected when read and on Save As. */
+  language: string;
+  /** The detection step that decided `language`. */
+  languageBy: DetectedBy;
+  /**
+   * The language chosen with Change Language Mode for this session only ("Only now",
+   * m1-language-picker); kept on reload, dropped on Save As to another path. Null: none.
+   */
+  languageOverride: string | null;
+}
+
+/** Text read for language detection, at most (detect.ts reads less for its heuristics). */
+const LANGUAGE_SAMPLE = 1024 * 1024;
+
+const sampleOf = (text: DocText) =>
+  typeof text === "string" ? text.slice(0, LANGUAGE_SAMPLE) : text.sliceString(0, LANGUAGE_SAMPLE);
+
+/**
+ * The language of `path` with `text`: the session choice, else files.associations, else
+ * detection after the learned step (the user's past corrections) (m1-language-picker, THINK
+ * decision 5); logs `doc.language {id, by}` (no path, no text).
+ */
+export function detectDocumentLanguage(
+  path: string,
+  text: DocText,
+  languageOverride: string | null = null,
+): Pick<OpenDocument, "language" | "languageBy" | "languageOverride"> {
+  const sample = sampleOf(text);
+  const override = languageOverride ?? associations.lookup(path);
+  const base = detectLanguage({ path, text: sample, override });
+  const found = learning.apply(learningKey(path, sample), sample, base);
+  void logEvent("doc.language", { id: found.language.id, by: found.by });
+  return { language: found.language.id, languageBy: found.by, languageOverride };
+}
+
+/** What detection alone says for `path` with `text`: no session choice, no association. */
+export function detectedLanguage(path: string, text: DocText): string {
+  const sample = sampleOf(text);
+  const base = detectLanguage({ path, text: sample });
+  return learning.apply(learningKey(path, sample), sample, base).language.id;
 }
 
 /** Tabs that are not documents. */
@@ -178,6 +219,15 @@ export interface DocumentsStore extends Readable<DocumentsState> {
   setEol(id: number, eol: Eol): void;
   /** Sets how the editor indents this document; the text and `dirty` are unchanged. */
   setIndentation(id: number, indentation: Indentation): void;
+  /**
+   * Sets (or, with null, clears) the session language of a document and decides its language
+   * again (m1-language-picker).
+   */
+  setLanguageOverride(id: number, language: string | null): void;
+  /** Decides every document's language again (files.associations changed). */
+  redetectLanguages(): void;
+  /** The latest text of a document (null when it is not open). */
+  latestText(id: number): DocText | null;
   dismissError(): void;
   /** Opens (if needed) and activates a special tab. */
   showSpecial(tab: SpecialTab): void;
@@ -358,6 +408,10 @@ export function createDocumentsStore(): DocumentsStore {
   }
 
   const tabs = () => get(state).tabs;
+  const documents = () => tabs().flatMap((tab) => (tab.kind === "document" ? [tab.doc] : []));
+  /** The document's text as the editor last reported it, else as read. */
+  const latest = (doc: OpenDocument): DocText =>
+    texts.get(doc.id)?.latest ?? doc.content ?? doc.text;
   const indexOf = (key: TabKey) => tabs().findIndex((tab) => tab.key === key);
 
   function updateDocument(id: number, change: Partial<OpenDocument>) {
@@ -433,6 +487,8 @@ export function createDocumentsStore(): DocumentsStore {
       entry.saved = text;
       entry.format = format;
       updateDocument(id, {
+        // Save As to another name: the language may change with it.
+        ...(path !== doc.path ? detectDocumentLanguage(path, text) : {}),
         path,
         name,
         size: result.size,
@@ -550,6 +606,8 @@ export function createDocumentsStore(): DocumentsStore {
       disk: null,
       diskBar: false,
       replaces: null,
+      // From the name only; the text decides again once it is read.
+      ...detectDocumentLanguage(path, ""),
     };
     texts.set(doc.id, {
       saved: Text.empty,
@@ -601,6 +659,7 @@ export function createDocumentsStore(): DocumentsStore {
           indentation,
           large: { loading: false, loaded: chunk.bytesRead },
           content,
+          ...detectDocumentLanguage(doc.path, content, doc.languageOverride),
         };
         texts.delete(id);
         texts.set(fresh.id, {
@@ -656,6 +715,7 @@ export function createDocumentsStore(): DocumentsStore {
       disk: null,
       diskBar: false,
       replaces: null,
+      ...detectDocumentLanguage(path, text),
     };
     texts.set(doc.id, {
       saved: text,
@@ -666,6 +726,14 @@ export function createDocumentsStore(): DocumentsStore {
   }
 
   /** Puts `fresh` in the place of document `id` (active if it was), as one patch. */
+  /** A document read again keeps its session language. */
+  function keepOverride(old: OpenDocument, fresh: OpenDocument) {
+    if (old.languageOverride === null) return;
+    Object.assign(fresh, {
+      ...detectDocumentLanguage(fresh.path, fresh.text, old.languageOverride),
+    });
+  }
+
   function replaceTab(id: number, fresh: OpenDocument, notice: boolean) {
     const index = indexOf(id);
     if (index === -1) return;
@@ -713,6 +781,7 @@ export function createDocumentsStore(): DocumentsStore {
       ? newLargeDocument(doc.path, result, doc.preview)
       : newDocument(doc.path, result, doc.preview);
     if (keepCursor) fresh.replaces = id;
+    keepOverride(doc, fresh);
     replaceTab(id, fresh, true);
     if (files.isLarge(result)) void loadLarge(fresh.id, result);
     return { outcome: "reopened", fresh };
@@ -771,6 +840,7 @@ export function createDocumentsStore(): DocumentsStore {
     }
     const fresh = newDocument(current.path, result, current.preview);
     fresh.replaces = id;
+    keepOverride(current, fresh);
     replaceTab(id, fresh, false);
     void logEvent("doc.reload", { reason: "external", outcome: "reloaded" });
   }
@@ -920,6 +990,26 @@ export function createDocumentsStore(): DocumentsStore {
       if (!doc || sameIndentation(doc.indentation, indentation)) return;
       updateDocument(id, { indentation: { ...indentation } });
       void logEvent("editor.indentation", { ...indentation });
+    },
+
+    setLanguageOverride(id, language) {
+      const doc = document(id);
+      if (!doc) return;
+      updateDocument(id, detectDocumentLanguage(doc.path, latest(doc), language));
+    },
+
+    redetectLanguages() {
+      for (const doc of documents()) {
+        if (doc.large?.loading) continue;
+        const next = detectDocumentLanguage(doc.path, latest(doc), doc.languageOverride);
+        if (next.language !== doc.language || next.languageBy !== doc.languageBy)
+          updateDocument(doc.id, next);
+      }
+    },
+
+    latestText(id) {
+      const doc = document(id);
+      return doc ? latest(doc) : null;
     },
 
     dismissError() {

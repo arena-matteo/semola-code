@@ -1,6 +1,6 @@
 # Semola Code — Roadmap
 
-Status: draft, 2026-12-04; text-conversion tasks added 2026-12-05 by evolution EV-001, activity-log tasks by EV-002. Workflow task: `roadmap`. Inputs: `docs/FEATURES.md`, `docs/STACK_DECISION.md`, `project-context.md`.
+Status: draft, 2026-12-04; text-conversion tasks added 2026-12-05 by evolution EV-001, activity-log tasks by EV-002; file icons, git, accounts and Claude on 2026-12-12 by EV-003. Workflow task: `roadmap`. Inputs: `docs/FEATURES.md`, `docs/STACK_DECISION.md`, `project-context.md`.
 
 This file is a backlog of **task requests**. Each fenced `TASK REQUEST` block below is self-contained and can be pasted into the Promptizer stage, one at a time, in order. Nothing here is started. A task begins only when the owner pastes it. Each task then gets its own `WORKFLOW_HANDOFFS/<slug>/`, its own plan, and a human approval of that exact plan revision.
 
@@ -27,6 +27,7 @@ Inconsistencies and gaps found while reading the three inputs, each with its res
 | D13 | The owner asked on 2026-12-05 to log all activity from the start, for debugging and for checking manual test sessions: file contents, typed text, clipboard, terminal I/O and environment included, but no passwords, usernames or session tokens; local only, never uploaded. FEATURES had no logging feature. | Added FEATURES DG-01 (Must, M0, `m0-activity-log`) and DG-02 (Should, M1, `m1-log-access`) and the §Logging architecture rule: every later task logs its user-visible actions through the logging module, and content only through its content API (redaction, size caps, setting). Evolution EV-002 of task `roadmap`. | Logging must exist before the editor and terminal so their events are captured from the first build. |
 | D14 | The owner asked on 2026-12-09, after T20, for an intermediate branch: `main` = PROD, `env/dev` = SYST TEST, feature branches cut from `env/dev`. Until then every task was squash-merged into `main`. | Task branches start from `env/dev` and are squash-merged into it; a pull request `env/dev` → `main` with a merge commit promotes to PROD, then `env/dev` is fast-forwarded; hotfixes go from `main` and are merged back. CI runs on both branches (perf on `main` only); `env/dev` is the default branch; `.githooks/pre-push` refuses direct pushes to both. Task `env-dev-branching` (CONTRIBUTING §Branches). | Finished tasks are tested together before they reach what is released, and teams can work on modules in parallel (module architecture: next task, issue #31). |
 | D15 | The owner asked on 2026-12-11 for a modular structure so that teams can own confined modules and test only integration and non-regression between them, and decided the layers FE → gateway → lib-BE4FE → core, BE4FE modules that communicate only through the core, and the Session contents. The code was one Rust crate with commands in `lib.rs` and `dialog.rs`, and 7 module dependencies broke those layers. | ADR-0002 in [ARCHITECTURE.md](ARCHITECTURE.md); `npm run check:layers` in `npm run verify` with a baseline of the 7 violations that may only shrink; refactor tasks A1–A4 ([Architecture refactor](#architecture-refactor)) before T21, then native file dialogs as the first module built under the rules. Task `arch-module-boundaries`. | Boundaries that a tool checks hold when several people work in parallel; a baseline lets the check start today without a big-bang refactor. |
+| D16 | The owner asked on 2026-12-12 for colored file and folder icons in the explorer, git status, GitHub/GitLab accounts with project and commit-history browsing in a graphical section, Claude chat in the app and Claude Code from its terminal. FEATURES listed "Git integration UI" as Won't. | Evolution EV-003: FX-06 `m1-file-icons` (M1, after `m1-themes`), SC-01 `m2-git-status` (M2), AI-02 as a profile in `m2-terminal-profiles`, and a new milestone M4 Integrations: `m4-git-history`, `m4-git-accounts`, `m4-remote-history`, `m4-claude-chat`; KB §p; Architecture §Credentials. | Icons need the themes' colors; read-only local status needs no account; network and credentials come after v1.0 and under one rule, so no secret ever reaches settings or logs. |
 
 ## Architecture
 
@@ -108,6 +109,15 @@ Introduced by `m0-activity-log` (D13, KB §o). It applies to every later task.
 - **Retention.** Per-file size cap; cleanup of logs older than 14 days, beyond 20 files or beyond 500 MB in total. Level `info` by default; `debug` via setting, `--log-level` or `SEMOLA_LOG`.
 - **Privacy.** Logs never leave the machine: no upload or telemetry code. The README explains what is logged, the redaction limits and how to delete the logs.
 
+### Credentials
+
+Introduced by evolution EV-003 (D16, KB §p). It applies to `m4-git-accounts`, `m4-remote-history`, `m4-claude-chat` and every later task that holds a secret.
+
+- **Storage.** Tokens and API keys live only in the OS credential store: Windows Credential Manager, macOS Keychain, Linux Secret Service, through `keyring` or `keyring-core` with the native store crates. Never in `settings.json`, workspace files, the data dir, logs or the clipboard.
+- **Flow.** Sign-in uses the providers' device flows, so the app ships no client secret; signing out deletes the stored secret.
+- **Use.** A secret is read in Rust only for the call that needs it and never crosses the IPC boundary to the front end; network calls go only to the service the secret belongs to.
+- **Logging.** Events record the provider and the outcome, never the secret; the DG-01 redaction (session tokens, `Authorization` headers, known token prefixes) stays as a second line of defence.
+
 ### Extension points
 
 These are data-only extension points; no third-party code is loaded at runtime.
@@ -170,9 +180,10 @@ npm run perf:check      # budgets (warn-only until 3 green runs, then failing)
 | Milestone | Goal | Tasks |
 | --- | --- | --- |
 | **M0 Skeleton** | Runnable Tauri app with workbench layout and a plain editor, portable data dir, activity log, CI on 3 OS, per-OS portable artifacts, measured performance baseline. | 9 |
-| **M1 MVP** | Daily-usable editor: multi-root explorer, tabs, highlighting and detection, themes, terminal, JSON/XML outline, epoch converter, save-format suggestion, basic autocomplete, text conversions (Base64, URL), log access, IT/EN UI. | 26 |
-| **M2 Full** | Formatter + user-defined rules (engine and UI), JSON/XML/text comparator, split view, session restore, search, snippets, theme import, terminal profiles, more text conversions. | 23 |
+| **M1 MVP** | Daily-usable editor: multi-root explorer with file icons, tabs, highlighting and detection, themes, terminal, JSON/XML outline, epoch converter, save-format suggestion, basic autocomplete, text conversions (Base64, URL), log access, IT/EN UI. | 27 |
+| **M2 Full** | Formatter + user-defined rules (engine and UI), JSON/XML/text comparator, split view, session restore, search, snippets, theme import, terminal profiles (with Claude Code), git status, more text conversions, language-aware auto-correction. | 25 |
 | **M3 Later** | Optional extras: minimap, .code-workspace import, external formatter hook, LSP client. | 4 |
+| **M4 Integrations** | Git history with a graph, GitHub/GitLab accounts and remote history, Claude chat (EV-003, 2026-12-12). | 4 |
 
 ### M0 — Skeleton
 
@@ -733,7 +744,7 @@ Risk: **not a HIGH-risk candidate (Planner computes LOW/MEDIUM)**. Features: SX-
 ```text
 TASK REQUEST — paste into Promptizer
 Slug: m1-language-picker
-Intent: Language picker (status bar + command) and per-file association override persisted in workspace settings.
+Intent: Language picker (status bar + command) and per-file association override persisted in workspace settings. A choice that differs from the detected language is a correction: it calls `learning.recordCorrection(learningKey(path, text), detected, chosen, text)` (src/lib/languages/learning.ts, m1-language-registry), so detection learns from it.
 Task class: small_change
 Context: SX-03. Project rules: project-context.md. Audit trail: WORKFLOW_HANDOFFS/m1-language-picker/.
 Constraints: Override wins over detection everywhere (highlighting, outline, autocomplete, save suggestion). Plan ≤ 6 atomic steps, one Conventional Commit per step on branch feat/m1-language-picker, no-reply identity only, manual handoffs, human approval of the exact plan revision before any edit.
@@ -751,7 +762,7 @@ Risk: **not a HIGH-risk candidate (Planner computes LOW/MEDIUM)**. Features: TH-
 ```text
 TASK REQUEST — paste into Promptizer
 Slug: m1-themes
-Intent: Theme file format (VS Code theme JSON subset) → shell CSS variables + CodeMirror theme/HighlightStyle; bundle Semola Light/Dark (Google-like) and Semola Classic Light/Dark (Xcode-like); follow OS appearance.
+Intent: Theme file format (VS Code theme JSON subset) → shell CSS variables + CodeMirror theme/HighlightStyle; bundle Semola Light/Dark (Google-like) and Semola Classic Light/Dark (Xcode-like), plus original palettes in the styles of the owner's examples (2026-12-12): GitHub Light/Dark Default, Solarized Light/Dark, Light/Dark Modern (the style of m1-syntax-highlighting's default colors, which become a theme) and Gruvbox Light/Dark; follow OS appearance.
 Task class: substantial
 Context: KB §k; TH-01, TH-02. Project rules: project-context.md. Audit trail: WORKFLOW_HANDOFFS/m1-themes/.
 Constraints: Original palettes only. Contrast test: text/background ≥ 4.5:1 for editor foreground and comments (threshold UNVERIFIED, see KB). Themes are JSON under src/themes and in data/themes for user themes. Plan ≤ 6 atomic steps, one Conventional Commit per step on branch feat/m1-themes, no-reply identity only, manual handoffs, human approval of the exact plan revision before any edit.
@@ -859,13 +870,13 @@ Risk: **not a HIGH-risk candidate (Planner computes LOW/MEDIUM)**. Features: AC-
 ```text
 TASK REQUEST — paste into Promptizer
 Slug: m1-autocomplete-basic
-Intent: Completion sources selected by active language: keyword lists, buffer words, syntax-tree symbols (JSON keys, XML tags/attributes, CSS properties).
+Intent: Completion sources selected by active language: keyword lists, buffer words, syntax-tree symbols (JSON keys, XML tags/attributes, CSS properties), and the words learned from the user's corrected files (`learning.suggest(language, prefix, previous)` of m1-language-registry: words by prefix, those usually following the previous word first).
 Task class: substantial
 Context: KB §h decision 1; AC-01. Project rules: project-context.md. Audit trail: WORKFLOW_HANDOFFS/m1-autocomplete-basic/.
-Constraints: Keyword lists as JSON per language id; disabled in large-file mode; setting to turn off. Plan ≤ 6 atomic steps, one Conventional Commit per step on branch feat/m1-autocomplete-basic, no-reply identity only, manual handoffs, human approval of the exact plan revision before any edit.
+Constraints: Keyword lists as JSON per language id; disabled in large-file mode; setting to turn off; the learned source has its own setting `editor.learnedSuggestions` (boolean, default true; off when `languages.learning` is off) (owner: auto fill must be switchable in settings). Plan ≤ 6 atomic steps, one Conventional Commit per step on branch feat/m1-autocomplete-basic, no-reply identity only, manual handoffs, human approval of the exact plan revision before any edit.
 Expected evidence: Vitest per source; e2e: typing in Python file suggests `def`.
 Out of scope: Snippets, LSP. Fixes to delivered work go through skills/change-assurance/SKILL.md, not this task.
-Depends on: m1-language-picker
+Depends on: m1-language-picker, m1-language-registry
 Narrowest verification: npm run test -- --run autocomplete (PROPOSED; real command per project-context.md after M0)
 HIGH-risk triggers: none expected
 ```
@@ -906,6 +917,24 @@ Narrowest verification: npm run test -- --run convert (PROPOSED; real command pe
 HIGH-risk triggers: file-system writes (save decoded bytes as a file)
 ```
 
+#### T64 `m1-file-icons` — File and folder icons and colors
+
+Risk: **HIGH-risk candidate — new dependency or bundled third-party assets (icon set)**. Features: FX-06. Expected plan size: 4 steps. Branch: `feat/m1-file-icons`. Added on 2026-12-12 by evolution EV-003 (owner request).
+
+```text
+TASK REQUEST — paste into Promptizer
+Slug: m1-file-icons
+Intent: Explorer rows and tabs show an icon per file type and per folder kind, colored by the active theme: the language registry decides the file's icon (language, then special file names such as Dockerfile, package.json), a small table the folder's (src, test, docs, .git, node_modules…, open and closed).
+Task class: substantial
+Context: KB §p (icon sets and licenses); FX-06; m1-language-registry, m1-themes. Project rules: project-context.md. Audit trail: WORKFLOW_HANDOFFS/m1-file-icons/.
+Constraints: Icons drawn for Semola Code or from a permissively licensed set (MIT preferred; CC BY-SA only with the owner's approval; brand logos per their owners' terms), recorded in docs/DEPENDENCIES.md. Colors are theme tokens with a contrast check. Icons are SVG sprites or a font loaded once; no per-row network or file access. Large folders stay smooth (virtualized list). Plan ≤ 6 atomic steps, one Conventional Commit per step on branch feat/m1-file-icons, no-reply identity only, manual handoffs, human approval of the exact plan revision before any edit.
+Expected evidence: Vitest: icon chosen for a table of names and languages; screenshot of the explorer in light and dark.
+Out of scope: Git decorations (m2-git-status), icon themes chosen by the user. Fixes to delivered work go through skills/change-assurance/SKILL.md, not this task.
+Depends on: m1-themes, m1-explorer-create
+Narrowest verification: npm run test -- --run file-icons (PROPOSED; real command per project-context.md after M0)
+HIGH-risk triggers: new dependency or bundled third-party assets
+```
+
 #### T35 `m1-mvp-release` — MVP hardening and v0.1.0 draft release
 
 Risk: **HIGH-risk candidate — release step**. Features: — (enabling task). Expected plan size: 4 steps. Branch: `chore/m1-mvp-release`.
@@ -919,7 +948,7 @@ Context: Milestone M1 demo script and acceptance criteria in docs/ROADMAP.md. Pr
 Constraints: Defects found here go through change-assurance on the owning task; this task only records, tags and drafts. Plan ≤ 6 atomic steps, one Conventional Commit per step on branch chore/m1-mvp-release, no-reply identity only, manual handoffs, human approval of the exact plan revision before any edit.
 Expected evidence: Regression output on 3 OS; perf table; demo checklist ticked by the owner; draft release URL.
 Out of scope: New features. Fixes to delivered work go through skills/change-assurance/SKILL.md, not this task.
-Depends on: m1-settings-ui, m1-editing-essentials, m1-large-file-mode, m1-file-watching, m1-terminal-panel, m1-outline-json-xml, m1-suggest-save-format, m1-epoch-converter, m1-autocomplete-basic, m1-layout-persistence, m1-text-conversions, m1-log-access
+Depends on: m1-settings-ui, m1-editing-essentials, m1-large-file-mode, m1-file-watching, m1-terminal-panel, m1-outline-json-xml, m1-suggest-save-format, m1-epoch-converter, m1-autocomplete-basic, m1-layout-persistence, m1-text-conversions, m1-log-access, m1-file-icons
 Narrowest verification: npm run verify && npm run test:e2e && npm run perf:check (PROPOSED; real command per project-context.md after M0)
 HIGH-risk triggers: release step
 ```
@@ -936,6 +965,7 @@ HIGH-risk triggers: release step
 4. Split view, kill the app with a dirty buffer, relaunch: session and buffer restored.
 5. Search in files with regex; quick-open a file; second terminal with a custom profile; import a VS Code theme.
 6. Convert a selection to hex and back, to snake_case and to a JSON-escaped string; copy its SHA-256 to the clipboard.
+7. Edit a file in a git repository: its explorer row and tab show M, the status bar the branch; open a "Claude Code" terminal.
 
 **Acceptance criteria.**
 
@@ -1197,7 +1227,7 @@ HIGH-risk triggers: none expected
 
 #### T50 `m2-terminal-profiles` — Terminal tabs and shell profiles
 
-Risk: **HIGH-risk candidate — terminal/PTY and process spawning**. Features: TM-02. Expected plan size: 4 steps. Branch: `feat/m2-terminal-profiles`.
+Risk: **HIGH-risk candidate — terminal/PTY and process spawning**. Features: TM-02, AI-02. Expected plan size: 4 steps. Branch: `feat/m2-terminal-profiles`.
 
 ```text
 TASK REQUEST — paste into Promptizer
@@ -1205,7 +1235,7 @@ Slug: m2-terminal-profiles
 Intent: Multiple terminals in the panel; profiles (path, args, env) per OS in settings; default profile selection.
 Task class: substantial
 Context: KB §e (S41); TM-02. Project rules: project-context.md. Audit trail: WORKFLOW_HANDOFFS/m2-terminal-profiles/.
-Constraints: Profiles validated: executable must exist. Plan ≤ 6 atomic steps, one Conventional Commit per step on branch feat/m2-terminal-profiles, no-reply identity only, manual handoffs, human approval of the exact plan revision before any edit.
+Constraints: Profiles validated: executable must exist. A ready "Claude Code" profile (command `claude`) is offered when that command is found on the PATH (AI-02, EV-003). Plan ≤ 6 atomic steps, one Conventional Commit per step on branch feat/m2-terminal-profiles, no-reply identity only, manual handoffs, human approval of the exact plan revision before any edit.
 Expected evidence: Rust + e2e: two terminals with different profiles.
 Out of scope: anything not named in Intent. Fixes to delivered work go through skills/change-assurance/SKILL.md, not this task.
 Depends on: m1-mvp-release
@@ -1339,6 +1369,42 @@ Narrowest verification: npm run test -- --run convert (PROPOSED; real command pe
 HIGH-risk triggers: new dependencies (only if TX-08 uses Rust hash crates)
 ```
 
+#### T63 `m2-autocorrect` — Language-aware auto-correction
+
+Risk: **not a HIGH-risk candidate (Planner computes LOW/MEDIUM)**. Features: AC-04. Expected plan size: 4 steps. Branch: `feat/m2-autocorrect`. Added on 2026-12-12 at the owner's request during m1-language-registry, which prepared `learning.nearest`.
+
+```text
+TASK REQUEST — paste into Promptizer
+Slug: m2-autocorrect
+Intent: Fewer mistakes while typing: a word that is not known in the document's language (detected, or chosen by the user) is corrected to, or offered as, the nearest known word: keywords of the language and the words learned from the user's corrected files (`learning.nearest(language, word)` of m1-language-registry, at most 2 edits: a wrong, missing or extra letter, or two letters swapped).
+Task class: substantial
+Context: AC-04; src/lib/languages/learning.ts (m1-language-registry, THINK decision 9). Project rules: project-context.md. Audit trail: WORKFLOW_HANDOFFS/m2-autocorrect/.
+Constraints: Setting `editor.autoCorrect` (default to be decided in the plan; off when `languages.learning` is off for the learned words) (owner: auto-correction must be switchable in settings). When to correct (on word end, as a suggestion only, never in strings or comments) and how to undo a correction are decided in the plan. Never in large-file mode. Plan ≤ 6 atomic steps, one Conventional Commit per step on branch feat/m2-autocorrect, no-reply identity only, manual handoffs, human approval of the exact plan revision before any edit.
+Expected evidence: Vitest table of typos per language; e2e: a typo is corrected and undone.
+Out of scope: spelling of prose, grammar. Fixes to delivered work go through skills/change-assurance/SKILL.md, not this task.
+Depends on: m1-autocomplete-basic, m1-language-picker
+Narrowest verification: npm run test -- --run autocorrect (PROPOSED; real command per project-context.md after M0)
+HIGH-risk triggers: none expected
+```
+
+#### T65 `m2-git-status` — Git status in the explorer, tabs and status bar
+
+Risk: **HIGH-risk candidate — new dependencies (a git library)**. Features: SC-01. Expected plan size: 5 steps. Branch: `feat/m2-git-status`. Added on 2026-12-12 by evolution EV-003 (owner request).
+
+```text
+TASK REQUEST — paste into Promptizer
+Slug: m2-git-status
+Intent: For files in a local git repository: modified, added, untracked, deleted, ignored and conflict states as a color and a letter on explorer rows, on folders that contain changes and on tabs; the current branch in the status bar; refreshed by file watching.
+Task class: substantial
+Context: KB §p (gix, git2, the git executable); SC-01; m1-file-watching, m1-file-icons. Project rules: project-context.md. Audit trail: WORKFLOW_HANDOFFS/m2-git-status/.
+Constraints: Read-only: no commit, stage, checkout or push. Library chosen in the plan: gix preferred (pure Rust, Apache-2.0/MIT), git2 or the git executable as fallback if gix status misses a needed case. Status computed in the backend off the UI thread, debounced; repositories found per workspace root; ignored folders not scanned. Colors are theme tokens. Log events without file content. Plan ≤ 6 atomic steps, one Conventional Commit per step on branch feat/m2-git-status, no-reply identity only, manual handoffs, human approval of the exact plan revision before any edit.
+Expected evidence: Rust tests on a temporary repository (each state); Vitest for the decorations; e2e: edit a file, see M.
+Out of scope: History and accounts (M4), staging and committing. Fixes to delivered work go through skills/change-assurance/SKILL.md, not this task.
+Depends on: m1-mvp-release, m1-file-icons
+Narrowest verification: cargo test --manifest-path src-tauri/Cargo.toml git_status && npm run test -- --run git-status (PROPOSED; real command per project-context.md after M0)
+HIGH-risk triggers: new dependencies (a git library)
+```
+
 #### T58 `m2-full-release` — v1.0.0 draft release
 
 Risk: **HIGH-risk candidate — release step**. Features: — (enabling task). Expected plan size: 4 steps. Branch: `chore/m2-full-release`.
@@ -1352,7 +1418,7 @@ Context: Milestone M2 demo script. Project rules: project-context.md. Audit trai
 Constraints: As m1-mvp-release. Plan ≤ 6 atomic steps, one Conventional Commit per step on branch chore/m2-full-release, no-reply identity only, manual handoffs, human approval of the exact plan revision before any edit.
 Expected evidence: Regression and perf output; owner demo checklist; draft release URL.
 Out of scope: New features. Fixes to delivered work go through skills/change-assurance/SKILL.md, not this task.
-Depends on: m2-formatter-prettier, m2-formatting-rules-ui, m2-editorconfig, m2-diff-json-semantic, m2-diff-xml-semantic, m2-session-restore, m2-quick-open, m2-explorer-file-ops, m2-keybinding-overrides, m2-terminal-profiles, m2-snippets, m2-theme-import, m2-outline-yaml-toml, m2-untitled-detection, m2-epoch-selection, m2-single-instance, m2-text-conversions-extra
+Depends on: m2-formatter-prettier, m2-formatting-rules-ui, m2-editorconfig, m2-diff-json-semantic, m2-diff-xml-semantic, m2-session-restore, m2-quick-open, m2-explorer-file-ops, m2-keybinding-overrides, m2-terminal-profiles, m2-snippets, m2-theme-import, m2-outline-yaml-toml, m2-untitled-detection, m2-epoch-selection, m2-single-instance, m2-text-conversions-extra, m2-git-status
 Narrowest verification: npm run verify && npm run test:e2e && npm run perf:check (PROPOSED; real command per project-context.md after M0)
 HIGH-risk triggers: release step
 ```
@@ -1441,6 +1507,97 @@ Narrowest verification: cargo test --manifest-path src-tauri/Cargo.toml lsp && n
 HIGH-risk triggers: process spawning; new dependencies
 ```
 
+### M4 — Integrations
+
+Added on 2026-12-12 by evolution EV-003 (owner request): the editor connected to git history, to the owner's GitHub and GitLab accounts and to Claude, after v1.0.
+
+**Goal.** Git history with a graph, GitHub/GitLab accounts and remote history, Claude chat.
+
+**Demo script.**
+
+1. Open the history section on a repository with merges: branches, graph, a commit's files and their diff.
+2. Sign in to GitHub with the device code; list projects; browse a branch's history; clone one and open it.
+3. Sign in to a GitLab instance the same way; sign out: the token is gone from the OS credential store.
+4. Ask Claude about a selected function in the chat panel; insert the answer into the editor.
+5. Open the logs: no token or API key appears.
+
+**Acceptance criteria.**
+
+- Each task PASS; no regression; HIGH-risk approvals recorded.
+- Credentials only in the OS credential store (checked per OS), never in settings or logs.
+
+#### T66 `m4-git-history` — Git history and graph view
+
+Risk: **HIGH-risk candidate — new dependencies (graph rendering, if any)**. Features: SC-02. Expected plan size: 6 steps. Branch: `feat/m4-git-history`. Added on 2026-12-12 by evolution EV-003 (owner request).
+
+```text
+TASK REQUEST — paste into Promptizer
+Slug: m4-git-history
+Intent: An activity-bar section for the repository of a workspace root: branches, the commit list with a graph of branches and merges, a commit's message, author, date and changed files, each opening a diff (the comparator of M2).
+Task class: substantial
+Context: KB §p (revwalk in gix and git2); SC-02; m2-git-status, m2-diff-text. Project rules: project-context.md. Audit trail: WORKFLOW_HANDOFFS/m4-git-history/.
+Constraints: Local repository only; history read in pages (no full load of large histories); graph lanes computed in the backend; read-only. Keyboard navigable and translated (IT/EN). Plan ≤ 6 atomic steps, one Conventional Commit per step on branch feat/m4-git-history, no-reply identity only, manual handoffs, human approval of the exact plan revision before any edit.
+Expected evidence: Rust tests: graph lanes for a fixture repository with merges; Vitest for the view; owner check on a real repository.
+Out of scope: Remote repositories (m4-remote-history), staging, committing, rebasing. Fixes to delivered work go through skills/change-assurance/SKILL.md, not this task.
+Depends on: m2-full-release, m2-git-status, m2-diff-text
+Narrowest verification: cargo test --manifest-path src-tauri/Cargo.toml git_history && npm run test -- --run git-history (PROPOSED; real command per project-context.md after M0)
+HIGH-risk triggers: new dependencies (graph rendering, if any)
+```
+
+#### T67 `m4-git-accounts` — GitHub and GitLab sign-in
+
+Risk: **HIGH-risk candidate — credentials; network access; new dependencies (keyring, HTTP client)**. Features: SC-03. Expected plan size: 5 steps. Branch: `feat/m4-git-accounts`. Added on 2026-12-12 by evolution EV-003 (owner request).
+
+```text
+TASK REQUEST — paste into Promptizer
+Slug: m4-git-accounts
+Intent: Sign in to GitHub and GitLab (gitlab.com and self-hosted) from the app with the OAuth device flow, show the signed-in account, sign out.
+Task class: substantial
+Context: KB §p (GitHub device flow, GitLab device grant and PKCE, keyring); SC-03; §Credentials. Project rules: project-context.md. Audit trail: WORKFLOW_HANDOFFS/m4-git-accounts/.
+Constraints: Device flow without a client secret in the app; GitLab self-hosted below 17.3 uses PKCE. Tokens only in the OS credential store (keyring or keyring-core with the native stores), never in settings, logs or files; signing out deletes them; the log records only the provider and the outcome. Network calls only to the provider the user chose. The OAuth applications' registration is an owner action recorded in the plan. Plan ≤ 6 atomic steps, one Conventional Commit per step on branch feat/m4-git-accounts, no-reply identity only, manual handoffs, human approval of the exact plan revision before any edit.
+Expected evidence: Rust tests with a stub provider (device flow, slow_down, expiry, denial); owner check against the real providers.
+Out of scope: Browsing projects (m4-remote-history), pushing. Fixes to delivered work go through skills/change-assurance/SKILL.md, not this task.
+Depends on: m4-git-history
+Narrowest verification: cargo test --manifest-path src-tauri/Cargo.toml git_accounts (PROPOSED; real command per project-context.md after M0)
+HIGH-risk triggers: credentials; network access; new dependencies (keyring, HTTP client)
+```
+
+#### T68 `m4-remote-history` — Projects and remote history
+
+Risk: **HIGH-risk candidate — network access; file-system writes (clone)**. Features: SC-03. Expected plan size: 5 steps. Branch: `feat/m4-remote-history`. Added on 2026-12-12 by evolution EV-003 (owner request).
+
+```text
+TASK REQUEST — paste into Promptizer
+Slug: m4-remote-history
+Intent: With a signed-in account: list the user's projects, browse their branches and commit history in the history section (graph included), clone a project into a chosen folder and open it as a workspace root.
+Task class: substantial
+Context: KB §p (GitHub list commits, GitLab repository commits); SC-02, SC-03. Project rules: project-context.md. Audit trail: WORKFLOW_HANDOFFS/m4-remote-history/.
+Constraints: Pagination of projects and commits; rate limits respected with a visible message; clone with the git library or executable into an empty folder the user picks; tokens read from the OS store only for the call. No push. Plan ≤ 6 atomic steps, one Conventional Commit per step on branch feat/m4-remote-history, no-reply identity only, manual handoffs, human approval of the exact plan revision before any edit.
+Expected evidence: Rust tests with recorded provider responses; owner check: browse a project's branches and clone it.
+Out of scope: Pull requests, issues, pushing. Fixes to delivered work go through skills/change-assurance/SKILL.md, not this task.
+Depends on: m4-git-accounts
+Narrowest verification: cargo test --manifest-path src-tauri/Cargo.toml remote_history && npm run test -- --run remote-history (PROPOSED; real command per project-context.md after M0)
+HIGH-risk triggers: network access; file-system writes (clone)
+```
+
+#### T69 `m4-claude-chat` — Claude chat panel
+
+Risk: **HIGH-risk candidate — credentials; network access; new dependencies (HTTP client or SDK)**. Features: AI-01. Expected plan size: 5 steps. Branch: `feat/m4-claude-chat`. Added on 2026-12-12 by evolution EV-003 (owner request).
+
+```text
+TASK REQUEST — paste into Promptizer
+Slug: m4-claude-chat
+Intent: A panel to chat with Claude through the Messages API with streamed answers; the current selection or file can be added as context on request; answers can be copied or inserted into the editor.
+Task class: substantial
+Context: KB §p (Messages API, streaming); AI-01; §Credentials. Project rules: project-context.md. Audit trail: WORKFLOW_HANDOFFS/m4-claude-chat/.
+Constraints: The user's API key only in the OS credential store, entered once; never in settings or logs; the conversation is logged like other content (DG-01 redaction applies), never sent anywhere but the API. Nothing is sent without an explicit user action. Model chosen in settings. Plan ≤ 6 atomic steps, one Conventional Commit per step on branch feat/m4-claude-chat, no-reply identity only, manual handoffs, human approval of the exact plan revision before any edit.
+Expected evidence: Rust tests with a stub API (streaming, errors, missing key); owner check with a real key.
+Out of scope: Agentic editing in the editor (Claude Code runs in the terminal, AI-02). Fixes to delivered work go through skills/change-assurance/SKILL.md, not this task.
+Depends on: m2-full-release
+Narrowest verification: cargo test --manifest-path src-tauri/Cargo.toml claude_chat && npm run test -- --run claude-chat (PROPOSED; real command per project-context.md after M0)
+HIGH-risk triggers: credentials; network access; new dependencies (HTTP client or SDK)
+```
+
 ## Coverage of Must features
 
 | Must ID | Feature | Task slug(s) |
@@ -1502,6 +1659,7 @@ HIGH-risk triggers: process spawning; new dependencies
 | `m1-explorer-multiroot` | file-system writes (workspace file); path-scope security |
 | `m1-explorer-create` | file-system writes |
 | `m1-file-watching` | new dependencies (notify, debouncer) |
+| `m1-file-icons` | new dependency or bundled third-party assets (icon set) |
 | `m1-syntax-highlighting` | new dependencies (@codemirror/lang-*, legacy-modes) |
 | `m1-terminal-backend` | terminal/PTY and process spawning; new dependencies (portable-pty) |
 | `m1-terminal-panel` | new dependencies (@xterm/*); terminal/PTY |
@@ -1520,10 +1678,15 @@ HIGH-risk triggers: process spawning; new dependencies
 | `m2-theme-import` | file-system writes |
 | `m2-outline-yaml-toml` | new dependencies (yaml) |
 | `m2-single-instance` | new dependencies (tauri-plugin-single-instance) |
+| `m2-git-status` | new dependencies (a git library) |
 | `m2-text-conversions-extra` | new dependencies (only if TX-08 uses Rust hash crates) |
 | `m2-full-release` | release step |
 | `m3-minimap` | new dependencies (if a minimap package is used) |
 | `m3-external-formatter` | process spawning |
 | `m3-lsp-client` | process spawning; new dependencies |
+| `m4-git-history` | new dependencies (graph rendering, if any) |
+| `m4-git-accounts` | credentials; network access; new dependencies (keyring, HTTP client) |
+| `m4-remote-history` | network access; file-system writes (clone) |
+| `m4-claude-chat` | credentials; network access; new dependencies (HTTP client or SDK) |
 
 The Planner still computes the real level with `skills/approval-gate/SKILL.md`. The list above helps the owner plan approval time. With no approvers listed in project-context.md, one human acknowledges each trigger.

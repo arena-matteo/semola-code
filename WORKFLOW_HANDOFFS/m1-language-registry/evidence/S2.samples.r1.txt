@@ -1,0 +1,90 @@
+Linguist samples check: registry v9.8.2 (ebda35ed17a8c60935e25f0a9845507b1417e479), 3525 samples
+checked 3518, agreed 3440 (97.8%)
+names with several candidates: 1235, agreed 1157 (93.7%)
+per step (agreed / detected):
+  extension: 1906 / 1906
+  heuristics: 1035 / 1037
+  filename: 341 / 341
+  fallback: 93 / 169
+  shebang: 65 / 65
+skipped (folder named by Linguist's fs_name, not a language name): {'Fstar': 3, 'PLI': 3, 'ProC': 1}
+slowest detections (ms): AngelScript/botmanager.as 11.7, IDL/amespahdbidlsuite_spectrum__define.pro 4.0, Pawn/fixes.inc 3.8, C++/initClasses.inc 2.6, Adblock Filter List/Imperial Units Remover.txt 1.8
+disagreements (78):
+  AGS Script/GlobalScript.ash: got kolmafia-ash by fallback
+  AGS Script/KeyboardMovement_102.ash: got kolmafia-ash by fallback
+  AMPL/CT2.mod: got linux-kernel-module by heuristics
+  AngelScript/botmanager.as: got actionscript by fallback
+  AngelScript/payload.as: got actionscript by fallback
+  Assembly/3D_PRG.I: got swig by fallback
+  Assembly/cpu_feat.nas: got nasal by fallback
+  Assembly/fftfpu.nas: got nasal by fallback
+  Befunge/aturley.bf: got beef by fallback
+  Befunge/beer7.bf: got beef by fallback
+  Befunge/befunge3.bf: got beef by fallback
+  Befunge/cascade.bf: got beef by fallback
+  Befunge/mycorand.bf: got beef by fallback
+  BitBake/tclibc-newlib.inc: got cpp by fallback
+  BitBake/xorg-driver-common.inc: got cpp by fallback
+  CoffeeScript/build.cake: got csharp by fallback
+  Component Pascal/Example.cp: got cpp by fallback
+  Cue Sheet/sample1.cue: got cue by fallback
+  Cue Sheet/sample2.cue: got cue by fallback
+  DenizenScript/sample1.dsc: got debian-package-control-file by fallback
+  DenizenScript/sample2.dsc: got debian-package-control-file by fallback
+  Eagle/Eagle.brd: got kicad-legacy-layout by fallback
+  GLSL/islandScene.shader: got shaderlab by fallback
+  Genie/Class.gs: got javascript by fallback
+  Genie/Hello.gs: got javascript by fallback
+  HTML/rpanel.inc: got cpp by fallback
+  HTML/tailDel.inc: got cpp by fallback
+  INI/filenames/hosts: got hosts-file by fallback
+  INI/ms.cfg: got haproxy by fallback
+  JSONiq/detail.jq: got jq by fallback
+  JSONiq/query.jq: got jq by fallback
+  Kickstart/fedora-32-live-jam-xfce-pipewire.ks: got kerboscript by fallback
+  Kickstart/mysql.ks: got kerboscript by fallback
+  Kickstart/sample_end.ks: got kerboscript by fallback
+  Logos/string1.x: got directx-3d-file by fallback
+  M/mileage.m: got objective-c by fallback
+  MATLAB/Check_plot.m: got objective-c by fallback
+  MQL5/Regex.mqh: got mql4 by fallback
+  Maple/automated_CRX.mpl: got jetbrains-mps by fallback
+  Maple/automated_yumi.mpl: got jetbrains-mps by fallback
+  Mercury/expr.moo: got moocode by fallback
+  Motoko/erc20.mo: got modelica by fallback
+  Motoko/queue.mo: got modelica by fallback
+  Nginx/example.com.vhost: got apacheconf by fallback
+  PHP/prefix.fcgi: got perl by fallback
+  Pawn/Check.inc: got cpp by fallback
+  Pawn/fixed.inc: got cpp by fallback
+  Pawn/fixes.inc: got cpp by fallback
+  Pawn/mfile.inc: got cpp by fallback
+  Pawn/y_testing.inc: got cpp by fallback
+  Protocol Buffer Text Format/ProjectSettings.pbt: got powerbuilder by fallback
+  Protocol Buffer Text Format/Tree.pbt: got powerbuilder by fallback
+  Raku/man-or-boy.t: got perl by fallback
+  Red/example.reds: got redscript by fallback
+  RouterOS Script/vlans.rsc: got rascal by fallback
+  Ruby/any.spec: got python by fallback
+  SQL/AvailableInSearchSel.prc: got plsql by fallback
+  SQL/hostcache_set_state.inc: got cpp by fallback
+  SQL/videodb.ddl: got plsql by fallback
+  Scheme/fft.ss: got silverstripe-templates by fallback
+  Scheme/lambdastar.sls: got salt by fallback
+  Scheme/matrix.ss: got silverstripe-templates by fallback
+  Scheme/sboyer.sch: got eagle by fallback
+  Terra/arith.t: got perl by fallback
+  Terra/arrayt.t: got perl by fallback
+  Terra/benchmark_nbody.t: got perl by fallback
+  Unix Assembly/support.S: got arm-assembly by fallback
+  Vim Help File/modeline.txt: got text by heuristics
+  Wolfram Language/MiscCalculations.nb: got text by fallback
+  Wolfram Language/MiscCalculations2.nb: got text by fallback
+  XML/Case.workflow: got hcl by fallback
+  XML/HITSP_C32.sch: got eagle by fallback
+  XML/XmlIO.pluginspec: got ruby by fallback
+  XML/battlescribe.gst: got gosu by fallback
+  XML/holobloc-sample.res: got rescript by fallback
+  XML/namespace-strict.sch: got eagle by fallback
+  XML/oasis-table.sch: got eagle by fallback
+  XML/some-ideas.mm: got objective-cpp by fallback

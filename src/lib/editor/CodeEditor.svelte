@@ -10,6 +10,7 @@
   import { createEditorState, cursorOf, relocalize, type Cursor } from "./editor";
   import { gotoOffset, type GotoTarget } from "./goto";
   import { applyIndentation, indentationOf, sameIndentation } from "./indentation";
+  import { applyHighlight } from "./highlight";
   import { getLocale } from "../i18n";
   import { reportReady } from "../ready-events";
 
@@ -86,6 +87,18 @@
     }
     localizedFor = localeKey();
     oncursor(cursorOf(view.state));
+    highlight(document);
+  }
+
+  /** Highlights the shown document as its language, loaded on first use (m1-syntax-highlighting). */
+  function highlight(document: OpenDocument) {
+    if (!view) return;
+    const id = document.id;
+    void applyHighlight(
+      view,
+      { language: document.language, large: document.large !== null },
+      () => view !== null && loadedId === id,
+    );
   }
 
   /** Puts the cursor on the line and column it had, when that line still exists. */
@@ -154,6 +167,15 @@
     const wanted = doc.indentation;
     if (view && doc.id === loadedId && !sameIndentation(indentationOf(view.state), wanted)) {
       applyIndentation(view, wanted);
+    }
+  });
+
+  // The document's language changed (Save As to another extension): highlight it again.
+  $effect(() => {
+    const language = doc.language;
+    const large = doc.large !== null;
+    if (view && doc.id === loadedId) {
+      void applyHighlight(view, { language, large }, () => view !== null && loadedId === doc.id);
     }
   });
 

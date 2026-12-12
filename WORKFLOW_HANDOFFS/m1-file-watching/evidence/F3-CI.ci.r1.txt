@@ -1,0 +1,9 @@
+CR-001 F3-CI: PR #53 (fix/m1-file-watching-macos-tests -> env/dev), CI run 48987588415, head 2afa600
+changes: success
+msrv: success
+actionlint: success
+handoffs: success
+perf (linux): skipped
+verify (macos-latest): success
+verify (windows-latest): success
+verify (ubuntu-22.04): success

@@ -1,0 +1,20 @@
+{
+  "schema": 1,
+  "task_id": "m1-syntax-highlighting",
+  "plan_path": "WORKFLOW_HANDOFFS/m1-syntax-highlighting/plan.r1.approved.json",
+  "plan_sha256": "587a8253776e90011cc074b1acd9b7a808bef794028235f05c4dcdcb841a32d6",
+  "step_id": "S2",
+  "criterion_ref": "AC2",
+  "command": "npx vitest run src/lib/editor/highlight-coverage.test.ts",
+  "cwd": ".",
+  "started_at": "2026-12-12T15:27:02Z",
+  "duration_seconds": 2.481,
+  "exit_code": 0,
+  "timed_out": false,
+  "output_tail": "\n RUN  v5.1.2 <repo>\n\n\n Test Files  1 passed (1)\n      Tests  6 passed (6)\n   Start at  16:27:03\n   Duration  1.34s (environment 52%, tests 33%, transform 7%, import 6%, setup 3%)\n\n",
+  "output_sha256": "a3dbc61e9953405e92cd4ff77693d6e9e40ea7de755622fcb00f3308870d8077",
+  "match": {
+    "exit_code": 0
+  },
+  "match_result": true
+}

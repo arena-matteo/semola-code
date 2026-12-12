@@ -1,0 +1,350 @@
+{
+  "schema_version": "2.0",
+  "task_id": "m1-language-registry",
+  "revision": 4,
+  "intent": {
+    "objective": "Generated language registry from Linguist (languages.yml, heuristics.yml, popular.yml at one commit; programming, markup, data and prose languages) with id, name, extensions, filenames, interpreters, loader key and preferred save extension; detection pipeline override → filename → extension → shebang → heuristics for ambiguous extensions → content sniff → plain text; documents carry their language and the status bar shows its name. Every Linguist heuristic is translated to JavaScript (none dropped). Detection learns from the user's corrections (content and file type), stored in the data directory, with a command to clear them per language or all. The learned per-language models are prepared for code completion (suggest by prefix and previous token), used later by T32. They are also prepared for language-aware auto-correction (nearest known tokens); the setting languages.learning turns the learning on and off, and the roadmap gives auto fill and auto-correction their own settings.",
+    "task_class": "substantial"
+  },
+  "scope": {
+    "allowed_paths": [
+      "scripts/languages",
+      ".github/workflows/ci.yml",
+      "src-tauri/src",
+      "src-tauri/crates/settings",
+      "src",
+      "docs/architecture/layers.json",
+      "README.md",
+      "CHANGELOG.md",
+      "docs/ARCHITECTURE.md",
+      "docs/DEPENDENCIES.md",
+      "docs/ROADMAP.md",
+      "docs/FEATURES.md",
+      "WORKFLOW_HANDOFFS/m1-language-registry"
+    ],
+    "exclusions": [
+      "Highlighting packages (T24)",
+      "The manual language choice and per-file associations (T25); recording corrections from the UI comes with it",
+      "Untitled buffers and sniffing while typing (SX-04, M2)",
+      "Emacs/Vim modelines",
+      "Wiring the learned suggestions into the editor's completion, and feeding the models from files other than corrections (T32)",
+      "Wiring auto-correction into the editor (a new M2 task)"
+    ],
+    "constraints": [
+      "The generator is dev-only; its output is committed with the Linguist commit hash; attribution in docs/DEPENDENCIES.md",
+      "No new runtime or dev dependency in package.json or Cargo.toml",
+      "ADR-0002: lib/languages is a platform module",
+      "Verification commands are single exact commands",
+      "Every edited file must be inside the current step's paths",
+      "Merge only after green CI on the three systems and the owner's check",
+      "No-reply identity only"
+    ]
+  },
+  "context": {
+    "facts": [
+      {
+        "id": "F1",
+        "statement": "The owner chose: the status bar shows the detected language; every programming, markup and data language; content heuristics for ambiguous extensions plus the manual choice of T25.",
+        "source_ref": "A1",
+        "locator": "Owner's decisions"
+      },
+      {
+        "id": "F2",
+        "statement": "Linguist v9.8.2 (ebda35e): 869 languages; 176 ambiguous extensions among programming/markup/data; heuristics.yml has 152 disambiguations, 59 of 377 regexes need translating to JavaScript.",
+        "source_ref": "A2",
+        "locator": "Evidence"
+      },
+      {
+        "id": "F3",
+        "statement": "The status bar has a language item showing Plain Text; documents are read on open, reopen and reload and change path on Save As.",
+        "source_ref": "A2",
+        "locator": "Evidence"
+      },
+      {
+        "id": "F4",
+        "statement": "The owner asked that every heuristic work, and that detection learn from manual corrections (content and file type, stored in the data directory, memory only in T23), with clearing per language and for all.",
+        "source_ref": "A1",
+        "locator": "Owner (2026-12-12, before approving r1)"
+      },
+      {
+        "id": "F5",
+        "statement": "The 377 heuristic patterns use seven Ruby constructs, each with an exact JavaScript form; semola-settings reads and writes allowed JSON files of the data directory.",
+        "source_ref": "A2",
+        "locator": "Revision 2"
+      },
+      {
+        "id": "F6",
+        "statement": "The owner asked that the learning also serve code completion later; T32 m1-autocomplete-basic is the completion task.",
+        "source_ref": "A1",
+        "locator": "Owner (2026-12-12, before approving r2)"
+      },
+      {
+        "id": "F7",
+        "statement": "The owner asked that the learning also prepare auto-correction for the detected or chosen language, and that auto fill and auto-correction be switchable on and off from the application's settings.",
+        "source_ref": "A1",
+        "locator": "Owner (2026-12-12, before approving r3)"
+      }
+    ],
+    "assumptions": [
+      "U1: PyYAML on the development machine reads languages.yml as Linguist means it (safe_load)."
+    ],
+    "blocking_unknowns": []
+  },
+  "artifacts": [
+    {
+      "id": "A1",
+      "path": "WORKFLOW_HANDOFFS/m1-language-registry/REQUEST.md",
+      "purpose": "Owner request and decisions"
+    },
+    {
+      "id": "A2",
+      "path": "WORKFLOW_HANDOFFS/m1-language-registry/THINK.md",
+      "purpose": "Decision record"
+    }
+  ],
+  "acceptance_criteria": [
+    {
+      "id": "AC1",
+      "condition": "THINK 1, 2 (r2): scripts/languages/generate.py translating every heuristic (an unknown construct is an error) and its fixture tests (in CI); src/lib/languages/registry.json from Linguist v9.8.2 with the commit hash; attribution in docs/DEPENDENCIES.md; npm run verify passes.",
+      "verification": {
+        "kind": "command",
+        "instruction": "npm run verify",
+        "expected_result": "exit 0",
+        "match": {
+          "exit_code": 0
+        }
+      }
+    },
+    {
+      "id": "AC2",
+      "condition": "THINK 2, 3, 5: src/lib/languages/detect.ts with the pipeline; lib/languages in layers.json; a Vitest table of at least 150 cases, all 377 patterns compiling, the registry's shape test; the samples report in the evidence; npm run verify passes.",
+      "verification": {
+        "kind": "command",
+        "instruction": "npm run verify",
+        "expected_result": "exit 0",
+        "match": {
+          "exit_code": 0
+        }
+      }
+    },
+    {
+      "id": "AC3",
+      "condition": "THINK 7-10: language-learning.json allowed in semola-settings; recordCorrection, per-language token and next-token models, the content score and the fallback preference used by detection, suggest(language, prefix, previous) and nearest(language, word), clearing per language and all with the command, the setting languages.learning (off: no use, no recording); tests; npm run verify passes.",
+      "verification": {
+        "kind": "command",
+        "instruction": "npm run verify",
+        "expected_result": "exit 0",
+        "match": {
+          "exit_code": 0
+        }
+      }
+    },
+    {
+      "id": "AC4",
+      "condition": "THINK 4: documents carry their language (open, reopen, reload, Save As), the status bar shows its name, doc.language is logged; tests; npm run verify passes.",
+      "verification": {
+        "kind": "command",
+        "instruction": "npm run verify",
+        "expected_result": "exit 0",
+        "match": {
+          "exit_code": 0
+        }
+      }
+    },
+    {
+      "id": "AC5",
+      "condition": "README, docs/ARCHITECTURE.md, CHANGELOG.md describe the registry, the detection, the learning and its setting; docs/ROADMAP.md T32 names the learned models as a completion source with the setting editor.learnedSuggestions; docs/FEATURES.md AC-04 and a docs/ROADMAP.md M2 task for auto-correction with the setting editor.autoCorrect; npm run verify passes.",
+      "verification": {
+        "kind": "command",
+        "instruction": "npm run verify",
+        "expected_result": "exit 0",
+        "match": {
+          "exit_code": 0
+        }
+      }
+    },
+    {
+      "id": "AC6",
+      "condition": "THINK 6: the owner's check in the app recorded; PR into env/dev, CI green on Ubuntu, macOS and Windows, squash-merge.",
+      "verification": {
+        "kind": "command",
+        "instruction": "gh run list --branch feat/m1-language-registry --workflow CI --limit 1",
+        "expected_result": "the latest run is listed",
+        "match": {
+          "exit_code": 0
+        }
+      }
+    }
+  ],
+  "approval": {
+    "status": "approved",
+    "evidence": {
+      "source_ref": "wf approve WORKFLOW_HANDOFFS/m1-language-registry/plan.r4.json",
+      "statement": "semola reviewed plan revision 4 (digest 70df06df5d1b) and approved it with `wf approve` (explicit --confirm 70df06df).",
+      "approved_revision": 4,
+      "approved_sha256": "70df06df5d1bbcef24e603d189cf5f8215c790100273cfaedb8887b4c2578bc0",
+      "approved_by": "semola",
+      "approved_at": "2026-12-12T13:26:17Z"
+    }
+  },
+  "created_at": "2026-12-12T13:26:17Z",
+  "predecessor": {
+    "path": "WORKFLOW_HANDOFFS/m1-language-registry/prompt.r1.json",
+    "handoff_id": "m1-language-registry.prompt.r1",
+    "revision": 1
+  },
+  "handoff_id": "m1-language-registry.plan.r4.approved",
+  "stage": "plan",
+  "producer": "Planner",
+  "consumer": "Executor",
+  "payload": {
+    "summary": "6 steps (revision 4, the owner's remark on r3: auto-correction prepared too, everything switchable from the settings): the generated registry (S1), detection with the samples report (S2), learning from corrections with clearing, suggest and nearest, and the setting languages.learning (S3), documents and the status bar (S4), docs, the roadmap's T32 and a new auto-correction task (S5), the owner's check, CI and merge (S6). Risk MEDIUM: third-party data (MIT, attributed), no new dependency; the learning file stores token counts, never text. Rollback: revert the squash commit.",
+    "decision_record": "A2",
+    "risk": {
+      "level": "MEDIUM",
+      "triggers": [
+        "third-party data (Linguist, MIT)",
+        "a new file in the data directory (token counts of corrected files)"
+      ]
+    },
+    "steps": [
+      {
+        "id": "S1",
+        "action": "THINK 1, 2 (r2): scripts/languages/generate.py (languages.yml, heuristics.yml, popular.yml at the Linguist commit; programming, markup, data, prose; ids, loader, saveExtension; every heuristic pattern translated to JavaScript, an unknown construct stops it) and its fixture tests, added to CI; src/lib/languages/registry.json generated from v9.8.2; docs/DEPENDENCIES.md attribution.",
+        "paths": [
+          "scripts/languages",
+          ".github/workflows/ci.yml",
+          "src/lib/languages",
+          "docs/DEPENDENCIES.md"
+        ],
+        "depends_on": [],
+        "acceptance_refs": [
+          "AC1"
+        ],
+        "verification": {
+          "kind": "command",
+          "instruction": "npm run verify",
+          "expected_result": "exit 0",
+          "match": {
+            "exit_code": 0
+          }
+        }
+      },
+      {
+        "id": "S2",
+        "action": "THINK 2, 3, 5: src/lib/languages/detect.ts (override, filename, extension longest first, shebang, heuristics on the first 50 KB with the fallback order, sniff, plain; the result says how); lib/languages as platform in docs/architecture/layers.json; Vitest table of at least 150 cases, the 377 patterns compiling, the registry's shape test; scripts/languages/samples_check.py run locally, its report in the evidence.",
+        "paths": [
+          "src/lib/languages",
+          "docs/architecture/layers.json",
+          "scripts/languages",
+          "WORKFLOW_HANDOFFS/m1-language-registry/evidence"
+        ],
+        "depends_on": [
+          "S1"
+        ],
+        "acceptance_refs": [
+          "AC2"
+        ],
+        "verification": {
+          "kind": "command",
+          "instruction": "npm run verify",
+          "expected_result": "exit 0",
+          "match": {
+            "exit_code": 0
+          }
+        }
+      },
+      {
+        "id": "S3",
+        "action": "THINK 7-10: language-learning.json in semola-settings::ALLOWED_FILES (Rust test); src/lib/languages/learning.ts (the memory read and written through read_settings/write_settings, schema version, recordCorrection, per-language token and next-token models, the learned step in detection, suggest(language, prefix, previous), nearest(language, word), clearing); the setting languages.learning (contribution, texts, reference catalogs); the command Clear Language Detection Corrections… with its quick pick and confirmation, texts, log language.learning; tests.",
+        "paths": [
+          "src-tauri/crates/settings",
+          "src-tauri/src",
+          "src"
+        ],
+        "depends_on": [
+          "S2"
+        ],
+        "acceptance_refs": [
+          "AC3"
+        ],
+        "verification": {
+          "kind": "command",
+          "instruction": "npm run verify",
+          "expected_result": "exit 0",
+          "match": {
+            "exit_code": 0
+          }
+        }
+      },
+      {
+        "id": "S4",
+        "action": "THINK 4: OpenDocument.language set on open, reopen, reload and Save As (with the learned step); the status bar's language item shows the name; log doc.language {id, by}; documents and workbench tests.",
+        "paths": [
+          "src"
+        ],
+        "depends_on": [
+          "S3"
+        ],
+        "acceptance_refs": [
+          "AC4"
+        ],
+        "verification": {
+          "kind": "command",
+          "instruction": "npm run verify",
+          "expected_result": "exit 0",
+          "match": {
+            "exit_code": 0
+          }
+        }
+      },
+      {
+        "id": "S5",
+        "action": "README, docs/ARCHITECTURE.md (lib/languages, the registry and its regeneration, the learning file and its setting), CHANGELOG.md; docs/ROADMAP.md: T32 uses the learned models as a completion source (setting editor.learnedSuggestions, depends on m1-language-registry), a new M2 task for auto-correction (setting editor.autoCorrect); docs/FEATURES.md AC-04.",
+        "paths": [
+          "README.md",
+          "docs/ARCHITECTURE.md",
+          "CHANGELOG.md",
+          "docs/ROADMAP.md",
+          "docs/FEATURES.md"
+        ],
+        "depends_on": [
+          "S4"
+        ],
+        "acceptance_refs": [
+          "AC5"
+        ],
+        "verification": {
+          "kind": "command",
+          "instruction": "npm run verify",
+          "expected_result": "exit 0",
+          "match": {
+            "exit_code": 0
+          }
+        }
+      },
+      {
+        "id": "S6",
+        "action": "THINK 6: debug build; the owner's check (files of several languages, a script without extension, a .h with C++ content, the clear command) recorded with doc.language events; PR into env/dev, CI green on Ubuntu, macOS and Windows, squash-merge.",
+        "paths": [
+          "WORKFLOW_HANDOFFS/m1-language-registry/evidence"
+        ],
+        "depends_on": [
+          "S5"
+        ],
+        "acceptance_refs": [
+          "AC6"
+        ],
+        "verification": {
+          "kind": "command",
+          "instruction": "gh run list --branch feat/m1-language-registry --workflow CI --limit 1",
+          "expected_result": "the latest run is listed",
+          "match": {
+            "exit_code": 0
+          }
+        }
+      }
+    ]
+  },
+  "next_action": "Owner reviews and approves the exact plan revision with wf approve."
+}

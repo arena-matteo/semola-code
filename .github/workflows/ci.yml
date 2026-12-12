@@ -106,6 +106,10 @@ jobs:
         if: runner.os == 'Linux'
         run: python3 -m unittest discover -s scripts/e2e -p "test_*.py" -v
 
+      - name: Test the language registry generator (Linux)
+        if: runner.os == 'Linux'
+        run: python3 -m unittest discover -s scripts/languages -p "test_*.py" -v
+
       - name: Explorer end-to-end check (Linux, Xvfb)
         if: runner.os == 'Linux'
         timeout-minutes: 5

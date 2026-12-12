@@ -1,0 +1,10 @@
+S6 CI: PR #52 (feat/m1-language-registry -> env/dev), CI run 48988624445, head 6534be8 (env/dev with CR-001 merged in)
+actionlint: success
+msrv: success
+changes: success
+handoffs: success
+perf (linux): skipped
+verify (windows-latest): success
+verify (macos-latest): success
+verify (ubuntu-22.04): success
+Earlier runs on this PR: macOS failed in two semola-watch tests (pre-existing, also on env/dev run 48986182856); fixed by m1-file-watching CR-001 (PR #53, certified) and merged in.

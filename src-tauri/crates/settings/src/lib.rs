@@ -10,8 +10,9 @@ use std::fs;
 use std::io;
 use std::path::{Path, PathBuf};
 
-/// Settings files the front end may read and write.
-pub const ALLOWED_FILES: &[&str] = &["settings.json"];
+/// Settings files the front end may read and write: the user's settings, and the language
+/// detection's memory of the user's corrections (m1-language-registry, THINK decision 7).
+pub const ALLOWED_FILES: &[&str] = &["settings.json", "language-learning.json"];
 
 /// Path of an allowed settings file inside `data_dir`, or `OutOfScope`.
 pub fn settings_path(data_dir: &Path, file: &str) -> Result<PathBuf, IpcError> {
@@ -121,6 +122,29 @@ mod tests {
             assert_eq!(write.code, IpcErrorCode::OutOfScope, "{name}");
         }
         assert!(entries(tmp.path()).is_empty());
+    }
+
+    #[test]
+    fn settings_language_learning_file_is_allowed_beside_settings() {
+        let tmp = TempDir::new("settings-learning");
+        let file = "language-learning.json";
+        assert_eq!(read_settings(tmp.path(), file).unwrap(), json!({}));
+        let memory = json!({"version": 1, "choices": {"ext:.h": {"cpp": 1}}});
+        write_settings(tmp.path(), file, &memory).unwrap();
+        assert_eq!(read_settings(tmp.path(), file).unwrap(), memory);
+        assert_eq!(
+            read_settings(tmp.path(), "settings.json").unwrap(),
+            json!({})
+        );
+        assert_eq!(entries(tmp.path()), vec![file]);
+        for name in [
+            "../language-learning.json",
+            "Language-Learning.json",
+            "language-learning",
+        ] {
+            let err = read_settings(tmp.path(), name).unwrap_err();
+            assert_eq!(err.code, IpcErrorCode::OutOfScope, "{name}");
+        }
     }
 
     #[test]

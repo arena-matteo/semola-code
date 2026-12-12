@@ -52,7 +52,7 @@ The owner's three answers:
 │   shell     src/app, App.svelte, main.ts — the host             │
 │   features  lib/editor, lib/explorer, lib/workspace, …          │
 │   platform  lib/ipc (client), lib/commands, lib/settings,       │
-│             lib/i18n, log.ts, app-info.ts                       │
+│             lib/i18n, lib/languages, log.ts, app-info.ts        │
 └──────────────┬──────────────────────────────────────────────────┘
                │ only through lib/ipc (the generated client)
 ┌──────────────▼──────────────────────────────────────────────────┐
@@ -75,7 +75,7 @@ The FE is split in three sub-layers, so FE teams also stay inside their own modu
 | --- | --- | --- |
 | **shell** | `src/app`, `src/App.svelte`, `src/main.ts`: layout, focus, and the host that mounts features and wires their contributions | features, platform, shell |
 | **feature** | `src/lib/editor`, `src/lib/explorer`, `src/lib/workspace`, `src/lib/statusbar`, each with its views since feature-views; later the terminal, search, outline… | platform, and its own files only |
-| **platform** | `src/lib/ipc` (the gateway client), `src/lib/commands` (registry, handler types), `src/lib/settings` (store), `src/lib/i18n`, `src/lib/ui` (shared components: the context menu), `src/lib/log.ts`, `src/lib/ready-events.ts`, `src/lib/app-info.ts` | platform |
+| **platform** | `src/lib/ipc` (the gateway client), `src/lib/commands` (registry, handler types), `src/lib/settings` (store), `src/lib/i18n`, `src/lib/languages` (the language registry, detection and its learning), `src/lib/ui` (shared components: the context menu), `src/lib/log.ts`, `src/lib/ready-events.ts`, `src/lib/app-info.ts` | platform |
 
 - A feature never imports another feature. Features cooperate through the platform: command ids, settings keys, store events, and the shell's contribution points.
 - Only `src/lib/ipc` imports the Tauri back-end packages (`@tauri-apps/api/core`, `@tauri-apps/api/event`, `@tauri-apps/plugin-*`). Tests may use `@tauri-apps/api/mocks`.
@@ -110,7 +110,7 @@ The FE is split in three sub-layers, so FE teams also stay inside their own modu
   | --- | --- | --- |
   | `semola-files` | `files` | read and write, encodings, large files (`large`) |
   | `semola-workspace` | `workspace` | listing, workspace files, new files and folders (`create`, never over an existing path) and the name rules (`names`, shared with `src/lib/explorer/names.ts` through `name-cases.json`) |
-  | `semola-settings` | `settings` | settings files |
+  | `semola-settings` | `settings` | settings files (`ALLOWED_FILES`: `settings.json`, and `language-learning.json` since m1-language-registry) |
   | `semola-dialogs` | `dialogs` | native dialogs (desktop portal on Linux), the save question, the close guard and its decision, which system can ask the questions (`questions`: zenity, install command) (with `tauri`, `tauri-plugin-dialog`) |
   | `semola-logs` | `log` | log access, retention (the folder is not `logs/`: `check:no-logs` refuses any tracked file under a `logs/` folder) |
   | `semola-watch` | `watch` | file watching (`notify`, `notify-debouncer-full`): folders and single files, folder-name exclusions, a poll fallback; batches of created, modified and removed paths |
@@ -196,6 +196,17 @@ The baseline is empty since A4 (2026-12-11):
 - A1 removed Rust `dialog → files`, `dialog → workspace`, `dialog → lib` and `workspace → files`;
 - A3 removed `files → large`, now inside `semola-files`; the check also fails if one BE4FE crate uses another;
 - A4 removed FE `lib/editor → lib/workspace` (start-up moved to the shell) and `lib/log.ts → @tauri-apps/*` (log client in `lib/ipc`).
+
+## Languages
+
+`src/lib/languages` (platform, m1-language-registry) knows which language a document is written in:
+- **`registry.json`** is generated, never edited by hand: `python3 scripts/languages/generate.py` downloads `languages.yml`, `heuristics.yml` and `popular.yml` of GitHub Linguist at the commit pinned in the script (v9.8.2, MIT, see `docs/DEPENDENCIES.md`) and writes every programming, markup, data and prose language: id (the name lowercased, `+` as `p`, `#` as `sharp`: `cpp`, `csharp`), name, type, extensions, file names, interpreters, `loader` and `mime` (Linguist's CodeMirror mode and its MIME dialect, the key of the syntax loaders), `saveExtension`, group; the popular languages; the heuristics. Reading YAML needs PyYAML (development only).
+- **Heuristics are translated, not dropped.** `scripts/languages/rubyregex.py` rewrites each Ruby (Onigmo) pattern as an equivalent JavaScript one: line anchors and the dot as Ruby means them (only `\n` ends a line), `\A`/`\z`/`\Z`, ASCII `\s` and `\h`, inline and scoped `(?i)` and `(?m)`, possessive quantifiers, class intersections; a list of patterns is Linguist's `Regexp.union`. A construct it does not know stops the generator, which also compiles every result with Node. `scripts/languages/test_generate.py` (in CI) checks each construct on cases written from Ruby's semantics. To update Linguist: change the commit and tag in `generate.py`, run it, run `npm run verify` and `python3 scripts/languages/samples_check.py <linguist>/samples` (local, a sparse checkout of Linguist's samples), and compare the report with the last one in the task's evidence.
+- **`detect.ts`** has no runtime import (`createDetector(registry)`), so the samples check runs it in Node as it is. Steps: override, file name, extension, `#!` interpreter, heuristics on the first 50 KB, fallback order (popular, primary extension, name), content sniff, plain text; the result says which step decided. `index.ts` builds the app's detector.
+- **`learning.ts`** keeps the user's corrections in `language-learning.json` (data directory, read and written through `read_settings`/`write_settings`, schema `version` 1): per kind of file (`ext:`, `name:`, `interpreter:` key) the languages chosen, and per language a model of words (counted per corrected file) and of the words that follow them, bounded (500 words per file, 20 following words per word, 5,000 words per language). `apply` is the learned step after detection; `suggest` and `nearest` are ready for completion (T32) and auto-correction (M2) and not wired yet. The setting `languages.learning` turns it off. `recordCorrection` is called by the language choice (m1-language-picker) for remembered choices only.
+- **Documents** (`lib/editor/documents.ts`) detect their language when read and on Save As (`detectDocumentLanguage`, logging `doc.language {id, by}`); the status bar shows its name.
+- **Language choice** (m1-language-picker). `lib/languages/associations.ts` reads the setting `files.associations` (a file's own path, else the longest `*.ext`; unknown ids skipped); the shell follows the setting into a holder and asks the documents to decide their languages again. `detectDocumentLanguage(path, text, sessionChoice)` passes the session choice (`OpenDocument.languageOverride`, kept on reload, dropped on Save As) or the association as detection's `override` step, so `doc.language` is the choice everywhere and `languageBy` is `override`. The command (`app/commands/language-mode.ts`) writes the association to the workspace file (`WorkspaceStore.updateSetting`, the file's `settings` object) or to the user `settings.json`, and records a correction only when the remembered choice differs from `detectedLanguage` (detection alone).
+- **Highlighting** (m1-syntax-highlighting) is in the editor feature. `lib/editor/highlight.ts` maps each (mode, MIME) pair to a literal `import()` of a first-party `@codemirror/lang-*` parser or a `@codemirror/legacy-modes` stream mode, so Vite emits one chunk per package or mode and the entry chunk holds none; only the `Language` is taken, never a package's editing extensions. `PLAIN_MODES` lists the modes without a CodeMirror 6 port. `applyHighlight` puts the loaded language in a per-editor compartment when a document is shown and when its language changes, only while it is still shown, never for large documents; a failed load leaves it plain. `highlight-coverage.test.ts` checks that every registry language resolves to a loader or is plain and that every loader loads (`HIGHLIGHT_COVERAGE_OUT=<file>` writes the report). Colors: `lib/editor/syntax.ts` maps Lezer tags to the `--wb-syntax-*` variables, whose values are the style tokens' `syntax*` keys (`app/style/tokens.ts`, contrast-tested).
 
 ## Shared files and contributions
 

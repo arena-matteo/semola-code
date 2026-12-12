@@ -143,7 +143,7 @@ describe("status-bar items", () => {
     }
   });
 
-  it("shows Ln/Col, indentation, encoding, EOL and Plain Text in VS Code's order", async () => {
+  it("shows Ln/Col, indentation, encoding, EOL and the language in VS Code's order", async () => {
     render();
     await open();
     const ids = [...target.querySelectorAll<HTMLElement>(".status-bar .right [data-item]")]
@@ -154,11 +154,15 @@ describe("status-bar items", () => {
     expect(text("indentation")).toBe("Spaces: 2");
     expect(text("encoding")).toBe("UTF-8");
     expect(text("eol")).toBe("CRLF");
-    expect(text("language")).toBe("Plain Text");
-    // Clickable items are buttons with a tooltip; the language is plain text.
+    // The detected language's name (m1-language-registry), how it was found in the tooltip.
+    expect(text("language")).toBe("JSON");
+    expect(item("language")!.title).toBe(
+      "Language mode, detected from the extension and the content. Click to change it.",
+    );
+    // Clickable items are buttons with a tooltip; the language too since m1-language-picker.
     expect(item("eol")!.tagName).toBe("BUTTON");
     expect(item("eol")!.title).toBe("Select End of Line Sequence");
-    expect(item("language")!.tagName).toBe("SPAN");
+    expect(item("language")!.tagName).toBe("BUTTON");
   });
 
   it("the cursor item counts the selected characters", async () => {
@@ -179,7 +183,11 @@ describe("status-bar items", () => {
     flushSync();
     expect(text("cursor")).toBe("Riga 1, colonna 1");
     expect(text("indentation")).toBe("Spazi: 2");
-    expect(text("language")).toBe("Testo normale");
+    // Linguist's names are not translated; the tooltip is.
+    expect(text("language")).toBe("JSON");
+    expect(item("language")!.title).toBe(
+      "Linguaggio, riconosciuto dall'estensione e dal contenuto. Fai clic per cambiarlo.",
+    );
   });
 
   it("clicking EOL converts CRLF to LF: modified, then saved with LF", async () => {

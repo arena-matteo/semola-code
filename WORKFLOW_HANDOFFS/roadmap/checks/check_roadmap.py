@@ -1,4 +1,5 @@
-"""DONE WHEN check for docs/ROADMAP.md: unique slugs, resolvable earlier dependencies,
+"""DONE WHEN check for docs/ROADMAP.md: unique slugs, resolvable earlier dependencies (or tasks
+done outside the backlog with an approved plan, EV-003),
 required task fields, 100% coverage of FEATURES.md Must IDs. Run from repo root."""
 import re, sys
 road = open("docs/ROADMAP.md", encoding="utf-8").read()
@@ -12,6 +13,12 @@ for sec in ["## Decisions", "## Architecture", "## Quality gates", "## Milestone
 for m in ["M0", "M1", "M2"]:
     if f"### {m} " not in road: fail(f"missing milestone {m}")
 
+def done_outside(slug):
+    """A task done outside the backlog (EV-003): no block, but an approved plan of its own."""
+    import glob
+    return bool(re.fullmatch(r"[a-z0-9]+(-[a-z0-9]+)*", slug)) and bool(
+        glob.glob(f"WORKFLOW_HANDOFFS/{slug}/plan.r*.approved.json"))
+
 blocks = re.findall(r"```text\nTASK REQUEST.*?\n```", road, re.S)
 fields = ["Slug:", "Intent:", "Task class:", "Context:", "Constraints:", "Expected evidence:", "Out of scope:", "Depends on:", "Narrowest verification:", "HIGH-risk triggers:"]
 slugs, seen = [], set()
@@ -23,7 +30,7 @@ for b in blocks:
     if slug in seen: fail(f"duplicate slug {slug}")
     deps = re.search(r"\nDepends on: (.*)", b).group(1).strip()
     for d in ([] if deps == "none" else [x.strip() for x in deps.split(",")]):
-        if d not in seen: fail(f"{slug}: dependency {d} is not an earlier slug")
+        if d not in seen and not done_outside(d): fail(f"{slug}: dependency {d} is not an earlier slug")
     seen.add(slug); slugs.append(slug)
 if "fill-project-context-regression" not in slugs: fail("missing fill-project-context-regression")
 

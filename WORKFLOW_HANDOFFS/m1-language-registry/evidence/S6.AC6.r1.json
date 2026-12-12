@@ -1,0 +1,20 @@
+{
+  "schema": 1,
+  "task_id": "m1-language-registry",
+  "plan_path": "WORKFLOW_HANDOFFS/m1-language-registry/plan.r4.approved.json",
+  "plan_sha256": "9438380ea02d0e18b177407bb07d099019cbb8559f1c1683e55ac32a3219c921",
+  "step_id": "S6",
+  "criterion_ref": "AC6",
+  "command": "gh run list --branch feat/m1-language-registry --workflow CI --limit 1",
+  "cwd": ".",
+  "started_at": "2026-12-12T15:04:08Z",
+  "duration_seconds": 1.02,
+  "exit_code": 0,
+  "timed_out": false,
+  "output_tail": "completed\tsuccess\tfeat(languages): language registry, detection and learning (T23)\tCI\tfeat/m1-language-registry\tpull_request\t48988624445\t4m18s\t2026-12-12T14:59:17Z\n",
+  "output_sha256": "888e4acfdc9428563c3b724bd778b452ea0c49d3fc0f25364c4639339485dba3",
+  "match": {
+    "exit_code": 0
+  },
+  "match_result": true
+}

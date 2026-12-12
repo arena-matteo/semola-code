@@ -1,0 +1,20 @@
+{
+  "schema": 1,
+  "task_id": "m1-file-watching",
+  "plan_path": "WORKFLOW_HANDOFFS/m1-file-watching/plan.r5.approved.json",
+  "plan_sha256": "12c2a61d6b74fdc1ceee5d1cbdb9764863956f083b96cad051262f18dc64d788",
+  "step_id": "F6-CERT",
+  "criterion_ref": "CR2",
+  "command": "gh run list --branch fix/m1-file-watching-macos-tests --workflow CI --limit 1",
+  "cwd": ".",
+  "started_at": "2026-12-12T14:57:26Z",
+  "duration_seconds": 0.967,
+  "exit_code": 0,
+  "timed_out": false,
+  "output_tail": "completed\tsuccess\tfix(watch): accept a write reported as created on macOS in tests\tCI\tfix/m1-file-watching-macos-tests\tpull_request\t48987588415\t3m25s\t2026-12-12T14:48:41Z\n",
+  "output_sha256": "011d43420352adde275eb889f73390c10f1cf9473cb5f27e8891825b5e83b20b",
+  "match": {
+    "exit_code": 0
+  },
+  "match_result": true
+}

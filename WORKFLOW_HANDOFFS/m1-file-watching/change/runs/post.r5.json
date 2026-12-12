@@ -1,0 +1,33 @@
+{
+  "phase": "post",
+  "suite_id": "watch-fix",
+  "command": "bash WORKFLOW_HANDOFFS/m1-file-watching/change/checks/run_suite.sh",
+  "executed_at": "2026-12-12T14:56:34Z",
+  "workspace_ref": "2a9f9a89f784b0495d7a25b975d9c06b590d5539",
+  "tests": [
+    {
+      "id": "semola-watch::tests::a_change_of_exclusions_watches_again",
+      "status": "PASS"
+    },
+    {
+      "id": "semola-watch::tests::watch_an_outside_file_alone_and_change_the_set",
+      "status": "PASS"
+    },
+    {
+      "id": "semola-watch::tests::watch_drops_excluded_folders_and_follows_new_folders",
+      "status": "PASS"
+    },
+    {
+      "id": "semola-watch::tests::watch_falls_back_to_polling",
+      "status": "PASS"
+    },
+    {
+      "id": "semola-watch::tests::watch_reports_created_modified_and_removed_inside_a_root",
+      "status": "PASS"
+    },
+    {
+      "id": "verify",
+      "status": "PASS"
+    }
+  ]
+}

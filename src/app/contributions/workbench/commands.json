@@ -43,6 +43,10 @@
     "title": "command.workbench.action.switchLanguage",
     "category": "command.category.preferences"
   },
+  "workbench.action.clearLanguageLearning": {
+    "title": "command.workbench.action.clearLanguageLearning",
+    "category": "command.category.preferences"
+  },
   "workbench.action.openLogsFolder": {
     "title": "command.workbench.action.openLogsFolder",
     "category": "command.category.developer"
@@ -62,6 +66,10 @@
   "workbench.action.editor.changeEOL": {
     "title": "command.workbench.action.editor.changeEOL",
     "category": "command.category.file"
+  },
+  "workbench.action.editor.changeLanguageMode": {
+    "title": "command.workbench.action.editor.changeLanguageMode",
+    "category": "command.category.preferences"
   },
   "workbench.action.gotoLine": {
     "title": "command.workbench.action.gotoLine",

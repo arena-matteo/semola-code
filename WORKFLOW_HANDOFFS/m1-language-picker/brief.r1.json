@@ -1,0 +1,138 @@
+{
+ "schema_version": "2.0",
+ "task_id": "m1-language-picker",
+ "intent": {
+  "objective": "A language picker (command and status-bar click) over every registry language with Auto Detect; the choice remembered only now, for this file or for all files of its extension (files.associations, workspace settings when a workspace file is open, else user settings); the choice overrides detection everywhere; remembered choices that differ from detection teach the learning step.",
+  "task_class": "small_change"
+ },
+ "scope": {
+  "allowed_paths": [
+   "src",
+   "README.md",
+   "CHANGELOG.md",
+   "docs/ARCHITECTURE.md",
+   "docs/FEATURES.md",
+   "WORKFLOW_HANDOFFS/m1-language-picker"
+  ],
+  "exclusions": [
+   "Outline, autocomplete and save-format suggestion (later tasks read doc.language)",
+   "An e2e harness (none exists; the owner's check replaces it)",
+   "A settings-editor UI for object settings",
+   "Language-specific settings blocks beyond what m1-settings-layering provides"
+  ],
+  "constraints": [
+   "The override wins over detection everywhere: doc.language is the choice, languageBy override",
+   "Learning records a correction only for a remembered choice (owner)",
+   "files.associations goes to the workspace file when one is open, else to the user settings.json",
+   "No path or file text in logs",
+   "IT and EN strings (parity test)",
+   "Verification commands are single exact commands",
+   "Every edited file must be inside the current step's paths",
+   "Merge only after green CI on the three systems and the owner's check",
+   "No-reply identity only"
+  ]
+ },
+ "context": {
+  "facts": [
+   {
+    "id": "F1",
+    "statement": "The owner chose three memory options (only now, always for this file, all .ext files; workspace settings if a workspace file is open, else user settings) and learning only for remembered choices.",
+    "source_ref": "A1",
+    "locator": "Owner's decisions"
+   },
+   {
+    "id": "F2",
+    "statement": "detectLanguage already has an override step; documents re-highlight when doc.language changes; QuickPick filters fuzzily; the workspace layer exists only with a .semola-workspace file.",
+    "source_ref": "A2",
+    "locator": "Evidence"
+   },
+   {
+    "id": "F3",
+    "statement": "There is no e2e harness; outline, autocomplete and save suggestion do not exist yet.",
+    "source_ref": "A2",
+    "locator": "Evidence"
+   }
+  ],
+  "assumptions": [
+   "U1: 869 rows in the quick pick render and filter without noticeable delay (checked in the owner's check)."
+  ],
+  "blocking_unknowns": []
+ },
+ "artifacts": [
+  {
+   "id": "A1",
+   "path": "WORKFLOW_HANDOFFS/m1-language-picker/REQUEST.md",
+   "purpose": "Owner request and decisions"
+  },
+  {
+   "id": "A2",
+   "path": "WORKFLOW_HANDOFFS/m1-language-picker/THINK.md",
+   "purpose": "Decision record"
+  }
+ ],
+ "acceptance_criteria": [
+  {
+   "id": "AC1",
+   "condition": "THINK 4, 5: the files.associations setting (schema, IT/EN), its lookup (session, exact path, longest *.ext, unknown ids ignored), detection with the override and re-detection on a setting change; tests; npm run verify passes.",
+   "verification": {
+    "kind": "command",
+    "instruction": "npm run verify",
+    "expected_result": "exit 0",
+    "match": {
+     "exit_code": 0
+    }
+   }
+  },
+  {
+   "id": "AC2",
+   "condition": "THINK 1-3, 6-9: the Change Language Mode command (palette and status-bar click), the language pick with Auto Detect, the memory pick with three scopes writing to the workspace file or the user settings, learning only for remembered choices, language.pick logged without path or text; tests; npm run verify passes.",
+   "verification": {
+    "kind": "command",
+    "instruction": "npm run verify",
+    "expected_result": "exit 0",
+    "match": {
+     "exit_code": 0
+    }
+   }
+  },
+  {
+   "id": "AC3",
+   "condition": "README, docs/ARCHITECTURE.md, CHANGELOG.md and docs/FEATURES.md (SX-03) describe the picker and files.associations; npm run verify passes.",
+   "verification": {
+    "kind": "command",
+    "instruction": "npm run verify",
+    "expected_result": "exit 0",
+    "match": {
+     "exit_code": 0
+    }
+   }
+  },
+  {
+   "id": "AC4",
+   "condition": "THINK 10: the owner's check in the debug build recorded; PR into env/dev, CI green on Ubuntu, macOS and Windows, squash-merge.",
+   "verification": {
+    "kind": "command",
+    "instruction": "gh run list --branch feat/m1-language-picker --workflow CI --limit 1",
+    "expected_result": "the latest run is listed",
+    "match": {
+     "exit_code": 0
+    }
+   }
+  }
+ ],
+ "approval": {
+  "status": "pending",
+  "evidence": null
+ },
+ "revision": 1,
+ "created_at": "2026-12-12T16:48:14Z",
+ "predecessor": null,
+ "handoff_id": "m1-language-picker.brief.r1",
+ "stage": "brief",
+ "producer": "Promptizer",
+ "consumer": "Prompter",
+ "payload": {
+  "summary": "T25 (SX-03): a language picker with three memory scopes and files.associations; the choice overrides detection; remembered corrections teach learning."
+ },
+ "next_action": "Prompter writes the implementation prompt."
+}

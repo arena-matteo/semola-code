@@ -1,0 +1,19 @@
+S6 owner check (2026-12-12): debug build with Vite, test folder of 10 files, separate data dir.
+Owner: "si, tutto ok" (every file's language and tooltip as expected; clear command says nothing to clear; setting languages.learning found by 'linguaggio', switched off and on).
+Files opened, in order: forme.py, main.rs, dati.json, note.md, Dockerfile, script (#!/usr/bin/env python3), avvia (#!/bin/bash), forma.h (C++), somma.h (C), appunti; forma.h again after switching to Italian.
+Log lines (time, event):
+2026-12-12 15:12:52.497150323 settings.read {"file":"language-learning.json"}
+2026-12-12 15:13:23.548167696 doc.language {"id":"python","by":"extension"}
+2026-12-12 15:13:33.350610232 doc.language {"id":"rust","by":"heuristics"}
+2026-12-12 15:13:40.837146941 doc.language {"id":"json","by":"heuristics"}
+2026-12-12 15:13:50.851278791 doc.language {"id":"markdown","by":"heuristics"}
+2026-12-12 15:13:56.417048661 doc.language {"id":"dockerfile","by":"filename"}
+2026-12-12 15:14:21.920473702 doc.language {"id":"python","by":"shebang"}
+2026-12-12 15:14:32.657176107 doc.language {"id":"shell","by":"shebang"}
+2026-12-12 15:14:40.41200019 doc.language {"id":"cpp","by":"heuristics"}
+2026-12-12 15:14:48.696382949 doc.language {"id":"c","by":"heuristics"}
+2026-12-12 15:14:53.80181719 doc.language {"id":"text","by":"plain"}
+2026-12-12 15:15:48.084986529 doc.language {"id":"cpp","by":"heuristics"}
+2026-12-12 15:15:57.270557617 command.run {"id":"workbench.action.clearLanguageLearning","source":"palette"}
+2026-12-12 15:16:07.349859696 command.run {"id":"workbench.action.clearLanguageLearning","source":"palette"}
+15:17:16, 15:17:18, 15:17:23 settings.write {"file":"settings.json"}: content shows "languages.learning": false, then true, then the key removed (Reset to default).

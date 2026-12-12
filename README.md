@@ -7,8 +7,8 @@ VS Code and Xcode: left sidebar, tabbed editor, bottom panel, status bar.
 ## Status
 
 Pre-alpha, milestone M1, version `0.1.0-alpha.1`. The workbench opens folders and workspace
-files in an explorer and files in tabs of a CodeMirror editor; the terminal and languages arrive
-with the next roadmap tasks. Portable builds for Windows, macOS and Linux are produced on each version tag
+files in an explorer and files in tabs of a CodeMirror editor, with each file's language recognised and
+highlighted; the terminal arrives with the next roadmap tasks. Portable builds for Windows, macOS and Linux are produced on each version tag
 (see [Portable builds](#portable-builds)).
 
 The repository is public: anyone can read, clone and download the code. For now only the owner changes it; see [CONTRIBUTING.md](CONTRIBUTING.md#public-repository).
@@ -216,7 +216,8 @@ The editor has:
 - line numbers and active-line highlight (not under a selection, so the selection stays visible);
 - undo and redo, with a history per file that survives tab switches;
 - bracket matching;
-- folding by indentation, until languages arrive.
+- syntax highlighting for 301 languages (below);
+- folding by indentation (the languages' own folding comes later).
 
 **Status bar.** For the file in the active tab, from left to right. Every item except the language is a button:
 
@@ -226,7 +227,37 @@ The editor has:
 | Indentation | `Spaces: 4`, `Tab Size: 4` | Change Indentation |
 | Encoding | `UTF-8 with BOM`, `windows-1252` | Change File Encoding |
 | Line breaks | `LF`, `CRLF`, `CR` | Change End of Line Sequence (not for read-only files) |
-| Language | `Plain Text` | not clickable yet: language detection and choice come with `m1-language-picker` |
+| Language | `Python`, `C++`, `Plain Text` | Change Language Mode; the tooltip says how the language was found |
+
+**Languages.** Each file's language is recognised when it is opened, reopened or reloaded, and again after Save As to another name. The 869 languages (programming, markup, data and prose) come from [GitHub Linguist](https://github.com/github-linguist/linguist) v9.8.2, MIT licensed. The first step that decides wins (your own choice, below, comes before them all):
+1. the exact file name (`Dockerfile`, `Makefile`), then the name ignoring case;
+2. the extension, the longest first (`.d.ts` before `.ts`);
+3. the `#!` line (`#!/usr/bin/env python3`), alone or to choose among the extension's languages;
+4. Linguist's rules on the first 50 KB of the text, for an extension that several languages share: a `.h` with `std::vector` or `class … public:` is C++, one with `@interface` Objective-C, otherwise C;
+5. the language you usually choose for this kind of file, from your past corrections (below);
+6. still undecided: the most common language, then the one the extension belongs to first;
+7. for a file without a useful name: JSON, XML, HTML or YAML by the first characters;
+8. otherwise plain text.
+
+All of Linguist's rules (450 Ruby patterns) are translated to JavaScript, none dropped. On Linguist's own 3,518 sample files the result is Linguist's for 97.8% of them; most of the rest are files Linguist settles with a statistical classifier the app does not have.
+
+**Choosing the language.** **Change Language Mode…** (command palette, or a click on the language in the status bar) lists **Auto Detect** and every language by name, searchable by name or extension. After a language, it asks how long to remember it:
+- **Only now**: this file while it is open (also after it is reloaded from disk; Save As to another name detects again);
+- **Always for this file**, or **All .txt files** (the file's extension): saved in the setting `files.associations`, in the workspace file when one is open, otherwise in your `settings.json`. A file's own entry wins over its extension; keys are a full path or a pattern like `*.txt`, values a language id (`"*.txt": "json"`), and you can also edit them by hand.
+- **Auto Detect** forgets the choice for this file (the session choice and the file's own entry); if a rule for its extension still applies, the status bar says which.
+- Your choice wins over detection everywhere the language is used (highlighting now; outline, completion and the save-format suggestion later). The tooltip says *by your choice*.
+
+**Learning from corrections.** When you choose a file's language and remember it (for the file or its extension, not **Only now**) and it differs from what detection says, the app remembers it in `language-learning.json` in the data directory: the language you chose for that kind of file (extension, file name or `#!` interpreter) and the words of the file, with the words that follow them. Similar files are then recognised as that language (shown as *from your past corrections* in the tooltip). The file stays on your computer; the log records only languages and counts, never words.
+- The setting `languages.learning` (default `true`) turns it off: corrections are neither used nor recorded, and those remembered stay.
+- **Clear Language Detection Corrections…** (command palette) lists the languages with their number of corrections, plus **All languages**, and asks before clearing.
+- The same memory is ready for completion and auto-correction in the language, which come later, each with its own on/off setting.
+
+**Highlighting.** The editor colors the file in the active tab as its language: 301 of the registry's languages, those Linguist links to a CodeMirror mode. The common ones (C and C++, Java, JavaScript, TypeScript, JSX/TSX, JSON, Python, HTML and templates that embed it, CSS, Less, SCSS, Sass, XML, Markdown, Rust, SQL, PHP, YAML, Go, Vue, WebAssembly) use CodeMirror's own parsers; the others use its stream modes. Each language is loaded the first time a file of that language is shown, so starting the app costs nothing more.
+- Plain text: languages without a CodeMirror mode, nine whose mode has no CodeMirror 6 version (Haml, Slim, Smarty, Latte, Mustache, Twig, Closure Templates, reStructuredText, Literate Haskell), and large files (above the large-file threshold).
+- Colors follow the light or dark appearance, in a style close to VS Code's Modern themes with our own values (at least 4.5:1 contrast); the themes of `m1-themes` will replace them.
+- After Save As to another extension the colors follow the new language.
+
+**Log events.** `highlight.load {language, mode, ms, outcome}` the first time a CodeMirror mode is loaded (`loaded` or `failed`; no path or text), `doc.language {id, by}` for every detection (the language and the step that decided, no path or text) `language.learning {action, language, corrections}` and `language.pick {id, scope, by}` (the language chosen, `now`, `file`, `extension` or `auto`, and how it was found before; no path or text).
 
 - The selected count is in characters, over every selection, with a line break counting as one.
 - Each click is logged as `command.run {id, source: "statusBar"}`.
@@ -432,6 +463,8 @@ Settings are stored in `settings.json` in the data directory, as one flat JSON o
 | `files.maxFileSizeMB` | 1–2048 | `256` | at the next file opened |
 | `explorer.showHiddenFiles` | `true`, `false` | `true` | at once |
 | `zenity.prompt` | `ask`, `declined` | `ask` | at the next question (Linux without zenity) |
+| `languages.learning` | `true`, `false` | `true` | at the next file opened |
+| `files.associations` | `{ "<path or *.ext>": "<language id>" }` | `{}` | at once (open files too) |
 
 **Settings editor.** The gear at the bottom of the activity bar, or Ctrl+, (Cmd+, on macOS), opens a **Settings** tab next to the document. It lists every setting of the schema with its title, key and description, in the interface language:
 - **Search** keeps the settings whose key, title, description or value names contain every word typed, in the interface language or in English.
