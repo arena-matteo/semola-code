@@ -27,7 +27,7 @@ Every owner-requested feature, by exact name, with its matrix IDs:
 | Suggest save format | SF-01 |
 | Epoch converter | EP-01, EP-02 |
 | JSON/XML/text comparator | DF-01, DF-02, DF-03 |
-| Syntax-aware autocomplete | AC-01, AC-02, AC-03 |
+| Syntax-aware autocomplete | AC-01, AC-02, AC-03, AC-04 |
 | Portable, cross-platform, lightweight | PL-01, PL-02, PL-03 |
 | Italian and English UI | ED-15 |
 | VS Code / Xcode-like layout | UI-01, UI-02 |
@@ -95,6 +95,7 @@ Every owner-requested feature, by exact name, with its matrix IDs:
 | AC-01 | Syntax-aware autocomplete | Completions from language keywords, buffer words and syntax-tree symbols for the detected or user-selected language (KB §h) | requested | Must | M | SX-02 | M1 |
 | AC-02 | Snippets | Built-in + user snippets per language (VS Code-style JSON) (KB §h) | requested | Should | M | AC-01 | M2 |
 | AC-03 | LSP client (optional) | User-configured external language servers (KB §h) | requested | Could | L | AC-01 | M3 |
+| AC-04 | Language-aware auto-correction | Typos corrected to (or offered as) the nearest known word of the detected or user-selected language: its keywords and the words learned from the user's corrected files; switchable in settings (`editor.autoCorrect`). Added 2026-12-12 (owner, m1-language-registry) | requested | Should | M | SX-02, AC-01 | M2 |
 | TX-01 | Text conversions framework | "Convert" commands in the palette and editor context menu; act on the selection or the whole document; result replaces the text as one undoable edit or opens in a new tab (setting); errors are shown and never change the text (KB §n) | requested | Must | M | ED-01, ED-08 | M1 |
 | TX-02 | Base64 encode/decode | Standard and base64url alphabets, padding on/off, strict/loose decode; text via UTF-8 bytes; non-UTF-8 results shown as hex with "Save bytes as file…", which first shows a risk warning popup (Cancel is the default) (KB §n) | requested | Must | S | TX-01 | M1 |
 | TX-03 | URL encode/decode | Percent-encode/decode a URI component; lone surrogates reported, not thrown (KB §n) | requested | Must | S | TX-01 | M1 |
@@ -113,7 +114,7 @@ Every owner-requested feature, by exact name, with its matrix IDs:
 | --- | --- | --- |
 | **M0 Skeleton** | Runnable Tauri window with workbench layout and a plain CodeMirror editor; portable data dir; activity log; CI building portable artifacts on 3 OSes; start/RAM measured | PL-01, PL-02, PL-03, UI-01, ED-01, ED-02, DG-01 |
 | **M1 MVP** | Daily-usable editor: explorer, tabs, highlighting + detection, themes, terminal, JSON/XML outline, epoch converter, suggest save format, basic autocomplete, text conversions (Base64, URL), IT/EN | UI-02, ED-03, ED-04, ED-06, ED-08, ED-09, ED-11, ED-13, ED-14, ED-15, ED-16, ED-17, FX-01, FX-02, FX-04, OL-01, OL-02, TM-01, SX-01, SX-02, SX-03, TH-01, TH-02, SF-01, EP-01, AC-01, TX-01, TX-02, TX-03, DG-02 |
-| **M2 Full** | Formatter + rules engine/UI, comparators, split view, session restore, search, snippets, theme import, terminal profiles, more text conversions | PL-04, ED-05, ED-07, ED-10, ED-12, ED-18, ED-19, FX-03, OL-03, TM-02, SX-04, TH-03, FM-01, FM-02, FM-03, FM-04, EP-02, DF-01, DF-02, DF-03, AC-02, TX-04, TX-05, TX-06, TX-07, TX-08, TX-09 |
+| **M2 Full** | Formatter + rules engine/UI, comparators, split view, session restore, search, snippets, theme import, terminal profiles, more text conversions | PL-04, ED-05, ED-07, ED-10, ED-12, ED-18, ED-19, FX-03, OL-03, TM-02, SX-04, TH-03, FM-01, FM-02, FM-03, FM-04, EP-02, DF-01, DF-02, DF-03, AC-02, AC-04, TX-04, TX-05, TX-06, TX-07, TX-08, TX-09 |
 | **M3 Later** | Optional extras | ED-20, FX-05, FM-05, AC-03 |
 
 ## Won't (this release)
@@ -125,4 +126,4 @@ Every owner-requested feature, by exact name, with its matrix IDs:
 
 ## Counts
 
-68 features: Must 40 · Should 18 · Could 10. Every `requested` feature is Must except OL-03 (Could; owner said "optionally YAML/TOML"), TM-02, SX-04, TH-02, TH-03, AC-02, TX-04, TX-05, TX-06, DG-02 (Should) and EP-02, AC-03, TX-07, TX-08, TX-09 (Could), which are refinements of a Must feature.
+69 features: Must 40 · Should 19 · Could 10. Every `requested` feature is Must except OL-03 (Could; owner said "optionally YAML/TOML"), TM-02, SX-04, TH-02, TH-03, AC-02, AC-04, TX-04, TX-05, TX-06, DG-02 (Should) and EP-02, AC-03, TX-07, TX-08, TX-09 (Could), which are refinements of a Must feature.
