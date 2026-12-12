@@ -1,0 +1,51 @@
+S6 owner check (2026-12-12): debug build with Vite, test folder of 10 files (prova-sintassi), separate data dir with files.largeFileThresholdMB 5.
+Owner: "tutto ok" (colors of the first-party, legacy, embedded-HTML and plain files and of the large file as expected, light and dark).
+Files: forme.py, servizio.ts, UserController.java (the owner's sample), config.yaml, saluto.rb, Dockerfile, pagina.erb, modello.twig, appunti.txt, grande.js (6 MiB, opened as large).
+Appearance: ui.colorScheme light (system) at 16:49:48, dark (setting) at 16:51:29; files reopened in dark afterwards. One save at 16:53:41 (Ctrl+S on appunti.txt, same name and size): Save As to another extension was not exercised; it is covered by the unit test 'follows a language change and goes plain…' and CodeEditor's effect on the document's language.
+grande.js opened as a large file (file.load, 2 chunks) with no highlight.load: plain as designed; modello.twig (twig) and appunti.txt (text) without highlight.load: plain.
+Log lines (time, event), first opening of each file, then the later ones:
+2026-12-12 16:50:06.208731057 doc.language {"id":"yaml","by":"heuristics"}
+2026-12-12 16:50:06.351082033 highlight.load {"language":"yaml","mode":"yaml text/x-yaml","ms":106,"outcome":"loaded"}
+2026-12-12 16:50:06.655378238 doc.language {"id":"text","by":"heuristics"}
+2026-12-12 16:50:11.038823418 doc.language {"id":"yaml","by":"heuristics"}
+2026-12-12 16:50:17.937462956 doc.language {"id":"dockerfile","by":"filename"}
+2026-12-12 16:50:17.985491436 highlight.load {"language":"dockerfile","mode":"dockerfile text/x-dockerfile","ms":30,"outcome":"loaded"}
+2026-12-12 16:50:23.087166085 doc.language {"id":"javascript","by":"extension"}
+2026-12-12 16:50:26.276202332 doc.language {"id":"javascript","by":"extension"}
+2026-12-12 16:50:26.277006952 file.load {"ms":3189,"bytes":6291505,"chunks":2,"lines":96730,"maxStallMs":40,"encoding":"UTF-8"}
+2026-12-12 16:50:34.01334972 doc.language {"id":"python","by":"extension"}
+2026-12-12 16:50:34.059383929 highlight.load {"language":"python","mode":"python text/x-python","ms":35,"outcome":"loaded"}
+2026-12-12 16:50:45.985165687 doc.language {"id":"javascript","by":"extension"}
+2026-12-12 16:50:48.078986465 doc.language {"id":"twig","by":"extension"}
+2026-12-12 16:50:53.81080759 doc.language {"id":"htmlperb","by":"extension"}
+2026-12-12 16:50:53.861694691 highlight.load {"language":"htmlperb","mode":"htmlembedded application/x-erb","ms":46,"outcome":"loaded"}
+2026-12-12 16:51:02.700170622 doc.language {"id":"ruby","by":"extension"}
+2026-12-12 16:51:02.748946455 highlight.load {"language":"ruby","mode":"ruby text/x-ruby","ms":30,"outcome":"loaded"}
+2026-12-12 16:51:08.077103628 doc.language {"id":"typescript","by":"heuristics"}
+2026-12-12 16:51:08.119201522 highlight.load {"language":"typescript","mode":"javascript application/typescript","ms":21,"outcome":"loaded"}
+2026-12-12 16:51:11.646303019 doc.language {"id":"java","by":"extension"}
+2026-12-12 16:51:11.691655813 highlight.load {"language":"java","mode":"clike text/x-java","ms":29,"outcome":"loaded"}
+2026-12-12 16:51:31.282862954 doc.language {"id":"text","by":"heuristics"}
+2026-12-12 16:51:32.831015107 doc.language {"id":"yaml","by":"heuristics"}
+2026-12-12 16:51:35.525042577 doc.language {"id":"dockerfile","by":"filename"}
+2026-12-12 16:51:38.561293319 doc.language {"id":"python","by":"extension"}
+2026-12-12 16:51:42.274797191 doc.language {"id":"javascript","by":"extension"}
+2026-12-12 16:51:45.40007317 doc.language {"id":"javascript","by":"extension"}
+2026-12-12 16:51:45.400680613 file.load {"ms":3124,"bytes":6291505,"chunks":2,"lines":96730,"maxStallMs":11,"encoding":"UTF-8"}
+2026-12-12 16:52:18.996047778 doc.language {"id":"twig","by":"extension"}
+2026-12-12 16:52:24.029265091 doc.language {"id":"htmlperb","by":"extension"}
+2026-12-12 16:52:26.609482353 doc.language {"id":"ruby","by":"extension"}
+2026-12-12 16:52:30.795941905 doc.language {"id":"typescript","by":"heuristics"}
+2026-12-12 16:52:36.253485701 doc.language {"id":"java","by":"extension"}
+2026-12-12 16:53:12.194553814 doc.language {"id":"python","by":"extension"}
+2026-12-12 16:53:13.496148567 doc.language {"id":"twig","by":"extension"}
+2026-12-12 16:53:14.372949081 doc.language {"id":"javascript","by":"extension"}
+2026-12-12 16:53:15.25199468 doc.language {"id":"python","by":"extension"}
+2026-12-12 16:53:15.810002692 doc.language {"id":"dockerfile","by":"filename"}
+2026-12-12 16:53:16.530528729 doc.language {"id":"yaml","by":"heuristics"}
+2026-12-12 16:53:17.563963589 doc.language {"id":"htmlperb","by":"extension"}
+2026-12-12 16:53:17.700949977 doc.language {"id":"javascript","by":"extension"}
+2026-12-12 16:53:17.701618316 file.load {"ms":3328,"bytes":6291505,"chunks":2,"lines":96730,"maxStallMs":55,"encoding":"UTF-8"}
+2026-12-12 16:53:22.516589959 doc.language {"id":"text","by":"heuristics"}
+2026-12-12 16:54:26.151348957 doc.language {"id":"python","by":"extension"}
+2026-12-12 16:54:46.232012598 doc.language {"id":"text","by":"heuristics"}
