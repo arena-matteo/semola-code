@@ -1,0 +1,243 @@
+{
+  "record_version": "1.0",
+  "change_id": "EV-003",
+  "task_id": "roadmap",
+  "kind": "evolution",
+  "trigger": {
+    "source": "owner request of 2026-12-12",
+    "description": "Icons and colors for files and folders in the explorer; git status; GitHub/GitLab accounts with project and commit-history browsing and a graph view; Claude chat in the app and Claude Code from the app's terminal."
+  },
+  "baseline_plan": {
+    "path": "WORKFLOW_HANDOFFS/roadmap/plan.r3.approved.json",
+    "revision": 3,
+    "sha256": "6d398cd7c6007809db013ced9fc086cde2e547ff57506a63454a341c0c398de3"
+  },
+  "new_plan": {
+    "path": "WORKFLOW_HANDOFFS/roadmap/plan.r4.approved.json",
+    "revision": 4
+  },
+  "impact": {
+    "affected_paths": [
+      "docs/KNOWLEDGE_BASE.md",
+      "docs/FEATURES.md",
+      "docs/ROADMAP.md",
+      "WORKFLOW_HANDOFFS/kb-feature-spec/checks",
+      "WORKFLOW_HANDOFFS/roadmap/checks"
+    ],
+    "expected_collateral": [],
+    "invariants": [
+      "Existing feature IDs and task slugs unchanged",
+      "Every existing Must remains covered",
+      "No source code",
+      "KB topics a-o unchanged except the Sources table",
+      "Existing task blocks unchanged except T35 and T58 dependencies and the T50 constraint",
+      "The roadmap check still rejects an unknown dependency"
+    ]
+  },
+  "insertion": {
+    "policy": "new_milestone",
+    "anchor_step": null,
+    "rationale": "Every r3 step is complete; the evolution is appended after them."
+  },
+  "replan": [
+    {
+      "step_id": "E1-PIN",
+      "disposition": "added",
+      "role": "pin",
+      "reason": "Repair the roadmap check so the pre-existing failure passes on unchanged docs (K1: fix before the baseline)."
+    },
+    {
+      "step_id": "E2-BASE",
+      "disposition": "added",
+      "role": "baseline",
+      "reason": "Freeze the baseline before editing the docs."
+    },
+    {
+      "step_id": "E3-KB",
+      "disposition": "added",
+      "role": "change",
+      "reason": "Add KB topic p (source control, accounts, AI integration)."
+    },
+    {
+      "step_id": "E4-FEATURES",
+      "disposition": "added",
+      "role": "change",
+      "reason": "Add FX-06, SC-01..SC-03, AI-01, AI-02, milestone M4."
+    },
+    {
+      "step_id": "E5-ROADMAP",
+      "disposition": "added",
+      "role": "change",
+      "reason": "Add T64-T69, M4, D16, Credentials, T50/T35/T58 changes."
+    },
+    {
+      "step_id": "E6-VERIFY",
+      "disposition": "added",
+      "role": "verify",
+      "reason": "Re-verify the reopened steps."
+    },
+    {
+      "step_id": "E7-POST",
+      "disposition": "added",
+      "role": "post",
+      "reason": "Re-run the same suite."
+    },
+    {
+      "step_id": "E8-CERT",
+      "disposition": "added",
+      "role": "certify",
+      "reason": "Certify EV-003."
+    },
+    {
+      "step_id": "S1",
+      "disposition": "reopened",
+      "reason": "Its paths include an affected doc or check."
+    },
+    {
+      "step_id": "S2",
+      "disposition": "reopened",
+      "reason": "Its paths include an affected doc or check."
+    },
+    {
+      "step_id": "S3",
+      "disposition": "reopened",
+      "reason": "Its paths include an affected doc or check."
+    },
+    {
+      "step_id": "C3-KB",
+      "disposition": "reopened",
+      "reason": "Its paths include an affected doc or check."
+    },
+    {
+      "step_id": "C4-FEATURES",
+      "disposition": "reopened",
+      "reason": "Its paths include an affected doc or check."
+    },
+    {
+      "step_id": "C5-ROADMAP",
+      "disposition": "reopened",
+      "reason": "Its paths include an affected doc or check."
+    },
+    {
+      "step_id": "C6-VERIFY",
+      "disposition": "reopened",
+      "reason": "Its paths include an affected doc or check."
+    },
+    {
+      "step_id": "D2-KB",
+      "disposition": "reopened",
+      "reason": "Its paths include an affected doc or check."
+    },
+    {
+      "step_id": "D3-FEATURES",
+      "disposition": "reopened",
+      "reason": "Its paths include an affected doc or check."
+    },
+    {
+      "step_id": "D4-ROADMAP",
+      "disposition": "reopened",
+      "reason": "Its paths include an affected doc or check."
+    },
+    {
+      "step_id": "D5-VERIFY",
+      "disposition": "reopened",
+      "reason": "Its paths include an affected doc or check."
+    }
+  ],
+  "reverification": [
+    {
+      "step_id": "S1",
+      "by_step": "E6-VERIFY"
+    },
+    {
+      "step_id": "S2",
+      "by_step": "E6-VERIFY"
+    },
+    {
+      "step_id": "S3",
+      "by_step": "E6-VERIFY"
+    },
+    {
+      "step_id": "C3-KB",
+      "by_step": "E6-VERIFY"
+    },
+    {
+      "step_id": "C4-FEATURES",
+      "by_step": "E6-VERIFY"
+    },
+    {
+      "step_id": "C5-ROADMAP",
+      "by_step": "E6-VERIFY"
+    },
+    {
+      "step_id": "C6-VERIFY",
+      "by_step": "E6-VERIFY"
+    },
+    {
+      "step_id": "D2-KB",
+      "by_step": "E6-VERIFY"
+    },
+    {
+      "step_id": "D3-FEATURES",
+      "by_step": "E6-VERIFY"
+    },
+    {
+      "step_id": "D4-ROADMAP",
+      "by_step": "E6-VERIFY"
+    },
+    {
+      "step_id": "D5-VERIFY",
+      "by_step": "E6-VERIFY"
+    }
+  ],
+  "regression": {
+    "suite_id": "spec-docs",
+    "command": "bash WORKFLOW_HANDOFFS/roadmap/change/checks/run_suite.sh",
+    "baseline_run": "WORKFLOW_HANDOFFS/roadmap/change/runs/baseline.r4.json",
+    "post_run": "WORKFLOW_HANDOFFS/roadmap/change/runs/post.r4.json",
+    "coverage_map": [
+      {
+        "path": "docs/ROADMAP.md",
+        "checks": [
+          "roadmap-check"
+        ]
+      },
+      {
+        "path": "docs/FEATURES.md",
+        "checks": [
+          "kb-docs-check",
+          "roadmap-check"
+        ]
+      },
+      {
+        "path": "docs/KNOWLEDGE_BASE.md",
+        "checks": [
+          "kb-docs-check"
+        ]
+      },
+      {
+        "path": "WORKFLOW_HANDOFFS/kb-feature-spec/checks",
+        "checks": [
+          "kb-docs-check"
+        ]
+      },
+      {
+        "path": "WORKFLOW_HANDOFFS/roadmap/checks",
+        "checks": [
+          "roadmap-check"
+        ]
+      }
+    ],
+    "coverage_waivers": [],
+    "known_failures": [],
+    "allowed_removals": []
+  },
+  "change_criteria": [
+    "CR7",
+    "CR8",
+    "CR9",
+    "CR10"
+  ],
+  "dropped_criteria": [],
+  "rollback": "git revert the EV-003 squash commit; the baseline run proves the pre-change state."
+}
