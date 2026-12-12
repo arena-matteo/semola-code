@@ -19,3 +19,11 @@ The screenshot (KDE Plasma, Wayland) showed a light system title bar with a yell
 > procedi, falla abbinata al tema che si seleziona in app
 
 The title bar follows the color theme chosen in the app (family and light/dark), as the rest of the window does.
+
+## Revision 2 (owner, 2026-12-12, after S2)
+
+After trying the debug build of S2:
+
+> ho testato, tutto ok tranne i menu a tendina
+
+The two screenshots (Settings, Gruvbox Style light and a dark theme) showed the Color scheme drop-down: its button and its open list in the light colors of the system (white list, blue highlight), not in the theme's.
