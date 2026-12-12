@@ -4,7 +4,10 @@
 // document of that language is shown. Only the Language is taken, never a package's support
 // extensions (auto-closing tags, completions): this task adds colors, not editing behaviour.
 import { type Language, StreamLanguage } from "@codemirror/language";
-import type { LanguageInfo } from "../languages";
+import { Compartment, type EditorState, type Extension, Facet } from "@codemirror/state";
+import type { EditorView } from "@codemirror/view";
+import { languageById, type LanguageInfo } from "../languages";
+import { logEvent } from "../log";
 
 export type HighlightLoader = () => Promise<Language>;
 
@@ -295,4 +298,81 @@ export function loadHighlight(
     pending.catch(() => cache.delete(key));
   }
   return pending;
+}
+
+/** Holds the shown document's language; empty while plain. */
+export const languageCompartment = new Compartment();
+
+/** The registry id the editor state is highlighted as, or null. */
+const highlightedId = Facet.define<string, string | null>({
+  combine: (values) => values[0] ?? null,
+});
+
+export function highlightedAs(state: EditorState): string | null {
+  return state.facet(highlightedId);
+}
+
+/** The compartment's initial (plain) content, for the editor's extensions. */
+export function highlightExtensions(): Extension {
+  return languageCompartment.of([]);
+}
+
+// Keys whose first load was logged.
+const logged = new Set<string>();
+
+export interface HighlightTarget {
+  /** Registry id of the document's language. */
+  language: string;
+  /** Large documents stay plain (ED-16). */
+  large: boolean;
+}
+
+/**
+ * Highlights the view as the document's language: loads it on first use (logged once per mode as
+ * `highlight.load {language, mode, ms, outcome}`), applies it only while `stillShown()` holds, and
+ * leaves the text plain for large documents, languages without a highlighter and failed loads.
+ * Resolves when done.
+ */
+export async function applyHighlight(
+  view: EditorView,
+  target: HighlightTarget,
+  stillShown: () => boolean = () => true,
+): Promise<void> {
+  const info = languageById(target.language);
+  const key = target.large || !info ? null : highlightKey(info);
+  if (key === null || !info) {
+    if (highlightedAs(view.state) !== null) {
+      view.dispatch({ effects: languageCompartment.reconfigure([]) });
+    }
+    return;
+  }
+  if (highlightedAs(view.state) === info.id) return;
+  const started = performance.now();
+  const first = !logged.has(key);
+  logged.add(key);
+  let language: Language;
+  try {
+    language = await loadHighlight(info)!;
+  } catch {
+    logged.delete(key);
+    void logEvent("highlight.load", {
+      language: info.id,
+      mode: key,
+      ms: Math.round(performance.now() - started),
+      outcome: "failed",
+    });
+    return;
+  }
+  if (first) {
+    void logEvent("highlight.load", {
+      language: info.id,
+      mode: key,
+      ms: Math.round(performance.now() - started),
+      outcome: "loaded",
+    });
+  }
+  if (!stillShown() || highlightedAs(view.state) === info.id) return;
+  view.dispatch({
+    effects: languageCompartment.reconfigure([language, highlightedId.of(info.id)]),
+  });
 }
