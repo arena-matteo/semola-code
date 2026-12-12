@@ -179,7 +179,7 @@ Keys follow the physical key, so they work on other keyboard layouts too. A test
 
 The layout is inspired by Xcode: a light navigator-like side, rounded tabs, segmented panel tabs, hairline separators and a status bar with a green (portable) or orange (not portable) dot.
 
-**Title bar.** On Linux and Windows the app draws its own title bar, in the colors of the color theme (so a dark theme has a dark bar, and there is no system icon): drag it to move the window, double-click to maximize or restore, and use the minimize, maximize/restore and close buttons at the right; close still asks about unsaved changes. The window's edges resize it. On macOS the system's three buttons stay at the left of the bar. To use the system's title bar instead, set **Title bar** (`window.titleBarStyle`) to **System** (`native`); it applies at once and has no effect on macOS. Drop-down lists and checkboxes in Settings are drawn in the theme's colors too. Events: `window.titleBar {style, platform}` and `window.control {action}`.
+**Title bar.** On Linux and Windows the app draws its own title bar, in the colors of the color theme (so a dark theme has a dark bar, and there is no system icon): drag it to move the window, double-click to maximize or restore, and use the minimize, maximize/restore and close buttons at the right; close still asks about unsaved changes. The window's edges resize it. On macOS the system's three buttons stay at the left of the bar. To use the system's title bar instead, set **Title bar** (`window.titleBarStyle`) to **System** (`native`): it applies at the next start (the status bar says so; until then the bar in use stays), because on KDE Wayland a window that is already open cannot get the system's bar back. It has no effect on macOS. Drop-down lists and checkboxes in Settings are drawn in the theme's colors too. Events: `window.titleBar {style, platform}` at start, `window.titleBar {style, next, platform}` when the setting changes, and `window.control {action}`.
 
 **Color themes.** Six families of colors, each with a light and a dark variant, color the whole app and the editor's syntax:
 
@@ -495,7 +495,7 @@ Settings are stored in `settings.json` in the data directory, as one flat JSON o
 | --- | --- | --- | --- |
 | `ui.colorScheme` | `system`, `light`, `dark` | `system` | at once |
 | `ui.theme` | a theme family id | `semola-classic` | at once |
-| `window.titleBarStyle` | `custom`, `native` | `custom` | at once |
+| `window.titleBarStyle` | `custom`, `native` | `custom` | next start |
 | `ui.locale` | `system`, `en`, `it` | `system` | at once |
 | `log.captureContent` | `true`, `false` | `true` | at the next start |
 | `log.level` | `error`, `warn`, `info`, `debug`, `trace` | `info` | at the next start |

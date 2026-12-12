@@ -47,7 +47,7 @@ Every owner-requested feature, by exact name, with its matrix IDs:
 | PL-04 | Single instance and open-with | Second launch forwards file paths to the running window; CLI `semola <path…>` | baseline | Should | M | PL-01 | M2 |
 | UI-01 | Workbench layout | Activity bar, left sidebar, tabbed editor area, bottom panel, status bar; resizable, collapsible (KB §a) | requested | Must | M | — | M0 |
 | UI-02 | Layout persistence | Panel sizes/visibility remembered per workspace | baseline | Should | S | UI-01, PL-01 | M1 |
-| UI-03 | Title bar drawn by the app | The window's title bar, drag, double-click and buttons drawn in the selected theme's colors on Linux and Windows (native buttons on macOS), `window.titleBarStyle` to use the system's; form controls in the theme's colors too. Owner request 2026-12-12 (ROADMAP D17). Delivered by m1-title-bar | requested | Must | S | UI-01, TH-01 | M1 |
+| UI-03 | Title bar drawn by the app | The window's title bar, drag, double-click and buttons drawn in the selected theme's colors on Linux and Windows (native buttons on macOS), `window.titleBarStyle` to use the system's from the next start; form controls in the theme's colors too. Owner request 2026-12-12 (ROADMAP D17). Delivered by m1-title-bar | requested | Must | S | UI-01, TH-01 | M1 |
 | ED-01 | Core text editing | CodeMirror 6 editor: line numbers, folding, bracket matching, auto-indent, soft wrap toggle (KB §c) | baseline | Must | S | UI-01 | M0 |
 | ED-02 | Undo/redo | Per-buffer transactional history, survives tab switches (KB §a) | baseline | Must | S | ED-01 | M0 |
 | ED-03 | Multi-cursor and column selection | Alt+Click, add cursor above/below, select all occurrences, box selection (KB §a) | baseline | Must | S | ED-01 | M1 |
