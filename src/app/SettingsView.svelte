@@ -3,6 +3,7 @@
   // search, changes saved at once through the settings store, reset to default, and the way to
   // settings.json for what has no control here.
   import { onMount, untrack } from "svelte";
+  import Dropdown from "./Dropdown.svelte";
   import { t } from "../lib/i18n";
   import { describeIssue, showValue } from "../lib/settings/describe";
   import { buildRows, filterRows, parseInput, type SettingRow } from "../lib/settings/form";
@@ -110,18 +111,14 @@
         <p class="description" id={id(row, "description")}>{row.description}</p>
         <div class="control">
           {#if row.control === "select"}
-            <select
+            <Dropdown
               id={id(row, "control")}
-              aria-describedby={id(row, "description")}
-              onchange={(event) =>
-                void save(row, row.options[event.currentTarget.selectedIndex]?.value)}
-            >
-              {#each row.options as option (String(option.value))}
-                <option value={String(option.value)} selected={option.value === row.value}>
-                  {option.label}
-                </option>
-              {/each}
-            </select>
+              describedby={id(row, "description")}
+              options={row.options.map((o) => ({ value: String(o.value), label: o.label }))}
+              value={String(row.value)}
+              onchange={(value) =>
+                void save(row, row.options.find((o) => String(o.value) === value)?.value)}
+            />
           {:else if row.control === "checkbox"}
             <input
               id={id(row, "control")}
@@ -196,7 +193,6 @@
     max-width: 480px;
   }
   input,
-  select,
   button {
     padding: 4px 8px;
     border: 1px solid var(--wb-border);
@@ -205,14 +201,38 @@
     color: var(--wb-tab-text);
     font: inherit;
   }
+  /* Drawn in the theme's colors: WebKitGTK's own box follows the desktop (m1-title-bar, THINK 12). */
   input[type="checkbox"] {
+    appearance: none;
+    -webkit-appearance: none;
+    position: relative;
+    width: 16px;
+    height: 16px;
+    margin: 0;
     padding: 0;
+    border-radius: 4px;
+    vertical-align: middle;
+    cursor: pointer;
+  }
+  input[type="checkbox"]:checked {
+    background: var(--wb-accent);
+    border-color: var(--wb-accent);
+  }
+  input[type="checkbox"]:checked::after {
+    content: "";
+    position: absolute;
+    left: 4.5px;
+    top: 1.5px;
+    width: 4px;
+    height: 8px;
+    border: solid var(--wb-tab-active-bg);
+    border-width: 0 2px 2px 0;
+    transform: rotate(45deg);
   }
   button:not(:disabled) {
     cursor: pointer;
   }
   input:focus-visible,
-  select:focus-visible,
   button:focus-visible {
     outline: 2px solid var(--wb-accent);
     outline-offset: 1px;

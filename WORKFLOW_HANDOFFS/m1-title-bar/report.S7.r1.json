@@ -1,0 +1,194 @@
+{
+  "schema_version": "2.0",
+  "task_id": "m1-title-bar",
+  "handoff_id": "m1-title-bar.report.S7.r1",
+  "revision": 1,
+  "created_at": "2026-12-12T21:26:42Z",
+  "stage": "report",
+  "producer": "Executor",
+  "consumer": "User",
+  "predecessor": {
+    "path": "WORKFLOW_HANDOFFS/m1-title-bar/plan.r3.approved.json",
+    "handoff_id": "m1-title-bar.plan.r3.approved",
+    "revision": 3,
+    "sha256": "64f6289b73d5923936f772385b50c9394437cf4924c87e1d6f0738726f8b62f5"
+  },
+  "intent": {
+    "objective": "A title bar drawn by the app in the colors of the selected color theme on Linux and Windows (no system bar, no Wayland icon), with drag, double-click to maximize, minimize/maximize/close buttons and native traffic lights on macOS; a window.titleBarStyle setting, read at start, to use the system bar instead.",
+    "task_class": "substantial"
+  },
+  "scope": {
+    "allowed_paths": [
+      "src",
+      "src-tauri",
+      "README.md",
+      "CHANGELOG.md",
+      "docs/ARCHITECTURE.md",
+      "docs/FEATURES.md",
+      "docs/ROADMAP.md",
+      "WORKFLOW_HANDOFFS/m1-title-bar"
+    ],
+    "exclusions": [
+      "The in-app syntax palette editor (EV-004, TH-04)",
+      "The taskbar icon of the portable app (needs an installed .desktop file)",
+      "Menus in the title bar",
+      "Showing the open file or folder in the title"
+    ],
+    "constraints": [
+      "The title bar follows the selected theme, family and light/dark (owner)",
+      "Form controls follow the selected theme too: no native drop-down list in system colors (owner, revision 2)",
+      "The window never ends up without any title bar; window.titleBarStyle takes effect at the next start (owner's check, revision 3)",
+      "macOS keeps its native window buttons",
+      "Closing from our button goes through the same unsaved-changes question",
+      "Only the window permissions of THINK 5 are added, main window only",
+      "Every bundled theme passes the TEXT_ON contrast pairs at 4.5:1, the title pairs included (test)",
+      "No content in logs",
+      "IT and EN strings (parity test)",
+      "Verification commands are single exact commands",
+      "Every edited file must be inside the current step's paths",
+      "Merge only after green CI on the three systems and the owner's check",
+      "No-reply identity only"
+    ]
+  },
+  "context": {
+    "facts": [],
+    "assumptions": [],
+    "blocking_unknowns": []
+  },
+  "artifacts": [
+    {
+      "id": "PLAN",
+      "path": "WORKFLOW_HANDOFFS/m1-title-bar/plan.r3.approved.json",
+      "purpose": "Approved plan executed by this report",
+      "sha256": "64f6289b73d5923936f772385b50c9394437cf4924c87e1d6f0738726f8b62f5"
+    }
+  ],
+  "acceptance_criteria": [
+    {
+      "id": "AC1",
+      "condition": "THINK 3: palette tokens titleBg, titleText, titleMuted mapped from titleBar.* ids, values in the 12 bundled themes, TEXT_ON title pairs at 4.5:1, a user theme without them derives them from its own palette; tests; npm run verify passes.",
+      "verification": {
+        "kind": "command",
+        "instruction": "npm run verify",
+        "expected_result": "exit 0",
+        "match": {
+          "exit_code": 0
+        }
+      }
+    },
+    {
+      "id": "AC2",
+      "condition": "THINK 1, 2, 4, 5, 7, 8: decorations off on Linux and Windows, macOS overlay config, the window permissions, TitleBar.svelte (drag region, double-click, minimize/maximize-restore/close, macOS layout, window edge), window.control and window.titleBar logged, IT/EN; tests; npm run verify passes.",
+      "verification": {
+        "kind": "command",
+        "instruction": "npm run verify",
+        "expected_result": "exit 0",
+        "match": {
+          "exit_code": 0
+        }
+      }
+    },
+    {
+      "id": "AC3",
+      "condition": "THINK 12: Dropdown.svelte replaces the native select in Settings (theme colors, keyboard and ARIA of a native select, click outside closes), themed checkboxes, no native select left in any component; tests; npm run verify passes.",
+      "verification": {
+        "kind": "command",
+        "instruction": "npm run verify",
+        "expected_result": "exit 0",
+        "match": {
+          "exit_code": 0
+        }
+      }
+    },
+    {
+      "id": "AC4",
+      "condition": "THINK 6: setting window.titleBarStyle custom|native applied at once (setDecorations and the bar hidden), IT/EN, logged; tests; npm run verify passes.",
+      "verification": {
+        "kind": "command",
+        "instruction": "npm run verify",
+        "expected_result": "exit 0",
+        "match": {
+          "exit_code": 0
+        }
+      }
+    },
+    {
+      "id": "AC5",
+      "condition": "THINK 10: README, ARCHITECTURE, CHANGELOG, FEATURES UI-03 and ROADMAP T70 with D17; npm run verify passes.",
+      "verification": {
+        "kind": "command",
+        "instruction": "npm run verify",
+        "expected_result": "exit 0",
+        "match": {
+          "exit_code": 0
+        }
+      }
+    },
+    {
+      "id": "AC6",
+      "condition": "THINK 13: the main window created in setup from the configuration (create false) with decorations from window.titleBarStyle read by Rust; the front end keeps the style it started with and says that a change applies at the next start; set-decorations permission and call removed; Rust and Vitest tests; npm run verify passes.",
+      "verification": {
+        "kind": "command",
+        "instruction": "npm run verify",
+        "expected_result": "exit 0",
+        "match": {
+          "exit_code": 0
+        }
+      }
+    },
+    {
+      "id": "AC7",
+      "condition": "THINK 13: README, ARCHITECTURE, CHANGELOG, FEATURES UI-03 and ROADMAP T70/D17 say the title bar setting applies at the next start; npm run verify passes.",
+      "verification": {
+        "kind": "command",
+        "instruction": "npm run verify",
+        "expected_result": "exit 0",
+        "match": {
+          "exit_code": 0
+        }
+      }
+    },
+    {
+      "id": "AC8",
+      "condition": "THINK 11 (with THINK 12 and 13): the owner's check recorded; PR into env/dev, CI green on Ubuntu, macOS and Windows, squash-merge.",
+      "verification": {
+        "kind": "command",
+        "instruction": "gh run list --branch feat/m1-title-bar --workflow CI --limit 1",
+        "expected_result": "the latest run is listed",
+        "match": {
+          "exit_code": 0
+        }
+      }
+    }
+  ],
+  "approval": {
+    "status": "pending",
+    "evidence": null
+  },
+  "payload": {
+    "plan_ref": "PLAN",
+    "step_id": "S7",
+    "status": "PASS",
+    "correction_cycles": 1,
+    "changed_paths": [
+      "CHANGELOG.md",
+      "README.md",
+      "docs/ARCHITECTURE.md",
+      "docs/FEATURES.md",
+      "docs/ROADMAP.md"
+    ],
+    "results": [
+      {
+        "criterion_ref": "AC7",
+        "status": "PASS",
+        "evidence": "exit_code=0; output_sha256=e7a90c6d1c1d299a6ee3e0ab7d08f898f7171e2cf6b22fa2c063e7185e67388d; README: the Title bar paragraph says System applies at the next start and why, the status-bar notice, the start and change events; settings table 'next start'. ARCHITECTURE: create_main_window and native_title_bar, create false, the KWin Wayland reason, four permissions, isDecorated. CHANGELOG: entry rewritten (read by Rust at window creation, four permissions). FEATURES UI-03: 'from the next start'. ROADMAP T70: risk line (Rust-created window, four permissions, 8 steps r3), D17 and the intent. Prettier clean, check_roadmap and check_docs ALL PASS, npm run verify exit 0.",
+        "evidence_ref": {
+          "path": "WORKFLOW_HANDOFFS/m1-title-bar/evidence/S7.AC7.r1.json",
+          "sha256": "53fa109c1bd7674e94cd8c2ed35148dbc83e9c8b02c6232f1220f31c7a21a0cc"
+        }
+      }
+    ],
+    "next_step": "S8"
+  },
+  "next_action": "Human reviews the report; the next step starts only on an explicit go-ahead."
+}

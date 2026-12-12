@@ -177,13 +177,51 @@ Keys follow the physical key, so they work on other keyboard layouts too. A test
 
 ### Look
 
-The style is inspired by Xcode: a light navigator-like side, rounded tabs, segmented panel tabs, hairline separators and a status bar with a green (portable) or orange (not portable) dot. Light and dark variants follow the operating system and switch live. To force one, set `ui.colorScheme` in `settings.json`:
+The layout is inspired by Xcode: a light navigator-like side, rounded tabs, segmented panel tabs, hairline separators and a status bar with a green (portable) or orange (not portable) dot.
+
+**Title bar.** On Linux and Windows the app draws its own title bar, in the colors of the color theme (so a dark theme has a dark bar, and there is no system icon): drag it to move the window, double-click to maximize or restore, and use the minimize, maximize/restore and close buttons at the right; close still asks about unsaved changes. The window's edges resize it. On macOS the system's three buttons stay at the left of the bar. To use the system's title bar instead, set **Title bar** (`window.titleBarStyle`) to **System** (`native`): it applies at the next start (the status bar says so; until then the bar in use stays), because on KDE Wayland a window that is already open cannot get the system's bar back. It has no effect on macOS. Drop-down lists and checkboxes in Settings are drawn in the theme's colors too. Events: `window.titleBar {style, platform}` at start, `window.titleBar {style, next, platform}` when the setting changes, and `window.control {action}`.
+
+**Color themes.** Six families of colors, each with a light and a dark variant, color the whole app and the editor's syntax:
+
+| Family (`ui.theme`) | Style |
+| --- | --- |
+| `semola-classic` (default) | Xcode-like, the app's original colors |
+| `semola` | Google-like: neutral surfaces, one blue accent |
+| `github-style` | in the style of GitHub's default themes |
+| `solarized-style` | in the style of Solarized: cream and blue-green |
+| `modern` | in the style of VS Code's Light and Dark Modern |
+| `gruvbox-style` | in the style of Gruvbox: warm and retro |
+
+The palettes are our own values, inspired by those styles; no theme file is copied. In every bundled theme all text meets a 4.5:1 contrast ratio on its background (a test checks it).
+
+- **Color Theme…** (command palette) lists the families; moving through the list shows each one at once, **Enter** keeps it (saved as `ui.theme` in `settings.json`), **Esc** goes back.
+- **Light or dark** follows the operating system and switches live. To force one, set `ui.colorScheme`: `"system"` (default), `"light"` or `"dark"`; any other value counts as `"system"` and shows the [invalid-settings warning](#settings).
 
 ```json
-{ "ui.colorScheme": "dark" }
+{ "ui.theme": "gruvbox-style", "ui.colorScheme": "dark" }
 ```
 
-Values: `"system"` (default), `"light"`, `"dark"`; any other value counts as `"system"` and shows the [invalid-settings warning](#settings). All text meets a 4.5:1 contrast ratio in both variants. Each change is logged as `ui.colorScheme`.
+- A family that does not exist, or has no variant for the current light or dark, uses Semola Classic's.
+
+**Your own themes.** Put theme files in the `themes` folder of the data directory (`<data>/themes/*.json`); they are read at start and each time **Color Theme…** opens, and listed after the bundled families (marked *your theme*). The format is a subset of VS Code's color theme JSON, comments allowed:
+
+```jsonc
+{
+  "name": "Night Owl Dark",
+  "type": "dark", // or "light"
+  "family": "night-owl", // optional: else the file name without -light/-dark
+  "colors": { "editor.background": "#011627", "editor.foreground": "#d6deeb" },
+  "tokenColors": [{ "scope": "comment", "settings": { "foreground": "#7f9f8f" } }],
+}
+```
+
+- `colors`: VS Code workbench ids for the editor, side bar, tabs, panel and status bar (`editor.background`, `sideBar.background`, `statusBar.foreground`, …), or `semola.<token>` for the app's own tokens; `#RGB`, `#RRGGBB` and translucent `#RGBA`/`#RRGGBBAA` (mixed over the editor background).
+- `tokenColors`: TextMate scopes (`comment`, `keyword`, `keyword.control`, `string`, `constant.numeric`, `entity.name.type`, `entity.name.function`, `variable`, `entity.name.tag`, `markup.heading`, …); the most specific scope wins.
+- Anything a theme leaves out comes from Semola Classic; other keys are ignored, so many VS Code themes load as they are.
+- At most 100 files of 1 MB each; a file that cannot be read is skipped. A light and a dark file with the same family make one family.
+- User themes are not checked for contrast; the log counts those below 4.5:1.
+
+**Log events.** `ui.theme {scheme, source, family, theme, fallback}` at each change of the colors shown, `theme.pick {family, outcome}` after Color Theme…, `themes.list` and `theme.users` with counts, `theme.user {file, error}` for a file skipped; never a theme's content.
 
 ### Language
 
@@ -254,7 +292,7 @@ All of Linguist's rules (450 Ruby patterns) are translated to JavaScript, none d
 
 **Highlighting.** The editor colors the file in the active tab as its language: 301 of the registry's languages, those Linguist links to a CodeMirror mode. The common ones (C and C++, Java, JavaScript, TypeScript, JSX/TSX, JSON, Python, HTML and templates that embed it, CSS, Less, SCSS, Sass, XML, Markdown, Rust, SQL, PHP, YAML, Go, Vue, WebAssembly) use CodeMirror's own parsers; the others use its stream modes. Each language is loaded the first time a file of that language is shown, so starting the app costs nothing more.
 - Plain text: languages without a CodeMirror mode, nine whose mode has no CodeMirror 6 version (Haml, Slim, Smarty, Latte, Mustache, Twig, Closure Templates, reStructuredText, Literate Haskell), and large files (above the large-file threshold).
-- Colors follow the light or dark appearance, in a style close to VS Code's Modern themes with our own values (at least 4.5:1 contrast); the themes of `m1-themes` will replace them.
+- Colors come from the color theme (see [Look](#look)); each theme has its own syntax colors.
 - After Save As to another extension the colors follow the new language.
 
 **Log events.** `highlight.load {language, mode, ms, outcome}` the first time a CodeMirror mode is loaded (`loaded` or `failed`; no path or text), `doc.language {id, by}` for every detection (the language and the step that decided, no path or text) `language.learning {action, language, corrections}` and `language.pick {id, scope, by}` (the language chosen, `now`, `file`, `extension` or `auto`, and how it was found before; no path or text).
@@ -456,6 +494,8 @@ Settings are stored in `settings.json` in the data directory, as one flat JSON o
 | Key | Values | Default | Takes effect |
 | --- | --- | --- | --- |
 | `ui.colorScheme` | `system`, `light`, `dark` | `system` | at once |
+| `ui.theme` | a theme family id | `semola-classic` | at once |
+| `window.titleBarStyle` | `custom`, `native` | `custom` | next start |
 | `ui.locale` | `system`, `en`, `it` | `system` | at once |
 | `log.captureContent` | `true`, `false` | `true` | at the next start |
 | `log.level` | `error`, `warn`, `info`, `debug`, `trace` | `info` | at the next start |

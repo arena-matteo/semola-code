@@ -56,6 +56,8 @@ describe("buildRows", () => {
     const rows = buildRows(storeWith({}));
     expect(rows.map((r) => [r.key, r.control, r.title, r.value, r.modified])).toEqual([
       ["ui.colorScheme", "select", "Color scheme", "system", false],
+      ["ui.theme", "text", "Color theme", "semola-classic", false],
+      ["window.titleBarStyle", "select", "Title bar", "custom", false],
       ["ui.locale", "select", "Interface language", "system", false],
       ["log.captureContent", "checkbox", "Record content in the log", true, false],
       ["log.level", "select", "Log level", "info", false],
@@ -116,6 +118,8 @@ describe("filterRows", () => {
       "",
       [
         "ui.colorScheme",
+        "ui.theme",
+        "window.titleBarStyle",
         "ui.locale",
         "log.captureContent",
         "log.level",
@@ -132,6 +136,8 @@ describe("filterRows", () => {
       "   ",
       [
         "ui.colorScheme",
+        "ui.theme",
+        "window.titleBarStyle",
         "ui.locale",
         "log.captureContent",
         "log.level",
@@ -150,7 +156,7 @@ describe("filterRows", () => {
     ["ui.locale", ["ui.locale"]],
     ["dark", ["ui.colorScheme"]],
     ["errors only", ["log.level"]],
-    ["next start", ["log.captureContent", "log.level"]],
+    ["next start", ["window.titleBarStyle", "log.captureContent", "log.level"]],
     ["nothing-matches", []],
   ])("%j → %j", (query, expected) => expect(keys(query)).toEqual(expected));
 

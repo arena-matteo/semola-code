@@ -10,6 +10,7 @@ macro_rules! invoke_handler {
             crate::gateway::app::get_app_info,
             crate::gateway::settings::read_settings,
             crate::gateway::settings::write_settings,
+            crate::gateway::settings::list_user_themes,
             crate::gateway::files::read_file,
             crate::gateway::files::read_file_chunk,
             crate::gateway::files::close_large_read,

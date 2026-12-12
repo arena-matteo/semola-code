@@ -1,5 +1,5 @@
 import { call } from "./call";
-import type { AppInfo, IpcError, IpcErrorCode, Settings, SettingsFile } from "./types";
+import type { AppInfo, IpcError, IpcErrorCode, Settings, SettingsFile, UserThemes } from "./types";
 
 const CODES: readonly IpcErrorCode[] = [
   "NotFound",
@@ -16,6 +16,11 @@ const CODES: readonly IpcErrorCode[] = [
 /** Version, OS and data directory of the running app. */
 export function getAppInfo(): Promise<AppInfo> {
   return call("get_app_info");
+}
+
+/** The user's color themes in `<data>/themes`, read-only (m1-themes). */
+export function listUserThemes(): Promise<UserThemes> {
+  return call("list_user_themes");
 }
 
 /** Reads a settings file from the data directory; a missing file reads as `{}`. */

@@ -1,0 +1,165 @@
+{
+  "schema_version": "2.0",
+  "task_id": "m1-title-bar",
+  "handoff_id": "m1-title-bar.report.S2.r1",
+  "revision": 1,
+  "created_at": "2026-12-12T20:48:51Z",
+  "stage": "report",
+  "producer": "Executor",
+  "consumer": "User",
+  "predecessor": {
+    "path": "WORKFLOW_HANDOFFS/m1-title-bar/plan.r1.approved.json",
+    "handoff_id": "m1-title-bar.plan.r1.approved",
+    "revision": 1,
+    "sha256": "39b515b2097e7e4058d62f01a78a58cb995e4e479ffb2957b30d84cb5bd881f1"
+  },
+  "intent": {
+    "objective": "A title bar drawn by the app in the colors of the selected color theme on Linux and Windows (no system bar, no Wayland icon), with drag, double-click to maximize, minimize/maximize/close buttons and native traffic lights on macOS; a window.titleBarStyle setting to go back to the system bar.",
+    "task_class": "substantial"
+  },
+  "scope": {
+    "allowed_paths": [
+      "src",
+      "src-tauri",
+      "README.md",
+      "CHANGELOG.md",
+      "docs/ARCHITECTURE.md",
+      "docs/FEATURES.md",
+      "docs/ROADMAP.md",
+      "WORKFLOW_HANDOFFS/m1-title-bar"
+    ],
+    "exclusions": [
+      "The in-app syntax palette editor (EV-004, TH-04)",
+      "The taskbar icon of the portable app (needs an installed .desktop file)",
+      "Menus in the title bar",
+      "Showing the open file or folder in the title"
+    ],
+    "constraints": [
+      "The title bar follows the selected theme, family and light/dark (owner)",
+      "macOS keeps its native window buttons",
+      "Closing from our button goes through the same unsaved-changes question",
+      "Only the window permissions of THINK 5 are added, main window only",
+      "Every bundled theme passes the TEXT_ON contrast pairs at 4.5:1, the title pairs included (test)",
+      "No content in logs",
+      "IT and EN strings (parity test)",
+      "Verification commands are single exact commands",
+      "Every edited file must be inside the current step's paths",
+      "Merge only after green CI on the three systems and the owner's check",
+      "No-reply identity only"
+    ]
+  },
+  "context": {
+    "facts": [],
+    "assumptions": [],
+    "blocking_unknowns": []
+  },
+  "artifacts": [
+    {
+      "id": "PLAN",
+      "path": "WORKFLOW_HANDOFFS/m1-title-bar/plan.r1.approved.json",
+      "purpose": "Approved plan executed by this report",
+      "sha256": "39b515b2097e7e4058d62f01a78a58cb995e4e479ffb2957b30d84cb5bd881f1"
+    }
+  ],
+  "acceptance_criteria": [
+    {
+      "id": "AC1",
+      "condition": "THINK 3: palette tokens titleBg, titleText, titleMuted mapped from titleBar.* ids, values in the 12 bundled themes, TEXT_ON title pairs at 4.5:1, a user theme without them derives them from its own palette; tests; npm run verify passes.",
+      "verification": {
+        "kind": "command",
+        "instruction": "npm run verify",
+        "expected_result": "exit 0",
+        "match": {
+          "exit_code": 0
+        }
+      }
+    },
+    {
+      "id": "AC2",
+      "condition": "THINK 1, 2, 4, 5, 7, 8: decorations off on Linux and Windows, macOS overlay config, the window permissions, TitleBar.svelte (drag region, double-click, minimize/maximize-restore/close, macOS layout, window edge), window.control and window.titleBar logged, IT/EN; tests; npm run verify passes.",
+      "verification": {
+        "kind": "command",
+        "instruction": "npm run verify",
+        "expected_result": "exit 0",
+        "match": {
+          "exit_code": 0
+        }
+      }
+    },
+    {
+      "id": "AC3",
+      "condition": "THINK 6: setting window.titleBarStyle custom|native applied at once (setDecorations and the bar hidden), IT/EN, logged; tests; npm run verify passes.",
+      "verification": {
+        "kind": "command",
+        "instruction": "npm run verify",
+        "expected_result": "exit 0",
+        "match": {
+          "exit_code": 0
+        }
+      }
+    },
+    {
+      "id": "AC4",
+      "condition": "THINK 10: README, ARCHITECTURE, CHANGELOG, FEATURES UI-03 and ROADMAP T70 with D17; npm run verify passes.",
+      "verification": {
+        "kind": "command",
+        "instruction": "npm run verify",
+        "expected_result": "exit 0",
+        "match": {
+          "exit_code": 0
+        }
+      }
+    },
+    {
+      "id": "AC5",
+      "condition": "THINK 11: the owner's check recorded; PR into env/dev, CI green on Ubuntu, macOS and Windows, squash-merge.",
+      "verification": {
+        "kind": "command",
+        "instruction": "gh run list --branch feat/m1-title-bar --workflow CI --limit 1",
+        "expected_result": "the latest run is listed",
+        "match": {
+          "exit_code": 0
+        }
+      }
+    }
+  ],
+  "approval": {
+    "status": "pending",
+    "evidence": null
+  },
+  "payload": {
+    "plan_ref": "PLAN",
+    "step_id": "S2",
+    "status": "PASS",
+    "correction_cycles": 3,
+    "changed_paths": [
+      "src-tauri/capabilities/default.json",
+      "src-tauri/src/gateway/dialogs.rs",
+      "src-tauri/src/gateway/logs.rs",
+      "src-tauri/tauri.conf.json",
+      "src-tauri/tauri.macos.conf.json",
+      "src/App.svelte",
+      "src/app/TitleBar.svelte",
+      "src/app/Workbench.svelte",
+      "src/app/contributions/reference/en.json",
+      "src/app/contributions/reference/it.json",
+      "src/app/contributions/workbench/locales/en.json",
+      "src/app/contributions/workbench/locales/it.json",
+      "src/app/title-bar.test.ts",
+      "src/lib/ipc/window.ts"
+    ],
+    "results": [
+      {
+        "criterion_ref": "AC2",
+        "status": "PASS",
+        "evidence": "exit_code=0; output_sha256=9506b563e15e51e4f8c0e80367284748502bdd0b0f7b89e4800a9d9b32d2744f; tauri.conf.json main window decorations false; tauri.macos.conf.json (merged on macOS only) the same window with decorations, titleBarStyle Overlay, hiddenTitle; capabilities/default.json adds core:window:allow-start-dragging, allow-minimize, allow-toggle-maximize, allow-close, allow-set-decorations (main window only). src/lib/ipc/window.ts WindowControls over getCurrentWindow, each call a no-op outside Tauri. src/app/TitleBar.svelte: APP_TITLE centred, data-tauri-drag-region on the bar and the title (not on the buttons), minimize / maximize-restore (follows isMaximized after each resize) / close, dimmed title on focus loss, macOS 78 px for the system buttons and no own buttons, colors --wb-title-*, close red on hover. Workbench: the bar first, a 1 px --wb-border edge while not maximized (not on macOS), window.control {action} logged; App logs window.titleBar {style, platform} at start. IT/EN strings. Tests: title-bar.test.ts (8: layout and drag region, buttons and log, restore state and edge, focus, macOS, IT, no-op outside Tauri, configuration and the exact capability). Rust guards updated: capabilities_grant_only_core_and_log lists the five window permissions; dialog_capability_grants_no_dialog_or_fs_permission now checks that no dialog: or fs: permission is granted. npm run verify exit 0 (943 tests). Debug build launched on KDE Wayland with Vite: starts, logs window.titleBar, no permission error. Three cycles: two layout tests counted every log event (the start event moved to App.svelte), the title was a hard-coded string (APP_TITLE), the Rust guards pinned the old permission list.",
+        "evidence_ref": {
+          "path": "WORKFLOW_HANDOFFS/m1-title-bar/evidence/S2.AC2.r1.json",
+          "sha256": "e89a52cc1c8db7990d50c383c563b1835b5b2f5eb48959e2949bc46945fd3a6e"
+        }
+      }
+    ],
+    "next_step": "S3"
+  },
+  "next_action": "Human reviews the report; the next step starts only on an explicit go-ahead."
+}

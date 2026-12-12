@@ -43,6 +43,10 @@
     "title": "command.workbench.action.switchLanguage",
     "category": "command.category.preferences"
   },
+  "workbench.action.selectTheme": {
+    "title": "command.workbench.action.selectTheme",
+    "category": "command.category.preferences"
+  },
   "workbench.action.clearLanguageLearning": {
     "title": "command.workbench.action.clearLanguageLearning",
     "category": "command.category.preferences"

@@ -1,0 +1,106 @@
+S2 generation (2026-12-12): the ten new themes were written by a scratch script from a few base colors per theme (our own values, inspired by the styles), the rest derived (gutter, tabs, panel text and muted from the editor; warning background as 16% of the theme's orange over the editor background); any text color below 4.5:1 on one of its TEXT_ON backgrounds was moved in lightness until 4.6:1. Output:
+Semola Light: lowest contrast 4.66; 1 adjustment(s)
+   syntaxNumber #b0560b->#ab540b on activeLineBg
+Semola Dark: lowest contrast 4.73; 1 adjustment(s)
+   segmentMuted #9da2a8->#a9aeb0 on segmentBg
+GitHub Style Light: lowest contrast 4.79; 1 adjustment(s)
+   segmentMuted #57606b->#535a65 on segmentBg
+GitHub Style Dark: lowest contrast 4.64; 1 adjustment(s)
+   segmentMuted #8c959f->#98a1a7 on segmentBg
+Solarized Style Light: lowest contrast 4.61; 35 adjustment(s)
+   sidebarMuted #5f6f72->#5d6c6f on sidebarBg
+   gutterText #5f6f72->#5b696c on activeLineBg
+   editorText #4f6169->#4b5b63 on foldPlaceholderBg
+   panelMuted #5f6f72->#5d6c6f on panelBg
+   segmentMuted #5f6f72->#515a5d on segmentBg
+   syntaxKeyword #7a8a00->#687600 on editorBg
+   syntaxKeyword #687600->#5f6c00 on activeLineBg
+   syntaxControl #7a8a00->#687600 on editorBg
+   syntaxControl #687600->#5f6c00 on activeLineBg
+   syntaxString #2a9086->#24786e on editorBg
+   syntaxString #24786e->#23746a on activeLineBg
+   syntaxNumber #d02f6e->#cc2e6c on editorBg
+   syntaxNumber #cc2e6c->#c02b66 on activeLineBg
+   syntaxComment #7f9196->#637176 on editorBg
+   syntaxComment #637176->#5f6b70 on activeLineBg
+   syntaxType #b27d00->#946500 on editorBg
+   syntaxType #946500->#8a5f00 on activeLineBg
+   syntaxFunction #2a7fc4->#2673b4 on editorBg
+   syntaxFunction #2673b4->#236aa8 on activeLineBg
+   syntaxVariable #2a7fc4->#2673b4 on editorBg
+   syntaxVariable #2673b4->#236aa8 on activeLineBg
+   syntaxProperty #2a7fc4->#2673b4 on editorBg
+   syntaxProperty #2673b4->#236aa8 on activeLineBg
+   syntaxTag #2a7fc4->#2673b4 on editorBg
+   syntaxTag #2673b4->#236aa8 on activeLineBg
+   syntaxAttribute #b27d00->#946500 on editorBg
+   syntaxAttribute #946500->#8a5f00 on activeLineBg
+   syntaxMeta #c4501a->#ba4c18 on editorBg
+   syntaxMeta #ba4c18->#b04816 on activeLineBg
+   syntaxHeading #7a8a00->#687600 on editorBg
+   syntaxHeading #687600->#5f6c00 on activeLineBg
+   syntaxLink #2a7fc4->#2673b4 on editorBg
+   syntaxLink #2673b4->#236aa8 on activeLineBg
+   syntaxInvalid #d4302e->#d22d2b on editorBg
+   syntaxInvalid #d22d2b->#c62a28 on activeLineBg
+Solarized Style Dark: lowest contrast 4.61; 31 adjustment(s)
+   editorMuted #7d9094->#809296 on editorBg
+   gutterText #7d9094->#809296 on gutterBg
+   gutterText #809296->#8f9ca0 on activeLineBg
+   editorText #93a2a2->#a8b0b0 on selectionBg
+   panelMuted #7d9094->#809296 on panelBg
+   segmentText #93a2a2->#cccece on segmentActiveBg
+   segmentMuted #7d9094->#a1a8ac on segmentBg
+   syntaxKeyword #8a9a00->#94a400 on activeLineBg
+   syntaxControl #8a9a00->#94a400 on activeLineBg
+   syntaxString #2fa49a->#31aca2 on activeLineBg
+   syntaxNumber #d9417c->#e26597 on editorBg
+   syntaxNumber #e26597->#e675a3 on activeLineBg
+   syntaxComment #6c8288->#7f9298 on editorBg
+   syntaxComment #7f9298->#8e9ca2 on activeLineBg
+   syntaxType #c09000->#c59400 on activeLineBg
+   syntaxFunction #2f8cd4->#4396d9 on editorBg
+   syntaxFunction #4396d9->#539edd on activeLineBg
+   syntaxVariable #2f8cd4->#4396d9 on editorBg
+   syntaxVariable #4396d9->#539edd on activeLineBg
+   syntaxProperty #2f8cd4->#4396d9 on editorBg
+   syntaxProperty #4396d9->#539edd on activeLineBg
+   syntaxTag #2f8cd4->#4396d9 on editorBg
+   syntaxTag #4396d9->#539edd on activeLineBg
+   syntaxAttribute #c09000->#c59400 on activeLineBg
+   syntaxMeta #cf5a22->#e06f3a on editorBg
+   syntaxMeta #e06f3a->#e57e4e on activeLineBg
+   syntaxHeading #8a9a00->#94a400 on activeLineBg
+   syntaxLink #2f8cd4->#4396d9 on editorBg
+   syntaxLink #4396d9->#539edd on activeLineBg
+   syntaxInvalid #e0403d->#e96461 on editorBg
+   syntaxInvalid #e96461->#ed7473 on activeLineBg
+Modern Light: lowest contrast 4.78; 1 adjustment(s)
+   syntaxType #1d7a8c->#1c7688 on activeLineBg
+Modern Dark: lowest contrast 5.22; 0 adjustment(s)
+Gruvbox Style Light: lowest contrast 4.64; 13 adjustment(s)
+   segmentMuted #665d55->#574f4b on segmentBg
+   syntaxString #79740f->#6f6c0d on editorBg
+   syntaxString #6f6c0d->#6a680c on activeLineBg
+   syntaxComment #7c6f63->#76695f on editorBg
+   syntaxComment #76695f->#70635b on activeLineBg
+   syntaxType #b37512->#906010 on editorBg
+   syntaxType #906010->#8b5d0f on activeLineBg
+   syntaxFunction #437a58->#417756 on editorBg
+   syntaxFunction #417756->#3d7152 on activeLineBg
+   syntaxTag #437a58->#417756 on editorBg
+   syntaxTag #417756->#3d7152 on activeLineBg
+   syntaxAttribute #b37512->#906010 on editorBg
+   syntaxAttribute #906010->#8b5d0f on activeLineBg
+Gruvbox Style Dark: lowest contrast 4.67; 11 adjustment(s)
+   segmentMuted #a89b85->#b2a594 on segmentBg
+   syntaxKeyword #fb4935->#fb5744 on editorBg
+   syntaxKeyword #fb5744->#fb6d5d on activeLineBg
+   syntaxControl #fb4935->#fb5744 on editorBg
+   syntaxControl #fb5744->#fb6d5d on activeLineBg
+   syntaxComment #938576->#998e7f on editorBg
+   syntaxComment #998e7f->#a1988b on activeLineBg
+   syntaxHeading #fb4935->#fb5744 on editorBg
+   syntaxHeading #fb5744->#fb6d5d on activeLineBg
+   syntaxInvalid #fb4935->#fb5744 on editorBg
+   syntaxInvalid #fb5744->#fb6d5d on activeLineBg

@@ -1,6 +1,6 @@
 # Semola Code — Roadmap
 
-Status: draft, 2026-12-04; text-conversion tasks added 2026-12-05 by evolution EV-001, activity-log tasks by EV-002; file icons, git, accounts and Claude on 2026-12-12 by EV-003. Workflow task: `roadmap`. Inputs: `docs/FEATURES.md`, `docs/STACK_DECISION.md`, `project-context.md`.
+Status: draft, 2026-12-04; text-conversion tasks added 2026-12-05 by evolution EV-001, activity-log tasks by EV-002; file icons, git, accounts and Claude on 2026-12-12 by EV-003; the title bar `m1-title-bar` on 2026-12-12 at the owner's request (D17). Workflow task: `roadmap`. Inputs: `docs/FEATURES.md`, `docs/STACK_DECISION.md`, `project-context.md`.
 
 This file is a backlog of **task requests**. Each fenced `TASK REQUEST` block below is self-contained and can be pasted into the Promptizer stage, one at a time, in order. Nothing here is started. A task begins only when the owner pastes it. Each task then gets its own `WORKFLOW_HANDOFFS/<slug>/`, its own plan, and a human approval of that exact plan revision.
 
@@ -28,6 +28,7 @@ Inconsistencies and gaps found while reading the three inputs, each with its res
 | D14 | The owner asked on 2026-12-09, after T20, for an intermediate branch: `main` = PROD, `env/dev` = SYST TEST, feature branches cut from `env/dev`. Until then every task was squash-merged into `main`. | Task branches start from `env/dev` and are squash-merged into it; a pull request `env/dev` → `main` with a merge commit promotes to PROD, then `env/dev` is fast-forwarded; hotfixes go from `main` and are merged back. CI runs on both branches (perf on `main` only); `env/dev` is the default branch; `.githooks/pre-push` refuses direct pushes to both. Task `env-dev-branching` (CONTRIBUTING §Branches). | Finished tasks are tested together before they reach what is released, and teams can work on modules in parallel (module architecture: next task, issue #31). |
 | D15 | The owner asked on 2026-12-11 for a modular structure so that teams can own confined modules and test only integration and non-regression between them, and decided the layers FE → gateway → lib-BE4FE → core, BE4FE modules that communicate only through the core, and the Session contents. The code was one Rust crate with commands in `lib.rs` and `dialog.rs`, and 7 module dependencies broke those layers. | ADR-0002 in [ARCHITECTURE.md](ARCHITECTURE.md); `npm run check:layers` in `npm run verify` with a baseline of the 7 violations that may only shrink; refactor tasks A1–A4 ([Architecture refactor](#architecture-refactor)) before T21, then native file dialogs as the first module built under the rules. Task `arch-module-boundaries`. | Boundaries that a tool checks hold when several people work in parallel; a baseline lets the check start today without a big-bang refactor. |
 | D16 | The owner asked on 2026-12-12 for colored file and folder icons in the explorer, git status, GitHub/GitLab accounts with project and commit-history browsing in a graphical section, Claude chat in the app and Claude Code from its terminal. FEATURES listed "Git integration UI" as Won't. | Evolution EV-003: FX-06 `m1-file-icons` (M1, after `m1-themes`), SC-01 `m2-git-status` (M2), AI-02 as a profile in `m2-terminal-profiles`, and a new milestone M4 Integrations: `m4-git-history`, `m4-git-accounts`, `m4-remote-history`, `m4-claude-chat`; KB §p; Architecture §Credentials. | Icons need the themes' colors; read-only local status needs no account; network and credentials come after v1.0 and under one rule, so no secret ever reaches settings or logs. |
+| D17 | At the check of `m1-themes` (2026-12-12) the owner found the window's title bar light under dark themes, with the Wayland "W" icon: on KDE Wayland KWin draws it in the system's colors. | Task T70 `m1-title-bar` (feature UI-03, M1): a title bar drawn by the app in the theme's colors on Linux and Windows, native buttons kept on macOS, the setting `window.titleBarStyle` to use the system's bar from the next start (KWin Wayland cannot add it to an open window, found at the owner's check of S6); at the owner's check after its S2 the Settings drop-down (a native list in GTK colors) was redrawn by the app too. | The window follows the selected theme from top to bottom, as the owner asked ("falla abbinata al tema che si seleziona in app"). |
 
 ## Architecture
 
@@ -180,7 +181,7 @@ npm run perf:check      # budgets (warn-only until 3 green runs, then failing)
 | Milestone | Goal | Tasks |
 | --- | --- | --- |
 | **M0 Skeleton** | Runnable Tauri app with workbench layout and a plain editor, portable data dir, activity log, CI on 3 OS, per-OS portable artifacts, measured performance baseline. | 9 |
-| **M1 MVP** | Daily-usable editor: multi-root explorer with file icons, tabs, highlighting and detection, themes, terminal, JSON/XML outline, epoch converter, save-format suggestion, basic autocomplete, text conversions (Base64, URL), log access, IT/EN UI. | 27 |
+| **M1 MVP** | Daily-usable editor: multi-root explorer with file icons, tabs, highlighting and detection, themes, terminal, JSON/XML outline, epoch converter, save-format suggestion, basic autocomplete, text conversions (Base64, URL), log access, IT/EN UI. | 28 |
 | **M2 Full** | Formatter + user-defined rules (engine and UI), JSON/XML/text comparator, split view, session restore, search, snippets, theme import, terminal profiles (with Claude Code), git status, more text conversions, language-aware auto-correction. | 25 |
 | **M3 Later** | Optional extras: minimap, .code-workspace import, external formatter hook, LSP client. | 4 |
 | **M4 Integrations** | Git history with a graph, GitHub/GitLab accounts and remote history, Claude chat (EV-003, 2026-12-12). | 4 |
@@ -935,6 +936,25 @@ Narrowest verification: npm run test -- --run file-icons (PROPOSED; real command
 HIGH-risk triggers: new dependency or bundled third-party assets
 ```
 
+
+#### T70 `m1-title-bar` — Title bar drawn by the app
+
+Risk: MEDIUM (window decorations, the main window created by Rust, four window-control permissions). Features: UI-03. Plan: 8 steps (revision 3). Branch: `feat/m1-title-bar`. Added on 2026-12-12 at the owner's request (D17), delivered by its own plan: `WORKFLOW_HANDOFFS/m1-title-bar/`.
+
+```text
+TASK REQUEST — recorded after the fact (the owner asked directly)
+Slug: m1-title-bar
+Intent: A title bar drawn by the app in the colors of the selected color theme on Linux and Windows (no system bar, no Wayland icon), with drag, double-click to maximize, minimize/maximize/close buttons and native buttons on macOS; a window.titleBarStyle setting, read at start, to use the system bar; the Settings drop-down and checkboxes drawn in the theme's colors.
+Task class: substantial
+Context: D17; UI-03; m1-themes. Audit trail: WORKFLOW_HANDOFFS/m1-title-bar/.
+Constraints: The bar follows the selected theme (family and light/dark). Only the window-control permissions it needs, main window only. Closing asks about unsaved changes as before. Every bundled theme passes 4.5:1 for the title colors. Plan approved by the owner (r2), one Conventional Commit per step on branch feat/m1-title-bar, no-reply identity only.
+Expected evidence: Vitest: title bar, configuration and capability, title colors, drop-down; the owner's check on KDE Wayland.
+Out of scope: The in-app syntax palette editor (EV-004, TH-04); the taskbar icon of the portable app; menus or the file name in the title bar. Fixes to delivered work go through skills/change-assurance/SKILL.md, not this task.
+Depends on: m1-themes
+Narrowest verification: npm run verify
+HIGH-risk triggers: none
+```
+
 #### T35 `m1-mvp-release` — MVP hardening and v0.1.0 draft release
 
 Risk: **HIGH-risk candidate — release step**. Features: — (enabling task). Expected plan size: 4 steps. Branch: `chore/m1-mvp-release`.
@@ -948,7 +968,7 @@ Context: Milestone M1 demo script and acceptance criteria in docs/ROADMAP.md. Pr
 Constraints: Defects found here go through change-assurance on the owning task; this task only records, tags and drafts. Plan ≤ 6 atomic steps, one Conventional Commit per step on branch chore/m1-mvp-release, no-reply identity only, manual handoffs, human approval of the exact plan revision before any edit.
 Expected evidence: Regression output on 3 OS; perf table; demo checklist ticked by the owner; draft release URL.
 Out of scope: New features. Fixes to delivered work go through skills/change-assurance/SKILL.md, not this task.
-Depends on: m1-settings-ui, m1-editing-essentials, m1-large-file-mode, m1-file-watching, m1-terminal-panel, m1-outline-json-xml, m1-suggest-save-format, m1-epoch-converter, m1-autocomplete-basic, m1-layout-persistence, m1-text-conversions, m1-log-access, m1-file-icons
+Depends on: m1-settings-ui, m1-title-bar, m1-editing-essentials, m1-large-file-mode, m1-file-watching, m1-terminal-panel, m1-outline-json-xml, m1-suggest-save-format, m1-epoch-converter, m1-autocomplete-basic, m1-layout-persistence, m1-text-conversions, m1-log-access, m1-file-icons
 Narrowest verification: npm run verify && npm run test:e2e && npm run perf:check (PROPOSED; real command per project-context.md after M0)
 HIGH-risk triggers: release step
 ```
@@ -1607,6 +1627,7 @@ HIGH-risk triggers: credentials; network access; new dependencies (HTTP client o
 | PL-03 | Lightweight budgets | `m0-perf-baseline` |
 | DG-01 | Activity log | `m0-activity-log` |
 | UI-01 | Workbench layout | `m0-tauri-scaffold`, `m0-workbench-layout` |
+| UI-03 | Title bar drawn by the app | `m1-title-bar` |
 | ED-01 | Core text editing | `m0-editor-core` |
 | ED-02 | Undo/redo | `m0-editor-core`, `m1-tabs-documents` |
 | ED-03 | Multi-cursor and column selection | `m1-editing-essentials` |

@@ -1,7 +1,7 @@
 <script lang="ts">
   // The workbench shell: activity bar, side bar, editor area, panel and status bar,
   // with two splitters. Layout state lives in the layout store (single source of truth).
-  import { onMount } from "svelte";
+  import { onMount, untrack } from "svelte";
   import { t } from "../lib/i18n";
   import type { AppInfo } from "../lib/ipc/types";
   import ActivityBar from "./ActivityBar.svelte";
@@ -80,6 +80,15 @@
   import type { EditorApi } from "../lib/editor/CodeEditor.svelte";
   import type { ViewUpdate } from "@codemirror/view";
   import { isMacPlatform } from "./platform";
+  import TitleBar from "./TitleBar.svelte";
+  import {
+    titleBarNext as appTitleBarNext,
+    titleBarStyle as appTitleBarStyle,
+    type TitleBarStyle,
+  } from "./title-bar-style";
+  import type { Readable } from "svelte/store";
+  import { APP_TITLE } from "../lib/app-info";
+  import { windowControls as tauriWindow, type WindowControls } from "../lib/ipc/window";
   import { afterNextPaint, reportReady } from "../lib/ready-events";
   import { registerHandlers, type WorkbenchContext } from "./commands/context";
   import { SHOW_COMMANDS, layoutCommands } from "./commands/layout";
@@ -87,6 +96,9 @@
   import { preferenceCommands } from "./commands/preferences";
   import { createClearLearning, languageCommands } from "./commands/languages";
   import { createChangeLanguageMode } from "./commands/language-mode";
+  import { createSelectTheme, themeCommands } from "./commands/theme";
+  import { activeThemeController } from "./style/scheme";
+  import { loadUserThemes } from "./style/user-themes";
   import { languageById, languages, learning, PLAIN_TEXT } from "../lib/languages";
   import { createLogActions, logCommands } from "./commands/logs";
   import { createTabActions, tabCommands } from "../lib/editor/tab-commands";
@@ -125,6 +137,12 @@
     /** The workspace and the explorer tree (m1-explorer-multiroot); the app's when not given. */
     workspace?: WorkspaceStore;
     tree?: ExplorerTree;
+    /** The window's own controls for the title bar (m1-title-bar); Tauri's when not given. */
+    windowControls?: WindowControls;
+    /** `native` hides the app's bar (window.titleBarStyle); the app's setting when not given. */
+    titleBarStyle?: Readable<TitleBarStyle>;
+    /** The title bar of the next start, when the setting changed (m1-title-bar, THINK 13). */
+    titleBarNext?: Readable<TitleBarStyle | null>;
   }
   let {
     info,
@@ -147,7 +165,44 @@
     statusItems = createStatusBarItems(),
     workspace = appWorkspace,
     tree = appExplorer,
+    windowControls = tauriWindow,
+    titleBarStyle = appTitleBarStyle,
+    titleBarNext = appTitleBarNext,
   }: Props = $props();
+  const customTitleBar = $derived($titleBarStyle === "custom");
+  // A changed title bar applies at the next start: said once per change.
+  $effect(() => {
+    if ($titleBarNext !== null) untrack(() => say(t("titleBar.nextStart")));
+  });
+
+  // The title bar drawn by the app (m1-title-bar, THINK decisions 2, 4 and 7): the window's
+  // maximized and focused state, and the buttons, logged as window.control.
+  let maximized = $state(false);
+  let focused = $state(true);
+  $effect(() => {
+    const controls = windowControls;
+    let alive = true;
+    const unlisten: (() => void)[] = [];
+    const refresh = () =>
+      void controls.isMaximized().then((value) => {
+        if (alive) maximized = value;
+      });
+    refresh();
+    void controls.onResized(refresh).then((off) => (alive ? unlisten.push(off) : off()));
+    void controls
+      .onFocusChanged((value) => (focused = value))
+      .then((off) => (alive ? unlisten.push(off) : off()));
+    return () => {
+      alive = false;
+      for (const off of unlisten) off();
+    };
+  });
+  function windowAction(action: "minimize" | "maximize" | "restore" | "close") {
+    log("window.control", { action });
+    if (action === "minimize") void windowControls.minimize();
+    else if (action === "close") void windowControls.close();
+    else void windowControls.toggleMaximize();
+  }
 
   const actions = $derived(createLayoutActions(store, log));
 
@@ -235,7 +290,7 @@
       clearTimeout(messageTimer);
       message = { text, warning: false };
     },
-    quickPick: (title, items, activeId) => quickPick(title, items, activeId),
+    quickPick: (title, items, activeId, onactive) => quickPick(title, items, activeId, onactive),
     closePick: () => closePick(),
     pickOpen: () => pick !== null,
     logInfo: () => logInfo,
@@ -300,16 +355,22 @@
     items: QuickPickItem[];
     activeId?: string;
     onpick: (id: string) => void;
+    onactive?: (id: string) => void;
   } | null>(null);
   let pickFocus: HTMLElement | null = null;
 
   /** Shows a quick pick; resolves to the picked id, or null when cancelled. */
-  function quickPick(title: string, items: QuickPickItem[], activeId?: string) {
+  function quickPick(
+    title: string,
+    items: QuickPickItem[],
+    activeId?: string,
+    onactive?: (id: string) => void,
+  ) {
     if (!pick) {
       pickFocus = document.activeElement instanceof HTMLElement ? document.activeElement : null;
     }
     return new Promise<string | null>((resolve) => {
-      pick = { title, items, activeId, onpick: (id) => resolve(id) };
+      pick = { title, items, activeId, onpick: (id) => resolve(id), onactive };
       cancelPick = () => resolve(null);
     });
   }
@@ -842,6 +903,12 @@
         createClearLearning(ctx, learning, languageById),
         createChangeLanguageMode(ctx, { learning, languages, languageById }),
       ),
+      themeCommands(
+        ctx,
+        createSelectTheme(ctx, activeThemeController, () =>
+          loadUserThemes(activeThemeController()),
+        ),
+      ),
       logCommands(ctx, logs, openMarker),
       tabCommands(ctx, tabs),
       encodingCommands(ctx, encoding),
@@ -942,7 +1009,18 @@
   });
 </script>
 
-<div class="workbench">
+<div class="workbench" class:framed={customTitleBar && !mac && !maximized}>
+  {#if customTitleBar}
+    <TitleBar
+      title={APP_TITLE}
+      {mac}
+      {maximized}
+      {focused}
+      onminimize={() => windowAction("minimize")}
+      ontogglemaximize={() => windowAction(maximized ? "restore" : "maximize")}
+      onclose={() => windowAction("close")}
+    />
+  {/if}
   <div class="main" bind:this={main}>
     <ActivityBar
       activeView={current.activeView}
@@ -1113,6 +1191,7 @@
         items={pick.items}
         activeId={pick.activeId}
         onpick={pick.onpick}
+        onactive={pick.onactive}
         oncancel={() => {
           cancelPick();
           closePick();
@@ -1138,6 +1217,11 @@
     display: flex;
     flex-direction: column;
     overflow: hidden;
+  }
+  /* Without the system's decorations the window has no edge of its own (m1-title-bar, THINK 4). */
+  .workbench.framed {
+    box-sizing: border-box;
+    border: 1px solid var(--wb-border);
   }
   .main {
     flex: 1;

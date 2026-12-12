@@ -1,0 +1,159 @@
+{
+  "schema_version": "2.0",
+  "task_id": "m1-title-bar",
+  "intent": {
+    "objective": "A title bar drawn by the app in the colors of the selected color theme on Linux and Windows (no system bar, no Wayland icon), with drag, double-click to maximize, minimize/maximize/close buttons and native traffic lights on macOS; a window.titleBarStyle setting to go back to the system bar.",
+    "task_class": "substantial"
+  },
+  "scope": {
+    "allowed_paths": [
+      "src",
+      "src-tauri",
+      "README.md",
+      "CHANGELOG.md",
+      "docs/ARCHITECTURE.md",
+      "docs/FEATURES.md",
+      "docs/ROADMAP.md",
+      "WORKFLOW_HANDOFFS/m1-title-bar"
+    ],
+    "exclusions": [
+      "The in-app syntax palette editor (EV-004, TH-04)",
+      "The taskbar icon of the portable app (needs an installed .desktop file)",
+      "Menus in the title bar",
+      "Showing the open file or folder in the title"
+    ],
+    "constraints": [
+      "The title bar follows the selected theme, family and light/dark (owner)",
+      "macOS keeps its native window buttons",
+      "Closing from our button goes through the same unsaved-changes question",
+      "Only the window permissions of THINK 5 are added, main window only",
+      "Every bundled theme passes the TEXT_ON contrast pairs at 4.5:1, the title pairs included (test)",
+      "No content in logs",
+      "IT and EN strings (parity test)",
+      "Verification commands are single exact commands",
+      "Every edited file must be inside the current step's paths",
+      "Merge only after green CI on the three systems and the owner's check",
+      "No-reply identity only"
+    ]
+  },
+  "context": {
+    "facts": [
+      {
+        "id": "F1",
+        "statement": "On KDE Wayland KWin draws the title bar in the system colors and shows the Wayland icon for an app without a .desktop file; the app cannot recolor it.",
+        "source_ref": "A2",
+        "locator": "Evidence"
+      },
+      {
+        "id": "F2",
+        "statement": "Tauri 2.13 drags and double-click-maximizes through data-tauri-drag-region and resizes undecorated windows from the edges on Linux and Windows; macOS can overlay the title bar keeping the traffic lights.",
+        "source_ref": "A2",
+        "locator": "Evidence"
+      },
+      {
+        "id": "F3",
+        "statement": "The owner chose an app-drawn title bar matching the selected theme, as a task after T26.",
+        "source_ref": "A1",
+        "locator": "Owner's decisions"
+      }
+    ],
+    "assumptions": [
+      "U1: KWin on Wayland moves and resizes an undecorated GTK window through Tauri's drag and resize handlers (checked by the owner in the last step)."
+    ],
+    "blocking_unknowns": []
+  },
+  "artifacts": [
+    {
+      "id": "A1",
+      "path": "WORKFLOW_HANDOFFS/m1-title-bar/REQUEST.md",
+      "purpose": "Owner request and decisions"
+    },
+    {
+      "id": "A2",
+      "path": "WORKFLOW_HANDOFFS/m1-title-bar/THINK.md",
+      "purpose": "Decision record"
+    }
+  ],
+  "acceptance_criteria": [
+    {
+      "id": "AC1",
+      "condition": "THINK 3: palette tokens titleBg, titleText, titleMuted mapped from titleBar.* ids, values in the 12 bundled themes, TEXT_ON title pairs at 4.5:1, a user theme without them derives them from its own palette; tests; npm run verify passes.",
+      "verification": {
+        "kind": "command",
+        "instruction": "npm run verify",
+        "expected_result": "exit 0",
+        "match": {
+          "exit_code": 0
+        }
+      }
+    },
+    {
+      "id": "AC2",
+      "condition": "THINK 1, 2, 4, 5, 7, 8: decorations off on Linux and Windows, macOS overlay config, the window permissions, TitleBar.svelte (drag region, double-click, minimize/maximize-restore/close, macOS layout, window edge), window.control and window.titleBar logged, IT/EN; tests; npm run verify passes.",
+      "verification": {
+        "kind": "command",
+        "instruction": "npm run verify",
+        "expected_result": "exit 0",
+        "match": {
+          "exit_code": 0
+        }
+      }
+    },
+    {
+      "id": "AC3",
+      "condition": "THINK 6: setting window.titleBarStyle custom|native applied at once (setDecorations and the bar hidden), IT/EN, logged; tests; npm run verify passes.",
+      "verification": {
+        "kind": "command",
+        "instruction": "npm run verify",
+        "expected_result": "exit 0",
+        "match": {
+          "exit_code": 0
+        }
+      }
+    },
+    {
+      "id": "AC4",
+      "condition": "THINK 10: README, ARCHITECTURE, CHANGELOG, FEATURES UI-03 and ROADMAP T70 with D17; npm run verify passes.",
+      "verification": {
+        "kind": "command",
+        "instruction": "npm run verify",
+        "expected_result": "exit 0",
+        "match": {
+          "exit_code": 0
+        }
+      }
+    },
+    {
+      "id": "AC5",
+      "condition": "THINK 11: the owner's check recorded; PR into env/dev, CI green on Ubuntu, macOS and Windows, squash-merge.",
+      "verification": {
+        "kind": "command",
+        "instruction": "gh run list --branch feat/m1-title-bar --workflow CI --limit 1",
+        "expected_result": "the latest run is listed",
+        "match": {
+          "exit_code": 0
+        }
+      }
+    }
+  ],
+  "approval": {
+    "status": "pending",
+    "evidence": null
+  },
+  "revision": 1,
+  "created_at": "2026-12-12T20:37:41Z",
+  "predecessor": {
+    "path": "WORKFLOW_HANDOFFS/m1-title-bar/brief.r1.json",
+    "handoff_id": "m1-title-bar.brief.r1",
+    "revision": 1
+  },
+  "handoff_id": "m1-title-bar.prompt.r1",
+  "stage": "prompt",
+  "producer": "Prompter",
+  "consumer": "Planner",
+  "payload": {
+    "implementation_prompt": "Follow THINK.md decisions 1-11: the title-bar tokens in the theme engine and the 12 themes, the undecorated window with TitleBar.svelte and the window permissions, the window.titleBarStyle setting, docs with the roadmap entry, then the owner's check, CI and merge.",
+    "done_when": "AC1-AC5 pass and the PR is squash-merged into env/dev."
+  },
+  "next_action": "Planner writes the plan."
+}

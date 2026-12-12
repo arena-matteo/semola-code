@@ -174,9 +174,11 @@ describe("Settings tab in the workbench", () => {
     await render('{\n  "editor.wordWrap": "on"\n}\n');
     gear().click();
     flushSync();
-    const select = document.getElementById("setting-control-ui.colorScheme") as HTMLSelectElement;
-    select.value = "dark";
-    select.dispatchEvent(new Event("change", { bubbles: true }));
+    // The drop-down drawn by the app (m1-title-bar, THINK 12): open it and click Dark.
+    const select = document.getElementById("setting-control-ui.colorScheme") as HTMLButtonElement;
+    select.click();
+    flushSync();
+    document.querySelector<HTMLElement>('[role="option"][data-value="dark"]')!.click();
     await settle();
     expect(names()).toEqual(["read_settings", "write_settings"]);
     expect(calls[1]![1]).toEqual({
@@ -225,8 +227,8 @@ describe("Settings tab in the workbench", () => {
     expect(settings.get("ui.colorScheme")).toBe("light");
     settingsTab()!.click();
     flushSync();
-    const select = document.getElementById("setting-control-ui.colorScheme") as HTMLSelectElement;
-    expect(select.value).toBe("light");
+    const select = document.getElementById("setting-control-ui.colorScheme") as HTMLButtonElement;
+    expect(select.dataset.value).toBe("light");
     expect(q("[data-key='ui.colorScheme']")!.dataset.modified).toBe("true");
   });
 

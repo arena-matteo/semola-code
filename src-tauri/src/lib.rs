@@ -51,6 +51,39 @@ fn startup_log_config(data_dir: &std::path::Path) -> content::LogConfig {
     config
 }
 
+/// Whether the main window starts with the system's title bar: `window.titleBarStyle` is
+/// `native` in the user's settings (m1-title-bar, THINK decision 13). Anything else, a missing
+/// file or an invalid value, is the app's own bar.
+pub fn native_title_bar(settings: &Value) -> bool {
+    settings.get("window.titleBarStyle").and_then(Value::as_str) == Some("native")
+}
+
+/// Creates the main window from its configuration (`create: false` in tauri.conf.json), with the
+/// title bar of the setting: under KWin Wayland decorations must be chosen before the window is
+/// shown. macOS keeps its configuration (native buttons over an overlay title bar).
+fn create_main_window(app: &tauri::App, data_dir: &std::path::Path) -> tauri::Result<()> {
+    let config = app
+        .config()
+        .app
+        .windows
+        .iter()
+        .find(|w| w.label == MAIN_WINDOW)
+        .cloned()
+        .expect("the main window is declared in tauri.conf.json");
+    #[allow(unused_mut)]
+    let mut builder = tauri::WebviewWindowBuilder::from_config(app.handle(), &config)?;
+    #[cfg(not(target_os = "macos"))]
+    {
+        let settings =
+            semola_settings::read_settings(data_dir, "settings.json").unwrap_or(Value::Null);
+        builder = builder.decorations(native_title_bar(&settings));
+    }
+    #[cfg(target_os = "macos")]
+    let _ = data_dir;
+    builder.build()?;
+    Ok(())
+}
+
 pub fn run() {
     tauri::Builder::default()
         .plugin(tauri_plugin_dialog::init())
@@ -144,6 +177,9 @@ pub fn run() {
                 files: std::sync::Mutex::new(named),
                 workspace: std::sync::Mutex::new(Some(opened)),
             });
+            if let Err(e) = create_main_window(app, &app.state::<Session>().data_dir.path) {
+                eprintln!("semola: main window not created: {e}");
+            }
             match app.get_webview_window(MAIN_WINDOW) {
                 // Used by the launch smoke check (m0-tauri-scaffold S6) and later perf tooling.
                 Some(_) => println!("semola: ready"),
@@ -175,6 +211,11 @@ mod tests {
             .expect("valid tauri.conf.json");
         let window = &conf["app"]["windows"][0];
         assert_eq!(window["label"], MAIN_WINDOW);
+        // Created by Rust with the title bar of the setting (m1-title-bar, THINK 13).
+        assert_eq!(window["create"], false);
+        let mac: serde_json::Value =
+            serde_json::from_str(include_str!("../tauri.macos.conf.json")).unwrap();
+        assert_eq!(mac["app"]["windows"][0]["create"], false);
         assert_eq!(window["title"], APP_TITLE);
         assert_eq!(conf["productName"], APP_TITLE);
     }
@@ -206,5 +247,20 @@ mod tests {
             "semola: data dir /home/u/.config/semola-code (fallback)"
         );
         assert!(lines[1].starts_with("semola: warning: Not portable"));
+    }
+
+    #[test]
+    fn the_title_bar_setting_picks_the_system_bar_only_when_native() {
+        use serde_json::json;
+        assert!(native_title_bar(&json!({"window.titleBarStyle": "native"})));
+        assert!(!native_title_bar(
+            &json!({"window.titleBarStyle": "custom"})
+        ));
+        assert!(!native_title_bar(
+            &json!({"window.titleBarStyle": "Native"})
+        ));
+        assert!(!native_title_bar(&json!({"window.titleBarStyle": true})));
+        assert!(!native_title_bar(&json!({})));
+        assert!(!native_title_bar(&Value::Null));
     }
 }

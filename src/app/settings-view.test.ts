@@ -92,28 +92,38 @@ function type(input: HTMLInputElement, text: string) {
   input.dispatchEvent(new Event("change", { bubbles: true }));
 }
 
-function choose(select: HTMLSelectElement, value: string) {
-  select.value = value;
-  select.dispatchEvent(new Event("change", { bubbles: true }));
+/** Opens a drop-down (m1-title-bar, THINK 12) and clicks the option with `value`. */
+function choose(dropdown: HTMLButtonElement, value: string) {
+  dropdown.click();
+  flushSync();
+  document.querySelector<HTMLElement>(`[role="option"][data-value="${value}"]`)!.click();
+  flushSync();
 }
+const optionLabels = (dropdown: HTMLButtonElement) => {
+  dropdown.click();
+  flushSync();
+  const labels = [...document.querySelectorAll('[role="option"]')].map((o) =>
+    o.textContent!.trim(),
+  );
+  dropdown.click();
+  flushSync();
+  return labels;
+};
 
 describe("settings editor", () => {
   it("lists every setting with its translated title, description, key and control", async () => {
     await render();
     expect(keys()).toEqual(Object.keys(TEST.settings));
-    expect(count()).toBe("14 of 14 settings");
+    expect(count()).toBe("16 of 16 settings");
+    expect(document.activeElement).toBe(search());
     const scheme = row("ui.colorScheme")!;
     expect(scheme.querySelector("label")!.textContent).toBe("Color scheme");
     expect(scheme.querySelector("label")!.htmlFor).toBe("setting-control-ui.colorScheme");
     expect(scheme.querySelector("code")!.textContent).toBe("ui.colorScheme");
-    const select = control<HTMLSelectElement>("ui.colorScheme");
-    expect(select.tagName).toBe("SELECT");
-    expect([...select.options].map((o) => o.textContent!.trim())).toEqual([
-      "System",
-      "Light",
-      "Dark",
-    ]);
-    expect(select.value).toBe("system");
+    const select = control<HTMLButtonElement>("ui.colorScheme");
+    expect(select.getAttribute("role")).toBe("combobox");
+    expect(optionLabels(select)).toEqual(["System", "Light", "Dark"]);
+    expect(select.dataset.value).toBe("system");
     expect(document.getElementById(select.getAttribute("aria-describedby")!)!.textContent).toBe(
       "Color scheme: system, light or dark.",
     );
@@ -124,7 +134,6 @@ describe("settings editor", () => {
     expect(control("files.exclude").textContent!.trim()).toBe("Edit in settings.json");
     expect(target.querySelector(".modified")).toBeNull();
     expect(target.querySelector(".reset")).toBeNull();
-    expect(document.activeElement).toBe(search());
   });
 
   it("filters by key, title, description and value labels, and says when nothing matches", async () => {
@@ -132,7 +141,7 @@ describe("settings editor", () => {
     type(search(), "log");
     flushSync();
     expect(keys()).toEqual(["log.captureContent", "log.level"]);
-    expect(count()).toBe("2 of 14 settings");
+    expect(count()).toBe("2 of 16 settings");
     type(search(), "dark");
     flushSync();
     expect(keys()).toEqual(["ui.colorScheme"]);
@@ -142,12 +151,12 @@ describe("settings editor", () => {
     expect(count()).toBe("No settings match “nothing here”.");
     type(search(), "");
     flushSync();
-    expect(keys()).toHaveLength(14);
+    expect(keys()).toHaveLength(16);
   });
 
   it("saves a choice at once, keeping the other keys of settings.json, and marks it modified", async () => {
     await render({ "editor.wordWrap": "on" });
-    choose(control<HTMLSelectElement>("ui.colorScheme"), "dark");
+    choose(control<HTMLButtonElement>("ui.colorScheme"), "dark");
     await settle();
     expect(writes).toEqual([{ "editor.wordWrap": "on", "ui.colorScheme": "dark" }]);
     expect(store.get("ui.colorScheme")).toBe("dark");
@@ -214,13 +223,13 @@ describe("settings editor", () => {
   it("shows why a change was not saved: unreadable file, not an object, write failure", async () => {
     await render();
     read.mockRejectedValueOnce(new Error("bad json"));
-    choose(control<HTMLSelectElement>("ui.colorScheme"), "dark");
+    choose(control<HTMLButtonElement>("ui.colorScheme"), "dark");
     await settle();
     expect(row("ui.colorScheme")!.querySelector('[role="alert"]')!.textContent).toBe(
       "Could not save settings.json.",
     );
     file = [1];
-    choose(control<HTMLSelectElement>("log.level"), "debug");
+    choose(control<HTMLButtonElement>("log.level"), "debug");
     await settle();
     expect(row("log.level")!.textContent).toContain(
       "Not saved: settings.json does not hold a JSON object.",
@@ -232,7 +241,7 @@ describe("settings editor", () => {
     expect(row("log.captureContent")!.textContent).toContain("Could not save settings.json.");
     expect(writes).toEqual([]);
     // A later successful change clears the row's message.
-    choose(control<HTMLSelectElement>("ui.colorScheme"), "light");
+    choose(control<HTMLButtonElement>("ui.colorScheme"), "light");
     await settle();
     expect(row("ui.colorScheme")!.querySelector('[role="alert"]')).toBeNull();
     expect(writes).toEqual([{ "ui.colorScheme": "light" }]);
@@ -254,12 +263,12 @@ describe("settings editor", () => {
     await render();
     store.setLayer("user", { "ui.colorScheme": "light" });
     flushSync();
-    expect(control<HTMLSelectElement>("ui.colorScheme").value).toBe("light");
+    expect(control<HTMLButtonElement>("ui.colorScheme").dataset.value).toBe("light");
     expect(row("ui.colorScheme")!.dataset.modified).toBe("true");
     setCurrentLocale("it");
     flushSync();
     expect(row("ui.colorScheme")!.querySelector("label")!.textContent).toBe("Schema dei colori");
-    expect(count()).toBe("14 di 14 impostazioni");
+    expect(count()).toBe("16 di 16 impostazioni");
     type(search(), "scuro");
     flushSync();
     expect(keys()).toEqual(["ui.colorScheme"]);

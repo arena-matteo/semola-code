@@ -1,0 +1,13 @@
+S6 owner check under plan r2 (2026-12-12): debug build with Vite on KDE Plasma (Wayland), new data dir, folder progetto (esempio.py, note.md).
+Owner: "tutto ok tranne 7". Points 1-6 and 8 passed: the bar in light and dark themes and unfocused, no "W", drag, double-click, resize from the edges, the three buttons, close with unsaved changes asking, themed drop-downs and checkboxes.
+Point 7 failed: Title bar set to System hid the app's bar, but the system's bar did not come back (screenshot: a window with no title bar at all). The log shows window.titleBar {"style":"native"} and the setting saved: setDecorations(true) on the already-mapped window had no effect under KWin Wayland (GTK announces the server-side decoration mode when the surface is created).
+Follow-up: plan r3 (the title bar chosen at start by Rust when the window is created).
+Log lines of the window events (time, event):
+2026-12-12 22:09:59.110507739 ui.theme {"scheme":"light","source":"system","family":"semola-classic","theme":"Semola Classic Light","fallback":false}
+2026-12-12 22:09:59.126061305 window.titleBar {"style":"custom","platform":"linux"}
+2026-12-12 22:10:35.206431753 window.control {"action":"maximize"}
+2026-12-12 22:11:20.943739882 window.titleBar {"style":"native","platform":"linux"}
+2026-12-12 22:11:39.462640818 window.titleBar {"style":"custom","platform":"linux"}
+2026-12-12 22:11:43.550711345 window.titleBar {"style":"native","platform":"linux"}
+2026-12-12 22:11:59.807142997 window.titleBar {"style":"custom","platform":"linux"}
+2026-12-12 22:13:13.25219837 window.control {"action":"close"}

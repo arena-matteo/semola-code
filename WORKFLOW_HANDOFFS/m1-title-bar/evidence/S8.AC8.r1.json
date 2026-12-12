@@ -1,0 +1,20 @@
+{
+  "schema": 1,
+  "task_id": "m1-title-bar",
+  "plan_path": "WORKFLOW_HANDOFFS/m1-title-bar/plan.r3.approved.json",
+  "plan_sha256": "64f6289b73d5923936f772385b50c9394437cf4924c87e1d6f0738726f8b62f5",
+  "step_id": "S8",
+  "criterion_ref": "AC8",
+  "command": "gh run list --branch feat/m1-title-bar --workflow CI --limit 1",
+  "cwd": ".",
+  "started_at": "2026-12-12T21:34:18Z",
+  "duration_seconds": 0.93,
+  "exit_code": 0,
+  "timed_out": false,
+  "output_tail": "completed\tsuccess\tfeat: title bar drawn by the app in the theme's colors (m1-title-bar)\tCI\tfeat/m1-title-bar\tpull_request\t49028589552\t4m32s\t2026-12-12T21:29:22Z\n",
+  "output_sha256": "5876ce60648b72e76eabd854723ffd1982fd0f6b5ddaec43d06ffd2c7823ad20",
+  "match": {
+    "exit_code": 0
+  },
+  "match_result": true
+}

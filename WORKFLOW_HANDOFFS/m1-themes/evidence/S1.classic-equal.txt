@@ -1,0 +1,2 @@
+S1 check (2026-12-12): src/themes/semola-classic-{light,dark}.json, generated from tokens.ts PALETTES, parsed by parseTheme with no issues and no missing token, deep-equal to PALETTES.light and PALETTES.dark (temporary test src/app/style/classic-equal.tmp.test.ts, removed after the check; tokens.ts then reads the JSON).
+      Tests  1 passed (1)
