@@ -1,0 +1,9 @@
+S6 CI: PR #54 (feat/m1-syntax-highlighting -> env/dev), CI run 48994368409, head 4b74e66
+changes: success
+msrv: success
+handoffs: success
+actionlint: success
+perf (linux): skipped
+verify (macos-latest): success
+verify (ubuntu-22.04): success
+verify (windows-latest): success
