@@ -1,0 +1,172 @@
+{
+  "schema_version": "2.0",
+  "task_id": "m1-language-registry",
+  "handoff_id": "m1-language-registry.report.S2.r1",
+  "revision": 1,
+  "created_at": "2026-12-12T13:44:20Z",
+  "stage": "report",
+  "producer": "Executor",
+  "consumer": "User",
+  "predecessor": {
+    "path": "WORKFLOW_HANDOFFS/m1-language-registry/plan.r4.approved.json",
+    "handoff_id": "m1-language-registry.plan.r4.approved",
+    "revision": 4,
+    "sha256": "9438380ea02d0e18b177407bb07d099019cbb8559f1c1683e55ac32a3219c921"
+  },
+  "intent": {
+    "objective": "Generated language registry from Linguist (languages.yml, heuristics.yml, popular.yml at one commit; programming, markup, data and prose languages) with id, name, extensions, filenames, interpreters, loader key and preferred save extension; detection pipeline override → filename → extension → shebang → heuristics for ambiguous extensions → content sniff → plain text; documents carry their language and the status bar shows its name. Every Linguist heuristic is translated to JavaScript (none dropped). Detection learns from the user's corrections (content and file type), stored in the data directory, with a command to clear them per language or all. The learned per-language models are prepared for code completion (suggest by prefix and previous token), used later by T32. They are also prepared for language-aware auto-correction (nearest known tokens); the setting languages.learning turns the learning on and off, and the roadmap gives auto fill and auto-correction their own settings.",
+    "task_class": "substantial"
+  },
+  "scope": {
+    "allowed_paths": [
+      "scripts/languages",
+      ".github/workflows/ci.yml",
+      "src-tauri/src",
+      "src-tauri/crates/settings",
+      "src",
+      "docs/architecture/layers.json",
+      "README.md",
+      "CHANGELOG.md",
+      "docs/ARCHITECTURE.md",
+      "docs/DEPENDENCIES.md",
+      "docs/ROADMAP.md",
+      "docs/FEATURES.md",
+      "WORKFLOW_HANDOFFS/m1-language-registry"
+    ],
+    "exclusions": [
+      "Highlighting packages (T24)",
+      "The manual language choice and per-file associations (T25); recording corrections from the UI comes with it",
+      "Untitled buffers and sniffing while typing (SX-04, M2)",
+      "Emacs/Vim modelines",
+      "Wiring the learned suggestions into the editor's completion, and feeding the models from files other than corrections (T32)",
+      "Wiring auto-correction into the editor (a new M2 task)"
+    ],
+    "constraints": [
+      "The generator is dev-only; its output is committed with the Linguist commit hash; attribution in docs/DEPENDENCIES.md",
+      "No new runtime or dev dependency in package.json or Cargo.toml",
+      "ADR-0002: lib/languages is a platform module",
+      "Verification commands are single exact commands",
+      "Every edited file must be inside the current step's paths",
+      "Merge only after green CI on the three systems and the owner's check",
+      "No-reply identity only"
+    ]
+  },
+  "context": {
+    "facts": [],
+    "assumptions": [],
+    "blocking_unknowns": []
+  },
+  "artifacts": [
+    {
+      "id": "PLAN",
+      "path": "WORKFLOW_HANDOFFS/m1-language-registry/plan.r4.approved.json",
+      "purpose": "Approved plan executed by this report",
+      "sha256": "9438380ea02d0e18b177407bb07d099019cbb8559f1c1683e55ac32a3219c921"
+    }
+  ],
+  "acceptance_criteria": [
+    {
+      "id": "AC1",
+      "condition": "THINK 1, 2 (r2): scripts/languages/generate.py translating every heuristic (an unknown construct is an error) and its fixture tests (in CI); src/lib/languages/registry.json from Linguist v9.8.2 with the commit hash; attribution in docs/DEPENDENCIES.md; npm run verify passes.",
+      "verification": {
+        "kind": "command",
+        "instruction": "npm run verify",
+        "expected_result": "exit 0",
+        "match": {
+          "exit_code": 0
+        }
+      }
+    },
+    {
+      "id": "AC2",
+      "condition": "THINK 2, 3, 5: src/lib/languages/detect.ts with the pipeline; lib/languages in layers.json; a Vitest table of at least 150 cases, all 377 patterns compiling, the registry's shape test; the samples report in the evidence; npm run verify passes.",
+      "verification": {
+        "kind": "command",
+        "instruction": "npm run verify",
+        "expected_result": "exit 0",
+        "match": {
+          "exit_code": 0
+        }
+      }
+    },
+    {
+      "id": "AC3",
+      "condition": "THINK 7-10: language-learning.json allowed in semola-settings; recordCorrection, per-language token and next-token models, the content score and the fallback preference used by detection, suggest(language, prefix, previous) and nearest(language, word), clearing per language and all with the command, the setting languages.learning (off: no use, no recording); tests; npm run verify passes.",
+      "verification": {
+        "kind": "command",
+        "instruction": "npm run verify",
+        "expected_result": "exit 0",
+        "match": {
+          "exit_code": 0
+        }
+      }
+    },
+    {
+      "id": "AC4",
+      "condition": "THINK 4: documents carry their language (open, reopen, reload, Save As), the status bar shows its name, doc.language is logged; tests; npm run verify passes.",
+      "verification": {
+        "kind": "command",
+        "instruction": "npm run verify",
+        "expected_result": "exit 0",
+        "match": {
+          "exit_code": 0
+        }
+      }
+    },
+    {
+      "id": "AC5",
+      "condition": "README, docs/ARCHITECTURE.md, CHANGELOG.md describe the registry, the detection, the learning and its setting; docs/ROADMAP.md T32 names the learned models as a completion source with the setting editor.learnedSuggestions; docs/FEATURES.md AC-04 and a docs/ROADMAP.md M2 task for auto-correction with the setting editor.autoCorrect; npm run verify passes.",
+      "verification": {
+        "kind": "command",
+        "instruction": "npm run verify",
+        "expected_result": "exit 0",
+        "match": {
+          "exit_code": 0
+        }
+      }
+    },
+    {
+      "id": "AC6",
+      "condition": "THINK 6: the owner's check in the app recorded; PR into env/dev, CI green on Ubuntu, macOS and Windows, squash-merge.",
+      "verification": {
+        "kind": "command",
+        "instruction": "gh run list --branch feat/m1-language-registry --workflow CI --limit 1",
+        "expected_result": "the latest run is listed",
+        "match": {
+          "exit_code": 0
+        }
+      }
+    }
+  ],
+  "approval": {
+    "status": "pending",
+    "evidence": null
+  },
+  "payload": {
+    "plan_ref": "PLAN",
+    "step_id": "S2",
+    "status": "PASS",
+    "correction_cycles": 1,
+    "changed_paths": [
+      "WORKFLOW_HANDOFFS/m1-language-registry/evidence/S2.samples.r1.txt",
+      "docs/architecture/layers.json",
+      "scripts/languages/samples_check.py",
+      "src/lib/languages/detect.test.ts",
+      "src/lib/languages/detect.ts",
+      "src/lib/languages/index.ts"
+    ],
+    "results": [
+      {
+        "criterion_ref": "AC2",
+        "status": "PASS",
+        "evidence": "exit_code=0; output_sha256=ec9b4fcdc94d0181186a173a46f940551973ed3d4941fd09db006f0bdd6a40f9; src/lib/languages/detect.ts: createDetector(registry) with no runtime import (Node runs it as it is), steps override -> filename (exact, then ignoring case) -> extension (longest first, ignoring case, a leading dot is a name) -> shebang (Linguist's Shebang.interpreter ported: env options and variables, .N version suffix, sh exec trick, osascript -l; alone or narrowing the extension's languages) -> heuristics (first disambiguation whose extension ends the name, first rule that passes, on the first 50 KB) -> fallback (popular, primary extension, name) -> sniff (JSON parsed, XML, HTML, YAML) -> plain text; the Detection gives language, by and candidates. src/lib/languages/index.ts builds the app's detector on registry.json (detectLanguage, languageById, languages). docs/architecture/layers.json: lib/languages platform. detect.test.ts: table of 197 detection cases (extension, filename, path, shebang, heuristics, fallback, sniff, override) plus helpers, the 50 KB limit, registry shape (869 languages, unique ids, 25 popular), heuristics referring only to known languages and named patterns, all 320 translated patterns compiling (203 tests). scripts/languages/samples_check.py run locally on Linguist's samples at the registry's commit (3525 files, sparse checkout outside the repo): agreed 3440 of 3518 (97.8%); extension 1906/1906, filename 341/341, shebang 65/65, heuristics 1035/1037, fallback 93/169 (Linguist settles those with its classifier); the 2 heuristics disagreements are not translation errors (AMPL .mod: Linguist's rule gives two languages and its classifier picks; Vim Help modeline.txt: Linguist's modeline step, not in the plan); slowest detection 11.7 ms (WORKFLOW_HANDOFFS/m1-language-registry/evidence/S2.samples.r1.txt). One correction cycle: test expectations fixed (.tsx, .html, .txt and package.json are ambiguous in Linguist and go through heuristics; build.gradle is Gradle), two sample texts rewritten to match Linguist's rules, a literal BOM written as \\uFEFF for lint. npm run verify exit 0 (822 tests).",
+        "evidence_ref": {
+          "path": "WORKFLOW_HANDOFFS/m1-language-registry/evidence/S2.AC2.r1.json",
+          "sha256": "19ca0b852378c12381be0ff202b582c19201e953924a5db2146b60b579f2ab6f"
+        }
+      }
+    ],
+    "next_step": "S3"
+  },
+  "next_action": "Human reviews the report; the next step starts only on an explicit go-ahead."
+}

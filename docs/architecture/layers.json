@@ -65,6 +65,7 @@
       "lib/settings": "platform",
       "lib/i18n": "platform",
       "lib/ipc": "platform",
+      "lib/languages": "platform",
       "lib/log.ts": "platform",
       "lib/app-info.ts": "platform",
       "lib/ready-events.ts": "platform",
