@@ -1,5 +1,15 @@
 import { describe, expect, it } from "vitest";
-import { applyPalette, createSchemeController, parseSchemeSetting, resolveScheme } from "./scheme";
+import {
+  activeThemeController,
+  applyPalette,
+  createSchemeController,
+  parseSchemeSetting,
+  resolveScheme,
+  resolveTheme,
+  setActiveThemeController,
+} from "./scheme";
+import { BUNDLED_FAMILIES, families } from "./bundled-themes";
+import { parseTheme } from "./themes";
 import { PALETTES } from "./tokens";
 
 /** A fake prefers-color-scheme media query whose value the test can flip. */
@@ -64,11 +74,38 @@ describe("color scheme", () => {
     expect(root.dataset.scheme).toBe("dark");
     media.flip(true); // no real change: nothing logged
     media.flip(false);
-    expect(controller.current()).toEqual({ scheme: "light", source: "system" });
+    expect(controller.current()).toMatchObject({ scheme: "light", source: "system" });
     expect(events).toEqual([
-      ["ui.colorScheme", { scheme: "light", source: "system" }],
-      ["ui.colorScheme", { scheme: "dark", source: "system" }],
-      ["ui.colorScheme", { scheme: "light", source: "system" }],
+      [
+        "ui.theme",
+        {
+          scheme: "light",
+          source: "system",
+          family: "semola-classic",
+          theme: "Semola Classic Light",
+          fallback: false,
+        },
+      ],
+      [
+        "ui.theme",
+        {
+          scheme: "dark",
+          source: "system",
+          family: "semola-classic",
+          theme: "Semola Classic Dark",
+          fallback: false,
+        },
+      ],
+      [
+        "ui.theme",
+        {
+          scheme: "light",
+          source: "system",
+          family: "semola-classic",
+          theme: "Semola Classic Light",
+          fallback: false,
+        },
+      ],
     ]);
   });
 
@@ -80,11 +117,38 @@ describe("color scheme", () => {
     media.flip(true);
     expect(root.dataset.scheme).toBe("light");
     controller.setSetting("nonsense");
-    expect(controller.current()).toEqual({ scheme: "dark", source: "system" });
+    expect(controller.current()).toMatchObject({ scheme: "dark", source: "system" });
     expect(events).toEqual([
-      ["ui.colorScheme", { scheme: "dark", source: "system" }],
-      ["ui.colorScheme", { scheme: "light", source: "setting" }],
-      ["ui.colorScheme", { scheme: "dark", source: "system" }],
+      [
+        "ui.theme",
+        {
+          scheme: "dark",
+          source: "system",
+          family: "semola-classic",
+          theme: "Semola Classic Dark",
+          fallback: false,
+        },
+      ],
+      [
+        "ui.theme",
+        {
+          scheme: "light",
+          source: "setting",
+          family: "semola-classic",
+          theme: "Semola Classic Light",
+          fallback: false,
+        },
+      ],
+      [
+        "ui.theme",
+        {
+          scheme: "dark",
+          source: "system",
+          family: "semola-classic",
+          theme: "Semola Classic Dark",
+          fallback: false,
+        },
+      ],
     ]);
   });
 
@@ -96,5 +160,80 @@ describe("color scheme", () => {
     expect(media.listeners.size).toBe(1);
     controller.dispose();
     expect(media.listeners.size).toBe(0);
+  });
+
+  // m1-themes (THINK decision 4): the family from ui.theme, the variant from the scheme.
+  it("applies the family's variant for the scheme and follows both settings", () => {
+    const { root, media, events, controller } = setup(false);
+    const gruvbox = BUNDLED_FAMILIES.find((f) => f.id === "gruvbox-style")!;
+    controller.setFamily("gruvbox-style");
+    expect(root.style.getPropertyValue("--wb-editor-bg")).toBe(
+      gruvbox.variants.light!.palette.editorBg,
+    );
+    media.flip(true);
+    expect(root.style.getPropertyValue("--wb-syntax-keyword")).toBe(
+      gruvbox.variants.dark!.palette.syntaxKeyword,
+    );
+    expect(controller.current()).toEqual({
+      scheme: "dark",
+      source: "system",
+      family: "gruvbox-style",
+      theme: "Gruvbox Style Dark",
+      fallback: false,
+    });
+    expect(events.at(-1)).toEqual(["ui.theme", controller.current()]);
+    // Not a string, or empty: the default family.
+    controller.setFamily(42);
+    expect(controller.family()).toBe("semola-classic");
+  });
+
+  it("an unknown family or a missing variant falls back to Semola Classic", () => {
+    const { root, controller } = setup(true);
+    controller.setFamily("no-such-family");
+    expect(controller.current()).toMatchObject({
+      family: "no-such-family",
+      theme: "Semola Classic Dark",
+      fallback: true,
+    });
+    expect(root.style.getPropertyValue("--wb-editor-bg")).toBe(PALETTES.dark.editorBg);
+    const mine = parseTheme({ name: "Mine Light", type: "light", family: "mine" }, PALETTES);
+    expect(resolveTheme(families([mine], true), "mine", "dark").fallback).toBe(true);
+    expect(resolveTheme(families([mine], true), "mine", "light").theme.name).toBe("Mine Light");
+  });
+
+  it("previews a family without logging each row, and restores it", () => {
+    const { root, events, controller } = setup(false);
+    const before = events.length;
+    controller.preview("solarized-style");
+    controller.preview("modern");
+    expect(controller.current().family).toBe("modern");
+    expect(events.length).toBe(before);
+    controller.preview(null);
+    expect(controller.current().family).toBe("semola-classic");
+    expect(root.style.getPropertyValue("--wb-editor-bg")).toBe(PALETTES.light.editorBg);
+    // Back to the theme last logged: nothing new.
+    expect(events.length).toBe(before);
+    // Pick: the family set, then the preview ends; one event.
+    controller.preview("modern");
+    controller.setFamily("modern");
+    controller.preview(null);
+    expect(events.length).toBe(before + 1);
+    expect(events.at(-1)).toMatchObject(["ui.theme", { family: "modern", theme: "Modern Light" }]);
+  });
+
+  it("adds user families after the bundled ones; a bundled id is not replaced", () => {
+    const { controller } = setup(false);
+    const mine = parseTheme({ name: "Mine Light", type: "light", family: "mine" }, PALETTES);
+    const clash = parseTheme({ name: "Fake", type: "light", family: "modern" }, PALETTES);
+    controller.setUserFamilies(families([mine, clash], true));
+    expect(controller.families().map((f) => f.id)).toEqual([
+      ...BUNDLED_FAMILIES.map((f) => f.id),
+      "mine",
+    ]);
+    controller.setFamily("mine");
+    expect(controller.current().theme).toBe("Mine Light");
+    setActiveThemeController(controller);
+    expect(activeThemeController()).toBe(controller);
+    setActiveThemeController(null);
   });
 });

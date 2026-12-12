@@ -7,6 +7,7 @@ pub mod data_dir;
 pub mod encoding;
 pub mod fsutil;
 pub mod ipc_error;
+pub mod jsonc;
 pub mod logging;
 pub mod redact;
 pub mod scope;

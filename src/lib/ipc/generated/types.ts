@@ -122,6 +122,12 @@ export type TooLarge = { tooLarge: true, size: number,
  */
 limit: number, };
 
+export type UserTheme = { file: string, json: Record<string, unknown>, };
+
+export type UserThemeError = { file: string, error: string, };
+
+export type UserThemes = { themes: Array<UserTheme>, errors: Array<UserThemeError>, skipped: number, };
+
 export type WatchSummary = { roots: number, files: number, ignored: number, polled: number, 
 /**
  * `[given, canonical]` for each accepted path whose canonical form differs: batches carry

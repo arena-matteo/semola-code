@@ -2,9 +2,14 @@
 //!
 //! Only file names in [`ALLOWED_FILES`] can be read or written, so a caller can never reach a
 //! path outside the data directory. A missing file reads as `{}`.
+//!
+//! The user's color themes (m1-themes, THINK decision 6): the `.json` files of `<data>/themes`,
+//! read-only, one level, bounded in count and size ([`list_user_themes`]).
 
 use semola_core::fsutil::atomic_write;
 use semola_core::ipc_error::{IpcError, IpcErrorCode};
+use semola_core::jsonc::strip_jsonc;
+use serde::Serialize;
 use serde_json::Value;
 use std::fs;
 use std::io;
@@ -47,6 +52,96 @@ pub fn write_settings(data_dir: &Path, file: &str, json: &Value) -> Result<(), I
         .map_err(|e| IpcError::new(IpcErrorCode::Internal, e.to_string()))?;
     text.push('\n');
     atomic_write(&path, text.as_bytes()).map_err(|e| IpcError::from_io(&e, &path))
+}
+
+/// The folder of the user's themes, inside the data directory.
+pub const THEMES_DIR: &str = "themes";
+/// At most this many theme files are read (by name order); the others are counted as skipped.
+pub const MAX_THEMES: usize = 100;
+/// A theme file larger than this is not read.
+pub const MAX_THEME_BYTES: u64 = 1024 * 1024;
+
+/// A user theme file as read: its file name and its JSON object.
+#[derive(Debug, Clone, PartialEq, Serialize)]
+#[cfg_attr(feature = "bindings", derive(serde::Deserialize))]
+#[cfg_attr(feature = "bindings", derive(ts_rs::TS))]
+#[serde(rename_all = "camelCase")]
+pub struct UserTheme {
+    pub file: String,
+    #[cfg_attr(feature = "bindings", ts(type = "Record<string, unknown>"))]
+    pub json: Value,
+}
+
+/// A user theme file that could not be used, and why (no content).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[cfg_attr(feature = "bindings", derive(serde::Deserialize))]
+#[cfg_attr(feature = "bindings", derive(ts_rs::TS))]
+#[serde(rename_all = "camelCase")]
+pub struct UserThemeError {
+    pub file: String,
+    pub error: String,
+}
+
+/// The user's themes: those read, those refused, and how many were beyond [`MAX_THEMES`].
+#[derive(Debug, Clone, PartialEq, Default, Serialize)]
+#[cfg_attr(feature = "bindings", derive(serde::Deserialize))]
+#[cfg_attr(feature = "bindings", derive(ts_rs::TS))]
+#[serde(rename_all = "camelCase")]
+pub struct UserThemes {
+    pub themes: Vec<UserTheme>,
+    pub errors: Vec<UserThemeError>,
+    pub skipped: u32,
+}
+
+/// Reads the `.json` files of `<data>/themes` (not its subfolders, not links), sorted by name:
+/// JSON with comments, each an object of at most [`MAX_THEME_BYTES`]. A missing folder has no
+/// themes. Nothing is written.
+pub fn list_user_themes(data_dir: &Path) -> Result<UserThemes, IpcError> {
+    let dir = data_dir.join(THEMES_DIR);
+    let entries = match fs::read_dir(&dir) {
+        Ok(entries) => entries,
+        Err(e) if e.kind() == io::ErrorKind::NotFound => return Ok(UserThemes::default()),
+        Err(e) => return Err(IpcError::from_io(&e, &dir)),
+    };
+    let mut files: Vec<(String, PathBuf, u64)> = entries
+        .filter_map(Result::ok)
+        .filter_map(|entry| {
+            let meta = fs::symlink_metadata(entry.path()).ok()?;
+            let name = entry.file_name().to_str()?.to_owned();
+            let json = name.to_ascii_lowercase().ends_with(".json");
+            (meta.is_file() && json).then(|| (name, entry.path(), meta.len()))
+        })
+        .collect();
+    files.sort_by(|a, b| a.0.cmp(&b.0));
+    let mut out = UserThemes {
+        skipped: files.len().saturating_sub(MAX_THEMES) as u32,
+        ..UserThemes::default()
+    };
+    for (file, path, size) in files.into_iter().take(MAX_THEMES) {
+        let refuse = |error: String| UserThemeError {
+            file: file.clone(),
+            error,
+        };
+        if size > MAX_THEME_BYTES {
+            out.errors.push(refuse("too large".into()));
+            continue;
+        }
+        let text = match fs::read_to_string(&path) {
+            Ok(text) => text,
+            Err(e) => {
+                out.errors.push(refuse(format!("unreadable: {}", e.kind())));
+                continue;
+            }
+        };
+        match serde_json::from_str::<Value>(&strip_jsonc(&text)) {
+            Ok(json @ Value::Object(_)) => out.themes.push(UserTheme { file, json }),
+            Ok(_) => out.errors.push(refuse("not an object".into())),
+            Err(e) => out
+                .errors
+                .push(refuse(format!("invalid JSON at line {}", e.line()))),
+        }
+    }
+    Ok(out)
 }
 
 #[cfg(test)]
@@ -165,5 +260,83 @@ mod tests {
         let err = write_settings(&missing, "settings.json", &json!({})).unwrap_err();
         assert_eq!(err.code, IpcErrorCode::NotFound);
         assert!(!missing.exists());
+    }
+
+    #[test]
+    fn themes_missing_folder_has_none() {
+        let tmp = TempDir::new("themes-missing");
+        assert_eq!(list_user_themes(tmp.path()).unwrap(), UserThemes::default());
+        assert!(entries(tmp.path()).is_empty());
+    }
+
+    #[test]
+    fn themes_reads_json_with_comments_sorted_and_reports_bad_files() {
+        let tmp = TempDir::new("themes-read");
+        let dir = tmp.path().join(THEMES_DIR);
+        fs::create_dir_all(dir.join("nested")).unwrap();
+        fs::write(dir.join("b-dark.json"), "{ // mine\n \"type\": \"dark\", }").unwrap();
+        fs::write(dir.join("a-light.JSON"), r#"{"type": "light"}"#).unwrap();
+        fs::write(dir.join("broken.json"), "{ \"type\": ").unwrap();
+        fs::write(dir.join("list.json"), "[1, 2]").unwrap();
+        fs::write(dir.join("notes.txt"), "not a theme").unwrap();
+        fs::write(dir.join("nested/c.json"), "{}").unwrap();
+        fs::write(
+            dir.join("huge.json"),
+            vec![b' '; (MAX_THEME_BYTES + 1) as usize],
+        )
+        .unwrap();
+        let found = list_user_themes(tmp.path()).unwrap();
+        assert_eq!(
+            found
+                .themes
+                .iter()
+                .map(|t| t.file.as_str())
+                .collect::<Vec<_>>(),
+            ["a-light.JSON", "b-dark.json"]
+        );
+        assert_eq!(found.themes[1].json, json!({"type": "dark"}));
+        assert_eq!(
+            found.errors,
+            vec![
+                UserThemeError {
+                    file: "broken.json".into(),
+                    error: "invalid JSON at line 1".into()
+                },
+                UserThemeError {
+                    file: "huge.json".into(),
+                    error: "too large".into()
+                },
+                UserThemeError {
+                    file: "list.json".into(),
+                    error: "not an object".into()
+                },
+            ]
+        );
+        assert_eq!(found.skipped, 0);
+    }
+
+    #[test]
+    fn themes_beyond_the_limit_are_counted_not_read() {
+        let tmp = TempDir::new("themes-limit");
+        let dir = tmp.path().join(THEMES_DIR);
+        fs::create_dir_all(&dir).unwrap();
+        for i in 0..MAX_THEMES + 3 {
+            fs::write(dir.join(format!("t{i:03}.json")), "{}").unwrap();
+        }
+        let found = list_user_themes(tmp.path()).unwrap();
+        assert_eq!(found.themes.len(), MAX_THEMES);
+        assert_eq!(found.skipped, 3);
+        assert_eq!(found.themes[0].file, "t000.json");
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn themes_links_are_not_followed() {
+        let tmp = TempDir::new("themes-link");
+        let dir = tmp.path().join(THEMES_DIR);
+        fs::create_dir_all(&dir).unwrap();
+        fs::write(tmp.path().join("outside.json"), "{}").unwrap();
+        std::os::unix::fs::symlink(tmp.path().join("outside.json"), dir.join("link.json")).unwrap();
+        assert_eq!(list_user_themes(tmp.path()).unwrap(), UserThemes::default());
     }
 }

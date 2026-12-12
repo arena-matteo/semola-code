@@ -1,0 +1,181 @@
+{
+  "schema_version": "2.0",
+  "task_id": "m1-themes",
+  "handoff_id": "m1-themes.report.S4.r1",
+  "revision": 1,
+  "created_at": "2026-12-12T20:15:45Z",
+  "stage": "report",
+  "producer": "Executor",
+  "consumer": "User",
+  "predecessor": {
+    "path": "WORKFLOW_HANDOFFS/m1-themes/plan.r1.approved.json",
+    "handoff_id": "m1-themes.plan.r1.approved",
+    "revision": 1,
+    "sha256": "0286884588d2b2a7e325c1ea9f193e96af8c4ac681e4093723b975901824b5de"
+  },
+  "intent": {
+    "objective": "A theme engine on a VS Code theme JSON subset (colors and tokenColors mapped to the palette's CSS variables), twelve bundled original themes in six families (Semola Classic as default with today's colors, Semola, GitHub-like, Solarized-like, Modern-like, Gruvbox-like; light and dark), the family chosen with ui.theme and a Color Theme… command with preview while light/dark follows ui.colorScheme and the OS, and user themes from data/themes.",
+    "task_class": "substantial"
+  },
+  "scope": {
+    "allowed_paths": [
+      "src",
+      "src-tauri",
+      "README.md",
+      "CHANGELOG.md",
+      "docs/ARCHITECTURE.md",
+      "docs/FEATURES.md",
+      "WORKFLOW_HANDOFFS/m1-themes"
+    ],
+    "exclusions": [
+      "VS Code theme import UI (m2-theme-import)",
+      "File icons (m1-file-icons)",
+      "Font styles from tokenColors (bold, italic)",
+      "Editing themes in the app"
+    ],
+    "constraints": [
+      "Original palettes only: no vendor color file copied, no trademark as a theme name",
+      "Every bundled theme passes the TEXT_ON contrast pairs at 4.5:1 or more (test)",
+      "Semola Classic reproduces today's colors exactly (default, owner)",
+      "The family follows ui.theme; light or dark follows ui.colorScheme and the OS (owner)",
+      "User themes are read-only, from <data>/themes, at most 100 files of 1 MB",
+      "No theme content in logs",
+      "IT and EN strings (parity test)",
+      "Verification commands are single exact commands",
+      "Every edited file must be inside the current step's paths",
+      "Merge only after green CI on the three systems and the owner's check",
+      "No-reply identity only"
+    ]
+  },
+  "context": {
+    "facts": [],
+    "assumptions": [],
+    "blocking_unknowns": []
+  },
+  "artifacts": [
+    {
+      "id": "PLAN",
+      "path": "WORKFLOW_HANDOFFS/m1-themes/plan.r1.approved.json",
+      "purpose": "Approved plan executed by this report",
+      "sha256": "0286884588d2b2a7e325c1ea9f193e96af8c4ac681e4093723b975901824b5de"
+    }
+  ],
+  "acceptance_criteria": [
+    {
+      "id": "AC1",
+      "condition": "THINK 1, 2: src/app/style/themes.ts parses the theme subset (colors table, semola.<token>, alpha and shorthand colors, tokenColors scope table with longest prefix, Semola Classic fallback); Semola Classic light/dark as src/themes JSON equal to today's palettes; tests; npm run verify passes.",
+      "verification": {
+        "kind": "command",
+        "instruction": "npm run verify",
+        "expected_result": "exit 0",
+        "match": {
+          "exit_code": 0
+        }
+      }
+    },
+    {
+      "id": "AC2",
+      "condition": "THINK 3: the other ten bundled themes, original values, families paired, every theme passing the TEXT_ON contrast pairs at 4.5:1; npm run verify passes.",
+      "verification": {
+        "kind": "command",
+        "instruction": "npm run verify",
+        "expected_result": "exit 0",
+        "match": {
+          "exit_code": 0
+        }
+      }
+    },
+    {
+      "id": "AC3",
+      "condition": "THINK 4, 5, 7, 8: ui.theme, the theme controller (family + scheme + OS, fallback, ui.theme logged), Color Theme… with preview, save and restore, IT/EN; tests; npm run verify passes.",
+      "verification": {
+        "kind": "command",
+        "instruction": "npm run verify",
+        "expected_result": "exit 0",
+        "match": {
+          "exit_code": 0
+        }
+      }
+    },
+    {
+      "id": "AC4",
+      "condition": "THINK 6, 8: list_user_themes in semola-settings through the gateway (limits, comments, errors), user themes parsed, listed and logged without content; Rust and Vitest tests; npm run verify passes.",
+      "verification": {
+        "kind": "command",
+        "instruction": "npm run verify",
+        "expected_result": "exit 0",
+        "match": {
+          "exit_code": 0
+        }
+      }
+    },
+    {
+      "id": "AC5",
+      "condition": "README, docs/ARCHITECTURE.md, CHANGELOG.md and docs/FEATURES.md (TH-01, TH-02) describe the themes, the setting, the command and user themes; npm run verify passes.",
+      "verification": {
+        "kind": "command",
+        "instruction": "npm run verify",
+        "expected_result": "exit 0",
+        "match": {
+          "exit_code": 0
+        }
+      }
+    },
+    {
+      "id": "AC6",
+      "condition": "THINK 10: the owner's check recorded; PR into env/dev, CI green on Ubuntu, macOS and Windows, squash-merge.",
+      "verification": {
+        "kind": "command",
+        "instruction": "gh run list --branch feat/m1-themes --workflow CI --limit 1",
+        "expected_result": "the latest run is listed",
+        "match": {
+          "exit_code": 0
+        }
+      }
+    }
+  ],
+  "approval": {
+    "status": "pending",
+    "evidence": null
+  },
+  "payload": {
+    "plan_ref": "PLAN",
+    "step_id": "S4",
+    "status": "PASS",
+    "correction_cycles": 1,
+    "changed_paths": [
+      "src-tauri/Cargo.lock",
+      "src-tauri/Cargo.toml",
+      "src-tauri/crates/core/src/jsonc.rs",
+      "src-tauri/crates/core/src/lib.rs",
+      "src-tauri/crates/settings/Cargo.toml",
+      "src-tauri/crates/settings/src/lib.rs",
+      "src-tauri/crates/workspace/src/lib.rs",
+      "src-tauri/src/gateway/bindings.rs",
+      "src-tauri/src/gateway/contract.rs",
+      "src-tauri/src/gateway/mod.rs",
+      "src-tauri/src/gateway/settings.rs",
+      "src/App.svelte",
+      "src/app/Workbench.svelte",
+      "src/app/style/user-themes.test.ts",
+      "src/app/style/user-themes.ts",
+      "src/lib/ipc/app.ts",
+      "src/lib/ipc/generated/commands.ts",
+      "src/lib/ipc/generated/types.ts",
+      "src/lib/ipc/types.ts"
+    ],
+    "results": [
+      {
+        "criterion_ref": "AC4",
+        "status": "PASS",
+        "evidence": "exit_code=0; output_sha256=d17fbc7da24ec243b6307a470bb5973f2050819ed74d6949b694f295c0e98f74; semola-settings: list_user_themes(<data>/themes): .json files only (any case), not subfolders, not symlinks, sorted, at most 100 (the rest counted as skipped), at most 1 MB each, JSON with comments, objects only, per-file errors without content; read-only; 4 Rust tests. strip_jsonc moved to semola_core::jsonc (workspace re-exports it, its test moved with it) so that both BE4FE modules use it through the core (ADR-0002). Gateway command list_user_themes logging themes.list {themes, errors, skipped}; registered in invoke_handler, bindings (UserTheme, UserThemeError, UserThemes regenerated) and the contract test (a theme with comments and a broken one). Front end: listUserThemes; src/app/style/user-themes.ts parses with Semola Classic as base, family from the file name when none, theme.user {file, error|issues} and theme.users {count, errors, skipped, lowContrast} logged without content, families given to the controller at start and each time Color Theme… opens; 4 Vitest tests. npm run verify exit 0 (933 tests). One cycle: the bindings test pins the number of commands (32 -> 33).",
+        "evidence_ref": {
+          "path": "WORKFLOW_HANDOFFS/m1-themes/evidence/S4.AC4.r1.json",
+          "sha256": "84c6c79d510fc278b48747a2f1affc49999ce1f182ddbc997fdbaa4e807b93d8"
+        }
+      }
+    ],
+    "next_step": "S5"
+  },
+  "next_action": "Human reviews the report; the next step starts only on an explicit go-ahead."
+}

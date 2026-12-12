@@ -1,7 +1,13 @@
 <script lang="ts">
   import { onMount } from "svelte";
   import Workbench from "./app/Workbench.svelte";
-  import { SCHEME_SETTING, createSchemeController } from "./app/style/scheme";
+  import {
+    SCHEME_SETTING,
+    THEME_SETTING,
+    createSchemeController,
+    setActiveThemeController,
+  } from "./app/style/scheme";
+  import { loadUserThemes } from "./app/style/user-themes";
   import { LOCALE_SETTING, createLocaleController } from "./lib/i18n";
   import { describeIpcError, getAppInfo } from "./lib/ipc/app";
   import type { AppInfo } from "./lib/ipc/types";
@@ -21,6 +27,8 @@
   onMount(() => {
     // Applied before the settings arrive (follows the system), then per ui.colorScheme.
     const scheme = createSchemeController();
+    // The theme family (m1-themes) follows ui.theme; Color Theme… reaches the controller.
+    setActiveThemeController(scheme);
     // Same for the UI language: the system's until the settings arrive, then per ui.locale.
     const locale = createLocaleController();
     getAppInfo()
@@ -31,10 +39,13 @@
     // settings.json keeps the defaults, as before.
     // The memory of language corrections, read once for detection (m1-language-registry).
     void learning.load();
+    // The user's themes in <data>/themes (m1-themes): their families join the bundled ones.
+    void loadUserThemes(scheme);
     const settings = createSettingsStore(realSettingsIo);
     setActiveSettingsStore(settings);
     const disconnect = connectSettings(settings, {
       [SCHEME_SETTING]: scheme,
+      [THEME_SETTING]: { setSetting: (value) => scheme.setFamily(value) },
       [LOCALE_SETTING]: locale,
       // Size limits for opening files (m1-large-file-mode).
       "files.largeFileThresholdMB": {
@@ -73,6 +84,7 @@
       disconnect();
       setActiveSettingsStore(null);
       scheme.dispose();
+      setActiveThemeController(null);
       locale.dispose();
     };
   });
