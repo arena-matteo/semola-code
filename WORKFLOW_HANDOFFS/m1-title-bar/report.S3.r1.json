@@ -1,0 +1,169 @@
+{
+  "schema_version": "2.0",
+  "task_id": "m1-title-bar",
+  "handoff_id": "m1-title-bar.report.S3.r1",
+  "revision": 1,
+  "created_at": "2026-12-12T20:56:38Z",
+  "stage": "report",
+  "producer": "Executor",
+  "consumer": "User",
+  "predecessor": {
+    "path": "WORKFLOW_HANDOFFS/m1-title-bar/plan.r2.approved.json",
+    "handoff_id": "m1-title-bar.plan.r2.approved",
+    "revision": 2,
+    "sha256": "2c3321aca8aa571f62ce60ed6c8d098b61d194a881e1e894f0169e0d15bd79fc"
+  },
+  "intent": {
+    "objective": "A title bar drawn by the app in the colors of the selected color theme on Linux and Windows (no system bar, no Wayland icon), with drag, double-click to maximize, minimize/maximize/close buttons and native traffic lights on macOS; a window.titleBarStyle setting to go back to the system bar.",
+    "task_class": "substantial"
+  },
+  "scope": {
+    "allowed_paths": [
+      "src",
+      "src-tauri",
+      "README.md",
+      "CHANGELOG.md",
+      "docs/ARCHITECTURE.md",
+      "docs/FEATURES.md",
+      "docs/ROADMAP.md",
+      "WORKFLOW_HANDOFFS/m1-title-bar"
+    ],
+    "exclusions": [
+      "The in-app syntax palette editor (EV-004, TH-04)",
+      "The taskbar icon of the portable app (needs an installed .desktop file)",
+      "Menus in the title bar",
+      "Showing the open file or folder in the title"
+    ],
+    "constraints": [
+      "The title bar follows the selected theme, family and light/dark (owner)",
+      "Form controls follow the selected theme too: no native drop-down list in system colors (owner, revision 2)",
+      "macOS keeps its native window buttons",
+      "Closing from our button goes through the same unsaved-changes question",
+      "Only the window permissions of THINK 5 are added, main window only",
+      "Every bundled theme passes the TEXT_ON contrast pairs at 4.5:1, the title pairs included (test)",
+      "No content in logs",
+      "IT and EN strings (parity test)",
+      "Verification commands are single exact commands",
+      "Every edited file must be inside the current step's paths",
+      "Merge only after green CI on the three systems and the owner's check",
+      "No-reply identity only"
+    ]
+  },
+  "context": {
+    "facts": [],
+    "assumptions": [],
+    "blocking_unknowns": []
+  },
+  "artifacts": [
+    {
+      "id": "PLAN",
+      "path": "WORKFLOW_HANDOFFS/m1-title-bar/plan.r2.approved.json",
+      "purpose": "Approved plan executed by this report",
+      "sha256": "2c3321aca8aa571f62ce60ed6c8d098b61d194a881e1e894f0169e0d15bd79fc"
+    }
+  ],
+  "acceptance_criteria": [
+    {
+      "id": "AC1",
+      "condition": "THINK 3: palette tokens titleBg, titleText, titleMuted mapped from titleBar.* ids, values in the 12 bundled themes, TEXT_ON title pairs at 4.5:1, a user theme without them derives them from its own palette; tests; npm run verify passes.",
+      "verification": {
+        "kind": "command",
+        "instruction": "npm run verify",
+        "expected_result": "exit 0",
+        "match": {
+          "exit_code": 0
+        }
+      }
+    },
+    {
+      "id": "AC2",
+      "condition": "THINK 1, 2, 4, 5, 7, 8: decorations off on Linux and Windows, macOS overlay config, the window permissions, TitleBar.svelte (drag region, double-click, minimize/maximize-restore/close, macOS layout, window edge), window.control and window.titleBar logged, IT/EN; tests; npm run verify passes.",
+      "verification": {
+        "kind": "command",
+        "instruction": "npm run verify",
+        "expected_result": "exit 0",
+        "match": {
+          "exit_code": 0
+        }
+      }
+    },
+    {
+      "id": "AC3",
+      "condition": "THINK 12: Dropdown.svelte replaces the native select in Settings (theme colors, keyboard and ARIA of a native select, click outside closes), themed checkboxes, no native select left in any component; tests; npm run verify passes.",
+      "verification": {
+        "kind": "command",
+        "instruction": "npm run verify",
+        "expected_result": "exit 0",
+        "match": {
+          "exit_code": 0
+        }
+      }
+    },
+    {
+      "id": "AC4",
+      "condition": "THINK 6: setting window.titleBarStyle custom|native applied at once (setDecorations and the bar hidden), IT/EN, logged; tests; npm run verify passes.",
+      "verification": {
+        "kind": "command",
+        "instruction": "npm run verify",
+        "expected_result": "exit 0",
+        "match": {
+          "exit_code": 0
+        }
+      }
+    },
+    {
+      "id": "AC5",
+      "condition": "THINK 10: README, ARCHITECTURE, CHANGELOG, FEATURES UI-03 and ROADMAP T70 with D17; npm run verify passes.",
+      "verification": {
+        "kind": "command",
+        "instruction": "npm run verify",
+        "expected_result": "exit 0",
+        "match": {
+          "exit_code": 0
+        }
+      }
+    },
+    {
+      "id": "AC6",
+      "condition": "THINK 11: the owner's check recorded; PR into env/dev, CI green on Ubuntu, macOS and Windows, squash-merge.",
+      "verification": {
+        "kind": "command",
+        "instruction": "gh run list --branch feat/m1-title-bar --workflow CI --limit 1",
+        "expected_result": "the latest run is listed",
+        "match": {
+          "exit_code": 0
+        }
+      }
+    }
+  ],
+  "approval": {
+    "status": "pending",
+    "evidence": null
+  },
+  "payload": {
+    "plan_ref": "PLAN",
+    "step_id": "S3",
+    "status": "PASS",
+    "correction_cycles": 3,
+    "changed_paths": [
+      "src/app/Dropdown.svelte",
+      "src/app/SettingsView.svelte",
+      "src/app/dropdown.test.ts",
+      "src/app/settings-view.test.ts",
+      "src/app/settings-workbench.test.ts"
+    ],
+    "results": [
+      {
+        "criterion_ref": "AC3",
+        "status": "PASS",
+        "evidence": "exit_code=0; output_sha256=2b2db127367895aef4be36b950a8feee38a3aa212ff13d4d8386ad23a3a68206; src/app/Dropdown.svelte: a select-only combobox (role combobox, aria-haspopup listbox, aria-expanded, aria-controls, aria-activedescendant, aria-describedby) and an in-page listbox in --wb-* colors (panelBg, selectionBg, border, accent focus); keyboard: Enter/Space/Up/Down open, Up/Down/Home/End move, Enter/Space or Alt+Up pick, Esc closes and refocuses, Tab closes, letters jump (cycling; closed: pick at once as a native select), click outside closes, picking the current value changes nothing. SettingsView uses it for enum settings; checkboxes drawn with appearance none (accent fill, drawn tick) and still real checkboxes. Tests: dropdown.test.ts (5 behaviour tests and a scan: no native select in any .svelte file), settings-view.test.ts and settings-workbench.test.ts moved from the select to the drop-down. npm run verify exit 0 (949 tests). Three cycles: a comment in Dropdown.svelte matched the no-select scan; the Settings focus assertion ran after opening the list; the workbench settings test drove the old select.",
+        "evidence_ref": {
+          "path": "WORKFLOW_HANDOFFS/m1-title-bar/evidence/S3.AC3.r1.json",
+          "sha256": "8749801a95cd93f528aa5c0ccbefc562d341f14f434bfeadfeea1b0612ea2dd3"
+        }
+      }
+    ],
+    "next_step": "S4"
+  },
+  "next_action": "Human reviews the report; the next step starts only on an explicit go-ahead."
+}
