@@ -171,7 +171,7 @@ npm run perf:check      # budgets (warn-only until 3 green runs, then failing)
 | --- | --- | --- |
 | **M0 Skeleton** | Runnable Tauri app with workbench layout and a plain editor, portable data dir, activity log, CI on 3 OS, per-OS portable artifacts, measured performance baseline. | 9 |
 | **M1 MVP** | Daily-usable editor: multi-root explorer, tabs, highlighting and detection, themes, terminal, JSON/XML outline, epoch converter, save-format suggestion, basic autocomplete, text conversions (Base64, URL), log access, IT/EN UI. | 26 |
-| **M2 Full** | Formatter + user-defined rules (engine and UI), JSON/XML/text comparator, split view, session restore, search, snippets, theme import, terminal profiles, more text conversions. | 23 |
+| **M2 Full** | Formatter + user-defined rules (engine and UI), JSON/XML/text comparator, split view, session restore, search, snippets, theme import, terminal profiles, more text conversions, language-aware auto-correction. | 24 |
 | **M3 Later** | Optional extras: minimap, .code-workspace import, external formatter hook, LSP client. | 4 |
 
 ### M0 — Skeleton
@@ -733,7 +733,7 @@ Risk: **not a HIGH-risk candidate (Planner computes LOW/MEDIUM)**. Features: SX-
 ```text
 TASK REQUEST — paste into Promptizer
 Slug: m1-language-picker
-Intent: Language picker (status bar + command) and per-file association override persisted in workspace settings.
+Intent: Language picker (status bar + command) and per-file association override persisted in workspace settings. A choice that differs from the detected language is a correction: it calls `learning.recordCorrection(learningKey(path, text), detected, chosen, text)` (src/lib/languages/learning.ts, m1-language-registry), so detection learns from it.
 Task class: small_change
 Context: SX-03. Project rules: project-context.md. Audit trail: WORKFLOW_HANDOFFS/m1-language-picker/.
 Constraints: Override wins over detection everywhere (highlighting, outline, autocomplete, save suggestion). Plan ≤ 6 atomic steps, one Conventional Commit per step on branch feat/m1-language-picker, no-reply identity only, manual handoffs, human approval of the exact plan revision before any edit.
@@ -859,13 +859,13 @@ Risk: **not a HIGH-risk candidate (Planner computes LOW/MEDIUM)**. Features: AC-
 ```text
 TASK REQUEST — paste into Promptizer
 Slug: m1-autocomplete-basic
-Intent: Completion sources selected by active language: keyword lists, buffer words, syntax-tree symbols (JSON keys, XML tags/attributes, CSS properties).
+Intent: Completion sources selected by active language: keyword lists, buffer words, syntax-tree symbols (JSON keys, XML tags/attributes, CSS properties), and the words learned from the user's corrected files (`learning.suggest(language, prefix, previous)` of m1-language-registry: words by prefix, those usually following the previous word first).
 Task class: substantial
 Context: KB §h decision 1; AC-01. Project rules: project-context.md. Audit trail: WORKFLOW_HANDOFFS/m1-autocomplete-basic/.
-Constraints: Keyword lists as JSON per language id; disabled in large-file mode; setting to turn off. Plan ≤ 6 atomic steps, one Conventional Commit per step on branch feat/m1-autocomplete-basic, no-reply identity only, manual handoffs, human approval of the exact plan revision before any edit.
+Constraints: Keyword lists as JSON per language id; disabled in large-file mode; setting to turn off; the learned source has its own setting `editor.learnedSuggestions` (boolean, default true; off when `languages.learning` is off) (owner: auto fill must be switchable in settings). Plan ≤ 6 atomic steps, one Conventional Commit per step on branch feat/m1-autocomplete-basic, no-reply identity only, manual handoffs, human approval of the exact plan revision before any edit.
 Expected evidence: Vitest per source; e2e: typing in Python file suggests `def`.
 Out of scope: Snippets, LSP. Fixes to delivered work go through skills/change-assurance/SKILL.md, not this task.
-Depends on: m1-language-picker
+Depends on: m1-language-picker, m1-language-registry
 Narrowest verification: npm run test -- --run autocomplete (PROPOSED; real command per project-context.md after M0)
 HIGH-risk triggers: none expected
 ```
@@ -1337,6 +1337,24 @@ Out of scope: SAML decoding (Won't). Fixes to delivered work go through skills/c
 Depends on: m1-mvp-release
 Narrowest verification: npm run test -- --run convert (PROPOSED; real command per project-context.md after M0)
 HIGH-risk triggers: new dependencies (only if TX-08 uses Rust hash crates)
+```
+
+#### T63 `m2-autocorrect` — Language-aware auto-correction
+
+Risk: **not a HIGH-risk candidate (Planner computes LOW/MEDIUM)**. Features: AC-04. Expected plan size: 4 steps. Branch: `feat/m2-autocorrect`. Added on 2026-12-12 at the owner's request during m1-language-registry, which prepared `learning.nearest`.
+
+```text
+TASK REQUEST — paste into Promptizer
+Slug: m2-autocorrect
+Intent: Fewer mistakes while typing: a word that is not known in the document's language (detected, or chosen by the user) is corrected to, or offered as, the nearest known word: keywords of the language and the words learned from the user's corrected files (`learning.nearest(language, word)` of m1-language-registry, at most 2 edits: a wrong, missing or extra letter, or two letters swapped).
+Task class: substantial
+Context: AC-04; src/lib/languages/learning.ts (m1-language-registry, THINK decision 9). Project rules: project-context.md. Audit trail: WORKFLOW_HANDOFFS/m2-autocorrect/.
+Constraints: Setting `editor.autoCorrect` (default to be decided in the plan; off when `languages.learning` is off for the learned words) (owner: auto-correction must be switchable in settings). When to correct (on word end, as a suggestion only, never in strings or comments) and how to undo a correction are decided in the plan. Never in large-file mode. Plan ≤ 6 atomic steps, one Conventional Commit per step on branch feat/m2-autocorrect, no-reply identity only, manual handoffs, human approval of the exact plan revision before any edit.
+Expected evidence: Vitest table of typos per language; e2e: a typo is corrected and undone.
+Out of scope: spelling of prose, grammar. Fixes to delivered work go through skills/change-assurance/SKILL.md, not this task.
+Depends on: m1-autocomplete-basic, m1-language-picker
+Narrowest verification: npm run test -- --run autocorrect (PROPOSED; real command per project-context.md after M0)
+HIGH-risk triggers: none expected
 ```
 
 #### T58 `m2-full-release` — v1.0.0 draft release

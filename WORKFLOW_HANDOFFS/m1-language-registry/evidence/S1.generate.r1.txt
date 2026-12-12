@@ -1,0 +1,19 @@
+S1 generator run and fixture tests (redacted)
+$ python3 scripts/languages/generate.py
+<repo>/src/lib/languages/registry.json: 869 languages, 1520 extensions (181 ambiguous, 153 with heuristics), 443 filenames, 88 with interpreters, 152 disambiguations, 450 Linguist patterns translated into 320 JavaScript ones, 0 dropped
+$ python3 -m unittest discover -s scripts/languages -p 'test_*.py' -v
+test_errors (test_generate.BuildTest.test_errors) ... ok
+test_heuristics_are_translated_with_ids (test_generate.BuildTest.test_heuristics_are_translated_with_ids) ... ok
+test_languages_ids_and_fields (test_generate.BuildTest.test_languages_ids_and_fields) ... ok
+test_node_check_passes_on_translated_patterns (test_generate.BuildTest.test_node_check_passes_on_translated_patterns) ... ok
+test_the_committed_registry_comes_from_the_pinned_commit (test_generate.CommittedRegistryTest.test_the_committed_registry_comes_from_the_pinned_commit) ... ok
+test_a_union_keeps_each_patterns_options (test_generate.TranslationTest.test_a_union_keeps_each_patterns_options) ... ok
+test_each_construct_matches_as_in_ruby (test_generate.TranslationTest.test_each_construct_matches_as_in_ruby) ... ok
+test_the_simple_form (test_generate.UntranslatableTest.test_the_simple_form) ... ok
+test_unbalanced (test_generate.UntranslatableTest.test_unbalanced) ... ok
+test_unknown_constructs_stop (test_generate.UntranslatableTest.test_unknown_constructs_stop) ... ok
+
+----------------------------------------------------------------------
+Ran 10 tests in 0.311s
+
+OK

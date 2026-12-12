@@ -74,6 +74,7 @@ describe("schema.json", () => {
       "files.largeFileThresholdMB",
       "files.maxFileSizeMB",
       "files.watcherExclude",
+      "languages.learning",
       "log.captureContent",
       "log.level",
       "ui.colorScheme",
@@ -98,6 +99,7 @@ describe("schema.json", () => {
       "files.maxFileSizeMB": 256,
       "explorer.showHiddenFiles": true,
       "zenity.prompt": "ask",
+      "languages.learning": true,
       "files.watcherExclude": [".git", "node_modules", "target"],
     });
   });
@@ -113,6 +115,7 @@ describe("schema.json", () => {
       "files.maxFileSizeMB": 256,
       "explorer.showHiddenFiles": true,
       "zenity.prompt": "ask",
+      "languages.learning": true,
       "files.watcherExclude": [".git", "node_modules", "target"],
     });
     expect(r.issues).toEqual([
