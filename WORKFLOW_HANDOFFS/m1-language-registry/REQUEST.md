@@ -34,3 +34,7 @@ Owner's decisions on the learning (2026-12-12):
 - When: "Solo memoria in T23" (the memory, its use in detection and the clearing in T23; corrections are recorded once T25's manual choice exists).
 - Where: "Cartella dati dell'app (Recommended)".
 - Clearing: "Per linguaggio + tutto (Recommended)".
+
+## Owner (2026-12-12, before approving r2)
+
+> '2. Il riconoscimento impara dalle correzioni' : questa feature ci serve anche per aiutare a chi scriverà codice tramite l'ide a fare un auto fill che completi quanto si vuole scrivere di codice. Aggiungi questo al piano, se necessario ora solo predisponi la feature poi la si può implementare in futuri task.

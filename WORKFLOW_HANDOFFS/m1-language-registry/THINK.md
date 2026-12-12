@@ -57,3 +57,12 @@ Evidence: the 377 heuristic patterns use seven Ruby constructs that JavaScript r
    - Tests: recording, the content score, the fallback preference, certain detections untouched, clearing one and all, the file read and written through the commands.
 
 The steps become: S1 registry and generator; S2 detection; S3 learning (memory, use, clearing command); S4 documents and the status bar; S5 docs; S6 the owner's check and merge.
+
+## Revision 3 (2026-12-12, the owner's remark on r2)
+
+Evidence: autocomplete is T32 `m1-autocomplete-basic` (AC-01: keywords, buffer words and syntax-tree symbols for the detected or chosen language); snippets are AC-02 (M2).
+
+8. **The learned models are ready for completion** (owner's request: the same learning should help an "auto fill" while writing; prepared now, used later).
+   - The token model of decision 7 is a per-language store, not tied to corrections: `language-learning.json` keeps, per language, token counts and next-token counts (for each token, the tokens that followed it, at most 20 per token), with a schema version. Corrections are one source that feeds it; which other files feed it (for example the files the user saves) is decided by the completion task, where the size and privacy limits are set.
+   - `learning.ts` exposes `suggest(language, prefix, previous?)`: the learned tokens of that language starting with `prefix`, ranked by how often they followed `previous`, then by count. Tested in T23; not wired into the editor (T32 adds it as a completion source next to keywords and buffer words).
+   - `docs/ROADMAP.md` T32 gains this source in its intent and dependencies (on m1-language-registry), so the completion task starts from it.
