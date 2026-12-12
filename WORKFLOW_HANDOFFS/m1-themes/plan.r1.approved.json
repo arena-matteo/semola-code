@@ -1,0 +1,316 @@
+{
+  "schema_version": "2.0",
+  "task_id": "m1-themes",
+  "intent": {
+    "objective": "A theme engine on a VS Code theme JSON subset (colors and tokenColors mapped to the palette's CSS variables), twelve bundled original themes in six families (Semola Classic as default with today's colors, Semola, GitHub-like, Solarized-like, Modern-like, Gruvbox-like; light and dark), the family chosen with ui.theme and a Color Theme… command with preview while light/dark follows ui.colorScheme and the OS, and user themes from data/themes.",
+    "task_class": "substantial"
+  },
+  "scope": {
+    "allowed_paths": [
+      "src",
+      "src-tauri",
+      "README.md",
+      "CHANGELOG.md",
+      "docs/ARCHITECTURE.md",
+      "docs/FEATURES.md",
+      "WORKFLOW_HANDOFFS/m1-themes"
+    ],
+    "exclusions": [
+      "VS Code theme import UI (m2-theme-import)",
+      "File icons (m1-file-icons)",
+      "Font styles from tokenColors (bold, italic)",
+      "Editing themes in the app"
+    ],
+    "constraints": [
+      "Original palettes only: no vendor color file copied, no trademark as a theme name",
+      "Every bundled theme passes the TEXT_ON contrast pairs at 4.5:1 or more (test)",
+      "Semola Classic reproduces today's colors exactly (default, owner)",
+      "The family follows ui.theme; light or dark follows ui.colorScheme and the OS (owner)",
+      "User themes are read-only, from <data>/themes, at most 100 files of 1 MB",
+      "No theme content in logs",
+      "IT and EN strings (parity test)",
+      "Verification commands are single exact commands",
+      "Every edited file must be inside the current step's paths",
+      "Merge only after green CI on the three systems and the owner's check",
+      "No-reply identity only"
+    ]
+  },
+  "context": {
+    "facts": [
+      {
+        "id": "F1",
+        "statement": "The owner chose: pick a family, its light/dark variant follows ui.colorScheme; Color Theme… with preview; default family Semola Classic (today's look).",
+        "source_ref": "A1",
+        "locator": "Owner's decisions"
+      },
+      {
+        "id": "F2",
+        "statement": "tokens.ts has one light and one dark palette of 54 tokens with a contrast test over TEXT_ON; scheme.ts applies a palette as --wb-* variables; the editor reads only those variables.",
+        "source_ref": "A2",
+        "locator": "Evidence"
+      },
+      {
+        "id": "F3",
+        "statement": "Rust reads data-dir files only by name; listing data/themes needs a new read-only command.",
+        "source_ref": "A2",
+        "locator": "Evidence"
+      }
+    ],
+    "assumptions": [
+      "U1: replacing the palette variables on the root restyles the editor and the shell without recreating editors (the variables are already used that way by ui.colorScheme)."
+    ],
+    "blocking_unknowns": []
+  },
+  "artifacts": [
+    {
+      "id": "A1",
+      "path": "WORKFLOW_HANDOFFS/m1-themes/REQUEST.md",
+      "purpose": "Owner request and decisions"
+    },
+    {
+      "id": "A2",
+      "path": "WORKFLOW_HANDOFFS/m1-themes/THINK.md",
+      "purpose": "Decision record"
+    }
+  ],
+  "acceptance_criteria": [
+    {
+      "id": "AC1",
+      "condition": "THINK 1, 2: src/app/style/themes.ts parses the theme subset (colors table, semola.<token>, alpha and shorthand colors, tokenColors scope table with longest prefix, Semola Classic fallback); Semola Classic light/dark as src/themes JSON equal to today's palettes; tests; npm run verify passes.",
+      "verification": {
+        "kind": "command",
+        "instruction": "npm run verify",
+        "expected_result": "exit 0",
+        "match": {
+          "exit_code": 0
+        }
+      }
+    },
+    {
+      "id": "AC2",
+      "condition": "THINK 3: the other ten bundled themes, original values, families paired, every theme passing the TEXT_ON contrast pairs at 4.5:1; npm run verify passes.",
+      "verification": {
+        "kind": "command",
+        "instruction": "npm run verify",
+        "expected_result": "exit 0",
+        "match": {
+          "exit_code": 0
+        }
+      }
+    },
+    {
+      "id": "AC3",
+      "condition": "THINK 4, 5, 7, 8: ui.theme, the theme controller (family + scheme + OS, fallback, ui.theme logged), Color Theme… with preview, save and restore, IT/EN; tests; npm run verify passes.",
+      "verification": {
+        "kind": "command",
+        "instruction": "npm run verify",
+        "expected_result": "exit 0",
+        "match": {
+          "exit_code": 0
+        }
+      }
+    },
+    {
+      "id": "AC4",
+      "condition": "THINK 6, 8: list_user_themes in semola-settings through the gateway (limits, comments, errors), user themes parsed, listed and logged without content; Rust and Vitest tests; npm run verify passes.",
+      "verification": {
+        "kind": "command",
+        "instruction": "npm run verify",
+        "expected_result": "exit 0",
+        "match": {
+          "exit_code": 0
+        }
+      }
+    },
+    {
+      "id": "AC5",
+      "condition": "README, docs/ARCHITECTURE.md, CHANGELOG.md and docs/FEATURES.md (TH-01, TH-02) describe the themes, the setting, the command and user themes; npm run verify passes.",
+      "verification": {
+        "kind": "command",
+        "instruction": "npm run verify",
+        "expected_result": "exit 0",
+        "match": {
+          "exit_code": 0
+        }
+      }
+    },
+    {
+      "id": "AC6",
+      "condition": "THINK 10: the owner's check recorded; PR into env/dev, CI green on Ubuntu, macOS and Windows, squash-merge.",
+      "verification": {
+        "kind": "command",
+        "instruction": "gh run list --branch feat/m1-themes --workflow CI --limit 1",
+        "expected_result": "the latest run is listed",
+        "match": {
+          "exit_code": 0
+        }
+      }
+    }
+  ],
+  "approval": {
+    "status": "approved",
+    "evidence": {
+      "source_ref": "wf approve WORKFLOW_HANDOFFS/m1-themes/plan.r1.json",
+      "statement": "semola reviewed plan revision 1 (digest 59e0d9a7fe10) and approved it with `wf approve` (explicit --confirm 59e0d9a7).",
+      "approved_revision": 1,
+      "approved_sha256": "59e0d9a7fe102a5e43f239629594dad2206984eedc7943676f13521a40d98e76",
+      "approved_by": "semola",
+      "approved_at": "2026-12-12T19:56:14Z"
+    }
+  },
+  "revision": 1,
+  "created_at": "2026-12-12T19:56:14Z",
+  "predecessor": {
+    "path": "WORKFLOW_HANDOFFS/m1-themes/prompt.r1.json",
+    "handoff_id": "m1-themes.prompt.r1",
+    "revision": 1
+  },
+  "handoff_id": "m1-themes.plan.r1.approved",
+  "stage": "plan",
+  "producer": "Planner",
+  "consumer": "Executor",
+  "payload": {
+    "summary": "6 steps: the theme parser with Semola Classic as JSON (S1), ten more original themes with the contrast test (S2), ui.theme, the controller and Color Theme… with preview (S3), user themes through a read-only Rust command (S4), docs (S5), the owner's check, CI and merge (S6). Risk MEDIUM: a new IPC command reading files of the data dir (read-only, bounded), every color of the app changes source; no new dependency. Rollback: revert the squash commit.",
+    "decision_record": "A2",
+    "risk": {
+      "level": "MEDIUM",
+      "triggers": []
+    },
+    "steps": [
+      {
+        "id": "S1",
+        "action": "THINK 1, 2: src/app/style/themes.ts (theme type, colors table VS Code id -> palette token and semola.<token>, color parsing #RGB/#RRGGBB and alpha composited over the editor background, tokenColors scope table with the longest prefix, missing tokens from Semola Classic, issues list); src/themes/semola-classic-light.json and semola-classic-dark.json with today's exact values; tokens.ts PALETTES derived from them (no visible change); tests.",
+        "paths": [
+          "src",
+          "WORKFLOW_HANDOFFS/m1-themes/evidence"
+        ],
+        "depends_on": [],
+        "acceptance_refs": [
+          "AC1"
+        ],
+        "verification": {
+          "kind": "command",
+          "instruction": "npm run verify",
+          "expected_result": "exit 0",
+          "match": {
+            "exit_code": 0
+          }
+        }
+      },
+      {
+        "id": "S2",
+        "action": "THINK 3: src/themes: semola (Google-like), github-style, solarized-style, modern, gruvbox-style, light and dark, original values; a bundled-themes index; the contrast test over all twelve themes and the TEXT_ON pairs; family pairing test.",
+        "paths": [
+          "src",
+          "WORKFLOW_HANDOFFS/m1-themes/evidence"
+        ],
+        "depends_on": [
+          "S1"
+        ],
+        "acceptance_refs": [
+          "AC2"
+        ],
+        "verification": {
+          "kind": "command",
+          "instruction": "npm run verify",
+          "expected_result": "exit 0",
+          "match": {
+            "exit_code": 0
+          }
+        }
+      },
+      {
+        "id": "S3",
+        "action": "THINK 4, 5, 7, 8: setting ui.theme (string, application, default semola-classic, IT/EN); scheme.ts becomes the theme controller (family + ui.colorScheme + OS, fallback to Semola Classic, ui.theme {family, scheme, source} logged); QuickPick onactive; Color Theme… command (workbench.action.selectTheme) with preview, Enter saves, Esc restores; bundled theme names IT/EN; tests.",
+        "paths": [
+          "src",
+          "WORKFLOW_HANDOFFS/m1-themes/evidence"
+        ],
+        "depends_on": [
+          "S2"
+        ],
+        "acceptance_refs": [
+          "AC3"
+        ],
+        "verification": {
+          "kind": "command",
+          "instruction": "npm run verify",
+          "expected_result": "exit 0",
+          "match": {
+            "exit_code": 0
+          }
+        }
+      },
+      {
+        "id": "S4",
+        "action": "THINK 6, 8: src-tauri: list_user_themes in semola-settings (<data>/themes, .json only, non-recursive, 100 files, 1 MB each, comments allowed, errors per file) registered through the gateway with its contract test; src/lib/ipc client; user themes parsed and merged into the families at start and when Color Theme… opens; theme.user and theme.users logged without content; Rust and Vitest tests.",
+        "paths": [
+          "src",
+          "src-tauri",
+          "WORKFLOW_HANDOFFS/m1-themes/evidence"
+        ],
+        "depends_on": [
+          "S3"
+        ],
+        "acceptance_refs": [
+          "AC4"
+        ],
+        "verification": {
+          "kind": "command",
+          "instruction": "npm run verify",
+          "expected_result": "exit 0",
+          "match": {
+            "exit_code": 0
+          }
+        }
+      },
+      {
+        "id": "S5",
+        "action": "Docs: README (themes, ui.theme, Color Theme…, user themes format and folder), docs/ARCHITECTURE.md (theme engine, list_user_themes), CHANGELOG.md (Unreleased), docs/FEATURES.md TH-01 and TH-02 delivered notes.",
+        "paths": [
+          "README.md",
+          "CHANGELOG.md",
+          "docs/ARCHITECTURE.md",
+          "docs/FEATURES.md",
+          "WORKFLOW_HANDOFFS/m1-themes/evidence"
+        ],
+        "depends_on": [
+          "S4"
+        ],
+        "acceptance_refs": [
+          "AC5"
+        ],
+        "verification": {
+          "kind": "command",
+          "instruction": "npm run verify",
+          "expected_result": "exit 0",
+          "match": {
+            "exit_code": 0
+          }
+        }
+      },
+      {
+        "id": "S6",
+        "action": "THINK 10: the owner's check in the debug build (each family light and dark, the preview, a user theme in data/themes, the log) recorded in evidence/S6.owner-check.txt; PR into env/dev; CI green on the three systems recorded; squash-merge (record committed and pushed first, PR head checked); branch deleted.",
+        "paths": [
+          "WORKFLOW_HANDOFFS/m1-themes"
+        ],
+        "depends_on": [
+          "S5"
+        ],
+        "acceptance_refs": [
+          "AC6"
+        ],
+        "verification": {
+          "kind": "command",
+          "instruction": "gh run list --branch feat/m1-themes --workflow CI --limit 1",
+          "expected_result": "the latest run is listed",
+          "match": {
+            "exit_code": 0
+          }
+        }
+      }
+    ]
+  },
+  "next_action": "Owner reviews and approves the exact plan revision with wf approve."
+}
