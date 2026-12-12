@@ -3,6 +3,7 @@
 import data from "./registry.json";
 import { createDetector, type Registry } from "./detect";
 import { createLearning, LEARNING_FILE, type LearningMemory } from "./learning";
+import { createAssociations } from "./associations";
 import { readSettings, writeSettings } from "../ipc/app";
 import { logEvent } from "../log";
 
@@ -49,3 +50,15 @@ export {
   type LanguageLearning,
   type LearningCount,
 } from "./learning";
+
+/** The setting files.associations, followed by the shell (m1-language-picker). */
+export const associations = createAssociations((id) => languageById(id) !== undefined);
+
+export {
+  ASSOCIATIONS_SETTING,
+  extensionPattern,
+  lookupAssociation,
+  matchingPattern,
+  toAssociations,
+  type Associations,
+} from "./associations";

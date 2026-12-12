@@ -384,5 +384,7 @@
   "learning.confirm.clear": "Cancella",
   "learning.confirm.cancel": "Annulla",
   "learning.empty": "Nessuna correzione del linguaggio da cancellare",
-  "learning.cleared": "Correzioni del linguaggio cancellate: {language}"
+  "learning.cleared": "Correzioni del linguaggio cancellate: {language}",
+  "settings.files.associations.title": "Linguaggio dei file",
+  "settings.files.associations": "Il linguaggio di file precisi o di tutti i file con un'estensione, scelto con Cambia linguaggio: le chiavi sono il percorso completo di un file o un modello come *.txt, i valori l'id di un linguaggio (per esempio \"json\"). La voce di un file vale più di quella della sua estensione. Si può impostare anche in un file workspace."
 }

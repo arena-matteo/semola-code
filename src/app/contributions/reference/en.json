@@ -384,5 +384,7 @@
   "learning.confirm.clear": "Clear",
   "learning.confirm.cancel": "Cancel",
   "learning.empty": "No language corrections to clear",
-  "learning.cleared": "Language corrections cleared: {language}"
+  "learning.cleared": "Language corrections cleared: {language}",
+  "settings.files.associations.title": "Language of files",
+  "settings.files.associations": "The language of particular files or of every file with an extension, chosen with Change Language Mode: keys are a file's full path or a pattern like *.txt, values a language id (for example \"json\"). A file's own entry wins over its extension. Can be set in a workspace file too."
 }

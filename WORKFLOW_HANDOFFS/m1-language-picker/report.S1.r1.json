@@ -1,0 +1,150 @@
+{
+  "schema_version": "2.0",
+  "task_id": "m1-language-picker",
+  "handoff_id": "m1-language-picker.report.S1.r1",
+  "revision": 1,
+  "created_at": "2026-12-12T17:46:18Z",
+  "stage": "report",
+  "producer": "Executor",
+  "consumer": "User",
+  "predecessor": {
+    "path": "WORKFLOW_HANDOFFS/m1-language-picker/plan.r1.approved.json",
+    "handoff_id": "m1-language-picker.plan.r1.approved",
+    "revision": 1,
+    "sha256": "b75cf1e294939f16af1fc60548ae901000f71ef81f41b59f96b18ef675cd6253"
+  },
+  "intent": {
+    "objective": "A language picker (command and status-bar click) over every registry language with Auto Detect; the choice remembered only now, for this file or for all files of its extension (files.associations, workspace settings when a workspace file is open, else user settings); the choice overrides detection everywhere; remembered choices that differ from detection teach the learning step.",
+    "task_class": "small_change"
+  },
+  "scope": {
+    "allowed_paths": [
+      "src",
+      "README.md",
+      "CHANGELOG.md",
+      "docs/ARCHITECTURE.md",
+      "docs/FEATURES.md",
+      "WORKFLOW_HANDOFFS/m1-language-picker"
+    ],
+    "exclusions": [
+      "Outline, autocomplete and save-format suggestion (later tasks read doc.language)",
+      "An e2e harness (none exists; the owner's check replaces it)",
+      "A settings-editor UI for object settings",
+      "Language-specific settings blocks beyond what m1-settings-layering provides"
+    ],
+    "constraints": [
+      "The override wins over detection everywhere: doc.language is the choice, languageBy override",
+      "Learning records a correction only for a remembered choice (owner)",
+      "files.associations goes to the workspace file when one is open, else to the user settings.json",
+      "No path or file text in logs",
+      "IT and EN strings (parity test)",
+      "Verification commands are single exact commands",
+      "Every edited file must be inside the current step's paths",
+      "Merge only after green CI on the three systems and the owner's check",
+      "No-reply identity only"
+    ]
+  },
+  "context": {
+    "facts": [],
+    "assumptions": [],
+    "blocking_unknowns": []
+  },
+  "artifacts": [
+    {
+      "id": "PLAN",
+      "path": "WORKFLOW_HANDOFFS/m1-language-picker/plan.r1.approved.json",
+      "purpose": "Approved plan executed by this report",
+      "sha256": "b75cf1e294939f16af1fc60548ae901000f71ef81f41b59f96b18ef675cd6253"
+    }
+  ],
+  "acceptance_criteria": [
+    {
+      "id": "AC1",
+      "condition": "THINK 4, 5: the files.associations setting (schema, IT/EN), its lookup (session, exact path, longest *.ext, unknown ids ignored), detection with the override and re-detection on a setting change; tests; npm run verify passes.",
+      "verification": {
+        "kind": "command",
+        "instruction": "npm run verify",
+        "expected_result": "exit 0",
+        "match": {
+          "exit_code": 0
+        }
+      }
+    },
+    {
+      "id": "AC2",
+      "condition": "THINK 1-3, 6-9: the Change Language Mode command (palette and status-bar click), the language pick with Auto Detect, the memory pick with three scopes writing to the workspace file or the user settings, learning only for remembered choices, language.pick logged without path or text; tests; npm run verify passes.",
+      "verification": {
+        "kind": "command",
+        "instruction": "npm run verify",
+        "expected_result": "exit 0",
+        "match": {
+          "exit_code": 0
+        }
+      }
+    },
+    {
+      "id": "AC3",
+      "condition": "README, docs/ARCHITECTURE.md, CHANGELOG.md and docs/FEATURES.md (SX-03) describe the picker and files.associations; npm run verify passes.",
+      "verification": {
+        "kind": "command",
+        "instruction": "npm run verify",
+        "expected_result": "exit 0",
+        "match": {
+          "exit_code": 0
+        }
+      }
+    },
+    {
+      "id": "AC4",
+      "condition": "THINK 10: the owner's check in the debug build recorded; PR into env/dev, CI green on Ubuntu, macOS and Windows, squash-merge.",
+      "verification": {
+        "kind": "command",
+        "instruction": "gh run list --branch feat/m1-language-picker --workflow CI --limit 1",
+        "expected_result": "the latest run is listed",
+        "match": {
+          "exit_code": 0
+        }
+      }
+    }
+  ],
+  "approval": {
+    "status": "pending",
+    "evidence": null
+  },
+  "payload": {
+    "plan_ref": "PLAN",
+    "step_id": "S1",
+    "status": "PASS",
+    "correction_cycles": 1,
+    "changed_paths": [
+      "src/App.svelte",
+      "src/app/contributions/reference/en.json",
+      "src/app/contributions/reference/it.json",
+      "src/app/contributions/reference/settings.json",
+      "src/app/contributions/workbench/locales/en.json",
+      "src/app/contributions/workbench/locales/it.json",
+      "src/app/contributions/workbench/settings.json",
+      "src/app/settings-view.test.ts",
+      "src/lib/editor/documents.ts",
+      "src/lib/editor/language.test.ts",
+      "src/lib/languages/associations.test.ts",
+      "src/lib/languages/associations.ts",
+      "src/lib/languages/index.ts",
+      "src/lib/settings/form.test.ts",
+      "src/lib/settings/settings.test.ts"
+    ],
+    "results": [
+      {
+        "criterion_ref": "AC1",
+        "status": "PASS",
+        "evidence": "exit_code=0; output_sha256=fae73942c4d2f01701a5834b4479dc9a4af0097108c7218c1761ba60def0be1f; files.associations (scope window, object, default {}) in the workbench settings contribution with IT/EN strings (reference catalogs updated); src/lib/languages/associations.ts: lookup by the file's own path, else the longest *.ext (case-insensitive), unknown ids skipped, a holder followed from the settings store in App.svelte; documents.ts: languageOverride (session choice) on OpenDocument, detectDocumentLanguage(path, text, override) passes the session choice or the association as detect's override (languageBy override, learned step skipped), detectedLanguage() for detection alone, setLanguageOverride, redetectLanguages, latestText; the session choice survives reload and the large-file load, Save As drops it. Tests: associations.test.ts (6) and 4 new document tests (associations, re-detection on a setting change, session choice through reload and Save As, clearing and unknown ids); settings list tests updated for the new key. npm run verify exit 0 (886 tests). One cycle: the first verify failed on settings-list tests that enumerate every setting, fixed by adding the new key.",
+        "evidence_ref": {
+          "path": "WORKFLOW_HANDOFFS/m1-language-picker/evidence/S1.AC1.r1.json",
+          "sha256": "42e07efda42ef3b649901ce3d52984208e2ba82e51458b0acf3b5ff9fd48c110"
+        }
+      }
+    ],
+    "next_step": "S2"
+  },
+  "next_action": "Human reviews the report; the next step starts only on an explicit go-ahead."
+}

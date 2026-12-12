@@ -63,6 +63,7 @@ describe("buildRows", () => {
       ["files.maxFileSizeMB", "number", "Maximum file size (MB)", 256, false],
       ["zenity.prompt", "select", "Install zenity for the system's questions", "ask", false],
       ["languages.learning", "checkbox", "Learn from language corrections", true, false],
+      ["files.associations", "json", "Language of files", {}, false],
       [
         "files.watcherExclude",
         "json",
@@ -122,6 +123,7 @@ describe("filterRows", () => {
         "files.maxFileSizeMB",
         "zenity.prompt",
         "languages.learning",
+        "files.associations",
         "files.watcherExclude",
         "explorer.showHiddenFiles",
       ],
@@ -137,6 +139,7 @@ describe("filterRows", () => {
         "files.maxFileSizeMB",
         "zenity.prompt",
         "languages.learning",
+        "files.associations",
         "files.watcherExclude",
         "explorer.showHiddenFiles",
       ],
@@ -154,8 +157,8 @@ describe("filterRows", () => {
   it("matches Italian words in an Italian UI, and English words too", () => {
     setCurrentLocale("it");
     expect(keys("scuro")).toEqual(["ui.colorScheme"]);
-    // "lingua" is also in "linguaggio" (languages.learning).
-    expect(keys("lingua")).toEqual(["ui.locale", "languages.learning"]);
+    // "lingua" is also in "linguaggio" (languages.learning, files.associations).
+    expect(keys("lingua")).toEqual(["ui.locale", "languages.learning", "files.associations"]);
     expect(keys("dark")).toEqual(["ui.colorScheme"]);
     expect(keys("interface language")).toEqual(["ui.locale"]);
   });
