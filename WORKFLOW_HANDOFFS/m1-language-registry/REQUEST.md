@@ -23,3 +23,14 @@ HIGH-risk triggers: none expected
 - The status bar shows the detected language: "Sì, mostra il nome (Recommended)" (not clickable until T25).
 - How many languages: "Tutti programmazione/markup/dati (~500)". (The real count in Linguist v9.8.2 is 851 of these types; THINK decision 1 adds the 18 prose languages, so Markdown and Text are known.)
 - Ambiguous extensions (.h, .m, .pl, .ts…): "2 + scelta manuale", i.e. content heuristics as in Linguist, and the manual choice of T25.
+
+## Owner (2026-12-12, before approving r1)
+
+> "Nel formato originale 59 regole su 377 non funzionano in JavaScript; quelle che restano intraducibili vengono contate e scartate." : non riusciamo a studiare un modo per farle funzionare tutte? Ci tengo molto a questa parte. Aggiungo una feature già da ora. Se la predizione/calcolo del linguaggio non funziona e io lo aggiorno a mano vorrei che il ricalcolo per il riconoscimento di quel particolare linguaggio tenga in mente il fatto che in passato ho effettuato quella correzione, cosicché possa 'auto migliorarsi' questa feature di riconoscimento. Tra le opzioni inserire anche 'la cancellazione dello storico delle correzioni' per il particolare linguaggio di cui ho corretto il riconoscimento in passato.
+
+Owner's decisions on the learning (2026-12-12):
+
+- What a correction teaches: "Contenuto + tipo di file (Recommended)".
+- When: "Solo memoria in T23" (the memory, its use in detection and the clearing in T23; corrections are recorded once T25's manual choice exists).
+- Where: "Cartella dati dell'app (Recommended)".
+- Clearing: "Per linguaggio + tutto (Recommended)".
