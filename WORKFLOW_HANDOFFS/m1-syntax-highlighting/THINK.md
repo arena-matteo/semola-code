@@ -25,3 +25,8 @@
    - Contrast test for the syntax colors; generator tests for `mime`.
 8. **Roadmap.** m1-themes (TH-01) lists the owner's examples (GitHub, Solarized, Modern, Gruvbox) beside Xcode's defaults as original palettes in those styles.
 9. **The owner's check:** files in several languages (a first-party one, a legacy one, an embedded HTML one, a plain one, a large one) in the debug build, in light and dark.
+
+## Revision 2 (2026-12-12, the owner's choice after S3)
+
+- S3 found that `src/lib/editor/syntax.ts` imports the highlight tags from `@lezer/highlight`, which `@codemirror/language` 6.13.1 installs (one copy, 1.2.5, range `^1.0.0`) but `package.json` does not declare. Asked whether to leave it undeclared or declare it, the owner chose: "b (con possibilita di avanzamento/upgrade della versione in futuro)".
+10. **`@lezer/highlight` becomes a direct dependency**, pinned exactly at 1.2.5 like every front-end package (`package.json` and the lockfile, in S4), and listed in `docs/DEPENDENCIES.md` under the runtime packages instead of the transitive ones. Upgrading stays possible: it is a deliberate change of the pin, within the range `@codemirror/language` accepts (`^1.0.0` today), made together with the CodeMirror packages so that a single copy stays installed; `docs/DEPENDENCIES.md` says so.
