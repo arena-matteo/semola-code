@@ -1,0 +1,168 @@
+{
+  "schema_version": "2.0",
+  "task_id": "m1-syntax-highlighting",
+  "revision": 1,
+  "intent": {
+    "objective": "Syntax highlighting for every registry language with a CodeMirror mode (310 of 869): first-party @codemirror/lang-* parsers and @codemirror/legacy-modes, each loaded on first use; the registry gains Linguist's MIME dialect; syntax colors of our own in a Modern style for light and dark; coverage report and bundle size before and after.",
+    "task_class": "substantial"
+  },
+  "scope": {
+    "allowed_paths": [
+      "package.json",
+      "package-lock.json",
+      "scripts/languages",
+      "src",
+      "README.md",
+      "CHANGELOG.md",
+      "docs/ARCHITECTURE.md",
+      "docs/DEPENDENCIES.md",
+      "docs/ROADMAP.md",
+      "docs/FEATURES.md",
+      "WORKFLOW_HANDOFFS/m1-syntax-highlighting"
+    ],
+    "exclusions": [
+      "Themes and theme switching (m1-themes)",
+      "Outline (OL-01)",
+      "The language picker (T25)",
+      "Highlighting of large documents (ED-16 keeps them plain)",
+      "Modes without a CodeMirror 6 port (haml, slim, smarty, soy, twig, rst)"
+    ],
+    "constraints": [
+      "Each language loads on first use (dynamic import); no language package in the entry chunk",
+      "New dependencies pinned exactly, MIT, listed in docs/DEPENDENCIES.md",
+      "Bundle size before and after recorded",
+      "Coverage test: every registry entry resolves to a highlighter or is explicitly plain text",
+      "Syntax colors are our own values in the owner's chosen Modern style, contrast at least 4.5:1",
+      "Verification commands are single exact commands",
+      "Every edited file must be inside the current step's paths",
+      "Merge only after green CI on the three systems and the owner's check",
+      "No-reply identity only"
+    ]
+  },
+  "context": {
+    "facts": [
+      {
+        "id": "F1",
+        "statement": "The owner chose: every registry language with a CodeMirror mode (310); colors in a Modern style for light and dark; the example themes (GitHub, Solarized, Modern, Gruvbox, Xcode) go to m1-themes.",
+        "source_ref": "A1",
+        "locator": "Owner's decisions"
+      },
+      {
+        "id": "F2",
+        "statement": "310 registry languages have a loader (104 keys, 129 mode/MIME pairs); 18 first-party lang-* packages and legacy-modes 6.5.5 cover all but 6 modes (8 languages); all MIT.",
+        "source_ref": "A2",
+        "locator": "Evidence"
+      },
+      {
+        "id": "F3",
+        "statement": "The editor has no token colors yet; style tokens have light and dark palettes with a contrast test; large documents are plain by design.",
+        "source_ref": "A2",
+        "locator": "Evidence"
+      }
+    ],
+    "assumptions": [
+      "U1: Vite emits one chunk per dynamic import of a package or legacy mode file, keeping them out of the entry chunk (checked by the bundle-size evidence)."
+    ],
+    "blocking_unknowns": []
+  },
+  "artifacts": [
+    {
+      "id": "A1",
+      "path": "WORKFLOW_HANDOFFS/m1-syntax-highlighting/REQUEST.md",
+      "purpose": "Owner request and decisions"
+    },
+    {
+      "id": "A2",
+      "path": "WORKFLOW_HANDOFFS/m1-syntax-highlighting/THINK.md",
+      "purpose": "Decision record"
+    }
+  ],
+  "acceptance_criteria": [
+    {
+      "id": "AC1",
+      "condition": "THINK 2, 3, 6: the bundle size before recorded; the 18 @codemirror/lang-* packages and @codemirror/legacy-modes pinned exactly, licenses in docs/DEPENDENCIES.md; the generator adds mime to each registry entry (tests), registry regenerated from Linguist v9.8.2; npm run verify passes.",
+      "verification": {
+        "kind": "command",
+        "instruction": "npm run verify",
+        "expected_result": "exit 0",
+        "match": {
+          "exit_code": 0
+        }
+      }
+    },
+    {
+      "id": "AC2",
+      "condition": "THINK 1, 4, 7: src/lib/editor/highlight.ts loads each language on first use through import(); the coverage test passes: every registry language resolves to a loader or is in the explicit plain list, every loader resolves; the report counts the highlighted languages.",
+      "verification": {
+        "kind": "command",
+        "instruction": "npx vitest run src/lib/editor/highlight-coverage.test.ts",
+        "expected_result": "exit 0",
+        "match": {
+          "exit_code": 0
+        }
+      }
+    },
+    {
+      "id": "AC3",
+      "condition": "THINK 5: syntax colors in the light and dark palettes (Modern style, contrast at least 4.5:1 on the editor and active-line backgrounds, tested), CSS variables and a HighlightStyle; npm run verify passes.",
+      "verification": {
+        "kind": "command",
+        "instruction": "npm run verify",
+        "expected_result": "exit 0",
+        "match": {
+          "exit_code": 0
+        }
+      }
+    },
+    {
+      "id": "AC4",
+      "condition": "THINK 4, 6, 7: the editor highlights the shown document's language (set on show and on a language change, never for large documents, plain on a failed load, highlight.load logged); tests; the bundle size after recorded with the delta; npm run verify passes.",
+      "verification": {
+        "kind": "command",
+        "instruction": "npm run verify",
+        "expected_result": "exit 0",
+        "match": {
+          "exit_code": 0
+        }
+      }
+    },
+    {
+      "id": "AC5",
+      "condition": "THINK 8: README, docs/ARCHITECTURE.md, CHANGELOG.md describe highlighting; docs/ROADMAP.md and docs/FEATURES.md list the owner's theme examples for m1-themes; npm run verify passes.",
+      "verification": {
+        "kind": "command",
+        "instruction": "npm run verify",
+        "expected_result": "exit 0",
+        "match": {
+          "exit_code": 0
+        }
+      }
+    },
+    {
+      "id": "AC6",
+      "condition": "THINK 9: the owner's check in the app recorded; PR into env/dev, CI green on Ubuntu, macOS and Windows, squash-merge.",
+      "verification": {
+        "kind": "command",
+        "instruction": "gh run list --branch feat/m1-syntax-highlighting --workflow CI --limit 1",
+        "expected_result": "the latest run is listed",
+        "match": {
+          "exit_code": 0
+        }
+      }
+    }
+  ],
+  "approval": {
+    "status": "pending",
+    "evidence": null
+  },
+  "created_at": "2026-12-12T15:18:00Z",
+  "predecessor": null,
+  "handoff_id": "m1-syntax-highlighting.brief.r1",
+  "stage": "brief",
+  "producer": "Promptizer",
+  "consumer": "Prompter",
+  "payload": {
+    "summary": "T24 (SX-01): highlighting for the 310 registry languages with a CodeMirror mode, loaded on demand, with Modern-style syntax colors."
+  },
+  "next_action": "Prompter writes the implementation prompt."
+}
