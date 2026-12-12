@@ -20,6 +20,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": null,
+      "mime": null,
       "saveExtension": ".bsl"
     },
     {
@@ -30,6 +31,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": null,
+      "mime": null,
       "saveExtension": ".2da"
     },
     {
@@ -40,6 +42,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": null,
+      "mime": null,
       "saveExtension": ".4dm"
     },
     {
@@ -50,6 +53,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": null,
+      "mime": null,
       "saveExtension": ".abap"
     },
     {
@@ -60,6 +64,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": null,
+      "mime": null,
       "saveExtension": ".asddls"
     },
     {
@@ -70,6 +75,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": null,
+      "mime": null,
       "saveExtension": ".abnf"
     },
     {
@@ -80,6 +86,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": null,
+      "mime": null,
       "saveExtension": ".as"
     },
     {
@@ -90,6 +97,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": null,
+      "mime": null,
       "saveExtension": ".adb"
     },
     {
@@ -100,6 +108,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": null,
+      "mime": null,
       "saveExtension": ".txt"
     },
     {
@@ -110,6 +119,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": null,
+      "mime": null,
       "saveExtension": ".afm"
     },
     {
@@ -120,6 +130,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": null,
+      "mime": null,
       "saveExtension": ".agda"
     },
     {
@@ -130,6 +141,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": "clike",
+      "mime": "text/x-c++src",
       "saveExtension": ".asc"
     },
     {
@@ -140,6 +152,7 @@
       "filenames": [],
       "interpreters": ["aidl"],
       "loader": null,
+      "mime": null,
       "saveExtension": ".aidl"
     },
     {
@@ -150,6 +163,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": null,
+      "mime": null,
       "saveExtension": ".ak"
     },
     {
@@ -160,6 +174,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": null,
+      "mime": null,
       "saveExtension": ".al"
     },
     {
@@ -170,6 +185,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": null,
+      "mime": null,
       "saveExtension": ".aleo"
     },
     {
@@ -180,6 +196,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": "pascal",
+      "mime": "text/x-pascal",
       "saveExtension": ".alg"
     },
     {
@@ -190,6 +207,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": null,
+      "mime": null,
       "saveExtension": ".als"
     },
     {
@@ -200,6 +218,7 @@
       "filenames": ["APKBUILD"],
       "interpreters": [],
       "loader": "shell",
+      "mime": "text/x-sh",
       "saveExtension": null,
       "group": "shell"
     },
@@ -211,6 +230,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": null,
+      "mime": null,
       "saveExtension": ".OutJob"
     },
     {
@@ -221,6 +241,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": null,
+      "mime": null,
       "saveExtension": ".ampl"
     },
     {
@@ -231,6 +252,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": "clike",
+      "mime": "text/x-c++src",
       "saveExtension": ".as"
     },
     {
@@ -241,6 +263,7 @@
       "filenames": [],
       "interpreters": ["clingo"],
       "loader": null,
+      "mime": null,
       "saveExtension": ".lp"
     },
     {
@@ -251,6 +274,7 @@
       "filenames": ["ant.xml", "build.xml"],
       "interpreters": [],
       "loader": "xml",
+      "mime": "application/xml",
       "saveExtension": null
     },
     {
@@ -261,6 +285,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": null,
+      "mime": null,
       "saveExtension": ".antlers.html"
     },
     {
@@ -271,6 +296,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": null,
+      "mime": null,
       "saveExtension": ".g4"
     },
     {
@@ -281,6 +307,7 @@
       "filenames": [".htaccess", "apache2.conf", "httpd.conf"],
       "interpreters": [],
       "loader": null,
+      "mime": null,
       "saveExtension": ".apacheconf"
     },
     {
@@ -291,6 +318,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": "clike",
+      "mime": "text/x-java",
       "saveExtension": ".cls"
     },
     {
@@ -301,6 +329,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": null,
+      "mime": null,
       "saveExtension": ".apib"
     },
     {
@@ -311,6 +340,7 @@
       "filenames": [],
       "interpreters": ["apl", "aplx", "dyalog", "dyalogscript"],
       "loader": "apl",
+      "mime": "text/apl",
       "saveExtension": ".apl"
     },
     {
@@ -321,6 +351,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": null,
+      "mime": null,
       "saveExtension": ".agc",
       "group": "assembly"
     },
@@ -332,6 +363,7 @@
       "filenames": [],
       "interpreters": ["osascript"],
       "loader": null,
+      "mime": null,
       "saveExtension": ".applescript"
     },
     {
@@ -342,6 +374,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": null,
+      "mime": null,
       "saveExtension": ".arc"
     },
     {
@@ -352,6 +385,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": "javascript",
+      "mime": "application/typescript",
       "saveExtension": ".ets"
     },
     {
@@ -362,6 +396,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": null,
+      "mime": null,
       "saveExtension": ".s",
       "group": "assembly"
     },
@@ -373,6 +408,7 @@
       "filenames": [".astylerc"],
       "interpreters": [],
       "loader": "properties",
+      "mime": "text/x-properties",
       "saveExtension": null
     },
     {
@@ -383,6 +419,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": null,
+      "mime": null,
       "saveExtension": ".asciidoc"
     },
     {
@@ -393,6 +430,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": null,
+      "mime": null,
       "saveExtension": ".asl"
     },
     {
@@ -403,6 +441,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": "asn.1",
+      "mime": "text/x-ttcn-asn",
       "saveExtension": ".asn"
     },
     {
@@ -413,6 +452,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": "htmlembedded",
+      "mime": "application/x-aspx",
       "saveExtension": ".asax"
     },
     {
@@ -423,6 +463,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": null,
+      "mime": null,
       "saveExtension": ".aj"
     },
     {
@@ -433,6 +474,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": null,
+      "mime": null,
       "saveExtension": ".asm"
     },
     {
@@ -443,6 +485,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": "jsx",
+      "mime": "text/jsx",
       "saveExtension": ".astro"
     },
     {
@@ -453,6 +496,7 @@
       "filenames": [],
       "interpreters": ["asy"],
       "loader": "clike",
+      "mime": "text/x-kotlin",
       "saveExtension": ".asy"
     },
     {
@@ -463,6 +507,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": null,
+      "mime": null,
       "saveExtension": ".dats"
     },
     {
@@ -473,6 +518,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": null,
+      "mime": null,
       "saveExtension": ".aug"
     },
     {
@@ -483,6 +529,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": null,
+      "mime": null,
       "saveExtension": ".ahk"
     },
     {
@@ -493,6 +540,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": null,
+      "mime": null,
       "saveExtension": ".au3"
     },
     {
@@ -503,6 +551,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": null,
+      "mime": null,
       "saveExtension": ".avs"
     },
     {
@@ -513,6 +562,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": null,
+      "mime": null,
       "saveExtension": ".avdl"
     },
     {
@@ -523,6 +573,7 @@
       "filenames": [],
       "interpreters": ["awk", "gawk", "mawk", "nawk"],
       "loader": null,
+      "mime": null,
       "saveExtension": ".awk"
     },
     {
@@ -533,6 +584,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": null,
+      "mime": null,
       "saveExtension": ".b"
     },
     {
@@ -543,6 +595,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": null,
+      "mime": null,
       "saveExtension": ".mch"
     },
     {
@@ -553,6 +606,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": "vb",
+      "mime": "text/x-vb",
       "saveExtension": ".bas"
     },
     {
@@ -563,6 +617,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": null,
+      "mime": null,
       "saveExtension": ".bal"
     },
     {
@@ -573,6 +628,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": "stylus",
+      "mime": "text/x-styl",
       "saveExtension": ".baml"
     },
     {
@@ -583,6 +639,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": null,
+      "mime": null,
       "saveExtension": ".bas"
     },
     {
@@ -593,6 +650,7 @@
       "filenames": ["gradlew.bat", "mvnw.cmd"],
       "interpreters": [],
       "loader": null,
+      "mime": null,
       "saveExtension": ".bat"
     },
     {
@@ -603,6 +661,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": null,
+      "mime": null,
       "saveExtension": ".bas"
     },
     {
@@ -613,6 +672,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": null,
+      "mime": null,
       "saveExtension": ".bbcode"
     },
     {
@@ -623,6 +683,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": "clike",
+      "mime": "text/x-csharp",
       "saveExtension": ".bf"
     },
     {
@@ -633,6 +694,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": null,
+      "mime": null,
       "saveExtension": ".befunge"
     },
     {
@@ -643,6 +705,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": null,
+      "mime": null,
       "saveExtension": ".bend"
     },
     {
@@ -653,6 +716,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": null,
+      "mime": null,
       "saveExtension": ".be"
     },
     {
@@ -663,6 +727,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": "stex",
+      "mime": "text/x-stex",
       "saveExtension": ".bib",
       "group": "tex"
     },
@@ -674,6 +739,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": null,
+      "mime": null,
       "saveExtension": ".bst"
     },
     {
@@ -684,6 +750,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": null,
+      "mime": null,
       "saveExtension": ".bicep"
     },
     {
@@ -694,6 +761,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": "htmlmixed",
+      "mime": "text/html",
       "saveExtension": ".bs"
     },
     {
@@ -704,6 +772,7 @@
       "filenames": ["bird.conf"],
       "interpreters": [],
       "loader": null,
+      "mime": null,
       "saveExtension": null
     },
     {
@@ -714,6 +783,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": null,
+      "mime": null,
       "saveExtension": ".bison",
       "group": "yacc"
     },
@@ -725,6 +795,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": null,
+      "mime": null,
       "saveExtension": ".bb"
     },
     {
@@ -735,6 +806,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": null,
+      "mime": null,
       "saveExtension": ".blade"
     },
     {
@@ -745,6 +817,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": null,
+      "mime": null,
       "saveExtension": ".bb"
     },
     {
@@ -755,6 +828,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": null,
+      "mime": null,
       "saveExtension": ".bmx"
     },
     {
@@ -765,6 +839,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": null,
+      "mime": null,
       "saveExtension": ".blp"
     },
     {
@@ -775,6 +850,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": "verilog",
+      "mime": "text/x-systemverilog",
       "saveExtension": ".bsv"
     },
     {
@@ -785,6 +861,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": "haskell",
+      "mime": "text/x-haskell",
       "saveExtension": ".bs",
       "group": "bluespec"
     },
@@ -796,6 +873,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": null,
+      "mime": null,
       "saveExtension": ".boo"
     },
     {
@@ -806,6 +884,7 @@
       "filenames": [],
       "interpreters": ["boogie"],
       "loader": null,
+      "mime": null,
       "saveExtension": ".bpl"
     },
     {
@@ -816,6 +895,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": null,
+      "mime": null,
       "saveExtension": ".bqn"
     },
     {
@@ -826,6 +906,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": "brainfuck",
+      "mime": "text/x-brainfuck",
       "saveExtension": ".b"
     },
     {
@@ -836,6 +917,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": null,
+      "mime": null,
       "saveExtension": ".bs"
     },
     {
@@ -846,6 +928,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": null,
+      "mime": null,
       "saveExtension": ".brs"
     },
     {
@@ -856,6 +939,7 @@
       "filenames": [".browserslistrc", "browserslist"],
       "interpreters": [],
       "loader": null,
+      "mime": null,
       "saveExtension": null
     },
     {
@@ -866,6 +950,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": null,
+      "mime": null,
       "saveExtension": ".bru"
     },
     {
@@ -876,6 +961,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": null,
+      "mime": null,
       "saveExtension": ".bst"
     },
     {
@@ -886,6 +972,7 @@
       "filenames": [],
       "interpreters": ["tcc"],
       "loader": "clike",
+      "mime": "text/x-csrc",
       "saveExtension": ".c"
     },
     {
@@ -896,6 +983,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": "clike",
+      "mime": "text/x-csharp",
       "saveExtension": ".cs"
     },
     {
@@ -927,6 +1015,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": "clike",
+      "mime": "text/x-c++src",
       "saveExtension": ".cpp"
     },
     {
@@ -937,6 +1026,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": null,
+      "mime": null,
       "saveExtension": ".c-objdump"
     },
     {
@@ -947,6 +1037,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": "haskell",
+      "mime": "text/x-haskell",
       "saveExtension": ".chs",
       "group": "haskell"
     },
@@ -958,6 +1049,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": "clike",
+      "mime": "text/x-csrc",
       "saveExtension": ".c3"
     },
     {
@@ -968,6 +1060,7 @@
       "filenames": ["cabal.config", "cabal.project"],
       "interpreters": [],
       "loader": "haskell",
+      "mime": "text/x-haskell",
       "saveExtension": ".cabal"
     },
     {
@@ -978,6 +1071,7 @@
       "filenames": ["Caddyfile"],
       "interpreters": [],
       "loader": null,
+      "mime": null,
       "saveExtension": ".caddyfile"
     },
     {
@@ -988,6 +1082,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": null,
+      "mime": null,
       "saveExtension": ".cdc"
     },
     {
@@ -998,6 +1093,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": null,
+      "mime": null,
       "saveExtension": ".cairo",
       "group": "cairo"
     },
@@ -1009,6 +1105,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": null,
+      "mime": null,
       "saveExtension": ".cairo",
       "group": "cairo"
     },
@@ -1020,6 +1117,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": "mllike",
+      "mime": "text/x-ocaml",
       "saveExtension": ".mligo",
       "group": "ligolang"
     },
@@ -1031,6 +1129,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": "swift",
+      "mime": "text/x-swift",
       "saveExtension": ".cj"
     },
     {
@@ -1041,6 +1140,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": null,
+      "mime": null,
       "saveExtension": ".cds"
     },
     {
@@ -1051,6 +1151,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": null,
+      "mime": null,
       "saveExtension": ".capnp"
     },
     {
@@ -1061,6 +1162,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": null,
+      "mime": null,
       "saveExtension": ".carbon"
     },
     {
@@ -1071,6 +1173,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": null,
+      "mime": null,
       "saveExtension": ".mss"
     },
     {
@@ -1081,6 +1184,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": null,
+      "mime": null,
       "saveExtension": ".cedar"
     },
     {
@@ -1091,6 +1195,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": null,
+      "mime": null,
       "saveExtension": ".ceylon"
     },
     {
@@ -1101,6 +1206,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": null,
+      "mime": null,
       "saveExtension": ".chpl"
     },
     {
@@ -1111,6 +1217,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": null,
+      "mime": null,
       "saveExtension": ".ch"
     },
     {
@@ -1143,6 +1250,7 @@
       ],
       "interpreters": [],
       "loader": null,
+      "mime": null,
       "saveExtension": ".crc32"
     },
     {
@@ -1153,6 +1261,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": "clike",
+      "mime": "text/x-java",
       "saveExtension": ".ck"
     },
     {
@@ -1163,6 +1272,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": null,
+      "mime": null,
       "saveExtension": ".cil"
     },
     {
@@ -1173,6 +1283,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": null,
+      "mime": null,
       "saveExtension": ".circom"
     },
     {
@@ -1183,6 +1294,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": null,
+      "mime": null,
       "saveExtension": ".cirru"
     },
     {
@@ -1193,6 +1305,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": null,
+      "mime": null,
       "saveExtension": ".clw"
     },
     {
@@ -1203,6 +1316,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": null,
+      "mime": null,
       "saveExtension": ".clar"
     },
     {
@@ -1213,6 +1327,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": null,
+      "mime": null,
       "saveExtension": ".asp"
     },
     {
@@ -1223,6 +1338,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": null,
+      "mime": null,
       "saveExtension": ".icl"
     },
     {
@@ -1233,6 +1349,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": null,
+      "mime": null,
       "saveExtension": ".click"
     },
     {
@@ -1243,6 +1360,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": null,
+      "mime": null,
       "saveExtension": ".clp"
     },
     {
@@ -1253,6 +1371,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": null,
+      "mime": null,
       "saveExtension": ".clle"
     },
     {
@@ -1274,6 +1393,7 @@
       "filenames": ["riemann.config"],
       "interpreters": ["bb"],
       "loader": "clojure",
+      "mime": "text/x-clojure",
       "saveExtension": ".clj"
     },
     {
@@ -1284,6 +1404,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": "soy",
+      "mime": "text/x-soy",
       "saveExtension": ".soy"
     },
     {
@@ -1294,6 +1415,7 @@
       "filenames": ["firestore.rules"],
       "interpreters": [],
       "loader": "css",
+      "mime": "text/css",
       "saveExtension": null
     },
     {
@@ -1304,6 +1426,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": null,
+      "mime": null,
       "saveExtension": ".clue"
     },
     {
@@ -1314,6 +1437,7 @@
       "filenames": ["CMakeLists.txt"],
       "interpreters": [],
       "loader": "cmake",
+      "mime": "text/x-cmake",
       "saveExtension": ".cmake"
     },
     {
@@ -1324,6 +1448,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": "cobol",
+      "mime": "text/x-cobol",
       "saveExtension": ".cob"
     },
     {
@@ -1334,6 +1459,7 @@
       "filenames": ["CODEOWNERS"],
       "interpreters": [],
       "loader": null,
+      "mime": null,
       "saveExtension": null
     },
     {
@@ -1344,6 +1470,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": null,
+      "mime": null,
       "saveExtension": ".ql"
     },
     {
@@ -1354,6 +1481,7 @@
       "filenames": ["Cakefile"],
       "interpreters": ["coffee"],
       "loader": "coffeescript",
+      "mime": "text/x-coffeescript",
       "saveExtension": ".coffee"
     },
     {
@@ -1364,6 +1492,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": null,
+      "mime": null,
       "saveExtension": ".cfm"
     },
     {
@@ -1374,6 +1503,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": null,
+      "mime": null,
       "saveExtension": ".cfc",
       "group": "coldfusion"
     },
@@ -1385,6 +1515,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": "xml",
+      "mime": "text/xml",
       "saveExtension": ".dae"
     },
     {
@@ -1395,6 +1526,7 @@
       "filenames": [],
       "interpreters": ["lisp", "sbcl", "ccl", "clisp", "ecl"],
       "loader": "commonlisp",
+      "mime": "text/x-common-lisp",
       "saveExtension": ".lisp"
     },
     {
@@ -1405,6 +1537,7 @@
       "filenames": [],
       "interpreters": ["cwl-runner"],
       "loader": "yaml",
+      "mime": "text/x-yaml",
       "saveExtension": ".cwl"
     },
     {
@@ -1415,6 +1548,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": null,
+      "mime": null,
       "saveExtension": ".compact"
     },
     {
@@ -1425,6 +1559,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": "pascal",
+      "mime": "text/x-pascal",
       "saveExtension": ".cp"
     },
     {
@@ -1435,6 +1570,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": null,
+      "mime": null,
       "saveExtension": ".conllu"
     },
     {
@@ -1445,6 +1581,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": null,
+      "mime": null,
       "saveExtension": ".cook"
     },
     {
@@ -1455,6 +1592,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": null,
+      "mime": null,
       "saveExtension": ".cl"
     },
     {
@@ -1465,6 +1603,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": null,
+      "mime": null,
       "saveExtension": ".cppobjdump"
     },
     {
@@ -1475,6 +1614,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": null,
+      "mime": null,
       "saveExtension": ".cql"
     },
     {
@@ -1485,6 +1625,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": null,
+      "mime": null,
       "saveExtension": ".creole"
     },
     {
@@ -1495,6 +1636,7 @@
       "filenames": ["crontab"],
       "interpreters": [],
       "loader": null,
+      "mime": null,
       "saveExtension": null
     },
     {
@@ -1505,6 +1647,7 @@
       "filenames": [],
       "interpreters": ["crystal"],
       "loader": "crystal",
+      "mime": "text/x-crystal",
       "saveExtension": ".cr"
     },
     {
@@ -1515,6 +1658,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": "coffeescript",
+      "mime": "text/x-coffeescript",
       "saveExtension": ".cson"
     },
     {
@@ -1525,6 +1669,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": null,
+      "mime": null,
       "saveExtension": ".orc"
     },
     {
@@ -1535,6 +1680,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": null,
+      "mime": null,
       "saveExtension": ".csd"
     },
     {
@@ -1545,6 +1691,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": null,
+      "mime": null,
       "saveExtension": ".sco"
     },
     {
@@ -1555,6 +1702,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": "css",
+      "mime": "text/css",
       "saveExtension": ".css"
     },
     {
@@ -1565,6 +1713,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": null,
+      "mime": null,
       "saveExtension": ".csv"
     },
     {
@@ -1575,6 +1724,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": "clike",
+      "mime": "text/x-c++src",
       "saveExtension": ".cu"
     },
     {
@@ -1585,6 +1735,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": null,
+      "mime": null,
       "saveExtension": ".cue"
     },
     {
@@ -1595,6 +1746,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": null,
+      "mime": null,
       "saveExtension": ".cue"
     },
     {
@@ -1605,6 +1757,7 @@
       "filenames": [".curlrc", "_curlrc"],
       "interpreters": [],
       "loader": null,
+      "mime": null,
       "saveExtension": null,
       "group": "ini"
     },
@@ -1616,6 +1769,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": null,
+      "mime": null,
       "saveExtension": ".curry"
     },
     {
@@ -1626,6 +1780,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": null,
+      "mime": null,
       "saveExtension": ".w"
     },
     {
@@ -1636,6 +1791,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": "javascript",
+      "mime": "text/javascript",
       "saveExtension": ".cy"
     },
     {
@@ -1646,6 +1802,7 @@
       "filenames": ["suite.rc"],
       "interpreters": [],
       "loader": null,
+      "mime": null,
       "saveExtension": ".cylc",
       "group": "ini"
     },
@@ -1657,6 +1814,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": "cypher",
+      "mime": "application/x-cypher-query",
       "saveExtension": ".cyp"
     },
     {
@@ -1667,6 +1825,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": "python",
+      "mime": "text/x-cython",
       "saveExtension": ".pyx"
     },
     {
@@ -1677,6 +1836,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": "d",
+      "mime": "text/x-d",
       "saveExtension": ".d"
     },
     {
@@ -1687,6 +1847,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": null,
+      "mime": null,
       "saveExtension": ".d-objdump"
     },
     {
@@ -1697,6 +1858,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": null,
+      "mime": null,
       "saveExtension": ".d2"
     },
     {
@@ -1707,6 +1869,7 @@
       "filenames": [],
       "interpreters": ["dafny"],
       "loader": null,
+      "mime": null,
       "saveExtension": ".dfy"
     },
     {
@@ -1717,6 +1880,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": null,
+      "mime": null,
       "saveExtension": ".darcspatch"
     },
     {
@@ -1727,6 +1891,7 @@
       "filenames": [],
       "interpreters": ["dart"],
       "loader": "dart",
+      "mime": "application/dart",
       "saveExtension": ".dart"
     },
     {
@@ -1737,6 +1902,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": null,
+      "mime": null,
       "saveExtension": ".das"
     },
     {
@@ -1747,6 +1913,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": null,
+      "mime": null,
       "saveExtension": ".pkg"
     },
     {
@@ -1757,6 +1924,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": null,
+      "mime": null,
       "saveExtension": ".dwl"
     },
     {
@@ -1767,6 +1935,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": null,
+      "mime": null,
       "saveExtension": ".dax"
     },
     {
@@ -1777,6 +1946,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": null,
+      "mime": null,
       "saveExtension": ".dsc"
     },
     {
@@ -1787,6 +1957,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": "yaml",
+      "mime": "text/x-yaml",
       "saveExtension": ".dsc"
     },
     {
@@ -1797,6 +1968,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": null,
+      "mime": null,
       "saveExtension": ".desktop",
       "group": "ini"
     },
@@ -1808,6 +1980,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": null,
+      "mime": null,
       "saveExtension": ".dml"
     },
     {
@@ -1818,6 +1991,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": "haskell",
+      "mime": "text/x-haskell",
       "saveExtension": ".dhall"
     },
     {
@@ -1828,6 +2002,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": "diff",
+      "mime": "text/x-diff",
       "saveExtension": ".diff"
     },
     {
@@ -1838,6 +2013,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": null,
+      "mime": null,
       "saveExtension": ".com"
     },
     {
@@ -1855,6 +2031,7 @@
       ],
       "interpreters": [],
       "loader": null,
+      "mime": null,
       "saveExtension": ".dircolors"
     },
     {
@@ -1865,6 +2042,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": null,
+      "mime": null,
       "saveExtension": ".x"
     },
     {
@@ -1875,6 +2053,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": null,
+      "mime": null,
       "saveExtension": ".dm"
     },
     {
@@ -1885,6 +2064,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": null,
+      "mime": null,
       "saveExtension": ".zone"
     },
     {
@@ -1895,6 +2075,7 @@
       "filenames": ["Containerfile", "Dockerfile"],
       "interpreters": [],
       "loader": "dockerfile",
+      "mime": "text/x-dockerfile",
       "saveExtension": ".dockerfile"
     },
     {
@@ -1905,6 +2086,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": null,
+      "mime": null,
       "saveExtension": ".djs"
     },
     {
@@ -1930,6 +2112,7 @@
       ],
       "interpreters": [],
       "loader": null,
+      "mime": null,
       "saveExtension": ".env"
     },
     {
@@ -1940,6 +2123,7 @@
       "filenames": [],
       "interpreters": ["dtrace"],
       "loader": "clike",
+      "mime": "text/x-csrc",
       "saveExtension": ".d"
     },
     {
@@ -1950,6 +2134,7 @@
       "filenames": ["dune", "dune-project", "dune-workspace"],
       "interpreters": [],
       "loader": null,
+      "mime": null,
       "saveExtension": null
     },
     {
@@ -1960,6 +2145,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": "dylan",
+      "mime": "text/x-dylan",
       "saveExtension": ".dylan"
     },
     {
@@ -1970,6 +2156,7 @@
       "filenames": [],
       "interpreters": ["rune"],
       "loader": null,
+      "mime": null,
       "saveExtension": ".e"
     },
     {
@@ -1980,6 +2167,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": "mbox",
+      "mime": "application/mbox",
       "saveExtension": ".eml"
     },
     {
@@ -1990,6 +2178,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": "xml",
+      "mime": "text/xml",
       "saveExtension": ".sch"
     },
     {
@@ -2000,6 +2189,7 @@
       "filenames": ["Earthfile"],
       "interpreters": [],
       "loader": null,
+      "mime": null,
       "saveExtension": null
     },
     {
@@ -2010,6 +2200,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": "python",
+      "mime": "text/x-python",
       "saveExtension": ".eb",
       "group": "python"
     },
@@ -2021,6 +2212,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": null,
+      "mime": null,
       "saveExtension": ".ec"
     },
     {
@@ -2031,6 +2223,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": "ebnf",
+      "mime": "text/x-ebnf",
       "saveExtension": ".ebnf"
     },
     {
@@ -2041,6 +2234,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": null,
+      "mime": null,
       "saveExtension": ".ec"
     },
     {
@@ -2051,6 +2245,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": "javascript",
+      "mime": "application/json",
       "saveExtension": ".epj",
       "group": "javascript"
     },
@@ -2062,6 +2257,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": "ecl",
+      "mime": "text/x-ecl",
       "saveExtension": ".ecl"
     },
     {
@@ -2072,6 +2268,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": null,
+      "mime": null,
       "saveExtension": ".ecl",
       "group": "prolog"
     },
@@ -2083,6 +2280,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": "htmlmixed",
+      "mime": "text/html",
       "saveExtension": ".html",
       "group": "html"
     },
@@ -2094,6 +2292,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": null,
+      "mime": null,
       "saveExtension": ".edge"
     },
     {
@@ -2104,6 +2303,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": null,
+      "mime": null,
       "saveExtension": ".edgeql"
     },
     {
@@ -2114,6 +2314,7 @@
       "filenames": [".editorconfig"],
       "interpreters": [],
       "loader": "properties",
+      "mime": "text/x-properties",
       "saveExtension": ".editorconfig",
       "group": "ini"
     },
@@ -2125,6 +2326,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": "clike",
+      "mime": "text/x-c++src",
       "saveExtension": ".edc"
     },
     {
@@ -2135,6 +2337,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": "clojure",
+      "mime": "application/edn",
       "saveExtension": ".edn"
     },
     {
@@ -2145,6 +2348,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": "eiffel",
+      "mime": "text/x-eiffel",
       "saveExtension": ".e"
     },
     {
@@ -2155,6 +2359,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": "htmlembedded",
+      "mime": "application/x-ejs",
       "saveExtension": ".ejs"
     },
     {
@@ -2165,6 +2370,7 @@
       "filenames": ["mix.lock"],
       "interpreters": ["elixir"],
       "loader": null,
+      "mime": null,
       "saveExtension": ".ex"
     },
     {
@@ -2175,6 +2381,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": "elm",
+      "mime": "text/x-elm",
       "saveExtension": ".elm"
     },
     {
@@ -2185,6 +2392,7 @@
       "filenames": [],
       "interpreters": ["elvish"],
       "loader": null,
+      "mime": null,
       "saveExtension": ".elv"
     },
     {
@@ -2195,6 +2403,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": null,
+      "mime": null,
       "saveExtension": null,
       "group": "elvish"
     },
@@ -2218,6 +2427,7 @@
       ],
       "interpreters": [],
       "loader": "commonlisp",
+      "mime": "text/x-common-lisp",
       "saveExtension": ".el"
     },
     {
@@ -2228,6 +2438,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": "coffeescript",
+      "mime": "text/x-coffeescript",
       "saveExtension": ".em"
     },
     {
@@ -2238,6 +2449,7 @@
       "filenames": [".env.schema"],
       "interpreters": [],
       "loader": null,
+      "mime": null,
       "saveExtension": null
     },
     {
@@ -2248,6 +2460,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": "clike",
+      "mime": "text/x-csharp",
       "saveExtension": ".eq"
     },
     {
@@ -2258,6 +2471,7 @@
       "filenames": ["Emakefile", "rebar.config", "rebar.config.lock", "rebar.lock"],
       "interpreters": ["escript"],
       "loader": "erlang",
+      "mime": "text/x-erlang",
       "saveExtension": ".erl"
     },
     {
@@ -2268,6 +2482,7 @@
       "filenames": [],
       "interpreters": ["eui", "euiw"],
       "loader": null,
+      "mime": null,
       "saveExtension": ".e"
     },
     {
@@ -2278,6 +2493,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": "mllike",
+      "mime": "text/x-fsharp",
       "saveExtension": ".fs"
     },
     {
@@ -2288,6 +2504,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": null,
+      "mime": null,
       "saveExtension": ".fst"
     },
     {
@@ -2298,6 +2515,7 @@
       "filenames": [".factor-boot-rc", ".factor-rc"],
       "interpreters": [],
       "loader": "factor",
+      "mime": "text/x-factor",
       "saveExtension": ".factor"
     },
     {
@@ -2308,6 +2526,7 @@
       "filenames": ["Fakefile"],
       "interpreters": [],
       "loader": null,
+      "mime": null,
       "saveExtension": ".fy"
     },
     {
@@ -2318,6 +2537,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": null,
+      "mime": null,
       "saveExtension": ".fan"
     },
     {
@@ -2328,6 +2548,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": null,
+      "mime": null,
       "saveExtension": ".dsp"
     },
     {
@@ -2338,6 +2559,7 @@
       "filenames": [],
       "interpreters": ["fennel"],
       "loader": null,
+      "mime": null,
       "saveExtension": ".fnl"
     },
     {
@@ -2348,6 +2570,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": null,
+      "mime": null,
       "saveExtension": ".flf"
     },
     {
@@ -2358,6 +2581,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": null,
+      "mime": null,
       "saveExtension": ".f"
     },
     {
@@ -2368,6 +2592,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": null,
+      "mime": null,
       "saveExtension": ".fs",
       "group": "renderscript"
     },
@@ -2379,6 +2604,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": null,
+      "mime": null,
       "saveExtension": ".fir"
     },
     {
@@ -2389,6 +2615,7 @@
       "filenames": [],
       "interpreters": ["fish"],
       "loader": null,
+      "mime": null,
       "saveExtension": ".fish",
       "group": "shell"
     },
@@ -2400,6 +2627,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": null,
+      "mime": null,
       "saveExtension": ".fbs"
     },
     {
@@ -2410,6 +2638,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": null,
+      "mime": null,
       "saveExtension": ".flix"
     },
     {
@@ -2420,6 +2649,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": null,
+      "mime": null,
       "saveExtension": ".ftl"
     },
     {
@@ -2430,6 +2660,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": null,
+      "mime": null,
       "saveExtension": ".fx"
     },
     {
@@ -2440,6 +2671,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": null,
+      "mime": null,
       "saveExtension": ".for"
     },
     {
@@ -2450,6 +2682,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": "forth",
+      "mime": "text/x-forth",
       "saveExtension": ".fth"
     },
     {
@@ -2460,6 +2693,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": "fortran",
+      "mime": "text/x-fortran",
       "saveExtension": ".f",
       "group": "fortran"
     },
@@ -2471,6 +2705,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": "fortran",
+      "mime": "text/x-fortran",
       "saveExtension": ".f90",
       "group": "fortran"
     },
@@ -2482,6 +2717,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": null,
+      "mime": null,
       "saveExtension": ".fpp"
     },
     {
@@ -2492,6 +2728,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": "vb",
+      "mime": "text/x-vb",
       "saveExtension": ".bi"
     },
     {
@@ -2502,6 +2739,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": null,
+      "mime": null,
       "saveExtension": ".ftl"
     },
     {
@@ -2512,6 +2750,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": null,
+      "mime": null,
       "saveExtension": ".fr"
     },
     {
@@ -2522,6 +2761,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": null,
+      "mime": null,
       "saveExtension": ".fut"
     },
     {
@@ -2532,6 +2772,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": null,
+      "mime": null,
       "saveExtension": ".g"
     },
     {
@@ -2542,6 +2783,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": "clike",
+      "mime": "text/x-c++src",
       "saveExtension": ".gml"
     },
     {
@@ -2552,6 +2794,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": null,
+      "mime": null,
       "saveExtension": ".gaml"
     },
     {
@@ -2562,6 +2805,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": null,
+      "mime": null,
       "saveExtension": ".gms"
     },
     {
@@ -2572,6 +2816,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": null,
+      "mime": null,
       "saveExtension": ".g"
     },
     {
@@ -2582,6 +2827,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": "commonlisp",
+      "mime": "text/x-common-lisp",
       "saveExtension": ".md"
     },
     {
@@ -2592,6 +2838,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": null,
+      "mime": null,
       "saveExtension": ".gdb"
     },
     {
@@ -2602,6 +2849,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": null,
+      "mime": null,
       "saveExtension": ".gd"
     },
     {
@@ -2612,6 +2860,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": null,
+      "mime": null,
       "saveExtension": ".gdshader"
     },
     {
@@ -2622,6 +2871,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": null,
+      "mime": null,
       "saveExtension": ".ged"
     },
     {
@@ -2632,6 +2882,7 @@
       "filenames": ["Gemfile.lock"],
       "interpreters": [],
       "loader": null,
+      "mime": null,
       "saveExtension": null
     },
     {
@@ -2642,6 +2893,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": null,
+      "mime": null,
       "saveExtension": ".gmi"
     },
     {
@@ -2652,6 +2904,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": null,
+      "mime": null,
       "saveExtension": ".4gl"
     },
     {
@@ -2662,6 +2915,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": null,
+      "mime": null,
       "saveExtension": ".per"
     },
     {
@@ -2672,6 +2926,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": null,
+      "mime": null,
       "saveExtension": ".gs"
     },
     {
@@ -2682,6 +2937,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": "xml",
+      "mime": "text/xml",
       "saveExtension": ".kid"
     },
     {
@@ -2692,6 +2948,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": "shell",
+      "mime": "text/x-sh",
       "saveExtension": ".ebuild",
       "group": "shell"
     },
@@ -2703,6 +2960,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": "shell",
+      "mime": "text/x-sh",
       "saveExtension": ".eclass",
       "group": "shell"
     },
@@ -2731,6 +2989,7 @@
       "filenames": [],
       "interpreters": ["gerbv", "gerbview"],
       "loader": null,
+      "mime": null,
       "saveExtension": ".gbr"
     },
     {
@@ -2741,6 +3000,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": null,
+      "mime": null,
       "saveExtension": ".po"
     },
     {
@@ -2751,6 +3011,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": "gherkin",
+      "mime": "text/x-feature",
       "saveExtension": ".feature"
     },
     {
@@ -2761,6 +3022,7 @@
       "filenames": [".gitattributes"],
       "interpreters": [],
       "loader": "shell",
+      "mime": "text/x-sh",
       "saveExtension": null
     },
     {
@@ -2771,6 +3033,7 @@
       "filenames": [".gitmessage", "COMMIT_EDITMSG"],
       "interpreters": [],
       "loader": null,
+      "mime": null,
       "saveExtension": null
     },
     {
@@ -2781,6 +3044,7 @@
       "filenames": [".gitconfig", ".gitmodules", ".tgitconfig", "config.worktree"],
       "interpreters": [],
       "loader": "properties",
+      "mime": "text/x-properties",
       "saveExtension": ".gitconfig",
       "group": "ini"
     },
@@ -2792,6 +3056,7 @@
       "filenames": [".git-blame-ignore-revs"],
       "interpreters": [],
       "loader": null,
+      "mime": null,
       "saveExtension": null
     },
     {
@@ -2802,6 +3067,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": null,
+      "mime": null,
       "saveExtension": ".gleam"
     },
     {
@@ -2812,6 +3078,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": null,
+      "mime": null,
       "saveExtension": ".gjs",
       "group": "javascript"
     },
@@ -2823,6 +3090,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": null,
+      "mime": null,
       "saveExtension": ".gts",
       "group": "typescript"
     },
@@ -2858,6 +3126,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": null,
+      "mime": null,
       "saveExtension": ".glsl"
     },
     {
@@ -2868,6 +3137,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": "tcl",
+      "mime": "text/x-tcl",
       "saveExtension": ".glf"
     },
     {
@@ -2878,6 +3148,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": null,
+      "mime": null,
       "saveExtension": ".bdf"
     },
     {
@@ -2888,6 +3159,7 @@
       "filenames": [".gn"],
       "interpreters": ["gn"],
       "loader": "python",
+      "mime": "text/x-python",
       "saveExtension": ".gn"
     },
     {
@@ -2898,6 +3170,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": "go",
+      "mime": "text/x-go",
       "saveExtension": ".gno"
     },
     {
@@ -2908,6 +3181,7 @@
       "filenames": [],
       "interpreters": ["gnuplot"],
       "loader": null,
+      "mime": null,
       "saveExtension": ".gp"
     },
     {
@@ -2918,6 +3192,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": "go",
+      "mime": "text/x-go",
       "saveExtension": ".go"
     },
     {
@@ -2928,6 +3203,7 @@
       "filenames": ["go.sum", "go.work.sum"],
       "interpreters": [],
       "loader": null,
+      "mime": null,
       "saveExtension": null
     },
     {
@@ -2938,6 +3214,7 @@
       "filenames": ["go.mod"],
       "interpreters": [],
       "loader": null,
+      "mime": null,
       "saveExtension": null
     },
     {
@@ -2948,6 +3225,7 @@
       "filenames": ["_helpers.tpl"],
       "interpreters": [],
       "loader": null,
+      "mime": null,
       "saveExtension": ".gohtml"
     },
     {
@@ -2958,6 +3236,7 @@
       "filenames": ["go.work"],
       "interpreters": [],
       "loader": null,
+      "mime": null,
       "saveExtension": null
     },
     {
@@ -2968,6 +3247,7 @@
       "filenames": ["project.godot"],
       "interpreters": [],
       "loader": null,
+      "mime": null,
       "saveExtension": ".gdnlib"
     },
     {
@@ -2978,6 +3258,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": null,
+      "mime": null,
       "saveExtension": ".golo"
     },
     {
@@ -2988,6 +3269,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": null,
+      "mime": null,
       "saveExtension": ".goose"
     },
     {
@@ -2998,6 +3280,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": null,
+      "mime": null,
       "saveExtension": ".gs"
     },
     {
@@ -3008,6 +3291,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": null,
+      "mime": null,
       "saveExtension": ".grace"
     },
     {
@@ -3018,6 +3302,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": null,
+      "mime": null,
       "saveExtension": ".gradle"
     },
     {
@@ -3028,6 +3313,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": null,
+      "mime": null,
       "saveExtension": ".gradle.kts",
       "group": "gradle"
     },
@@ -3039,6 +3325,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": "haskell",
+      "mime": "text/x-haskell",
       "saveExtension": ".gf"
     },
     {
@@ -3049,6 +3336,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": null,
+      "mime": null,
       "saveExtension": ".gml"
     },
     {
@@ -3059,6 +3347,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": null,
+      "mime": null,
       "saveExtension": ".graphql"
     },
     {
@@ -3069,6 +3358,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": null,
+      "mime": null,
       "saveExtension": ".dot"
     },
     {
@@ -3079,6 +3369,7 @@
       "filenames": ["Jenkinsfile"],
       "interpreters": ["groovy"],
       "loader": "groovy",
+      "mime": "text/x-groovy",
       "saveExtension": ".groovy"
     },
     {
@@ -3089,6 +3380,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": "htmlembedded",
+      "mime": "application/x-jsp",
       "saveExtension": ".gsp",
       "group": "groovy"
     },
@@ -3100,6 +3392,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": "clike",
+      "mime": "text/x-csrc",
       "saveExtension": ".gsc"
     },
     {
@@ -3110,6 +3403,7 @@
       "filenames": ["gtkrc", "gtkrc-2.0"],
       "interpreters": [],
       "loader": "ruby",
+      "mime": "text/x-ruby",
       "saveExtension": ".gtkrc"
     },
     {
@@ -3120,6 +3414,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": "php",
+      "mime": "application/x-httpd-php",
       "saveExtension": ".hack"
     },
     {
@@ -3130,6 +3425,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": "haml",
+      "mime": "text/x-haml",
       "saveExtension": ".haml"
     },
     {
@@ -3140,6 +3436,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": null,
+      "mime": null,
       "saveExtension": ".handlebars"
     },
     {
@@ -3150,6 +3447,7 @@
       "filenames": ["haproxy.cfg"],
       "interpreters": [],
       "loader": null,
+      "mime": null,
       "saveExtension": ".cfg"
     },
     {
@@ -3160,6 +3458,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": null,
+      "mime": null,
       "saveExtension": ".hb"
     },
     {
@@ -3170,6 +3469,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": null,
+      "mime": null,
       "saveExtension": ".ha"
     },
     {
@@ -3180,6 +3480,7 @@
       "filenames": [],
       "interpreters": ["runghc", "runhaskell", "runhugs"],
       "loader": "haskell",
+      "mime": "text/x-haskell",
       "saveExtension": ".hs"
     },
     {
@@ -3190,6 +3491,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": "haxe",
+      "mime": "text/x-haxe",
       "saveExtension": ".hx"
     },
     {
@@ -3200,6 +3502,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": "ruby",
+      "mime": "text/x-ruby",
       "saveExtension": ".hcl"
     },
     {
@@ -3210,6 +3513,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": "clike",
+      "mime": "text/x-c++src",
       "saveExtension": ".hip"
     },
     {
@@ -3220,6 +3524,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": null,
+      "mime": null,
       "saveExtension": ".q"
     },
     {
@@ -3230,6 +3535,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": null,
+      "mime": null,
       "saveExtension": ".asm"
     },
     {
@@ -3240,6 +3546,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": null,
+      "mime": null,
       "saveExtension": ".hlsl"
     },
     {
@@ -3250,6 +3557,7 @@
       "filenames": [".scalafix.conf", ".scalafmt.conf"],
       "interpreters": [],
       "loader": null,
+      "mime": null,
       "saveExtension": ".hocon"
     },
     {
@@ -3260,6 +3568,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": "clike",
+      "mime": "text/x-csrc",
       "saveExtension": ".hc"
     },
     {
@@ -3270,6 +3579,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": null,
+      "mime": null,
       "saveExtension": ".hoon"
     },
     {
@@ -3280,6 +3590,7 @@
       "filenames": ["HOSTS", "hosts", "hosts.txt"],
       "interpreters": [],
       "loader": null,
+      "mime": null,
       "saveExtension": null
     },
     {
@@ -3290,6 +3601,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": "htmlmixed",
+      "mime": "text/html",
       "saveExtension": ".html"
     },
     {
@@ -3300,6 +3612,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": "htmlmixed",
+      "mime": "text/html",
       "saveExtension": ".ecr",
       "group": "html"
     },
@@ -3311,6 +3624,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": "htmlmixed",
+      "mime": "text/html",
       "saveExtension": ".html.eex",
       "group": "html"
     },
@@ -3322,6 +3636,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": "htmlembedded",
+      "mime": "application/x-erb",
       "saveExtension": ".erb",
       "group": "html"
     },
@@ -3333,6 +3648,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": "php",
+      "mime": "application/x-httpd-php",
       "saveExtension": ".phtml",
       "group": "html"
     },
@@ -3344,6 +3660,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": "htmlmixed",
+      "mime": "text/html",
       "saveExtension": ".cshtml",
       "group": "html"
     },
@@ -3355,6 +3672,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": "http",
+      "mime": "message/http",
       "saveExtension": ".http"
     },
     {
@@ -3365,6 +3683,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": null,
+      "mime": null,
       "saveExtension": ".hurl"
     },
     {
@@ -3375,6 +3694,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": "haxe",
+      "mime": "text/x-hxml",
       "saveExtension": ".hxml"
     },
     {
@@ -3385,6 +3705,7 @@
       "filenames": [],
       "interpreters": ["hy"],
       "loader": null,
+      "mime": null,
       "saveExtension": ".hy"
     },
     {
@@ -3395,6 +3716,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": null,
+      "mime": null,
       "saveExtension": ".bf"
     },
     {
@@ -3405,6 +3727,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": "properties",
+      "mime": "text/x-properties",
       "saveExtension": ".ics"
     },
     {
@@ -3415,6 +3738,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": "idl",
+      "mime": "text/x-idl",
       "saveExtension": ".pro"
     },
     {
@@ -3425,6 +3749,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": null,
+      "mime": null,
       "saveExtension": ".idr"
     },
     {
@@ -3435,6 +3760,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": null,
+      "mime": null,
       "saveExtension": ".ifc",
       "group": "step"
     },
@@ -3478,6 +3804,7 @@
       ],
       "interpreters": [],
       "loader": "shell",
+      "mime": "text/x-sh",
       "saveExtension": ".gitignore"
     },
     {
@@ -3488,6 +3815,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": null,
+      "mime": null,
       "saveExtension": ".ipf"
     },
     {
@@ -3498,6 +3826,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": null,
+      "mime": null,
       "saveExtension": ".il"
     },
     {
@@ -3508,6 +3837,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": null,
+      "mime": null,
       "saveExtension": ".ijm"
     },
     {
@@ -3518,6 +3848,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": null,
+      "mime": null,
       "saveExtension": ".imba"
     },
     {
@@ -3528,6 +3859,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": "clike",
+      "mime": "text/x-csrc",
       "saveExtension": ".hexpat"
     },
     {
@@ -3538,6 +3870,7 @@
       "filenames": [".indent.pro"],
       "interpreters": [],
       "loader": null,
+      "mime": null,
       "saveExtension": null
     },
     {
@@ -3548,6 +3881,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": null,
+      "mime": null,
       "saveExtension": ".ni"
     },
     {
@@ -3589,6 +3923,7 @@
       ],
       "interpreters": [],
       "loader": "properties",
+      "mime": "text/x-properties",
       "saveExtension": ".ini"
     },
     {
@@ -3599,6 +3934,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": null,
+      "mime": null,
       "saveExtension": ".ink"
     },
     {
@@ -3609,6 +3945,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": null,
+      "mime": null,
       "saveExtension": ".iss"
     },
     {
@@ -3619,6 +3956,7 @@
       "filenames": [],
       "interpreters": ["io"],
       "loader": null,
+      "mime": null,
       "saveExtension": ".io"
     },
     {
@@ -3629,6 +3967,7 @@
       "filenames": [],
       "interpreters": ["ioke"],
       "loader": null,
+      "mime": null,
       "saveExtension": ".ik"
     },
     {
@@ -3639,6 +3978,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": "mirc",
+      "mime": "text/mirc",
       "saveExtension": ".irclog"
     },
     {
@@ -3649,6 +3989,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": null,
+      "mime": null,
       "saveExtension": ".thy"
     },
     {
@@ -3659,6 +4000,7 @@
       "filenames": ["ROOT"],
       "interpreters": [],
       "loader": null,
+      "mime": null,
       "saveExtension": null,
       "group": "isabelle"
     },
@@ -3670,6 +4012,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": "clike",
+      "mime": "text/x-csrc",
       "saveExtension": ".ispc"
     },
     {
@@ -3680,6 +4023,7 @@
       "filenames": [],
       "interpreters": ["jconsole"],
       "loader": null,
+      "mime": null,
       "saveExtension": ".ijs"
     },
     {
@@ -3690,6 +4034,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": null,
+      "mime": null,
       "saveExtension": ".jac"
     },
     {
@@ -3700,6 +4045,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": null,
+      "mime": null,
       "saveExtension": ".jai"
     },
     {
@@ -3710,6 +4056,7 @@
       "filenames": [],
       "interpreters": ["janet"],
       "loader": "scheme",
+      "mime": "text/x-scheme",
       "saveExtension": ".janet"
     },
     {
@@ -3720,6 +4067,7 @@
       "filenames": ["MANIFEST.MF"],
       "interpreters": [],
       "loader": null,
+      "mime": null,
       "saveExtension": null
     },
     {
@@ -3730,6 +4078,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": null,
+      "mime": null,
       "saveExtension": ".j"
     },
     {
@@ -3740,6 +4089,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": null,
+      "mime": null,
       "saveExtension": ".j"
     },
     {
@@ -3750,6 +4100,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": "clike",
+      "mime": "text/x-java",
       "saveExtension": ".java"
     },
     {
@@ -3760,6 +4111,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": "properties",
+      "mime": "text/x-properties",
       "saveExtension": ".properties"
     },
     {
@@ -3770,6 +4122,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": "htmlembedded",
+      "mime": "application/x-jsp",
       "saveExtension": ".jsp",
       "group": "java"
     },
@@ -3781,6 +4134,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": null,
+      "mime": null,
       "saveExtension": ".jte",
       "group": "java"
     },
@@ -3831,6 +4185,7 @@
         "v8-shell"
       ],
       "loader": "javascript",
+      "mime": "text/javascript",
       "saveExtension": ".js"
     },
     {
@@ -3841,6 +4196,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": "javascript",
+      "mime": "application/javascript",
       "saveExtension": ".js.erb",
       "group": "javascript"
     },
@@ -3852,6 +4208,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": null,
+      "mime": null,
       "saveExtension": ".jcl"
     },
     {
@@ -3862,6 +4219,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": "javascript",
+      "mime": "application/javascript",
       "saveExtension": ".snap"
     },
     {
@@ -3872,6 +4230,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": "xml",
+      "mime": "text/xml",
       "saveExtension": ".mps"
     },
     {
@@ -3882,6 +4241,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": null,
+      "mime": null,
       "saveExtension": ".flex",
       "group": "lex"
     },
@@ -3893,6 +4253,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": "jinja2",
+      "mime": "text/jinja2",
       "saveExtension": ".jinja"
     },
     {
@@ -3903,6 +4264,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": null,
+      "mime": null,
       "saveExtension": ".jison",
       "group": "yacc"
     },
@@ -3914,6 +4276,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": null,
+      "mime": null,
       "saveExtension": ".jisonlex",
       "group": "lex"
     },
@@ -3925,6 +4288,7 @@
       "filenames": [],
       "interpreters": ["jolie"],
       "loader": null,
+      "mime": null,
       "saveExtension": ".ol"
     },
     {
@@ -3935,6 +4299,7 @@
       "filenames": [],
       "interpreters": ["gojq", "jaq", "jq", "jqjq", "jqq", "query-json"],
       "loader": null,
+      "mime": null,
       "saveExtension": ".jq"
     },
     {
@@ -3990,6 +4355,7 @@
       ],
       "interpreters": [],
       "loader": "javascript",
+      "mime": "application/json",
       "saveExtension": ".json"
     },
     {
@@ -4036,6 +4402,7 @@
       ],
       "interpreters": [],
       "loader": "javascript",
+      "mime": "text/javascript",
       "saveExtension": ".jsonc",
       "group": "json"
     },
@@ -4047,6 +4414,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": "javascript",
+      "mime": "application/json",
       "saveExtension": ".json5"
     },
     {
@@ -4057,6 +4425,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": "javascript",
+      "mime": "application/json",
       "saveExtension": ".jq"
     },
     {
@@ -4067,6 +4436,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": "javascript",
+      "mime": "application/ld+json",
       "saveExtension": ".jsonld"
     },
     {
@@ -4077,6 +4447,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": null,
+      "mime": null,
       "saveExtension": ".jsonnet"
     },
     {
@@ -4087,6 +4458,7 @@
       "filenames": [],
       "interpreters": ["julia"],
       "loader": "julia",
+      "mime": "text/x-julia",
       "saveExtension": ".jl"
     },
     {
@@ -4097,6 +4469,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": null,
+      "mime": null,
       "saveExtension": null,
       "group": "julia"
     },
@@ -4108,6 +4481,7 @@
       "filenames": ["Notebook"],
       "interpreters": [],
       "loader": "javascript",
+      "mime": "application/json",
       "saveExtension": ".ipynb"
     },
     {
@@ -4118,6 +4492,7 @@
       "filenames": [".JUSTFILE", ".Justfile", ".justfile", "JUSTFILE", "Justfile", "justfile"],
       "interpreters": [],
       "loader": null,
+      "mime": null,
       "saveExtension": ".just"
     },
     {
@@ -4128,6 +4503,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": "yaml",
+      "mime": "text/x-yaml",
       "saveExtension": ".ksy"
     },
     {
@@ -4138,6 +4514,7 @@
       "filenames": ["kakrc"],
       "interpreters": [],
       "loader": null,
+      "mime": null,
       "saveExtension": ".kak"
     },
     {
@@ -4148,6 +4525,7 @@
       "filenames": ["kcl.mod", "kcl.mod.lock"],
       "interpreters": [],
       "loader": null,
+      "mime": null,
       "saveExtension": ".k"
     },
     {
@@ -4158,6 +4536,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": "yacas",
+      "mime": "text/x-yacas",
       "saveExtension": ".kdl"
     },
     {
@@ -4168,6 +4547,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": null,
+      "mime": null,
       "saveExtension": ".ks"
     },
     {
@@ -4178,6 +4558,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": null,
+      "mime": null,
       "saveExtension": ".kerml"
     },
     {
@@ -4188,6 +4569,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": null,
+      "mime": null,
       "saveExtension": ".k"
     },
     {
@@ -4198,6 +4580,7 @@
       "filenames": ["fp-lib-table"],
       "interpreters": [],
       "loader": "commonlisp",
+      "mime": "text/x-common-lisp",
       "saveExtension": ".kicad_pcb"
     },
     {
@@ -4208,6 +4591,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": null,
+      "mime": null,
       "saveExtension": ".brd"
     },
     {
@@ -4218,6 +4602,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": null,
+      "mime": null,
       "saveExtension": ".kicad_sch"
     },
     {
@@ -4228,6 +4613,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": null,
+      "mime": null,
       "saveExtension": ".ks"
     },
     {
@@ -4238,6 +4624,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": "htmlmixed",
+      "mime": "text/html",
       "saveExtension": ".kit"
     },
     {
@@ -4248,6 +4635,7 @@
       "filenames": [],
       "interpreters": ["koka"],
       "loader": null,
+      "mime": null,
       "saveExtension": ".kk"
     },
     {
@@ -4258,6 +4646,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": null,
+      "mime": null,
       "saveExtension": ".ash"
     },
     {
@@ -4268,6 +4657,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": "clike",
+      "mime": "text/x-kotlin",
       "saveExtension": ".kt"
     },
     {
@@ -4278,6 +4668,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": null,
+      "mime": null,
       "saveExtension": ".krl"
     },
     {
@@ -4288,6 +4679,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": null,
+      "mime": null,
       "saveExtension": ".csl"
     },
     {
@@ -4298,6 +4690,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": null,
+      "mime": null,
       "saveExtension": ".kv"
     },
     {
@@ -4308,6 +4701,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": "xml",
+      "mime": "text/xml",
       "saveExtension": ".lvproj"
     },
     {
@@ -4318,6 +4712,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": null,
+      "mime": null,
       "saveExtension": ".lp"
     },
     {
@@ -4328,6 +4723,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": null,
+      "mime": null,
       "saveExtension": ".langium"
     },
     {
@@ -4338,6 +4734,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": "ebnf",
+      "mime": "text/x-ebnf",
       "saveExtension": ".lark"
     },
     {
@@ -4348,6 +4745,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": null,
+      "mime": null,
       "saveExtension": ".lasso"
     },
     {
@@ -4358,6 +4756,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": "smarty",
+      "mime": "text/x-smarty",
       "saveExtension": ".latte"
     },
     {
@@ -4368,6 +4767,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": null,
+      "mime": null,
       "saveExtension": ".lean"
     },
     {
@@ -4378,6 +4778,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": null,
+      "mime": null,
       "saveExtension": ".lean",
       "group": "lean"
     },
@@ -4389,6 +4790,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": null,
+      "mime": null,
       "saveExtension": ".leo"
     },
     {
@@ -4399,6 +4801,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": "css",
+      "mime": "text/x-less",
       "saveExtension": ".less"
     },
     {
@@ -4409,6 +4812,7 @@
       "filenames": ["Lexer.x", "lexer.x"],
       "interpreters": [],
       "loader": null,
+      "mime": null,
       "saveExtension": ".l"
     },
     {
@@ -4419,6 +4823,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": "commonlisp",
+      "mime": "text/x-common-lisp",
       "saveExtension": ".lfe"
     },
     {
@@ -4429,6 +4834,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": "pascal",
+      "mime": "text/x-pascal",
       "saveExtension": ".ligo",
       "group": "ligolang"
     },
@@ -4440,6 +4846,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": null,
+      "mime": null,
       "saveExtension": ".ly"
     },
     {
@@ -4450,6 +4857,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": null,
+      "mime": null,
       "saveExtension": ".b"
     },
     {
@@ -4460,6 +4868,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": null,
+      "mime": null,
       "saveExtension": ".lp"
     },
     {
@@ -4470,6 +4879,7 @@
       "filenames": ["ld.script"],
       "interpreters": [],
       "loader": null,
+      "mime": null,
       "saveExtension": ".ld"
     },
     {
@@ -4480,6 +4890,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": null,
+      "mime": null,
       "saveExtension": ".mod"
     },
     {
@@ -4490,6 +4901,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": null,
+      "mime": null,
       "saveExtension": ".liquid"
     },
     {
@@ -4500,6 +4912,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": null,
+      "mime": null,
       "saveExtension": ".liq"
     },
     {
@@ -4510,6 +4923,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": null,
+      "mime": null,
       "saveExtension": ".lagda",
       "group": "agda"
     },
@@ -4521,6 +4935,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": null,
+      "mime": null,
       "saveExtension": ".litcoffee",
       "group": "coffeescript"
     },
@@ -4532,6 +4947,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": "haskell-literate",
+      "mime": "text/x-literate-haskell",
       "saveExtension": ".lhs",
       "group": "haskell"
     },
@@ -4543,6 +4959,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": null,
+      "mime": null,
       "saveExtension": ".livecodescript"
     },
     {
@@ -4553,6 +4970,7 @@
       "filenames": ["Slakefile"],
       "interpreters": [],
       "loader": "livescript",
+      "mime": "text/x-livescript",
       "saveExtension": ".ls"
     },
     {
@@ -4563,6 +4981,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": null,
+      "mime": null,
       "saveExtension": ".ll"
     },
     {
@@ -4573,6 +4992,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": null,
+      "mime": null,
       "saveExtension": ".td"
     },
     {
@@ -4583,6 +5003,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": null,
+      "mime": null,
       "saveExtension": ".lobster"
     },
     {
@@ -4593,6 +5014,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": null,
+      "mime": null,
       "saveExtension": ".xm"
     },
     {
@@ -4603,6 +5025,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": null,
+      "mime": null,
       "saveExtension": ".lgt"
     },
     {
@@ -4613,6 +5036,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": null,
+      "mime": null,
       "saveExtension": ".lol"
     },
     {
@@ -4623,6 +5047,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": "yaml",
+      "mime": "text/x-yaml",
       "saveExtension": ".lkml"
     },
     {
@@ -4633,6 +5058,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": null,
+      "mime": null,
       "saveExtension": ".ls"
     },
     {
@@ -4643,6 +5069,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": null,
+      "mime": null,
       "saveExtension": ".lsf"
     },
     {
@@ -4653,6 +5080,7 @@
       "filenames": [],
       "interpreters": ["lsl"],
       "loader": null,
+      "mime": null,
       "saveExtension": ".lsl"
     },
     {
@@ -4663,6 +5091,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": "spreadsheet",
+      "mime": "text/x-spreadsheet",
       "saveExtension": ".asy"
     },
     {
@@ -4673,6 +5102,7 @@
       "filenames": [".luacheckrc"],
       "interpreters": ["lua", "luajit"],
       "loader": "lua",
+      "mime": "text/x-lua",
       "saveExtension": ".lua"
     },
     {
@@ -4683,6 +5113,7 @@
       "filenames": [],
       "interpreters": ["luau"],
       "loader": "lua",
+      "mime": "text/x-lua",
       "saveExtension": ".luau"
     },
     {
@@ -4693,6 +5124,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": null,
+      "mime": null,
       "saveExtension": ".lsf"
     },
     {
@@ -4703,6 +5135,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": "mumps",
+      "mime": "text/x-mumps",
       "saveExtension": ".mumps"
     },
     {
@@ -4713,6 +5146,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": null,
+      "mime": null,
       "saveExtension": ".m3u"
     },
     {
@@ -4723,6 +5157,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": null,
+      "mime": null,
       "saveExtension": ".m4"
     },
     {
@@ -4733,6 +5168,7 @@
       "filenames": ["configure.ac"],
       "interpreters": [],
       "loader": null,
+      "mime": null,
       "saveExtension": ".m4",
       "group": "m4"
     },
@@ -4744,6 +5180,7 @@
       "filenames": [],
       "interpreters": ["M2"],
       "loader": null,
+      "mime": null,
       "saveExtension": ".m2"
     },
     {
@@ -4769,6 +5206,7 @@
       ],
       "interpreters": ["make"],
       "loader": "cmake",
+      "mime": "text/x-cmake",
       "saveExtension": ".mak"
     },
     {
@@ -4779,6 +5217,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": null,
+      "mime": null,
       "saveExtension": ".mako"
     },
     {
@@ -4789,6 +5228,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": null,
+      "mime": null,
       "saveExtension": ".maple"
     },
     {
@@ -4811,6 +5251,7 @@
       "filenames": ["contents.lr"],
       "interpreters": [],
       "loader": "gfm",
+      "mime": "text/x-gfm",
       "saveExtension": ".md"
     },
     {
@@ -4821,6 +5262,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": "htmlmixed",
+      "mime": "text/html",
       "saveExtension": ".marko"
     },
     {
@@ -4831,6 +5273,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": null,
+      "mime": null,
       "saveExtension": ".mask"
     },
     {
@@ -4841,6 +5284,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": null,
+      "mime": null,
       "saveExtension": ".mps"
     },
     {
@@ -4851,6 +5295,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": "octave",
+      "mime": "text/x-octave",
       "saveExtension": ".matlab"
     },
     {
@@ -4861,6 +5306,7 @@
       "filenames": ["pom.xml"],
       "interpreters": [],
       "loader": "xml",
+      "mime": "text/xml",
       "saveExtension": null,
       "group": "xml"
     },
@@ -4872,6 +5318,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": "javascript",
+      "mime": "application/json",
       "saveExtension": ".maxpat"
     },
     {
@@ -4882,6 +5329,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": null,
+      "mime": null,
       "saveExtension": ".ms"
     },
     {
@@ -4892,6 +5340,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": null,
+      "mime": null,
       "saveExtension": ".mcfunction"
     },
     {
@@ -4902,6 +5351,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": "gfm",
+      "mime": "text/x-gfm",
       "saveExtension": ".svx"
     },
     {
@@ -4912,6 +5362,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": "gfm",
+      "mime": "text/x-gfm",
       "saveExtension": ".mdx"
     },
     {
@@ -4922,6 +5373,7 @@
       "filenames": [],
       "interpreters": ["mmi"],
       "loader": null,
+      "mime": null,
       "saveExtension": ".m"
     },
     {
@@ -4932,6 +5384,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": null,
+      "mime": null,
       "saveExtension": ".mmd"
     },
     {
@@ -4942,6 +5395,7 @@
       "filenames": ["meson.build", "meson_options.txt"],
       "interpreters": [],
       "loader": null,
+      "mime": null,
       "saveExtension": null
     },
     {
@@ -4952,6 +5406,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": null,
+      "mime": null,
       "saveExtension": ".mf"
     },
     {
@@ -4962,6 +5417,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": "clike",
+      "mime": "text/x-c++src",
       "saveExtension": ".metal"
     },
     {
@@ -4972,6 +5428,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": null,
+      "mime": null,
       "saveExtension": ".mp"
     },
     {
@@ -4982,6 +5439,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": null,
+      "mime": null,
       "saveExtension": ".metta"
     },
     {
@@ -4992,6 +5450,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": null,
+      "mime": null,
       "saveExtension": ".dsp"
     },
     {
@@ -5002,6 +5461,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": null,
+      "mime": null,
       "saveExtension": ".sln"
     },
     {
@@ -5012,6 +5472,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": null,
+      "mime": null,
       "saveExtension": ".minid"
     },
     {
@@ -5022,6 +5483,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": null,
+      "mime": null,
       "saveExtension": ".ms"
     },
     {
@@ -5032,6 +5494,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": "yaml",
+      "mime": "text/x-yaml",
       "saveExtension": ".yaml"
     },
     {
@@ -5042,6 +5505,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": null,
+      "mime": null,
       "saveExtension": ".mzn"
     },
     {
@@ -5052,6 +5516,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": null,
+      "mime": null,
       "saveExtension": ".dzn"
     },
     {
@@ -5062,6 +5527,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": null,
+      "mime": null,
       "saveExtension": ".mint"
     },
     {
@@ -5072,6 +5538,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": "ruby",
+      "mime": "text/x-ruby",
       "saveExtension": ".druby"
     },
     {
@@ -5082,6 +5549,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": null,
+      "mime": null,
       "saveExtension": ".mrc"
     },
     {
@@ -5092,6 +5560,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": null,
+      "mime": null,
       "saveExtension": ".mlir"
     },
     {
@@ -5102,6 +5571,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": "modelica",
+      "mime": "text/x-modelica",
       "saveExtension": ".mo"
     },
     {
@@ -5112,6 +5582,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": null,
+      "mime": null,
       "saveExtension": ".mod"
     },
     {
@@ -5122,6 +5593,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": null,
+      "mime": null,
       "saveExtension": ".i3"
     },
     {
@@ -5132,6 +5604,7 @@
       "filenames": ["descrip.mmk", "descrip.mms"],
       "interpreters": [],
       "loader": null,
+      "mime": null,
       "saveExtension": ".mms"
     },
     {
@@ -5142,6 +5615,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": "python",
+      "mime": "text/x-python",
       "saveExtension": ".mojo"
     },
     {
@@ -5152,6 +5626,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": null,
+      "mime": null,
       "saveExtension": ".monkey"
     },
     {
@@ -5162,6 +5637,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": "clike",
+      "mime": "text/x-csrc",
       "saveExtension": ".mc"
     },
     {
@@ -5172,6 +5648,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": null,
+      "mime": null,
       "saveExtension": ".moo"
     },
     {
@@ -5182,6 +5659,7 @@
       "filenames": ["moon.mod", "moon.pkg", "pkg.generated.mbti"],
       "interpreters": [],
       "loader": null,
+      "mime": null,
       "saveExtension": ".mbt"
     },
     {
@@ -5192,6 +5670,7 @@
       "filenames": [],
       "interpreters": ["moon"],
       "loader": null,
+      "mime": null,
       "saveExtension": ".moon"
     },
     {
@@ -5202,6 +5681,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": null,
+      "mime": null,
       "saveExtension": ".mo"
     },
     {
@@ -5212,6 +5692,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": null,
+      "mime": null,
       "saveExtension": ".asm",
       "group": "assembly"
     },
@@ -5223,6 +5704,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": null,
+      "mime": null,
       "saveExtension": ".move"
     },
     {
@@ -5233,6 +5715,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": null,
+      "mime": null,
       "saveExtension": ".mq4"
     },
     {
@@ -5243,6 +5726,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": null,
+      "mime": null,
       "saveExtension": ".mq5"
     },
     {
@@ -5253,6 +5737,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": "htmlmixed",
+      "mime": "text/html",
       "saveExtension": ".mtml"
     },
     {
@@ -5263,6 +5748,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": "forth",
+      "mime": "text/x-forth",
       "saveExtension": ".muf",
       "group": "forth"
     },
@@ -5274,6 +5760,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": null,
+      "mime": null,
       "saveExtension": ".mu"
     },
     {
@@ -5284,6 +5771,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": null,
+      "mime": null,
       "saveExtension": ".muse"
     },
     {
@@ -5294,6 +5782,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": "smarty",
+      "mime": "text/x-smarty",
       "saveExtension": ".mustache"
     },
     {
@@ -5304,6 +5793,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": null,
+      "mime": null,
       "saveExtension": ".myt"
     },
     {
@@ -5314,6 +5804,7 @@
       "filenames": [".nanorc", "nanorc"],
       "interpreters": [],
       "loader": null,
+      "mime": null,
       "saveExtension": ".nanorc",
       "group": "ini"
     },
@@ -5325,6 +5816,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": null,
+      "mime": null,
       "saveExtension": ".nas"
     },
     {
@@ -5335,6 +5827,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": null,
+      "mime": null,
       "saveExtension": ".nasl"
     },
     {
@@ -5345,6 +5838,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": null,
+      "mime": null,
       "saveExtension": ".ncl"
     },
     {
@@ -5355,6 +5849,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": null,
+      "mime": null,
       "saveExtension": ".ne"
     },
     {
@@ -5365,6 +5860,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": null,
+      "mime": null,
       "saveExtension": ".n"
     },
     {
@@ -5375,6 +5871,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": null,
+      "mime": null,
       "saveExtension": ".neon"
     },
     {
@@ -5385,6 +5882,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": null,
+      "mime": null,
       "saveExtension": ".nc"
     },
     {
@@ -5395,6 +5893,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": null,
+      "mime": null,
       "saveExtension": ".axs"
     },
     {
@@ -5405,6 +5904,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": null,
+      "mime": null,
       "saveExtension": ".axs.erb"
     },
     {
@@ -5415,6 +5915,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": "commonlisp",
+      "mime": "text/x-common-lisp",
       "saveExtension": ".nlogo"
     },
     {
@@ -5425,6 +5926,7 @@
       "filenames": [],
       "interpreters": ["newlisp"],
       "loader": "commonlisp",
+      "mime": "text/x-common-lisp",
       "saveExtension": ".nl"
     },
     {
@@ -5435,6 +5937,7 @@
       "filenames": ["nextflow.config"],
       "interpreters": ["nextflow"],
       "loader": null,
+      "mime": null,
       "saveExtension": ".nf"
     },
     {
@@ -5445,6 +5948,7 @@
       "filenames": ["nginx.conf"],
       "interpreters": [],
       "loader": "nginx",
+      "mime": "text/x-nginx-conf",
       "saveExtension": ".nginx"
     },
     {
@@ -5455,6 +5959,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": null,
+      "mime": null,
       "saveExtension": ".ncl"
     },
     {
@@ -5465,6 +5970,7 @@
       "filenames": ["nim.cfg"],
       "interpreters": [],
       "loader": null,
+      "mime": null,
       "saveExtension": ".nim"
     },
     {
@@ -5475,6 +5981,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": null,
+      "mime": null,
       "saveExtension": ".ninja"
     },
     {
@@ -5485,6 +5992,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": null,
+      "mime": null,
       "saveExtension": ".nit"
     },
     {
@@ -5495,6 +6003,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": null,
+      "mime": null,
       "saveExtension": ".nix"
     },
     {
@@ -5505,6 +6014,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": null,
+      "mime": null,
       "saveExtension": ".nl"
     },
     {
@@ -5515,6 +6025,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": null,
+      "mime": null,
       "saveExtension": ".mod"
     },
     {
@@ -5525,6 +6036,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": "rust",
+      "mime": "text/x-rustsrc",
       "saveExtension": ".nr"
     },
     {
@@ -5535,6 +6047,7 @@
       "filenames": [".npmrc"],
       "interpreters": [],
       "loader": null,
+      "mime": null,
       "saveExtension": null,
       "group": "ini"
     },
@@ -5546,6 +6059,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": "nsis",
+      "mime": "text/x-nsis",
       "saveExtension": ".nsi"
     },
     {
@@ -5556,6 +6070,7 @@
       "filenames": ["Nukefile"],
       "interpreters": ["nush"],
       "loader": "scheme",
+      "mime": "text/x-scheme",
       "saveExtension": ".nu"
     },
     {
@@ -5566,6 +6081,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": "python",
+      "mime": "text/x-python",
       "saveExtension": ".numpy",
       "group": "python"
     },
@@ -5577,6 +6093,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": null,
+      "mime": null,
       "saveExtension": ".njk"
     },
     {
@@ -5587,6 +6104,7 @@
       "filenames": [],
       "interpreters": ["nu"],
       "loader": "shell",
+      "mime": "text/x-sh",
       "saveExtension": ".nu"
     },
     {
@@ -5597,6 +6115,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": "clike",
+      "mime": "text/x-csrc",
       "saveExtension": ".nss"
     },
     {
@@ -5607,6 +6126,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": "javascript",
+      "mime": "application/json",
       "saveExtension": ".json",
       "group": "openapi-specification-v2"
     },
@@ -5618,6 +6138,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": "yaml",
+      "mime": "text/x-yaml",
       "saveExtension": ".yaml",
       "group": "openapi-specification-v2"
     },
@@ -5629,6 +6150,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": "javascript",
+      "mime": "application/json",
       "saveExtension": ".json",
       "group": "openapi-specification-v3"
     },
@@ -5640,6 +6162,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": "yaml",
+      "mime": "text/x-yaml",
       "saveExtension": ".yaml",
       "group": "openapi-specification-v3"
     },
@@ -5651,6 +6174,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": null,
+      "mime": null,
       "saveExtension": ".ob2"
     },
     {
@@ -5661,6 +6185,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": null,
+      "mime": null,
       "saveExtension": ".objdump"
     },
     {
@@ -5671,6 +6196,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": null,
+      "mime": null,
       "saveExtension": ".odin"
     },
     {
@@ -5681,6 +6207,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": "clike",
+      "mime": "text/x-objectivec",
       "saveExtension": ".m"
     },
     {
@@ -5691,6 +6218,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": "clike",
+      "mime": "text/x-objectivec++",
       "saveExtension": ".mm"
     },
     {
@@ -5701,6 +6229,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": null,
+      "mime": null,
       "saveExtension": ".j"
     },
     {
@@ -5711,6 +6240,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": null,
+      "mime": null,
       "saveExtension": ".cls"
     },
     {
@@ -5721,6 +6251,7 @@
       "filenames": [],
       "interpreters": ["ocaml", "ocamlrun", "ocamlscript"],
       "loader": "mllike",
+      "mime": "text/x-ocaml",
       "saveExtension": ".ml"
     },
     {
@@ -5731,6 +6262,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": null,
+      "mime": null,
       "saveExtension": ".odin"
     },
     {
@@ -5741,6 +6273,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": null,
+      "mime": null,
       "saveExtension": ".omgrofl"
     },
     {
@@ -5751,6 +6284,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": null,
+      "mime": null,
       "saveExtension": ".msg"
     },
     {
@@ -5761,6 +6295,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": null,
+      "mime": null,
       "saveExtension": ".ned"
     },
     {
@@ -5771,6 +6306,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": null,
+      "mime": null,
       "saveExtension": ".ooc"
     },
     {
@@ -5781,6 +6317,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": null,
+      "mime": null,
       "saveExtension": ".opa"
     },
     {
@@ -5791,6 +6328,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": null,
+      "mime": null,
       "saveExtension": ".opal"
     },
     {
@@ -5801,6 +6339,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": null,
+      "mime": null,
       "saveExtension": ".rego"
     },
     {
@@ -5811,6 +6350,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": null,
+      "mime": null,
       "saveExtension": null
     },
     {
@@ -5821,6 +6361,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": null,
+      "mime": null,
       "saveExtension": null
     },
     {
@@ -5831,6 +6372,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": "clike",
+      "mime": "text/x-csrc",
       "saveExtension": ".cl",
       "group": "c"
     },
@@ -5842,6 +6384,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": null,
+      "mime": null,
       "saveExtension": ".p"
     },
     {
@@ -5852,6 +6395,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": null,
+      "mime": null,
       "saveExtension": ".qasm"
     },
     {
@@ -5862,6 +6406,7 @@
       "filenames": [],
       "interpreters": ["openrc-run"],
       "loader": "shell",
+      "mime": "text/x-sh",
       "saveExtension": null,
       "group": "shell"
     },
@@ -5873,6 +6418,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": null,
+      "mime": null,
       "saveExtension": ".scad"
     },
     {
@@ -5883,6 +6429,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": null,
+      "mime": null,
       "saveExtension": ".plist"
     },
     {
@@ -5893,6 +6440,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": null,
+      "mime": null,
       "saveExtension": ".fea"
     },
     {
@@ -5911,6 +6459,7 @@
       ],
       "interpreters": [],
       "loader": "shell",
+      "mime": "text/x-sh",
       "saveExtension": null
     },
     {
@@ -5921,6 +6470,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": null,
+      "mime": null,
       "saveExtension": ".org"
     },
     {
@@ -5931,6 +6481,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": null,
+      "mime": null,
       "saveExtension": ".overpassql"
     },
     {
@@ -5941,6 +6492,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": "python",
+      "mime": "text/x-python",
       "saveExtension": ".opy"
     },
     {
@@ -5951,6 +6503,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": null,
+      "mime": null,
       "saveExtension": ".ox"
     },
     {
@@ -5961,6 +6514,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": null,
+      "mime": null,
       "saveExtension": ".oxygene"
     },
     {
@@ -5971,6 +6525,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": "oz",
+      "mime": "text/x-oz",
       "saveExtension": ".oz"
     },
     {
@@ -5981,6 +6536,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": null,
+      "mime": null,
       "saveExtension": ".p4"
     },
     {
@@ -5991,6 +6547,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": null,
+      "mime": null,
       "saveExtension": ".pact"
     },
     {
@@ -6001,6 +6558,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": null,
+      "mime": null,
       "saveExtension": ".pan"
     },
     {
@@ -6011,6 +6569,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": null,
+      "mime": null,
       "saveExtension": ".psc"
     },
     {
@@ -6021,6 +6580,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": null,
+      "mime": null,
       "saveExtension": ".parrot"
     },
     {
@@ -6031,6 +6591,7 @@
       "filenames": [],
       "interpreters": ["parrot"],
       "loader": null,
+      "mime": null,
       "saveExtension": ".pasm",
       "group": "parrot"
     },
@@ -6042,6 +6603,7 @@
       "filenames": [],
       "interpreters": ["parrot"],
       "loader": null,
+      "mime": null,
       "saveExtension": ".pir",
       "group": "parrot"
     },
@@ -6053,6 +6615,7 @@
       "filenames": [],
       "interpreters": ["instantfpc"],
       "loader": "pascal",
+      "mime": "text/x-pascal",
       "saveExtension": ".pas"
     },
     {
@@ -6063,6 +6626,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": null,
+      "mime": null,
       "saveExtension": ".pwn"
     },
     {
@@ -6073,6 +6637,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": null,
+      "mime": null,
       "saveExtension": ".pddl"
     },
     {
@@ -6083,6 +6648,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": "javascript",
+      "mime": "text/javascript",
       "saveExtension": ".pegjs"
     },
     {
@@ -6093,6 +6659,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": null,
+      "mime": null,
       "saveExtension": ".pep"
     },
     {
@@ -6103,6 +6670,7 @@
       "filenames": [".latexmkrc", "Makefile.PL", "Rexfile", "ack", "cpanfile", "latexmkrc"],
       "interpreters": ["cperl", "perl"],
       "loader": "perl",
+      "mime": "text/x-perl",
       "saveExtension": ".pl"
     },
     {
@@ -6124,6 +6692,7 @@
       "filenames": [".php", ".php_cs", ".php_cs.dist", "Phakefile"],
       "interpreters": ["php"],
       "loader": "php",
+      "mime": "application/x-httpd-php",
       "saveExtension": ".php"
     },
     {
@@ -6134,6 +6703,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": "troff",
+      "mime": "text/troff",
       "saveExtension": ".pic",
       "group": "roff"
     },
@@ -6145,6 +6715,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": null,
+      "mime": null,
       "saveExtension": ".pkl"
     },
     {
@@ -6155,6 +6726,7 @@
       "filenames": [],
       "interpreters": ["picolisp", "pil"],
       "loader": null,
+      "mime": null,
       "saveExtension": ".l"
     },
     {
@@ -6165,6 +6737,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": "pig",
+      "mime": "text/x-pig",
       "saveExtension": ".pig"
     },
     {
@@ -6175,6 +6748,7 @@
       "filenames": [],
       "interpreters": ["pike"],
       "loader": null,
+      "mime": null,
       "saveExtension": ".pike"
     },
     {
@@ -6190,6 +6764,7 @@
       ],
       "interpreters": [],
       "loader": null,
+      "mime": null,
       "saveExtension": null
     },
     {
@@ -6200,6 +6775,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": "properties",
+      "mime": "text/x-properties",
       "saveExtension": ".pc"
     },
     {
@@ -6210,6 +6786,7 @@
       "filenames": [],
       "interpreters": ["pkl"],
       "loader": null,
+      "mime": null,
       "saveExtension": ".pkl"
     },
     {
@@ -6220,6 +6797,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": null,
+      "mime": null,
       "saveExtension": ".pli"
     },
     {
@@ -6230,6 +6808,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": null,
+      "mime": null,
       "saveExtension": ".puml"
     },
     {
@@ -6240,6 +6819,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": "sql",
+      "mime": "text/x-sql",
       "saveExtension": ".pgsql"
     },
     {
@@ -6267,6 +6847,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": "sql",
+      "mime": "text/x-plsql",
       "saveExtension": ".pls"
     },
     {
@@ -6277,6 +6858,7 @@
       "filenames": [],
       "interpreters": ["perl"],
       "loader": "perl",
+      "mime": "text/x-perl",
       "saveExtension": ".pod"
     },
     {
@@ -6287,6 +6869,7 @@
       "filenames": [],
       "interpreters": ["perl6"],
       "loader": null,
+      "mime": null,
       "saveExtension": ".pod"
     },
     {
@@ -6297,6 +6880,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": null,
+      "mime": null,
       "saveExtension": ".pogo"
     },
     {
@@ -6307,6 +6891,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": null,
+      "mime": null,
       "saveExtension": ".polar"
     },
     {
@@ -6317,6 +6902,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": null,
+      "mime": null,
       "saveExtension": ".pony"
     },
     {
@@ -6327,6 +6913,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": null,
+      "mime": null,
       "saveExtension": ".por"
     },
     {
@@ -6337,6 +6924,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": null,
+      "mime": null,
       "saveExtension": ".pcss",
       "group": "css"
     },
@@ -6348,6 +6936,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": null,
+      "mime": null,
       "saveExtension": ".ps"
     },
     {
@@ -6358,6 +6947,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": null,
+      "mime": null,
       "saveExtension": ".pov"
     },
     {
@@ -6368,6 +6958,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": null,
+      "mime": null,
       "saveExtension": ".pq"
     },
     {
@@ -6378,6 +6969,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": null,
+      "mime": null,
       "saveExtension": ".pbt"
     },
     {
@@ -6388,6 +6980,7 @@
       "filenames": [],
       "interpreters": ["pwsh"],
       "loader": "powershell",
+      "mime": "application/x-powershell",
       "saveExtension": ".ps1"
     },
     {
@@ -6398,6 +6991,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": null,
+      "mime": null,
       "saveExtension": ".praat"
     },
     {
@@ -6408,6 +7002,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": null,
+      "mime": null,
       "saveExtension": ".prisma"
     },
     {
@@ -6418,6 +7013,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": "clike",
+      "mime": "text/x-csrc",
       "saveExtension": ".pc"
     },
     {
@@ -6428,6 +7024,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": null,
+      "mime": null,
       "saveExtension": ".pde"
     },
     {
@@ -6438,6 +7035,7 @@
       "filenames": ["Procfile"],
       "interpreters": [],
       "loader": null,
+      "mime": null,
       "saveExtension": null
     },
     {
@@ -6448,6 +7046,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": null,
+      "mime": null,
       "saveExtension": ".pro"
     },
     {
@@ -6458,6 +7057,7 @@
       "filenames": [],
       "interpreters": ["swipl", "yap"],
       "loader": null,
+      "mime": null,
       "saveExtension": ".pl"
     },
     {
@@ -6468,6 +7068,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": null,
+      "mime": null,
       "saveExtension": ".pml"
     },
     {
@@ -6478,6 +7079,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": null,
+      "mime": null,
       "saveExtension": ".spin"
     },
     {
@@ -6488,6 +7090,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": "protobuf",
+      "mime": "text/x-protobuf",
       "saveExtension": ".proto"
     },
     {
@@ -6498,6 +7101,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": null,
+      "mime": null,
       "saveExtension": ".textproto"
     },
     {
@@ -6508,6 +7112,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": "asciiarmor",
+      "mime": "application/pgp",
       "saveExtension": ".asc"
     },
     {
@@ -6518,6 +7123,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": "pug",
+      "mime": "text/x-pug",
       "saveExtension": ".jade"
     },
     {
@@ -6528,6 +7134,7 @@
       "filenames": ["Modulefile"],
       "interpreters": [],
       "loader": "puppet",
+      "mime": "text/x-puppet",
       "saveExtension": ".pp"
     },
     {
@@ -6538,6 +7145,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": null,
+      "mime": null,
       "saveExtension": ".pd"
     },
     {
@@ -6548,6 +7156,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": null,
+      "mime": null,
       "saveExtension": ".pb"
     },
     {
@@ -6558,6 +7167,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": "haskell",
+      "mime": "text/x-haskell",
       "saveExtension": ".purs"
     },
     {
@@ -6568,6 +7178,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": null,
+      "mime": null,
       "saveExtension": ".arr"
     },
     {
@@ -6597,6 +7208,7 @@
       "filenames": [".gclient", "DEPS", "SConscript", "SConstruct", "wscript"],
       "interpreters": ["python", "python2", "python3", "py", "pypy", "pypy3", "uv"],
       "loader": "python",
+      "mime": "text/x-python",
       "saveExtension": ".py"
     },
     {
@@ -6607,6 +7219,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": null,
+      "mime": null,
       "saveExtension": null,
       "group": "python"
     },
@@ -6618,6 +7231,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": null,
+      "mime": null,
       "saveExtension": ".pytb",
       "group": "python"
     },
@@ -6629,6 +7243,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": "q",
+      "mime": "text/x-q",
       "saveExtension": ".q"
     },
     {
@@ -6639,6 +7254,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": null,
+      "mime": null,
       "saveExtension": ".qs"
     },
     {
@@ -6649,6 +7265,7 @@
       "filenames": [],
       "interpreters": ["qmake"],
       "loader": null,
+      "mime": null,
       "saveExtension": ".pro"
     },
     {
@@ -6659,6 +7276,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": null,
+      "mime": null,
       "saveExtension": ".qml"
     },
     {
@@ -6669,6 +7287,7 @@
       "filenames": ["installscript.qs", "toolchain_installscript.qs"],
       "interpreters": [],
       "loader": "javascript",
+      "mime": "text/javascript",
       "saveExtension": ".qs"
     },
     {
@@ -6679,6 +7298,7 @@
       "filenames": ["m3makefile", "m3overrides"],
       "interpreters": [],
       "loader": null,
+      "mime": null,
       "saveExtension": null
     },
     {
@@ -6689,6 +7309,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": null,
+      "mime": null,
       "saveExtension": ".qc"
     },
     {
@@ -6699,6 +7320,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": "tcl",
+      "mime": "text/x-tcl",
       "saveExtension": ".sip"
     },
     {
@@ -6709,6 +7331,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": "vb",
+      "mime": "text/x-vb",
       "saveExtension": ".bas"
     },
     {
@@ -6719,6 +7342,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": null,
+      "mime": null,
       "saveExtension": ".qnt"
     },
     {
@@ -6729,6 +7353,7 @@
       "filenames": [".Rapp.history", ".Rhistory", ".Rprofile", "expr-dist"],
       "interpreters": ["Rscript"],
       "loader": "r",
+      "mime": "text/x-rsrc",
       "saveExtension": ".r"
     },
     {
@@ -6739,6 +7364,7 @@
       "filenames": [],
       "interpreters": ["racket"],
       "loader": null,
+      "mime": null,
       "saveExtension": ".rkt"
     },
     {
@@ -6749,6 +7375,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": null,
+      "mime": null,
       "saveExtension": ".rl"
     },
     {
@@ -6773,6 +7400,7 @@
       "filenames": [],
       "interpreters": ["perl6", "raku", "rakudo"],
       "loader": "perl",
+      "mime": "text/x-perl",
       "saveExtension": ".6pl"
     },
     {
@@ -6783,6 +7411,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": "yaml",
+      "mime": "text/x-yaml",
       "saveExtension": ".raml"
     },
     {
@@ -6793,6 +7422,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": null,
+      "mime": null,
       "saveExtension": ".rsc"
     },
     {
@@ -6803,6 +7433,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": null,
+      "mime": null,
       "saveExtension": ".rascript"
     },
     {
@@ -6813,6 +7444,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": null,
+      "mime": null,
       "saveExtension": ".raw"
     },
     {
@@ -6823,6 +7455,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": "ruby",
+      "mime": "text/x-ruby",
       "saveExtension": ".rbs",
       "group": "ruby"
     },
@@ -6834,6 +7467,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": null,
+      "mime": null,
       "saveExtension": ".rdoc"
     },
     {
@@ -6844,6 +7478,7 @@
       "filenames": [".inputrc", "inputrc"],
       "interpreters": [],
       "loader": null,
+      "mime": null,
       "saveExtension": null,
       "group": "ini"
     },
@@ -6855,6 +7490,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": null,
+      "mime": null,
       "saveExtension": ".rbbas"
     },
     {
@@ -6865,6 +7501,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": "rust",
+      "mime": "text/x-rustsrc",
       "saveExtension": ".re"
     },
     {
@@ -6875,6 +7512,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": "rust",
+      "mime": "text/x-rustsrc",
       "saveExtension": ".religo",
       "group": "ligolang"
     },
@@ -6886,6 +7524,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": null,
+      "mime": null,
       "saveExtension": ".reb"
     },
     {
@@ -6896,6 +7535,7 @@
       "filenames": ["language-subtag-registry.txt"],
       "interpreters": [],
       "loader": "properties",
+      "mime": "text/x-properties",
       "saveExtension": null
     },
     {
@@ -6906,6 +7546,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": null,
+      "mime": null,
       "saveExtension": ".red"
     },
     {
@@ -6916,6 +7557,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": null,
+      "mime": null,
       "saveExtension": ".cw"
     },
     {
@@ -6926,6 +7568,7 @@
       "filenames": ["_redirects"],
       "interpreters": [],
       "loader": null,
+      "mime": null,
       "saveExtension": null
     },
     {
@@ -6936,6 +7579,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": null,
+      "mime": null,
       "saveExtension": ".reds"
     },
     {
@@ -6946,6 +7590,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": null,
+      "mime": null,
       "saveExtension": ".regexp"
     },
     {
@@ -6956,6 +7601,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": null,
+      "mime": null,
       "saveExtension": ".rpy"
     },
     {
@@ -6966,6 +7612,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": null,
+      "mime": null,
       "saveExtension": ".rs"
     },
     {
@@ -6976,6 +7623,7 @@
       "filenames": [],
       "interpreters": ["ocaml"],
       "loader": "rust",
+      "mime": "text/x-rustsrc",
       "saveExtension": ".res"
     },
     {
@@ -6986,6 +7634,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": "rst",
+      "mime": "text/x-rst",
       "saveExtension": ".rst"
     },
     {
@@ -6996,6 +7645,7 @@
       "filenames": [],
       "interpreters": ["regina", "rexx"],
       "loader": null,
+      "mime": null,
       "saveExtension": ".rexx"
     },
     {
@@ -7006,6 +7656,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": null,
+      "mime": null,
       "saveExtension": ".r"
     },
     {
@@ -7016,6 +7667,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": null,
+      "mime": null,
       "saveExtension": ".rhai"
     },
     {
@@ -7026,6 +7678,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": null,
+      "mime": null,
       "saveExtension": ".rtf"
     },
     {
@@ -7036,6 +7689,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": null,
+      "mime": null,
       "saveExtension": ".ring"
     },
     {
@@ -7046,6 +7700,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": null,
+      "mime": null,
       "saveExtension": ".riot"
     },
     {
@@ -7056,6 +7711,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": "gfm",
+      "mime": "text/x-gfm",
       "saveExtension": ".qmd"
     },
     {
@@ -7066,6 +7722,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": null,
+      "mime": null,
       "saveExtension": ".robot"
     },
     {
@@ -7076,6 +7733,7 @@
       "filenames": ["robots.txt"],
       "interpreters": [],
       "loader": null,
+      "mime": null,
       "saveExtension": null
     },
     {
@@ -7086,6 +7744,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": null,
+      "mime": null,
       "saveExtension": ".roc"
     },
     {
@@ -7096,6 +7755,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": null,
+      "mime": null,
       "saveExtension": ".v"
     },
     {
@@ -7135,6 +7795,7 @@
       "filenames": ["eqnrc", "mmn", "mmt", "troffrc", "troffrc-end"],
       "interpreters": [],
       "loader": "troff",
+      "mime": "text/troff",
       "saveExtension": ".roff"
     },
     {
@@ -7166,6 +7827,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": "troff",
+      "mime": "text/troff",
       "saveExtension": ".1",
       "group": "roff"
     },
@@ -7177,6 +7839,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": null,
+      "mime": null,
       "saveExtension": ".ron"
     },
     {
@@ -7187,6 +7850,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": null,
+      "mime": null,
       "saveExtension": ".msg"
     },
     {
@@ -7197,6 +7861,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": "clojure",
+      "mime": "text/x-clojure",
       "saveExtension": ".rg"
     },
     {
@@ -7207,6 +7872,7 @@
       "filenames": [],
       "interpreters": ["RouterOS"],
       "loader": null,
+      "mime": null,
       "saveExtension": ".rsc"
     },
     {
@@ -7217,6 +7883,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": null,
+      "mime": null,
       "saveExtension": ".x"
     },
     {
@@ -7227,6 +7894,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": null,
+      "mime": null,
       "saveExtension": ".rpgle"
     },
     {
@@ -7237,6 +7905,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": "rpm",
+      "mime": "text/x-rpm-spec",
       "saveExtension": ".spec"
     },
     {
@@ -7294,6 +7963,7 @@
       ],
       "interpreters": ["ruby", "macruby", "rake", "jruby", "rbx"],
       "loader": "ruby",
+      "mime": "text/x-ruby",
       "saveExtension": ".rb"
     },
     {
@@ -7304,6 +7974,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": null,
+      "mime": null,
       "saveExtension": ".rnh"
     },
     {
@@ -7314,6 +7985,7 @@
       "filenames": [],
       "interpreters": ["rust-script"],
       "loader": "rust",
+      "mime": "text/x-rustsrc",
       "saveExtension": ".rs"
     },
     {
@@ -7324,6 +7996,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": "python",
+      "mime": "text/x-python",
       "saveExtension": ".sage"
     },
     {
@@ -7334,6 +8007,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": null,
+      "mime": null,
       "saveExtension": ".sail"
     },
     {
@@ -7344,6 +8018,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": "yaml",
+      "mime": "text/x-yaml",
       "saveExtension": ".sls"
     },
     {
@@ -7354,6 +8029,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": "sas",
+      "mime": "text/x-sas",
       "saveExtension": ".sas"
     },
     {
@@ -7364,6 +8040,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": "sass",
+      "mime": "text/x-sass",
       "saveExtension": ".sass"
     },
     {
@@ -7374,6 +8051,7 @@
       "filenames": [],
       "interpreters": ["scala"],
       "loader": "clike",
+      "mime": "text/x-scala",
       "saveExtension": ".scala"
     },
     {
@@ -7384,6 +8062,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": null,
+      "mime": null,
       "saveExtension": ".scaml"
     },
     {
@@ -7394,6 +8073,7 @@
       "filenames": [],
       "interpreters": ["scenic"],
       "loader": null,
+      "mime": null,
       "saveExtension": ".scenic"
     },
     {
@@ -7404,6 +8084,7 @@
       "filenames": [],
       "interpreters": ["scheme", "guile", "bigloo", "chicken", "csi", "gosh", "r6rs"],
       "loader": "scheme",
+      "mime": "text/x-scheme",
       "saveExtension": ".scm"
     },
     {
@@ -7414,6 +8095,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": null,
+      "mime": null,
       "saveExtension": ".sci"
     },
     {
@@ -7424,6 +8106,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": "css",
+      "mime": "text/x-scss",
       "saveExtension": ".scss"
     },
     {
@@ -7434,6 +8117,7 @@
       "filenames": [],
       "interpreters": ["gsed", "minised", "sed", "ssed"],
       "loader": null,
+      "mime": null,
       "saveExtension": ".sed"
     },
     {
@@ -7444,6 +8128,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": null,
+      "mime": null,
       "saveExtension": ".self"
     },
     {
@@ -7460,6 +8145,7 @@
       ],
       "interpreters": [],
       "loader": null,
+      "mime": null,
       "saveExtension": ".te"
     },
     {
@@ -7470,6 +8156,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": null,
+      "mime": null,
       "saveExtension": ".shader"
     },
     {
@@ -7539,6 +8226,7 @@
       ],
       "interpreters": ["ash", "bash", "dash", "ksh", "mksh", "pdksh", "rc", "sh", "zsh"],
       "loader": "shell",
+      "mime": "text/x-sh",
       "saveExtension": ".sh"
     },
     {
@@ -7549,6 +8237,7 @@
       "filenames": [".shellcheckrc"],
       "interpreters": [],
       "loader": "properties",
+      "mime": "text/x-properties",
       "saveExtension": null
     },
     {
@@ -7559,6 +8248,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": "shell",
+      "mime": "text/x-sh",
       "saveExtension": ".sh-session"
     },
     {
@@ -7569,6 +8259,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": null,
+      "mime": null,
       "saveExtension": ".shen"
     },
     {
@@ -7579,6 +8270,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": "sieve",
+      "mime": "application/sieve",
       "saveExtension": ".sieve"
     },
     {
@@ -7589,6 +8281,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": null,
+      "mime": null,
       "saveExtension": ".ss"
     },
     {
@@ -7599,6 +8292,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": "properties",
+      "mime": "text/x-properties",
       "saveExtension": ".sfv",
       "group": "checksums"
     },
@@ -7610,6 +8304,7 @@
       "filenames": ["Singularity"],
       "interpreters": [],
       "loader": null,
+      "mime": null,
       "saveExtension": null
     },
     {
@@ -7620,6 +8315,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": "clike",
+      "mime": "text/x-c++src",
       "saveExtension": ".sip"
     },
     {
@@ -7630,6 +8326,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": null,
+      "mime": null,
       "saveExtension": ".sk"
     },
     {
@@ -7640,6 +8337,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": null,
+      "mime": null,
       "saveExtension": ".sk"
     },
     {
@@ -7650,6 +8348,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": null,
+      "mime": null,
       "saveExtension": ".slang"
     },
     {
@@ -7660,6 +8359,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": null,
+      "mime": null,
       "saveExtension": ".sl"
     },
     {
@@ -7670,6 +8370,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": null,
+      "mime": null,
       "saveExtension": ".ice"
     },
     {
@@ -7680,6 +8381,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": "slim",
+      "mime": "text/x-slim",
       "saveExtension": ".slim"
     },
     {
@@ -7690,6 +8392,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": null,
+      "mime": null,
       "saveExtension": ".slint"
     },
     {
@@ -7700,6 +8403,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": null,
+      "mime": null,
       "saveExtension": ".smali"
     },
     {
@@ -7710,6 +8414,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": "smalltalk",
+      "mime": "text/x-stsrc",
       "saveExtension": ".st"
     },
     {
@@ -7720,6 +8425,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": "smarty",
+      "mime": "text/x-smarty",
       "saveExtension": ".tpl"
     },
     {
@@ -7730,6 +8436,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": "clike",
+      "mime": "text/x-csrc",
       "saveExtension": ".smithy"
     },
     {
@@ -7740,6 +8447,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": null,
+      "mime": null,
       "saveExtension": ".cocci"
     },
     {
@@ -7761,6 +8469,7 @@
         "z3"
       ],
       "loader": null,
+      "mime": null,
       "saveExtension": ".smt2"
     },
     {
@@ -7771,6 +8480,7 @@
       "filenames": ["Snakefile"],
       "interpreters": [],
       "loader": "python",
+      "mime": "text/x-python",
       "saveExtension": ".smk",
       "group": "python"
     },
@@ -7782,6 +8492,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": null,
+      "mime": null,
       "saveExtension": ".sol"
     },
     {
@@ -7792,6 +8503,7 @@
       "filenames": ["Android.bp"],
       "interpreters": [],
       "loader": null,
+      "mime": null,
       "saveExtension": null
     },
     {
@@ -7802,6 +8514,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": null,
+      "mime": null,
       "saveExtension": ".sp"
     },
     {
@@ -7812,6 +8525,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": "sparql",
+      "mime": "application/sparql-query",
       "saveExtension": ".sparql"
     },
     {
@@ -7822,6 +8536,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": null,
+      "mime": null,
       "saveExtension": ".zed"
     },
     {
@@ -7832,6 +8547,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": null,
+      "mime": null,
       "saveExtension": ".sfd"
     },
     {
@@ -7842,6 +8558,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": null,
+      "mime": null,
       "saveExtension": ".sqf"
     },
     {
@@ -7852,6 +8569,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": "sql",
+      "mime": "text/x-sql",
       "saveExtension": ".sql"
     },
     {
@@ -7862,6 +8580,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": "sql",
+      "mime": "text/x-sql",
       "saveExtension": ".sql"
     },
     {
@@ -7872,6 +8591,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": "clike",
+      "mime": "text/x-squirrel",
       "saveExtension": ".nut"
     },
     {
@@ -7882,6 +8602,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": "commonlisp",
+      "mime": "text/x-common-lisp",
       "saveExtension": ".srt"
     },
     {
@@ -7899,6 +8620,7 @@
       ],
       "interpreters": [],
       "loader": null,
+      "mime": null,
       "saveExtension": null,
       "group": "ini"
     },
@@ -7910,6 +8632,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": null,
+      "mime": null,
       "saveExtension": ".stan"
     },
     {
@@ -7920,6 +8643,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": "mllike",
+      "mime": "text/x-sml",
       "saveExtension": ".ml"
     },
     {
@@ -7930,6 +8654,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": null,
+      "mime": null,
       "saveExtension": ".star"
     },
     {
@@ -7949,6 +8674,7 @@
       ],
       "interpreters": [],
       "loader": "python",
+      "mime": "text/x-python",
       "saveExtension": ".bzl"
     },
     {
@@ -7959,6 +8685,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": null,
+      "mime": null,
       "saveExtension": ".do"
     },
     {
@@ -7969,6 +8696,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": null,
+      "mime": null,
       "saveExtension": ".step"
     },
     {
@@ -7979,6 +8707,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": null,
+      "mime": null,
       "saveExtension": ".stl"
     },
     {
@@ -7989,6 +8718,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": null,
+      "mime": null,
       "saveExtension": ".ston",
       "group": "smalltalk"
     },
@@ -8000,6 +8730,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": "htmlmixed",
+      "mime": "text/html",
       "saveExtension": ".st"
     },
     {
@@ -8010,6 +8741,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": "stylus",
+      "mime": "text/x-styl",
       "saveExtension": ".styl"
     },
     {
@@ -8020,6 +8752,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": null,
+      "mime": null,
       "saveExtension": ".srt"
     },
     {
@@ -8030,6 +8763,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": null,
+      "mime": null,
       "saveExtension": ".sss"
     },
     {
@@ -8040,6 +8774,7 @@
       "filenames": [],
       "interpreters": ["sclang", "scsynth"],
       "loader": null,
+      "mime": null,
       "saveExtension": ".sc"
     },
     {
@@ -8050,6 +8785,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": null,
+      "mime": null,
       "saveExtension": ".surql"
     },
     {
@@ -8060,6 +8796,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": null,
+      "mime": null,
       "saveExtension": ".svx"
     },
     {
@@ -8070,6 +8807,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": "htmlmixed",
+      "mime": "text/html",
       "saveExtension": ".svelte"
     },
     {
@@ -8080,6 +8818,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": "xml",
+      "mime": "text/xml",
       "saveExtension": ".svg"
     },
     {
@@ -8090,6 +8829,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": "rust",
+      "mime": "text/x-rustsrc",
       "saveExtension": ".sw"
     },
     {
@@ -8100,6 +8840,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": null,
+      "mime": null,
       "saveExtension": ".rnw"
     },
     {
@@ -8110,6 +8851,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": "swift",
+      "mime": "text/x-swift",
       "saveExtension": ".swift"
     },
     {
@@ -8120,6 +8862,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": "clike",
+      "mime": "text/x-c++src",
       "saveExtension": ".i"
     },
     {
@@ -8130,6 +8873,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": null,
+      "mime": null,
       "saveExtension": ".sysml"
     },
     {
@@ -8140,6 +8884,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": "verilog",
+      "mime": "text/x-systemverilog",
       "saveExtension": ".sv"
     },
     {
@@ -8150,6 +8895,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": null,
+      "mime": null,
       "saveExtension": ".tact"
     },
     {
@@ -8160,6 +8906,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": null,
+      "mime": null,
       "saveExtension": ".talon"
     },
     {
@@ -8170,6 +8917,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": null,
+      "mime": null,
       "saveExtension": ".tape"
     },
     {
@@ -8180,6 +8928,7 @@
       "filenames": ["owh", "starfield"],
       "interpreters": ["tclsh", "wish"],
       "loader": "tcl",
+      "mime": "text/x-tcl",
       "saveExtension": ".tcl"
     },
     {
@@ -8190,6 +8939,7 @@
       "filenames": [],
       "interpreters": ["tcsh", "csh"],
       "loader": "shell",
+      "mime": "text/x-sh",
       "saveExtension": ".tcsh",
       "group": "shell"
     },
@@ -8201,6 +8951,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": null,
+      "mime": null,
       "saveExtension": ".tea"
     },
     {
@@ -8211,6 +8962,7 @@
       "filenames": [],
       "interpreters": ["tl"],
       "loader": "lua",
+      "mime": "text/x-lua",
       "saveExtension": ".tl"
     },
     {
@@ -8221,6 +8973,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": null,
+      "mime": null,
       "saveExtension": ".templ"
     },
     {
@@ -8231,6 +8984,7 @@
       "filenames": [],
       "interpreters": ["lua"],
       "loader": "lua",
+      "mime": "text/x-lua",
       "saveExtension": ".t"
     },
     {
@@ -8241,6 +8995,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": "ruby",
+      "mime": "text/x-ruby",
       "saveExtension": ".tftpl",
       "group": "hcl"
     },
@@ -8267,6 +9022,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": "stex",
+      "mime": "text/x-stex",
       "saveExtension": ".tex"
     },
     {
@@ -8277,6 +9033,7 @@
       "filenames": [],
       "interpreters": ["makeinfo"],
       "loader": null,
+      "mime": null,
       "saveExtension": ".texinfo"
     },
     {
@@ -8314,6 +9071,7 @@
       ],
       "interpreters": [],
       "loader": null,
+      "mime": "text/plain",
       "saveExtension": ".txt"
     },
     {
@@ -8324,6 +9082,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": null,
+      "mime": null,
       "saveExtension": ".TextGrid"
     },
     {
@@ -8334,6 +9093,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": "textile",
+      "mime": "text/x-textile",
       "saveExtension": ".textile"
     },
     {
@@ -8344,6 +9104,7 @@
       "filenames": [".tm_properties"],
       "interpreters": [],
       "loader": "properties",
+      "mime": "text/x-properties",
       "saveExtension": null
     },
     {
@@ -8354,6 +9115,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": null,
+      "mime": null,
       "saveExtension": ".thrift"
     },
     {
@@ -8364,6 +9126,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": null,
+      "mime": null,
       "saveExtension": ".8xp"
     },
     {
@@ -8374,6 +9137,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": null,
+      "mime": null,
       "saveExtension": ".tlv"
     },
     {
@@ -8384,6 +9148,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": null,
+      "mime": null,
       "saveExtension": ".tla"
     },
     {
@@ -8394,6 +9159,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": null,
+      "mime": null,
       "saveExtension": ".tmdl"
     },
     {
@@ -8404,6 +9170,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": null,
+      "mime": null,
       "saveExtension": ".toit"
     },
     {
@@ -8414,6 +9181,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": "stylus",
+      "mime": "text/x-styl",
       "saveExtension": ".tolk"
     },
     {
@@ -8434,6 +9202,7 @@
       ],
       "interpreters": [],
       "loader": "toml",
+      "mime": "text/x-toml",
       "saveExtension": ".toml"
     },
     {
@@ -8444,6 +9213,7 @@
       "filenames": ["torrc"],
       "interpreters": [],
       "loader": null,
+      "mime": null,
       "saveExtension": null
     },
     {
@@ -8454,6 +9224,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": "scheme",
+      "mime": "text/x-scheme",
       "saveExtension": ".scm"
     },
     {
@@ -8464,6 +9235,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": null,
+      "mime": null,
       "saveExtension": ".tsp"
     },
     {
@@ -8474,6 +9246,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": null,
+      "mime": null,
       "saveExtension": ".sql"
     },
     {
@@ -8484,6 +9257,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": null,
+      "mime": null,
       "saveExtension": ".tsrx"
     },
     {
@@ -8494,6 +9268,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": null,
+      "mime": null,
       "saveExtension": ".tsv"
     },
     {
@@ -8504,6 +9279,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": "jsx",
+      "mime": "text/typescript-jsx",
       "saveExtension": ".tsx",
       "group": "typescript"
     },
@@ -8515,6 +9291,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": null,
+      "mime": null,
       "saveExtension": ".t"
     },
     {
@@ -8525,6 +9302,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": "turtle",
+      "mime": "text/turtle",
       "saveExtension": ".ttl"
     },
     {
@@ -8535,6 +9313,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": "twig",
+      "mime": "text/x-twig",
       "saveExtension": ".twig"
     },
     {
@@ -8545,6 +9324,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": null,
+      "mime": null,
       "saveExtension": ".txl"
     },
     {
@@ -8555,6 +9335,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": null,
+      "mime": null,
       "saveExtension": ".tl"
     },
     {
@@ -8565,6 +9346,7 @@
       "filenames": [],
       "interpreters": ["bun", "deno", "ts-node", "tsx", "node"],
       "loader": "javascript",
+      "mime": "application/typescript",
       "saveExtension": ".ts"
     },
     {
@@ -8575,6 +9357,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": null,
+      "mime": null,
       "saveExtension": ".tsp"
     },
     {
@@ -8585,6 +9368,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": null,
+      "mime": null,
       "saveExtension": ".typ"
     },
     {
@@ -8595,6 +9379,7 @@
       "filenames": [],
       "interpreters": ["ucode"],
       "loader": "javascript",
+      "mime": "text/javascript",
       "saveExtension": ".uc"
     },
     {
@@ -8605,6 +9390,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": null,
+      "mime": null,
       "saveExtension": ".ua"
     },
     {
@@ -8615,6 +9401,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": "clike",
+      "mime": "text/x-csrc",
       "saveExtension": ".upc",
       "group": "c"
     },
@@ -8626,6 +9413,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": "yaml",
+      "mime": "text/x-yaml",
       "saveExtension": ".anim"
     },
     {
@@ -8636,6 +9424,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": null,
+      "mime": null,
       "saveExtension": ".s",
       "group": "assembly"
     },
@@ -8647,6 +9436,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": "clike",
+      "mime": "text/x-csharp",
       "saveExtension": ".uno"
     },
     {
@@ -8657,6 +9447,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": "clike",
+      "mime": "text/x-java",
       "saveExtension": ".uc"
     },
     {
@@ -8667,6 +9458,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": null,
+      "mime": null,
       "saveExtension": ".uplc"
     },
     {
@@ -8677,6 +9469,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": null,
+      "mime": null,
       "saveExtension": ".ur"
     },
     {
@@ -8687,6 +9480,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": "go",
+      "mime": "text/x-go",
       "saveExtension": ".v"
     },
     {
@@ -8697,6 +9491,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": null,
+      "mime": null,
       "saveExtension": ".vala"
     },
     {
@@ -8707,6 +9502,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": null,
+      "mime": null,
       "saveExtension": ".vdf"
     },
     {
@@ -8717,6 +9513,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": "vb",
+      "mime": "text/x-vb",
       "saveExtension": ".bas"
     },
     {
@@ -8727,6 +9524,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": "vbscript",
+      "mime": "text/vbscript",
       "saveExtension": ".vbs"
     },
     {
@@ -8737,6 +9535,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": "properties",
+      "mime": "text/x-properties",
       "saveExtension": ".vcf"
     },
     {
@@ -8747,6 +9546,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": null,
+      "mime": null,
       "saveExtension": ".vcl"
     },
     {
@@ -8757,6 +9557,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": "velocity",
+      "mime": "text/velocity",
       "saveExtension": ".vtl"
     },
     {
@@ -8767,6 +9568,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": null,
+      "mime": null,
       "saveExtension": ".vto"
     },
     {
@@ -8777,6 +9579,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": "verilog",
+      "mime": "text/x-verilog",
       "saveExtension": ".v"
     },
     {
@@ -8787,6 +9590,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": null,
+      "mime": null,
       "saveExtension": ".verse"
     },
     {
@@ -8797,6 +9601,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": null,
+      "mime": null,
       "saveExtension": ".veryl"
     },
     {
@@ -8807,6 +9612,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": null,
+      "mime": null,
       "saveExtension": ".sd"
     },
     {
@@ -8817,6 +9623,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": "vhdl",
+      "mime": "text/x-vhdl",
       "saveExtension": ".vhdl"
     },
     {
@@ -8827,6 +9634,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": null,
+      "mime": null,
       "saveExtension": ".txt"
     },
     {
@@ -8837,6 +9645,7 @@
       "filenames": [".exrc", ".gvimrc", ".nvimrc", ".vimrc", "_vimrc", "gvimrc", "nvimrc", "vimrc"],
       "interpreters": [],
       "loader": null,
+      "mime": null,
       "saveExtension": ".vim"
     },
     {
@@ -8847,6 +9656,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": null,
+      "mime": null,
       "saveExtension": ".snip"
     },
     {
@@ -8857,6 +9667,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": null,
+      "mime": null,
       "saveExtension": ".vim"
     },
     {
@@ -8867,6 +9678,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": "vb",
+      "mime": "text/x-vb",
       "saveExtension": ".vb"
     },
     {
@@ -8877,6 +9689,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": "vb",
+      "mime": "text/x-vb",
       "saveExtension": ".bas"
     },
     {
@@ -8887,6 +9700,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": "d",
+      "mime": "text/x-d",
       "saveExtension": ".volt"
     },
     {
@@ -8897,6 +9711,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": "vue",
+      "mime": "text/x-vue",
       "saveExtension": ".vue"
     },
     {
@@ -8907,6 +9722,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": null,
+      "mime": null,
       "saveExtension": ".vy"
     },
     {
@@ -8917,6 +9733,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": null,
+      "mime": null,
       "saveExtension": ".mtl"
     },
     {
@@ -8927,6 +9744,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": null,
+      "mime": null,
       "saveExtension": ".obj"
     },
     {
@@ -8937,6 +9755,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": null,
+      "mime": null,
       "saveExtension": ".wdl"
     },
     {
@@ -8947,6 +9766,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": null,
+      "mime": null,
       "saveExtension": ".owl"
     },
     {
@@ -8957,6 +9777,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": "wast",
+      "mime": "text/webassembly",
       "saveExtension": ".wast"
     },
     {
@@ -8967,6 +9788,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": "webidl",
+      "mime": "text/x-webidl",
       "saveExtension": ".wit"
     },
     {
@@ -8977,6 +9799,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": "webidl",
+      "mime": "text/x-webidl",
       "saveExtension": ".webidl"
     },
     {
@@ -8987,6 +9810,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": null,
+      "mime": null,
       "saveExtension": ".vtt"
     },
     {
@@ -8997,6 +9821,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": null,
+      "mime": null,
       "saveExtension": ".wesl"
     },
     {
@@ -9007,6 +9832,7 @@
       "filenames": [".wgetrc"],
       "interpreters": [],
       "loader": null,
+      "mime": null,
       "saveExtension": null,
       "group": "ini"
     },
@@ -9018,6 +9844,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": null,
+      "mime": null,
       "saveExtension": ".wgsl"
     },
     {
@@ -9028,6 +9855,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": null,
+      "mime": null,
       "saveExtension": ".whiley"
     },
     {
@@ -9038,6 +9866,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": null,
+      "mime": null,
       "saveExtension": ".mediawiki"
     },
     {
@@ -9048,6 +9877,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": "properties",
+      "mime": "text/x-properties",
       "saveExtension": ".mc"
     },
     {
@@ -9058,6 +9888,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": "properties",
+      "mime": "text/x-properties",
       "saveExtension": ".reg"
     },
     {
@@ -9068,6 +9899,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": "clojure",
+      "mime": "text/x-clojure",
       "saveExtension": ".wisp"
     },
     {
@@ -9078,6 +9910,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": null,
+      "mime": null,
       "saveExtension": ".ws"
     },
     {
@@ -9108,6 +9941,7 @@
         "Mathematica"
       ],
       "loader": "mathematica",
+      "mime": "text/x-mathematica",
       "saveExtension": ".mathematica"
     },
     {
@@ -9118,6 +9952,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": null,
+      "mime": null,
       "saveExtension": ".wlk"
     },
     {
@@ -9128,6 +9963,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": null,
+      "mime": null,
       "saveExtension": ".toc"
     },
     {
@@ -9138,6 +9974,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": null,
+      "mime": null,
       "saveExtension": ".wren"
     },
     {
@@ -9148,6 +9985,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": "clike",
+      "mime": "text/x-csrc",
       "saveExtension": ".xbm",
       "group": "c"
     },
@@ -9159,6 +9997,7 @@
       "filenames": ["encodings.dir", "fonts.alias", "fonts.dir", "fonts.scale"],
       "interpreters": [],
       "loader": null,
+      "mime": null,
       "saveExtension": null
     },
     {
@@ -9169,6 +10008,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": "clike",
+      "mime": "text/x-csrc",
       "saveExtension": ".xpm",
       "group": "c"
     },
@@ -9180,6 +10020,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": null,
+      "mime": null,
       "saveExtension": ".x10"
     },
     {
@@ -9190,6 +10031,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": null,
+      "mime": null,
       "saveExtension": ".prg"
     },
     {
@@ -9200,6 +10042,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": "clike",
+      "mime": "text/x-csrc",
       "saveExtension": ".xc"
     },
     {
@@ -9210,6 +10053,7 @@
       "filenames": [".XCompose", "XCompose", "xcompose"],
       "interpreters": [],
       "loader": null,
+      "mime": null,
       "saveExtension": null
     },
     {
@@ -9220,6 +10064,7 @@
       "filenames": ["xmake.lua"],
       "interpreters": [],
       "loader": null,
+      "mime": null,
       "saveExtension": null
     },
     {
@@ -9355,6 +10200,7 @@
       ],
       "interpreters": [],
       "loader": "xml",
+      "mime": "text/xml",
       "saveExtension": ".xml"
     },
     {
@@ -9373,6 +10219,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": "xml",
+      "mime": "text/xml",
       "saveExtension": ".plist",
       "group": "xml"
     },
@@ -9391,6 +10238,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": null,
+      "mime": null,
       "saveExtension": ".xojo_code"
     },
     {
@@ -9401,6 +10249,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": "python",
+      "mime": "text/x-python",
       "saveExtension": ".xsh"
     },
     {
@@ -9411,6 +10260,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": "xml",
+      "mime": "text/xml",
       "saveExtension": ".xsp-config"
     },
     {
@@ -9421,6 +10271,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": "xml",
+      "mime": "text/xml",
       "saveExtension": ".xpl"
     },
     {
@@ -9431,6 +10282,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": "xquery",
+      "mime": "application/xquery",
       "saveExtension": ".xquery"
     },
     {
@@ -9441,6 +10293,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": "clike",
+      "mime": "text/x-csrc",
       "saveExtension": ".xs"
     },
     {
@@ -9451,6 +10304,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": "xml",
+      "mime": "text/xml",
       "saveExtension": ".xslt"
     },
     {
@@ -9461,6 +10315,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": null,
+      "mime": null,
       "saveExtension": ".xtend"
     },
     {
@@ -9471,6 +10326,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": null,
+      "mime": null,
       "saveExtension": ".y"
     },
     {
@@ -9503,6 +10359,7 @@
       ],
       "interpreters": [],
       "loader": "yaml",
+      "mime": "text/x-yaml",
       "saveExtension": ".yml"
     },
     {
@@ -9513,6 +10370,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": null,
+      "mime": null,
       "saveExtension": ".yang"
     },
     {
@@ -9523,6 +10381,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": null,
+      "mime": null,
       "saveExtension": ".yar"
     },
     {
@@ -9533,6 +10392,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": null,
+      "mime": null,
       "saveExtension": ".yasnippet"
     },
     {
@@ -9543,6 +10403,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": null,
+      "mime": null,
       "saveExtension": ".yul"
     },
     {
@@ -9553,6 +10414,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": null,
+      "mime": null,
       "saveExtension": ".zap"
     },
     {
@@ -9563,6 +10425,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": null,
+      "mime": null,
       "saveExtension": ".zeek"
     },
     {
@@ -9573,6 +10436,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": null,
+      "mime": null,
       "saveExtension": ".zs"
     },
     {
@@ -9583,6 +10447,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": null,
+      "mime": null,
       "saveExtension": ".zep"
     },
     {
@@ -9593,6 +10458,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": null,
+      "mime": null,
       "saveExtension": ".zig"
     },
     {
@@ -9603,6 +10469,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": null,
+      "mime": null,
       "saveExtension": ".zil"
     },
     {
@@ -9613,6 +10480,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": null,
+      "mime": null,
       "saveExtension": ".zimpl"
     },
     {
@@ -9623,6 +10491,7 @@
       "filenames": [],
       "interpreters": [],
       "loader": null,
+      "mime": null,
       "saveExtension": ".zmodel"
     }
   ],

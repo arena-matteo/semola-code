@@ -42,6 +42,8 @@ export interface LanguageInfo {
   interpreters: string[];
   /** The CodeMirror mode name Linguist gives (codemirror_mode), the key for a syntax loader. */
   loader: string | null;
+  /** The dialect of that mode Linguist gives (codemirror_mime_type), e.g. text/x-csrc for clike. */
+  mime: string | null;
   /** The extension a new file of this language is saved with. */
   saveExtension: string | null;
   group?: string;

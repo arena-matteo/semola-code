@@ -42,6 +42,25 @@ export interface Palette {
   warningBg: string;
   warningText: string;
   warningBorder: string;
+  // Syntax colors (m1-syntax-highlighting), drawn on the editor and active-line backgrounds; Modern
+  // style chosen by the owner, our own values. m1-themes replaces them per theme.
+  syntaxKeyword: string;
+  syntaxControl: string;
+  syntaxString: string;
+  syntaxNumber: string;
+  syntaxComment: string;
+  syntaxType: string;
+  syntaxFunction: string;
+  syntaxVariable: string;
+  syntaxProperty: string;
+  syntaxOperator: string;
+  syntaxPunctuation: string;
+  syntaxTag: string;
+  syntaxAttribute: string;
+  syntaxMeta: string;
+  syntaxHeading: string;
+  syntaxLink: string;
+  syntaxInvalid: string;
 }
 
 export const PALETTES: Readonly<Record<Scheme, Readonly<Palette>>> = {
@@ -83,6 +102,23 @@ export const PALETTES: Readonly<Record<Scheme, Readonly<Palette>>> = {
     warningBg: "#fff4e0",
     warningText: "#5c3700",
     warningBorder: "#ff9500",
+    syntaxKeyword: "#1a39c7",
+    syntaxControl: "#a3159c",
+    syntaxString: "#a3361a",
+    syntaxNumber: "#0f7a55",
+    syntaxComment: "#2e7d14",
+    syntaxType: "#1d7a8c",
+    syntaxFunction: "#74531f",
+    syntaxVariable: "#0b3d75",
+    syntaxProperty: "#0b3d75",
+    syntaxOperator: "#3b3b3d",
+    syntaxPunctuation: "#3b3b3d",
+    syntaxTag: "#8a1a1a",
+    syntaxAttribute: "#c4161c",
+    syntaxMeta: "#7d5a1f",
+    syntaxHeading: "#1a39c7",
+    syntaxLink: "#1d5fbf",
+    syntaxInvalid: "#c4161c",
   },
   dark: {
     activityBg: "#232327",
@@ -122,6 +158,23 @@ export const PALETTES: Readonly<Record<Scheme, Readonly<Palette>>> = {
     warningBg: "#3a2a10",
     warningText: "#ffd9a0",
     warningBorder: "#ff9f0a",
+    syntaxKeyword: "#5ea1dc",
+    syntaxControl: "#c98ccf",
+    syntaxString: "#d3906f",
+    syntaxNumber: "#b6cfa4",
+    syntaxComment: "#7aab62",
+    syntaxType: "#4fc2b0",
+    syntaxFunction: "#dedba8",
+    syntaxVariable: "#a0d6f8",
+    syntaxProperty: "#a0d6f8",
+    syntaxOperator: "#d6d6d6",
+    syntaxPunctuation: "#d6d6d6",
+    syntaxTag: "#5ea1dc",
+    syntaxAttribute: "#a0d6f8",
+    syntaxMeta: "#dedba8",
+    syntaxHeading: "#5ea1dc",
+    syntaxLink: "#73b8ef",
+    syntaxInvalid: "#f2777a",
   },
 };
 
@@ -145,6 +198,40 @@ export const TEXT_ON: ReadonlyArray<readonly [keyof Palette, keyof Palette]> = [
   ["segmentMuted", "segmentBg"],
   ["statusText", "statusBg"],
   ["warningText", "warningBg"],
+  ["syntaxKeyword", "editorBg"],
+  ["syntaxKeyword", "activeLineBg"],
+  ["syntaxControl", "editorBg"],
+  ["syntaxControl", "activeLineBg"],
+  ["syntaxString", "editorBg"],
+  ["syntaxString", "activeLineBg"],
+  ["syntaxNumber", "editorBg"],
+  ["syntaxNumber", "activeLineBg"],
+  ["syntaxComment", "editorBg"],
+  ["syntaxComment", "activeLineBg"],
+  ["syntaxType", "editorBg"],
+  ["syntaxType", "activeLineBg"],
+  ["syntaxFunction", "editorBg"],
+  ["syntaxFunction", "activeLineBg"],
+  ["syntaxVariable", "editorBg"],
+  ["syntaxVariable", "activeLineBg"],
+  ["syntaxProperty", "editorBg"],
+  ["syntaxProperty", "activeLineBg"],
+  ["syntaxOperator", "editorBg"],
+  ["syntaxOperator", "activeLineBg"],
+  ["syntaxPunctuation", "editorBg"],
+  ["syntaxPunctuation", "activeLineBg"],
+  ["syntaxTag", "editorBg"],
+  ["syntaxTag", "activeLineBg"],
+  ["syntaxAttribute", "editorBg"],
+  ["syntaxAttribute", "activeLineBg"],
+  ["syntaxMeta", "editorBg"],
+  ["syntaxMeta", "activeLineBg"],
+  ["syntaxHeading", "editorBg"],
+  ["syntaxHeading", "activeLineBg"],
+  ["syntaxLink", "editorBg"],
+  ["syntaxLink", "activeLineBg"],
+  ["syntaxInvalid", "editorBg"],
+  ["syntaxInvalid", "activeLineBg"],
 ];
 
 /** CSS custom property of a token: `sidebarBg` -> `--wb-sidebar-bg`. */

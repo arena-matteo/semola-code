@@ -122,7 +122,8 @@ class UntranslatableTest(unittest.TestCase):
 
 
 LANGUAGES = {
-    "C": {"type": "programming", "extensions": [".c", ".h"], "aliases": ["c"], "codemirror_mode": "clike"},
+    "C": {"type": "programming", "extensions": [".c", ".h"], "aliases": ["c"], "codemirror_mode": "clike",
+          "codemirror_mime_type": "text/x-csrc"},
     "C++": {"type": "programming", "extensions": [".cpp", ".h"], "aliases": ["cpp"]},
     "Objective-C": {"type": "programming", "extensions": [".m", ".h"]},
     "Dockerfile": {"type": "programming", "extensions": [".dockerfile"], "filenames": ["Dockerfile"], "aliases": ["Containerfile"]},
@@ -160,8 +161,10 @@ class BuildTest(unittest.TestCase):
         self.assertEqual(
             by_id["c"],
             {"id": "c", "name": "C", "type": "programming", "extensions": [".c", ".h"],
-             "filenames": [], "interpreters": [], "loader": "clike", "saveExtension": ".c"},
+             "filenames": [], "interpreters": [], "loader": "clike", "mime": "text/x-csrc",
+             "saveExtension": ".c"},
         )
+        self.assertEqual(by_id["cpp"]["mime"], None)
         self.assertEqual(by_id["makefile"]["saveExtension"], None)
         self.assertEqual(by_id["json-with-comments"]["group"], "json")
         self.assertEqual(by_id["shell"]["interpreters"], ["bash", "sh"])

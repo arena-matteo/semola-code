@@ -74,11 +74,11 @@ Every owner-requested feature, by exact name, with its matrix IDs:
 | OL-03 | YAML/TOML structure outline | Same outline for YAML (and TOML if a tree parser is available) (KB §g) | requested | Could | M | OL-01 | M2 |
 | TM-01 | Integrated terminal | Bottom-panel terminal (xterm.js + portable-pty), default shell per OS, resize, copy/paste, cwd = workspace root (KB §e) | requested | Must | L | UI-01 | M1 |
 | TM-02 | Terminal tabs and profiles | Multiple terminals; shell profiles in settings (path, args, env) (KB §e) | requested | Should | M | TM-01, ED-11 | M2 |
-| SX-01 | Syntax detection and highlighting: highlighting | Highlighting for top ~50 languages + common config/data formats, lazy-loaded (KB §d) | requested | Must | L | ED-01 | M1 |
+| SX-01 | Syntax detection and highlighting: highlighting | Highlighting for every language with a CodeMirror mode (owner, 2026-12-12: 301 of 310, more than the top ~50), lazy-loaded (KB §d) | requested | Must | L | ED-01 | M1 |
 | SX-02 | Syntax detection and highlighting: language detection | Override → filename → extension → shebang → content heuristics → plain text (KB §d) | requested | Must | M | SX-01 | M1 |
 | SX-03 | Manual language selection | Status-bar picker and command; per-file association override (KB §d) | requested | Must | S | SX-01, ED-17 | M1 |
 | SX-04 | Content-based detection for untitled buffers | Sniff JSON/XML/YAML/HTML/shell etc. while typing in untitled buffers (KB §d) | requested | Should | M | SX-02 | M2 |
-| TH-01 | Color themes: bundled set | Google-like light/dark and Xcode-like light/dark, original palettes (KB §k) | requested | Must | M | ED-01, UI-01 | M1 |
+| TH-01 | Color themes: bundled set | Google-like light/dark and Xcode-like light/dark, plus GitHub-like, Solarized-like, Modern-like and Gruvbox-like light/dark (the owner's examples, 2026-12-12), original palettes (KB §k) | requested | Must | M | ED-01, UI-01 | M1 |
 | TH-02 | Follow OS light/dark | Auto switch with OS appearance; manual override (KB §k) | requested | Should | S | TH-01 | M1 |
 | TH-03 | VS Code theme JSON import | Load `*-color-theme.json` subset (colors + tokenColors) (KB §k) | requested | Should | M | TH-01 | M2 |
 | FM-01 | Formatter | Format document/selection: JSON, XML built-in; web/Markdown/YAML via Prettier standalone (KB §i) | requested | Must | L | SX-02 | M2 |
