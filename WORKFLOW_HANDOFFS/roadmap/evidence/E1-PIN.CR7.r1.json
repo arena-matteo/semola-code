@@ -1,0 +1,18 @@
+{
+  "schema": 1,
+  "task_id": "roadmap",
+  "plan_path": "WORKFLOW_HANDOFFS/roadmap/plan.r4.approved.json",
+  "plan_sha256": "e2e49045ab78a26b8771ca793f3e470ce381859cf9963d49a13910ec87eebd23",
+  "step_id": "E1-PIN",
+  "criterion_ref": "CR7",
+  "command": "python3 -I WORKFLOW_HANDOFFS/roadmap/checks/check_roadmap.py",
+  "cwd": ".",
+  "started_at": "2026-12-12T16:21:29Z",
+  "duration_seconds": 0.026,
+  "exit_code": 0,
+  "timed_out": false,
+  "output_tail": "tasks=67 unique=True must_ids=40 covered=40 (100%)\nALL PASS\n",
+  "output_sha256": "7328c879ddde3493aab6e20db74c98652b4a188300b686707337a42530f768b5",
+  "match": null,
+  "match_result": null
+}
