@@ -120,6 +120,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - Setting `files.watcherExclude` (folder names, default `.git`, `node_modules`, `target`).
   - New crate `semola-watch` (`notify` 9, `notify-debouncer-full` 0.8, 300 ms debounce; each folder watched alone on Linux, so excluded folders cost no inotify watch; polling every 2 s where native watching fails), command `set_watched`, event `files-changed`.
   - Log events `watch.set`, `watch.change` (counts only), `watch.fallback`, `doc.reload`, `doc.externalChange` and `doc.deleted`; `scripts/e2e/explorer.py` checks a change and a deletion outside the app.
+- Color themes (m1-themes): six families, light and dark, our own palettes: Semola Classic (default, the original colors), Semola (Google-like), GitHub Style, Solarized Style, Modern and Gruvbox Style; every bundled theme passes 4.5:1 contrast.
+  - Setting `ui.theme` (the family); light or dark still follows `ui.colorScheme` and the OS. **Color Theme…** previews each family while moving through the list.
+  - User themes in `<data>/themes/*.json`, a subset of VS Code's color theme JSON (comments allowed), read by the new read-only command `list_user_themes` (100 files, 1 MB each); `strip_jsonc` moves to `semola_core::jsonc`.
+  - Log events `ui.theme` (replaces `ui.colorScheme`), `theme.pick`, `themes.list`, `theme.users`, `theme.user`.
 - Language choice (m1-language-picker): **Change Language Mode…** in the command palette and on a click of the status-bar language, with **Auto Detect**.
   - The choice is kept only now, for the file, or for every file with its extension; the last two are saved in the new setting `files.associations` (a full path or `*.ext` to a language id), in the workspace file when one is open, otherwise in `settings.json`. Open files follow changes of the setting.
   - The choice wins over detection; a remembered choice that differs from detection is a correction the detection learns from. Log event `language.pick` (no path or text).
