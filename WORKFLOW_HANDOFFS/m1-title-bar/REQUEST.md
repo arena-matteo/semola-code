@@ -27,3 +27,9 @@ After trying the debug build of S2:
 > ho testato, tutto ok tranne i menu a tendina
 
 The two screenshots (Settings, Gruvbox Style light and a dark theme) showed the Color scheme drop-down: its button and its open list in the light colors of the system (white list, blue highlight), not in the theme's.
+
+## Revision 3 (owner, 2026-12-12, at the check of S6)
+
+> tutto ok tranne 7
+
+Point 7 of the check: with Title bar set to System the app's bar went away but the system's bar did not come back; the screenshot showed a window without any title bar.
