@@ -1,0 +1,13 @@
+S1 title-bar colors per bundled theme (background and text = the theme's tab strip, muted = sidebarMuted, mixed toward the text until 4.6:1 when needed):
+github-style-dark.json: titleBg #0a0d12 titleText #e5ebf1 (16.20) titleMuted #8c959f (6.41)
+github-style-light.json: titleBg #f5f7f9 titleText #1d2127 (15.05) titleMuted #57606b (5.94)
+gruvbox-style-dark.json: titleBg #1e1e1e titleText #eadbb1 (12.12) titleMuted #a89b85 (6.11)
+gruvbox-style-light.json: titleBg #efe2b5 titleText #3d3836 (8.92) titleMuted #665d55 (4.97)
+modern-dark.json: titleBg #181818 titleText #cccccc (11.06) titleMuted #9d9d9d (6.55)
+modern-light.json: titleBg #f8f8f8 titleText #3b3b3b (10.55) titleMuted #616161 (5.83)
+semola-classic-dark.json: titleBg #26262b titleText #f2f2f7 (13.50) titleMuted #a1a1a6 (5.85)
+semola-classic-light.json: titleBg #ececef titleText #1d1d1f (14.27) titleMuted #636366 (5.08)
+semola-dark.json: titleBg #18191b titleText #e4e5e7 (13.96) titleMuted #9da2a8 (6.84)
+semola-light.json: titleBg #eef2f8 titleText #1e1f21 (14.68) titleMuted #5c6166 (5.57)
+solarized-style-dark.json: titleBg #01242d titleText #93a2a2 (6.14) titleMuted #7d9094 (4.87)
+solarized-style-light.json: titleBg #efe8d4 titleText #4f6169 (5.29) titleMuted #5a6a6e (4.61) raised from sidebarMuted #5d6c6f
