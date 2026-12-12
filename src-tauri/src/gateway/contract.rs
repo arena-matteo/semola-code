@@ -173,6 +173,13 @@ fn contract_every_command_answers_with_its_declared_type() {
         json!({ "file": "../x.json" }),
         IpcErrorCode::OutOfScope,
     );
+    // m1-themes: the user's themes folder, read-only.
+    h.file("themes/mine-dark.json", "{ \"type\": \"dark\", // mine\n }");
+    h.file("themes/broken.json", "{");
+    let themes: semola_settings::UserThemes = h.ok("list_user_themes", json!({}));
+    assert_eq!(themes.themes.len(), 1);
+    assert_eq!(themes.themes[0].json["type"], "dark");
+    assert_eq!(themes.errors.len(), 1);
 
     let a = h.file("a.txt", "alpha\n");
     // `ReadResult` is untagged: each answer is parsed as the variant it must be.

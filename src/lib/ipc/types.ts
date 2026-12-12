@@ -31,8 +31,11 @@ export type {
   SavePrompt,
   StartupWorkspace,
   TooLarge,
-  WorkspaceFile,
+  UserTheme,
+  UserThemeError,
+  UserThemes,
   WatchSummary,
+  WorkspaceFile,
   WorkspaceFolder,
   WriteResult,
 } from "./generated/types";

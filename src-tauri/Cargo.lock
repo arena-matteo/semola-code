@@ -3203,7 +3203,9 @@ name = "semola-settings"
 version = "0.1.0-alpha.1"
 dependencies = [
  "semola-core",
+ "serde",
  "serde_json",
+ "ts-rs",
 ]
 
 [[package]]

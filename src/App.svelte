@@ -7,6 +7,7 @@
     createSchemeController,
     setActiveThemeController,
   } from "./app/style/scheme";
+  import { loadUserThemes } from "./app/style/user-themes";
   import { LOCALE_SETTING, createLocaleController } from "./lib/i18n";
   import { describeIpcError, getAppInfo } from "./lib/ipc/app";
   import type { AppInfo } from "./lib/ipc/types";
@@ -38,6 +39,8 @@
     // settings.json keeps the defaults, as before.
     // The memory of language corrections, read once for detection (m1-language-registry).
     void learning.load();
+    // The user's themes in <data>/themes (m1-themes): their families join the bundled ones.
+    void loadUserThemes(scheme);
     const settings = createSettingsStore(realSettingsIo);
     setActiveSettingsStore(settings);
     const disconnect = connectSettings(settings, {

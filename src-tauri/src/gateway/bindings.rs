@@ -79,6 +79,11 @@ pub fn commands() -> Vec<Command> {
             VOID,
         ),
         cmd(
+            "list_user_themes",
+            vec![],
+            ty::<semola_settings::UserThemes>(),
+        ),
+        cmd(
             "read_file",
             vec![
                 arg("path", s()),
@@ -321,6 +326,18 @@ fn declarations(cfg: &Config) -> Vec<(String, String)> {
             <semola_workspace::names::NameIssue as TS>::decl(cfg),
         ),
         (
+            <semola_settings::UserTheme as TS>::name(cfg),
+            <semola_settings::UserTheme as TS>::decl(cfg),
+        ),
+        (
+            <semola_settings::UserThemeError as TS>::name(cfg),
+            <semola_settings::UserThemeError as TS>::decl(cfg),
+        ),
+        (
+            <semola_settings::UserThemes as TS>::name(cfg),
+            <semola_settings::UserThemes as TS>::decl(cfg),
+        ),
+        (
             <semola_watch::ChangeKind as TS>::name(cfg),
             <semola_watch::ChangeKind as TS>::decl(cfg),
         ),
@@ -462,6 +479,6 @@ mod tests {
         unique.sort();
         unique.dedup();
         assert_eq!(unique.len(), names.len());
-        assert_eq!(names.len(), 32);
+        assert_eq!(names.len(), 33);
     }
 }

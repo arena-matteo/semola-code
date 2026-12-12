@@ -89,6 +89,7 @@
   import { createChangeLanguageMode } from "./commands/language-mode";
   import { createSelectTheme, themeCommands } from "./commands/theme";
   import { activeThemeController } from "./style/scheme";
+  import { loadUserThemes } from "./style/user-themes";
   import { languageById, languages, learning, PLAIN_TEXT } from "../lib/languages";
   import { createLogActions, logCommands } from "./commands/logs";
   import { createTabActions, tabCommands } from "../lib/editor/tab-commands";
@@ -850,7 +851,12 @@
         createClearLearning(ctx, learning, languageById),
         createChangeLanguageMode(ctx, { learning, languages, languageById }),
       ),
-      themeCommands(ctx, createSelectTheme(ctx, activeThemeController)),
+      themeCommands(
+        ctx,
+        createSelectTheme(ctx, activeThemeController, () =>
+          loadUserThemes(activeThemeController()),
+        ),
+      ),
       logCommands(ctx, logs, openMarker),
       tabCommands(ctx, tabs),
       encodingCommands(ctx, encoding),

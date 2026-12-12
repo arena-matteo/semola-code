@@ -1,4 +1,4 @@
-//! Settings files (`read_settings`, `write_settings`).
+//! Settings files (`read_settings`, `write_settings`) and the user's themes (`list_user_themes`).
 
 use semola_core::ipc_error::IpcError;
 use semola_core::{content, logging, Session};
@@ -46,5 +46,29 @@ pub fn write_settings(
         &file,
         result.as_ref().map(|_| &json),
     );
+    result
+}
+
+/// The user's color themes in `<data>/themes` (m1-themes); logs `themes.list` with counts only.
+#[tauri::command]
+pub fn list_user_themes(
+    state: State<'_, Session>,
+) -> Result<semola_settings::UserThemes, IpcError> {
+    let result = semola_settings::list_user_themes(&state.data_dir.path);
+    match &result {
+        Ok(found) => logging::log_event(
+            "themes.list",
+            serde_json::json!({
+                "themes": found.themes.len(),
+                "errors": found.errors.len(),
+                "skipped": found.skipped,
+            }),
+        ),
+        Err(e) => log::warn!(
+            target: logging::EVENT_TARGET,
+            "{}",
+            logging::event("themes.list", &serde_json::json!({ "error": e }))
+        ),
+    }
     result
 }
