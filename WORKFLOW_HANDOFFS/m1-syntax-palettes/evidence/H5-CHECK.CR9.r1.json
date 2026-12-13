@@ -1,0 +1,20 @@
+{
+  "schema": 1,
+  "task_id": "m1-syntax-palettes",
+  "plan_path": "WORKFLOW_HANDOFFS/m1-syntax-palettes/plan.r4.approved.json",
+  "plan_sha256": "0db7f0e42c5724ed0a9c0b1cea0cc64524fc6447d0632fff27eba6ada5a60aa5",
+  "step_id": "H5-CHECK",
+  "criterion_ref": "CR9",
+  "command": "gh run list --branch change/m1-syntax-palettes-ux2 --workflow CI --limit 1",
+  "cwd": ".",
+  "started_at": "2026-12-13T19:28:30Z",
+  "duration_seconds": 0.762,
+  "exit_code": 0,
+  "timed_out": false,
+  "output_tail": "completed\tsuccess\tfeat: Light/Dark sets the app's scheme; room for Settings and Syntax Colors (CR-002)\tCI\tchange/m1-syntax-palettes-ux2\tpull_request\t49152755032\t5m58s\t2026-12-13T19:22:15Z\n",
+  "output_sha256": "115ca7328660f11f06375c99fbf5c6fe1a33c241becf469821f06b780d51d3dc",
+  "match": {
+    "exit_code": 0
+  },
+  "match_result": true
+}
