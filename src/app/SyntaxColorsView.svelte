@@ -29,6 +29,18 @@
   import type { Palette } from "./style/themes";
   import { contrast } from "./style/tokens";
   import Dropdown from "./Dropdown.svelte";
+  import { exportPalette, importPalette } from "./style/palette-import";
+  import {
+    isLarge,
+    isTooLarge,
+    pickOpenFile,
+    pickSaveFile,
+    readFile,
+    writeFile,
+  } from "../lib/ipc/files";
+  import type { ReadResult } from "../lib/ipc/types";
+  import { parseJsonc } from "../lib/ui/jsonc";
+  import { logEvent, type EventFields } from "../lib/log";
   import ColorPicker from "./ColorPicker.svelte";
 
   interface Theme {
@@ -47,8 +59,33 @@
     active: string;
     /** Wait before saving an edit (ms); 0 in tests. */
     saveDelay?: number;
+    /** The files of export and import; the Tauri dialogs and file commands when not given. */
+    files?: PaletteFiles;
+    log?: (name: string, fields?: EventFields) => unknown;
   }
-  let { controller, theme, languages, onuse, active, saveDelay = 400 }: Props = $props();
+  interface PaletteFiles {
+    pickSave(title: string, suggested: string): Promise<string | null>;
+    write(path: string, text: string): Promise<unknown>;
+    pickOpen(title: string): Promise<string | null>;
+    read(path: string): Promise<ReadResult>;
+  }
+  const tauriFiles: PaletteFiles = {
+    pickSave: (title, suggested) => pickSaveFile(title, suggested),
+    write: (path, text) => writeFile(path, text, { encoding: "UTF-8", bom: false, eol: "lf" }),
+    pickOpen: (title) => pickOpenFile(title),
+    // At most 1 MB: a larger file is not read.
+    read: (path) => readFile(path, "UTF-8", { largeMb: 1, maxMb: 1 }),
+  };
+  let {
+    controller,
+    theme,
+    languages,
+    onuse,
+    active,
+    saveDelay = 400,
+    files = tauriFiles,
+    log = logEvent,
+  }: Props = $props();
 
   const GROUPS: [string, CategoryId[]][] = [
     ["comments", ["comment", "docComment"]],
@@ -159,6 +196,75 @@
       message = t("syntaxColors.deleteFailed");
     }
   }
+  /** Export (THINK 7): the palette's JSON to a file the user picks. */
+  async function exportDraft() {
+    if (!draft) return;
+    const p = structuredClone($state.snapshot(draft)) as SyntaxPalette;
+    try {
+      const path = await files.pickSave(
+        t("syntaxColors.exportTitle"),
+        `${p.id}.semola-palette.json`,
+      );
+      if (path === null) return;
+      await files.write(path, exportPalette(p));
+      log("palette.export", { id: p.id, outcome: "saved" });
+      message = t("syntaxColors.exported", { name: p.name });
+    } catch {
+      log("palette.export", { id: p.id, outcome: "failed" });
+      message = t("syntaxColors.exportFailed");
+    }
+  }
+
+  /** Import (THINK 7): our format or a VS Code theme's syntax colors, as a new palette. */
+  async function importFile() {
+    let path: string | null;
+    try {
+      path = await files.pickOpen(t("syntaxColors.importTitle"));
+    } catch {
+      message = t("syntaxColors.importFailed");
+      return;
+    }
+    if (path === null) return;
+    const fail = (reason: string) => {
+      log("palette.import", { outcome: "failed", reason });
+      message = t(
+        reason === "tooLarge" ? "syntaxColors.importTooLarge" : "syntaxColors.importFailed",
+      );
+    };
+    let result: ReadResult;
+    try {
+      result = await files.read(path);
+    } catch {
+      fail("unreadable");
+      return;
+    }
+    if (isTooLarge(result) || isLarge(result)) return fail("tooLarge");
+    let json: unknown;
+    try {
+      json = parseJsonc(result.text);
+    } catch {
+      return fail("json");
+    }
+    const name = t("syntaxColors.importedName", { n: $palettes.length + 1 });
+    const known = new Set(languages.map((l) => l.id));
+    const imported = importPalette(json, { id: "x", name, isLanguage: (id) => known.has(id) });
+    if (!imported) return fail("format");
+    const p = { ...imported.palette, id: uniqueId(imported.palette.name) };
+    await save(p);
+    selectedId = p.id;
+    log("palette.import", {
+      outcome: "imported",
+      source: imported.source,
+      colors: imported.colors,
+      ignored: imported.ignored,
+    });
+    message = t("syntaxColors.imported", {
+      name: p.name,
+      colors: imported.colors,
+      ignored: imported.ignored,
+    });
+  }
+
   function toggleAdjustments() {
     edit((p) => {
       if (p.theme === themeState.family) delete p.theme;
@@ -268,8 +374,9 @@
       <button type="button" disabled={!draft} onclick={() => draft && void create(draft)}>
         {t("syntaxColors.duplicate")}
       </button>
+      <button type="button" onclick={() => void importFile()}>{t("syntaxColors.import")}</button>
     </div>
-    {#if message}<p class="message" role="alert">{message}</p>{/if}
+    {#if message}<p class="message" role="status">{message}</p>{/if}
   </aside>
 
   {#if draft}
@@ -300,6 +407,7 @@
         >
           {t("syntaxColors.adjustmentsOf", { theme: themeState.family })}
         </button>
+        <button type="button" onclick={() => void exportDraft()}>{t("syntaxColors.export")}</button>
         {#if confirmDelete}
           <span class="confirm" role="group" aria-label={t("syntaxColors.deleteAsk")}>
             {t("syntaxColors.deleteAsk")}

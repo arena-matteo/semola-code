@@ -31,7 +31,29 @@ const settle = async () => {
   flushSync();
 };
 
-async function setup(files: Record<string, unknown> = {}, active = "") {
+interface FakeFiles {
+  saved: [string, string][];
+  pickSave: (title: string, suggested: string) => Promise<string | null>;
+  write: (path: string, text: string) => Promise<unknown>;
+  pickOpen: (title: string) => Promise<string | null>;
+  read: (path: string) => Promise<unknown>;
+  open: string | null;
+  content: unknown;
+}
+function fakeFiles(): FakeFiles {
+  const f: FakeFiles = {
+    saved: [],
+    open: "/in/theme.json",
+    content: null,
+    pickSave: async (_t, suggested) => `/out/${suggested}`,
+    write: async (path, text) => void f.saved.push([path, text]),
+    pickOpen: async () => f.open,
+    read: async () => f.content,
+  };
+  return f;
+}
+
+async function setup(files: Record<string, unknown> = {}, active = "", fs = fakeFiles()) {
   setCurrentLocale("en");
   const disk = new Map<string, unknown>(Object.entries(files));
   const io: PaletteIo = {
@@ -56,6 +78,7 @@ async function setup(files: Record<string, unknown> = {}, active = "") {
   const controller = createPaletteController({ theme, io, log: () => undefined });
   await controller.load();
   const onuse = vi.fn(async () => undefined);
+  const events: [string, unknown][] = [];
   const target = document.createElement("div");
   document.body.appendChild(target);
   app = mount(SyntaxColorsView, {
@@ -70,6 +93,8 @@ async function setup(files: Record<string, unknown> = {}, active = "") {
       active,
       onuse,
       saveDelay: 0,
+      files: fs as never,
+      log: (name: string, fields?: unknown) => void events.push([name, fields]),
     },
   });
   flushSync();
@@ -80,7 +105,7 @@ async function setup(files: Record<string, unknown> = {}, active = "") {
     [...target.querySelectorAll<HTMLButtonElement>("button")].find(
       (b) => b.textContent!.trim() === text,
     )!;
-  return { disk, io, theme, controller, onuse, target, q, swatch, button };
+  return { disk, io, theme, controller, onuse, target, q, swatch, button, fs, events };
 }
 
 describe("Syntax Colors tab", () => {
@@ -181,6 +206,69 @@ describe("Syntax Colors tab", () => {
     flushSync();
     expect(env.target.textContent).toContain("Funzione chiamata");
     expect(env.target.textContent).toContain("Accesso ai membri");
+  });
+});
+
+describe("export and import in the tab", () => {
+  const text = (t: string) => ({
+    text: t,
+    encoding: "UTF-8",
+    hadBom: false,
+    hadErrors: false,
+    eol: "lf",
+    mixedEol: false,
+    isBinary: false,
+    size: t.length,
+  });
+
+  it("exports the palette to the file picked, and imports it back as a new palette", async () => {
+    const env = await setup({
+      night: { version: 1, id: "night", name: "Night", light: { keyword: "#123456" } },
+    });
+    env.button("Export…").click();
+    await settle();
+    expect(env.fs.saved.map(([p]) => p)).toEqual(["/out/night.semola-palette.json"]);
+    expect(JSON.parse(env.fs.saved[0]![1])).toMatchObject({
+      name: "Night",
+      light: { keyword: "#123456" },
+    });
+    env.fs.content = text(env.fs.saved[0]![1]);
+    env.button("Import…").click();
+    await settle();
+    expect(env.disk.get("night-2")).toMatchObject({ name: "Night", light: { keyword: "#123456" } });
+    expect(env.target.textContent).toContain("“Night” imported: 1 colors, 0 ignored");
+    expect(env.events).toEqual([
+      ["palette.export", { id: "night", outcome: "saved" }],
+      ["palette.import", { outcome: "imported", source: "semola", colors: 1, ignored: 0 }],
+    ]);
+  });
+
+  it("imports a VS Code theme with comments; refuses other files and large ones", async () => {
+    const env = await setup();
+    env.fs.content = text(`{ // a theme
+      "type": "light", "tokenColors": [{ "scope": "keyword.control.python", "settings": { "foreground": "#aa0000" } },] }`);
+    env.button("Import…").click();
+    await settle();
+    expect(env.disk.get("imported-1")).toMatchObject({
+      languages: { python: { light: { controlKeyword: "#aa0000" } } },
+    });
+    env.fs.content = text('{"hello": 1}');
+    env.button("Import…").click();
+    await settle();
+    expect(env.target.textContent).toContain("Not a syntax palette or a VS Code color theme");
+    env.fs.content = { tooLarge: true, size: 5_000_000 };
+    env.button("Import…").click();
+    await settle();
+    expect(env.target.textContent).toContain("larger than 1 MB");
+    env.fs.open = null;
+    env.button("Import…").click();
+    await settle();
+    expect(
+      env.events
+        .filter(([n]) => n === "palette.import")
+        .map(([, f]) => (f as { outcome: string }).outcome),
+    ).toEqual(["imported", "failed", "failed"]);
+    expect(JSON.stringify(env.events)).not.toContain("#aa0000");
   });
 });
 
