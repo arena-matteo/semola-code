@@ -230,7 +230,7 @@ Make your own syntax colors over any color theme: **Syntax Color Palettes…** (
 - **Palettes** at the left: **New** (starts from the theme's colors), **Duplicate**, **Import…**; each shows where it applies. A line says when the theme's own colors are in use (the default).
 - **Apply to**: **Not applied**, **All themes** (the active palette, `editor.syntaxPalette`, over every color theme) or **Only \<theme\>** (the adjustments of that theme family, used only with it). Choosing one replaces the other. Order, lowest first: the theme's colors, the family's adjustments, the palette for all themes.
 - **Colors for**: **All languages**, or one language for its exceptions (e.g. keywords only in Python); an exception never changes another language.
-- **Light / Dark**: you edit one variant at a time (at first the one in use), with one preview of it.
+- **Light / Dark**: the app's Color scheme (`ui.colorScheme`). A click switches the whole app and saves the setting, as Settings does; you edit the colors of the variant in use, with one preview of it.
 - **Categories**: the ten you need most are shown (comment, keyword, string, number, type, class, function called, function defined, variable, operator); **More categories** opens the other 22, among them member access (`.`, `->`, `::`), primitive types (`int`, `bool`), methods and constants. A color not set shows the inherited one, dimmed (a broader category, else the theme's); ↺ goes back to it. ⚠ marks a color below 4.5:1 against the editor background (a warning, not a block).
 - **Click the code**: pointing at a word of the preview names its category; a click opens that category's color (opening More categories when needed). The preview shows a sample of the chosen language (samples for 17 common languages, JavaScript otherwise). Changes are saved after a moment and open files take them at once.
 - The **color picker** is drawn by the app: a saturation/brightness square and a hue slider (arrows, Shift for bigger steps), a `#RRGGBB` field and the theme's colors as shortcuts; Enter keeps the color, Esc gives the first one back.
@@ -522,7 +522,7 @@ Settings are stored in `settings.json` in the data directory, as one flat JSON o
 | `languages.learning` | `true`, `false` | `true` | at the next file opened |
 | `files.associations` | `{ "<path or *.ext>": "<language id>" }` | `{}` | at once (open files too) |
 
-**Settings editor.** The gear at the bottom of the activity bar, or Ctrl+, (Cmd+, on macOS), opens a **Settings** tab next to the document. It lists every setting of the schema with its title, key and description, in the interface language:
+**Settings editor.** The gear at the bottom of the activity bar, or Ctrl+, (Cmd+, on macOS), opens a **Settings** tab next to the document. Settings and Syntax Colors close the explorer to make room; it opens again when you go back to a file or close them, unless you opened or closed it yourself in the meantime (`layout.toggle {via: tab}`). It lists every setting of the schema with its title, key and description, in the interface language:
 - **Search** keeps the settings whose key, title, description or value names contain every word typed, in the interface language or in English.
 - **Changes are saved at once** into `settings.json`, keeping every other key in the file, and apply at once. A number or text that is not allowed is not saved; the row says why.
 - A setting set in the file is marked **Modified**; **Reset to default** removes it from the file. A row also shows the problem of an invalid value.
