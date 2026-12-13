@@ -1,0 +1,319 @@
+{
+  "schema_version": "2.0",
+  "task_id": "m1-syntax-palettes",
+  "intent": {
+    "objective": "An editor in the app for named syntax color palettes (TH-04): 32 categories with fallbacks, light and dark colors, general plus per-language exceptions, live preview with a contrast warning, an app-drawn color picker, a palette used over any color theme or saved as one theme family's adjustments, stored in the data directory, exported to and imported from a JSON file (also a VS Code theme's syntax colors).",
+    "task_class": "substantial"
+  },
+  "scope": {
+    "allowed_paths": [
+      "src",
+      "src-tauri",
+      "README.md",
+      "CHANGELOG.md",
+      "docs/ARCHITECTURE.md",
+      "docs/FEATURES.md",
+      "WORKFLOW_HANDOFFS/m1-syntax-palettes"
+    ],
+    "exclusions": [
+      "Font styles (bold, italic)",
+      "Whole-theme import (m2-theme-import)",
+      "Semantic highlighting from language servers",
+      "File icons (m1-file-icons)"
+    ],
+    "constraints": [
+      "Categories only where a Lezer tag or modifier tells them apart, each falling back to a broader one and finally to the theme's color",
+      "With no palette nothing changes on screen",
+      "A language exception never changes another language",
+      "Order: theme colors < the active family's adjustments < the active palette (owner: both uses)",
+      "Palette files only in <data>/syntax-palettes, atomic writes, validated ids and sizes; the export only to the file the user picks",
+      "Imported files validated (size cap, JSON, colors), never executed",
+      "Contrast below 4.5:1 warned about, not blocked",
+      "No native color input or select in any component",
+      "No palette content in logs beyond ids and counts",
+      "IT and EN strings (parity test)",
+      "Verification commands are single exact commands",
+      "Every edited file must be inside the current step's paths",
+      "Merge only after green CI on the three systems and the owner's check",
+      "No-reply identity only"
+    ]
+  },
+  "context": {
+    "facts": [
+      {
+        "id": "F1",
+        "statement": "The owner chose a tab like Settings for the editor and an app-drawn color picker; in EV-004: about 30 categories, general plus per-language exceptions, light and dark, a palette used over any theme and as one theme's adjustments, export and import.",
+        "source_ref": "A1",
+        "locator": "Owner's decisions"
+      },
+      {
+        "id": "F2",
+        "statement": "Syntax colors are 17 --wb-syntax-* CSS variables set by the theme controller and read by one HighlightStyle; CodeMirror applies the most specific matching rule.",
+        "source_ref": "A2",
+        "locator": "Evidence"
+      },
+      {
+        "id": "F3",
+        "statement": "pick_save_file and pick_open_file put the chosen file in scope, so write_file and read_file can export and import without a new unscoped command.",
+        "source_ref": "A2",
+        "locator": "Evidence"
+      }
+    ],
+    "assumptions": [
+      "U1: CSS rules on .cm-editor[data-language] override root variables for that editor only (standard CSS custom-property inheritance)."
+    ],
+    "blocking_unknowns": []
+  },
+  "artifacts": [
+    {
+      "id": "A1",
+      "path": "WORKFLOW_HANDOFFS/m1-syntax-palettes/REQUEST.md",
+      "purpose": "Owner request and decisions"
+    },
+    {
+      "id": "A2",
+      "path": "WORKFLOW_HANDOFFS/m1-syntax-palettes/THINK.md",
+      "purpose": "Decision record"
+    },
+    {
+      "id": "A3",
+      "path": "WORKFLOW_HANDOFFS/roadmap/change/THINK.r5.md",
+      "purpose": "EV-004 decisions"
+    }
+  ],
+  "acceptance_criteria": [
+    {
+      "id": "AC1",
+      "condition": "THINK 1, 2: 32 categories as CSS variables with fallbacks to the 17 theme tokens, syntax.ts mapping each tag to its category, editors carrying data-language, the palette model (parse, validate, serialize) and its stylesheet (general and per-language rules, light and dark); nothing changes on screen without a palette; tests; npm run verify passes.",
+      "verification": {
+        "kind": "command",
+        "instruction": "npm run verify",
+        "expected_result": "exit 0",
+        "match": {
+          "exit_code": 0
+        }
+      }
+    },
+    {
+      "id": "AC2",
+      "condition": "THINK 3, 4: Rust list/write/delete of <data>/syntax-palettes (limits, ids, atomic) through the gateway with the contract test and bindings; IPC client; setting editor.syntaxPalette; the controller applying theme < adjustments < active palette at once and logging ids; tests; npm run verify passes.",
+      "verification": {
+        "kind": "command",
+        "instruction": "npm run verify",
+        "expected_result": "exit 0",
+        "match": {
+          "exit_code": 0
+        }
+      }
+    },
+    {
+      "id": "AC3",
+      "condition": "THINK 5, 6, 8: the Syntax Colors tab (palettes list and actions, scope General or a language, 32 categories with light and dark colors, inherited colors, preview samples, contrast warnings, use, save as a family's adjustments, autosave), the command and the Settings link, the app-drawn color picker (keyboard, ARIA), IT/EN, no native color input; tests; npm run verify passes.",
+      "verification": {
+        "kind": "command",
+        "instruction": "npm run verify",
+        "expected_result": "exit 0",
+        "match": {
+          "exit_code": 0
+        }
+      }
+    },
+    {
+      "id": "AC4",
+      "condition": "THINK 7: export through pick_save_file and write_file; import through pick_open_file and read_file of our format or a VS Code theme's tokenColors and semanticTokenColors, with a report; validation and size cap; events without content; tests; npm run verify passes.",
+      "verification": {
+        "kind": "command",
+        "instruction": "npm run verify",
+        "expected_result": "exit 0",
+        "match": {
+          "exit_code": 0
+        }
+      }
+    },
+    {
+      "id": "AC5",
+      "condition": "THINK 10: README, ARCHITECTURE, CHANGELOG, FEATURES TH-04 delivered; npm run verify passes.",
+      "verification": {
+        "kind": "command",
+        "instruction": "npm run verify",
+        "expected_result": "exit 0",
+        "match": {
+          "exit_code": 0
+        }
+      }
+    },
+    {
+      "id": "AC6",
+      "condition": "THINK 11: the owner's check recorded; PR into env/dev, CI green on Ubuntu, macOS and Windows, squash-merge.",
+      "verification": {
+        "kind": "command",
+        "instruction": "gh run list --branch feat/m1-syntax-palettes --workflow CI --limit 1",
+        "expected_result": "the latest run is listed",
+        "match": {
+          "exit_code": 0
+        }
+      }
+    }
+  ],
+  "approval": {
+    "status": "pending",
+    "evidence": null
+  },
+  "revision": 1,
+  "created_at": "2026-12-13T08:49:09Z",
+  "predecessor": {
+    "path": "WORKFLOW_HANDOFFS/m1-syntax-palettes/prompt.r1.json",
+    "handoff_id": "m1-syntax-palettes.prompt.r1",
+    "revision": 1
+  },
+  "handoff_id": "m1-syntax-palettes.plan.r1",
+  "stage": "plan",
+  "producer": "Planner",
+  "consumer": "Executor",
+  "payload": {
+    "summary": "6 steps: the 32 categories and the palette model with its stylesheet (S1), palette files in Rust, the setting and the controller (S2), the Syntax Colors tab with the app-drawn color picker (S3), export and import (S4), docs (S5), the owner's check, CI and merge (S6). Risk HIGH: file-system writes (palette files in <data>/syntax-palettes through new Rust commands, the export to a user-picked file through the existing scoped write_file); no new dependency. Rollback: revert the squash commit.",
+    "decision_record": "A2",
+    "risk": {
+      "level": "HIGH",
+      "triggers": [
+        "file-system writes"
+      ]
+    },
+    "steps": [
+      {
+        "id": "S1",
+        "action": "THINK 1, 2: src/lib/editor/syntax.ts with the 32 categories (CSS variables falling back to the 17 theme tokens) and the tag mapping; editors carry data-language following the document's language; src/lib/editor/palettes.ts (model, parse/validate/serialize, stylesheet with general and per-language rules for light and dark); tests (fallbacks, most specific tag, stylesheet, no change without a palette).",
+        "paths": [
+          "src",
+          "WORKFLOW_HANDOFFS/m1-syntax-palettes/evidence"
+        ],
+        "depends_on": [],
+        "acceptance_refs": [
+          "AC1"
+        ],
+        "verification": {
+          "kind": "command",
+          "instruction": "npm run verify",
+          "expected_result": "exit 0",
+          "match": {
+            "exit_code": 0
+          }
+        }
+      },
+      {
+        "id": "S2",
+        "action": "THINK 3, 4: semola-settings list_syntax_palettes, write_syntax_palette, delete_syntax_palette (<data>/syntax-palettes, .json only, no subfolders or links, 100 files of 256 KB, id pattern, atomic) with Rust tests; gateway commands, bindings, contract test; src/lib/ipc client; setting editor.syntaxPalette (IT/EN); the palette controller (theme < active family's adjustments < active palette, light/dark from the scheme, applied at once, syntax.palette logged with ids); tests.",
+        "paths": [
+          "src",
+          "src-tauri",
+          "WORKFLOW_HANDOFFS/m1-syntax-palettes/evidence"
+        ],
+        "depends_on": [
+          "S1"
+        ],
+        "acceptance_refs": [
+          "AC2"
+        ],
+        "verification": {
+          "kind": "command",
+          "instruction": "npm run verify",
+          "expected_result": "exit 0",
+          "match": {
+            "exit_code": 0
+          }
+        }
+      },
+      {
+        "id": "S3",
+        "action": "THINK 5, 6, 8: SpecialTab syntaxColors and SyntaxColorsView.svelte (palettes list: new, duplicate, rename, delete, use, Theme colors; scope General or a language through Dropdown; 32 grouped categories with light and dark swatches, inherited colors, reset; preview samples in light and dark; contrast warnings; save as the active family's adjustments; autosave); ColorPicker.svelte (saturation/value square, hue slider, hex field, theme swatches, keyboard, ARIA); command workbench.action.openSyntaxColors and the Settings link; IT/EN; a test against native color inputs; tests.",
+        "paths": [
+          "src",
+          "WORKFLOW_HANDOFFS/m1-syntax-palettes/evidence"
+        ],
+        "depends_on": [
+          "S2"
+        ],
+        "acceptance_refs": [
+          "AC3"
+        ],
+        "verification": {
+          "kind": "command",
+          "instruction": "npm run verify",
+          "expected_result": "exit 0",
+          "match": {
+            "exit_code": 0
+          }
+        }
+      },
+      {
+        "id": "S4",
+        "action": "THINK 7: export (pick_save_file, write_file, suggested <name>.semola-palette.json) and import (pick_open_file, read_file, 1 MB cap; our format or a VS Code theme's tokenColors and semanticTokenColors mapped to the categories, the file's type as the variant) with a report; palette.export and palette.import events without content; tests (round trip, VS Code import, invalid files).",
+        "paths": [
+          "src",
+          "WORKFLOW_HANDOFFS/m1-syntax-palettes/evidence"
+        ],
+        "depends_on": [
+          "S3"
+        ],
+        "acceptance_refs": [
+          "AC4"
+        ],
+        "verification": {
+          "kind": "command",
+          "instruction": "npm run verify",
+          "expected_result": "exit 0",
+          "match": {
+            "exit_code": 0
+          }
+        }
+      },
+      {
+        "id": "S5",
+        "action": "THINK 10: README (Syntax colors), docs/ARCHITECTURE.md (Themes), CHANGELOG.md, docs/FEATURES.md TH-04 delivered.",
+        "paths": [
+          "README.md",
+          "CHANGELOG.md",
+          "docs/ARCHITECTURE.md",
+          "docs/FEATURES.md",
+          "WORKFLOW_HANDOFFS/m1-syntax-palettes/evidence"
+        ],
+        "depends_on": [
+          "S4"
+        ],
+        "acceptance_refs": [
+          "AC5"
+        ],
+        "verification": {
+          "kind": "command",
+          "instruction": "npm run verify",
+          "expected_result": "exit 0",
+          "match": {
+            "exit_code": 0
+          }
+        }
+      },
+      {
+        "id": "S6",
+        "action": "THINK 11: the owner's check in the debug build recorded in evidence/S6.owner-check.txt; PR into env/dev; CI green on the three systems recorded; squash-merge (record committed and pushed first, PR head checked); branch deleted.",
+        "paths": [
+          "WORKFLOW_HANDOFFS/m1-syntax-palettes"
+        ],
+        "depends_on": [
+          "S5"
+        ],
+        "acceptance_refs": [
+          "AC6"
+        ],
+        "verification": {
+          "kind": "command",
+          "instruction": "gh run list --branch feat/m1-syntax-palettes --workflow CI --limit 1",
+          "expected_result": "the latest run is listed",
+          "match": {
+            "exit_code": 0
+          }
+        }
+      }
+    ]
+  },
+  "next_action": "Owner reviews and approves the exact plan revision with wf approve."
+}
