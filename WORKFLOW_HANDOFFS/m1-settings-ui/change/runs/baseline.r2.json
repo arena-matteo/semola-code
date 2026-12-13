@@ -2,8 +2,8 @@
   "phase": "baseline",
   "suite_id": "settings-sections",
   "command": "bash WORKFLOW_HANDOFFS/m1-settings-ui/change/checks/run_suite.sh",
-  "executed_at": "2026-12-13T19:56:20Z",
-  "workspace_ref": "dffbab2377a7e16655fbba8c23257592de8843e1",
+  "executed_at": "2026-12-13T20:00:32Z",
+  "workspace_ref": "b096b188596f22807afc6f14a18f963dce3e4446",
   "tests": [
     {
       "id": "src/app/settings-view.test.ts > settings editor > lists every setting with its translated title, description, key and control",
