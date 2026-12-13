@@ -978,6 +978,41 @@
   }
 
   const current = $derived($store);
+
+  // The explorer makes room for Settings and Syntax Colors (m1-syntax-palettes CR-002, THINK r4
+  // 24): it closes when one of them becomes the active tab, and opens again when a file tab (or
+  // no tab) is active, if the workbench closed it. A toggle by the user in between wins.
+  const isWide = (key: unknown) => key === "settings" || key === "syntaxColors";
+  let closedForTab = false;
+  /** The side bar's visibility as the workbench last set it; another value is the user's doing. */
+  let setForTab: boolean | null = null;
+  let shownBefore: unknown = null;
+  function toggleForTab() {
+    actions.toggle("sidebar", "tab");
+    setForTab = current.sidebarVisible;
+  }
+  $effect(() => {
+    const visible = current.sidebarVisible;
+    untrack(() => {
+      if (setForTab !== null && visible !== setForTab) {
+        closedForTab = false;
+        setForTab = null;
+      }
+    });
+  });
+  $effect(() => {
+    const shown = docs.active;
+    untrack(() => {
+      if (isWide(shown) && !isWide(shownBefore) && current.sidebarVisible) {
+        toggleForTab();
+        closedForTab = true;
+      } else if (!isWide(shown) && isWide(shownBefore) && closedForTab) {
+        if (!current.sidebarVisible) toggleForTab();
+        closedForTab = false;
+      }
+      shownBefore = shown;
+    });
+  });
   const sidebarLimits = $derived(sidebarBounds(container.width));
   const panelLimits = $derived(panelBounds(container.height));
 
