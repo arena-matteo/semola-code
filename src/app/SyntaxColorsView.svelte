@@ -4,12 +4,13 @@
   // light and a dark color each (unset: the inherited color, shown dimmed), a preview of a sample
   // in both variants and a warning where the contrast with the editor background is below 4.5:1.
   // Edits are saved after a short pause and applied at once (open files too).
-  import { onDestroy, untrack } from "svelte";
+  import { onDestroy, tick, untrack } from "svelte";
   import { EditorState } from "@codemirror/state";
   import { EditorView } from "@codemirror/view";
   import { t } from "../lib/i18n";
   import {
     SYNTAX_CATEGORIES,
+    categoryAt,
     categoryVariable,
     syntaxColors,
     type CategoryId,
@@ -130,6 +131,19 @@
   /** The variant being edited (CR-001, THINK r2 12): the one in use when the tab opens. */
   let variant = $state<Variant>(untrack(() => theme.current().scheme));
   let moreOpen = $state(false);
+  /** The category under the pointer in the preview (CR-001, THINK r2 14). */
+  let hovered = $state<CategoryId | null>(null);
+  let rows: HTMLDivElement | undefined = $state();
+
+  /** A click on a token edits its category: opened, highlighted and shown in the list. */
+  async function pickFromPreview(target: EventTarget | null) {
+    const id = previewEl ? categoryAt(target as Element | null, previewEl) : null;
+    if (!id) return;
+    if (!ESSENTIAL.includes(id)) moreOpen = true;
+    picker = id;
+    await tick();
+    rows?.querySelector(`[data-category="${id}"]`)?.scrollIntoView?.({ block: "nearest" });
+  }
   let confirmDelete = $state(false);
   let message = $state("");
   let timer: ReturnType<typeof setTimeout> | undefined;
@@ -478,7 +492,7 @@
       </div>
 
       <div class="body">
-        <div class="categories">
+        <div class="categories" bind:this={rows}>
           {#snippet row(id: CategoryId)}
             {@const r = resolve(id, variant)}
             {@const ratio = contrast(r.color, themeColors[variant].editorBg)}
@@ -557,7 +571,25 @@
           {/if}
         </div>
         <figure class="preview" aria-label={t("syntaxColors.preview")}>
-          <div class="sample" data-variant={variant} bind:this={previewEl}></div>
+          <!-- Pointer help for the color list: the same colors are reachable from the list. -->
+          <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
+          <div
+            class="sample"
+            data-variant={variant}
+            bind:this={previewEl}
+            title={hovered
+              ? t("syntaxColors.pointed", { category: t(`syntaxColors.category.${hovered}`) })
+              : ""}
+            onmousemove={(e) =>
+              (hovered = previewEl ? categoryAt(e.target as Element, previewEl) : null)}
+            onmouseleave={() => (hovered = null)}
+            onclick={(e) => void pickFromPreview(e.target)}
+          ></div>
+          <figcaption class="pointed" aria-live="polite">
+            {hovered
+              ? t("syntaxColors.pointed", { category: t(`syntaxColors.category.${hovered}`) })
+              : t("syntaxColors.pointHint")}
+          </figcaption>
         </figure>
       </div>
     </section>
@@ -761,6 +793,14 @@
     margin: 0;
     position: sticky;
     top: 0;
+  }
+  .sample :global(.cm-content) {
+    cursor: pointer;
+  }
+  .pointed {
+    margin-top: 4px;
+    font-size: 12px;
+    color: var(--wb-editor-muted);
   }
   .sample {
     border: 1px solid var(--wb-border);

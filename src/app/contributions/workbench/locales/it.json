@@ -125,6 +125,8 @@
   "syntaxColors.moreCategories": "Altre categorie ({count})",
   "syntaxColors.variant": "Variante",
   "syntaxColors.themeColorsInUse": "In uso ora: i colori del tema.",
+  "syntaxColors.pointed": "{category}: clic per cambiarne il colore",
+  "syntaxColors.pointHint": "Passa sul codice per vedere la categoria di una parola; cliccala per cambiarne il colore.",
   "toggle.panel": "Mostra/nascondi il pannello ({keys})",
   "file.readOnly": "{name} è in sola lettura.",
   "error.NotFound": "il file non esiste",

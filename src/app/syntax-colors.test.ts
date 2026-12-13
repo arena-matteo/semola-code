@@ -9,6 +9,7 @@ import { createPaletteController, type PaletteIo } from "./style/syntax-palette-
 import { setCurrentLocale } from "../lib/i18n/state.svelte";
 import { hexToHsv, hsvToHex, normalizeHex } from "../lib/ui/color";
 import { preferenceCommands } from "./commands/preferences";
+import { SYNTAX_CATEGORIES, categoryAt, categoryOfClass, syntaxStyle } from "../lib/editor/syntax";
 import type { WorkbenchContext } from "./commands/context";
 
 beforeAll(() => {
@@ -230,6 +231,62 @@ describe("Syntax Colors tab", () => {
     expect(env.target.textContent).toContain("Funzione chiamata");
     expect(env.target.textContent).toContain("Altre categorie (22)");
     expect(env.target.textContent).toContain("Applica a");
+  });
+});
+
+describe("click in the preview (CR-001)", () => {
+  async function highlighted(target: HTMLElement) {
+    for (let i = 0; i < 100; i++) {
+      if (target.querySelector(".sample .cm-content span[class]")) return;
+      await new Promise((r) => setTimeout(r, 20));
+    }
+    throw new Error("the preview was not highlighted");
+  }
+
+  it("names the category under the pointer and opens its color on click", async () => {
+    const env = await setup({ night: { version: 1, id: "night", name: "Night" } });
+    await highlighted(env.target);
+    const sample = env.q<HTMLElement>(".sample")!;
+    const spans = [...sample.querySelectorAll<HTMLElement>(".cm-content span[class]")];
+    const method = spans.find((s) => categoryAt(s, sample) === "method")!;
+    expect(method).toBeTruthy();
+    method.dispatchEvent(new MouseEvent("mousemove", { bubbles: true }));
+    flushSync();
+    expect(env.q(".pointed")!.textContent).toContain("Method: click to change its color");
+    expect(env.q(".more")!.getAttribute("aria-expanded")).toBe("false");
+    method.click();
+    await settle();
+    // An advanced category: More categories opens, the row is marked and its picker is open.
+    expect(env.q(".more")!.getAttribute("aria-expanded")).toBe("true");
+    expect(env.q('[data-category="method"]')!.classList.contains("picked")).toBe(true);
+    expect(env.q('[data-category="method"] .picker')).not.toBeNull();
+    const hex = env.q<HTMLInputElement>(".picker .hex")!;
+    hex.value = "#ff8800";
+    hex.dispatchEvent(new Event("input", { bubbles: true }));
+    hex.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true }));
+    await settle();
+    expect((env.disk.get("night") as { light: object }).light).toEqual({ method: "#ff8800" });
+  });
+
+  it("plain text has no category; the hint comes back when the pointer leaves", async () => {
+    const env = await setup({ night: { version: 1, id: "night", name: "Night" } });
+    await highlighted(env.target);
+    const sample = env.q<HTMLElement>(".sample")!;
+    const line = sample.querySelector<HTMLElement>(".cm-line")!;
+    expect(categoryAt(sample, sample)).toBeNull();
+    sample.dispatchEvent(new MouseEvent("mouseleave"));
+    flushSync();
+    expect(env.q(".pointed")!.textContent).toContain("Point at the code");
+    line.click();
+    await settle();
+    expect(env.q(".picker")).toBeNull();
+  });
+
+  it("maps every category's class back to the category", () => {
+    for (const c of SYNTAX_CATEGORIES)
+      for (const tag of c.tags)
+        expect([c.id, categoryOfClass(syntaxStyle.style([tag])!)]).toEqual([c.id, c.id]);
+    expect(categoryOfClass("not-a-class")).toBeNull();
   });
 });
 
