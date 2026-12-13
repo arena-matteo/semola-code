@@ -2,7 +2,7 @@ import re,sys
 kb=open('docs/KNOWLEDGE_BASE.md').read(); fe=open('docs/FEATURES.md').read(); sd=open('docs/STACK_DECISION.md').read()
 ok=True
 secs=re.split(r'\n## ',kb)
-for l in 'abcdefghijklmnop':
+for l in 'abcdefghijklmnopq':
     s=[x for x in secs if x.startswith(l+'. ')]
     has=bool(s) and 'http' in kb and re.search(r'\[S\d+\]',s[0]) is not None
     print(f'topic {l}:', 'OK' if has else 'MISSING'); ok&=has

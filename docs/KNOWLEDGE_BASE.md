@@ -506,9 +506,34 @@ Added on 2026-12-12 by evolution EV-003 (owner request: icons and colors for fil
 
 ---
 
+## q. Syntax color customization
+
+Added on 2026-12-13 by evolution EV-004 (owner request: syntax color palettes made in the app, with colors per category for light and dark, general and per language, used over any color theme or as one theme's adjustments, exported to and imported from a file).
+
+**Summary.**
+
+- **VS Code user customization of syntax colors.**
+  - "To tune the editor's syntax highlighting colors, use editor.tokenColorCustomizations in your user settings.json file" [S98]. The page's example sets simple keys such as `comments`, `variables` and `keywords`, inside per-theme blocks named like `"[Monokai]"`, `"[Abyss][Red]"` and the wildcard `"[*Dark*]"` [S98].
+  - For finer rules it says "you can do so by directly specifying TextMate theme color rules" [S98]; the key that holds them is shown only in an image on that page, so its name (`textMateRules`) is **UNVERIFIED**.
+  - Semantic tokens: `editor.semanticTokenColorCustomizations` with `"enabled"` and `"rules"` per theme block, e.g. `"*.declaration": { "bold": true }` [S98].
+- **Semantic tokens** (VS Code). Standard types: namespace, class, enum, interface, struct, typeParameter, type, parameter, variable, property, enumMember, decorator, event, function, method, macro, label, comment, string, keyword, number, regexp, operator. Standard modifiers: declaration, definition, readonly, static, deprecated, abstract, async, modification, documentation, defaultLibrary [S99]. A selector has the form `(*|tokenType)(.tokenModifier)*(:tokenLanguage)?`, e.g. `variable.readonly:java`; a theme sets them in `semanticTokenColors` with a color or `{ foreground, bold, italic, underline }` [S99]. A table maps semantic types to TextMate scopes as a fallback (e.g. function to `entity.name.function`) [S99].
+- **TextMate scopes.** "A scope is a dot separated list of identifiers that specify the context of the token", e.g. `keyword.operator.arithmetic.js`; the command "Developer: Inspect Editor Tokens and Scopes" shows them [S100]. TextMate's naming rules: root groups comment, constant, entity, invalid, keyword, markup, meta, storage, string, support, variable, with names such as `keyword.control`, `keyword.operator`, `entity.name.function`, `entity.name.type`, `storage.type`, `support.function`, `variable.parameter`, `variable.language`, `constant.numeric`; and "Put the language name last in the name" [S101]. So a rule can target one language by the scope's last part (e.g. `keyword.control.python`), as far as the grammars follow that rule (**UNVERIFIED** per grammar).
+- **Lezer highlight tags** (what CodeMirror's parsers can tell apart). `@lezer/highlight` 1.2.5 defines the tags comment, lineComment, blockComment, docComment, name, variableName, typeName, tagName, propertyName, attributeName, className, labelName, namespace, macroName, literal, string, docString, character, attributeValue, number, integer, float, bool, regexp, escape, color, url, keyword, self, null, atom, unit, modifier, operatorKeyword, controlKeyword, definitionKeyword, moduleKeyword, operator, derefOperator ("An operator that dereferences something"), arithmeticOperator, logicOperator, bitwiseOperator, compareOperator, updateOperator, definitionOperator, typeOperator, controlOperator, punctuation, separator, bracket, angleBracket, squareBracket, paren, brace, content, heading, list, quote, emphasis, strong, link, monospace, strikethrough, inserted, deleted, changed, invalid, meta, documentMeta, annotation, processingInstruction; and the modifiers `definition` ("a given element is being defined"), `constant`, `function` ("being called or defined as a function"), `standard` ("belong to the language's standard environment"), `local` and `special` [S103]. The reference page [S102] loaded but its highlight section was beyond the part read, so the tag facts rest on the package's own declarations [S103]. Which tags each language's parser actually emits is **UNVERIFIED** (per grammar).
+
+**Key design decisions.**
+
+1. **Categories (TH-04).** About 30 categories chosen from the Lezer tags and modifiers [S103], each falling back to a broader one, e.g.: comment, doc comment; keyword, control keyword, definition keyword, modifier, module keyword, operator keyword, self/this, atom (true, false, null); string, escape, regexp, number; type, primitive type (`standard(typeName)`), class, namespace; variable, variable defined (`definition(variableName)`), constant (`constant(variableName)`), property, function defined (`definition(function(variableName))`), function called (`function(variableName)`), method (`function(propertyName)`); operator, member-access operator (`derefOperator`), punctuation, brackets; tag, attribute; meta/annotation, heading, link, invalid. The final list is fixed in the task after checking which tags the bundled languages emit; a category that a language never emits is simply unused there.
+2. **Per language.** A palette's exception applies to the documents of one language id (the registry's); in VS Code terms this matches a semantic selector `:language` [S99] or the scope's language suffix [S101].
+3. **File format.** Our own JSON (name, light and dark colors per category, per-language exceptions), versioned; import also reads a VS Code color theme's `tokenColors` [S52] (and `semanticTokenColors` [S99] when present) through the theme engine's scope table, as syntax colors only.
+4. **Theme adjustments.** Saving a palette as the adjustments of one theme family mirrors VS Code's per-theme blocks [S98]; how they are stored is decided in the task.
+
+**Sources.** S52, S98–S103.
+
+---
+
 ## Sources
 
-S1–S69 were retrieved on 2026-12-04, S70–S81 on 2026-12-05 and S82–S97 on 2026-12-12. "No content" means the page answered but rendered no readable text; it is listed for transparency, and no claim rests on it.
+S1–S69 were retrieved on 2026-12-04, S70–S81 on 2026-12-05, S82–S97 on 2026-12-12 and S98–S103 on 2026-12-13. "No content" means the page answered but rendered no readable text; it is listed for transparency, and no claim rests on it.
 
 | ID | URL | Used for |
 | --- | --- | --- |
@@ -609,5 +634,11 @@ S1–S69 were retrieved on 2026-12-04, S70–S81 on 2026-12-05 and S82–S97 on 
 | S95 | https://github.com/material-extensions/vscode-material-icon-theme | Material Icon Theme: MIT, icon sources |
 | S96 | https://github.com/jesseweed/seti-ui | Seti UI: MIT |
 | S97 | https://github.com/microsoft/vscode-codicons | Codicons: MIT code, CC BY 4.0 content, trademarks |
+| S98 | https://code.visualstudio.com/docs/configure/themes | VS Code: editor.tokenColorCustomizations, per-theme blocks and wildcards, editor.semanticTokenColorCustomizations |
+| S99 | https://code.visualstudio.com/api/language-extensions/semantic-highlight-guide | VS Code semantic token types, modifiers, selector with language, semanticTokenColors, fallback scopes |
+| S100 | https://code.visualstudio.com/api/language-extensions/syntax-highlight-guide | TextMate scopes in VS Code, the scope inspector |
+| S101 | https://macromates.com/manual/en/language_grammars | TextMate scope naming conventions, the language name last |
+| S102 | https://lezer.codemirror.net/docs/ref/#highlight.tags | Lezer reference (loaded; its highlight section was beyond the part read, no claim rests on it alone) |
+| S103 | https://unpkg.com/@lezer/highlight@1.2.5/dist/index.d.ts | @lezer/highlight 1.2.5 tags and modifiers with their descriptions (read from the same files installed by npm in this repository) |
 
 Attempted but not retrieved (HTTP 403), so not cited: `https://www.npmjs.com/package/@codemirror/view`, `https://www.npmjs.com/package/monaco-editor`, `https://www.npmjs.com/package/fast-xml-parser`. On 2026-12-05, `https://npp-user-manual.org/docs/other-tools/` returned HTTP 404 and is not cited.
