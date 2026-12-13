@@ -1,6 +1,6 @@
 # Semola Code — Roadmap
 
-Status: draft, 2026-12-04; text-conversion tasks added 2026-12-05 by evolution EV-001, activity-log tasks by EV-002; file icons, git, accounts and Claude on 2026-12-12 by EV-003; the title bar `m1-title-bar` on 2026-12-12 at the owner's request (D17). Workflow task: `roadmap`. Inputs: `docs/FEATURES.md`, `docs/STACK_DECISION.md`, `project-context.md`.
+Status: draft, 2026-12-04; text-conversion tasks added 2026-12-05 by evolution EV-001, activity-log tasks by EV-002; file icons, git, accounts and Claude on 2026-12-12 by EV-003; the title bar `m1-title-bar` on 2026-12-12 at the owner's request (D17); syntax color palettes on 2026-12-13 by EV-004 (D18). Workflow task: `roadmap`. Inputs: `docs/FEATURES.md`, `docs/STACK_DECISION.md`, `project-context.md`.
 
 This file is a backlog of **task requests**. Each fenced `TASK REQUEST` block below is self-contained and can be pasted into the Promptizer stage, one at a time, in order. Nothing here is started. A task begins only when the owner pastes it. Each task then gets its own `WORKFLOW_HANDOFFS/<slug>/`, its own plan, and a human approval of that exact plan revision.
 
@@ -29,6 +29,7 @@ Inconsistencies and gaps found while reading the three inputs, each with its res
 | D15 | The owner asked on 2026-12-11 for a modular structure so that teams can own confined modules and test only integration and non-regression between them, and decided the layers FE → gateway → lib-BE4FE → core, BE4FE modules that communicate only through the core, and the Session contents. The code was one Rust crate with commands in `lib.rs` and `dialog.rs`, and 7 module dependencies broke those layers. | ADR-0002 in [ARCHITECTURE.md](ARCHITECTURE.md); `npm run check:layers` in `npm run verify` with a baseline of the 7 violations that may only shrink; refactor tasks A1–A4 ([Architecture refactor](#architecture-refactor)) before T21, then native file dialogs as the first module built under the rules. Task `arch-module-boundaries`. | Boundaries that a tool checks hold when several people work in parallel; a baseline lets the check start today without a big-bang refactor. |
 | D16 | The owner asked on 2026-12-12 for colored file and folder icons in the explorer, git status, GitHub/GitLab accounts with project and commit-history browsing in a graphical section, Claude chat in the app and Claude Code from its terminal. FEATURES listed "Git integration UI" as Won't. | Evolution EV-003: FX-06 `m1-file-icons` (M1, after `m1-themes`), SC-01 `m2-git-status` (M2), AI-02 as a profile in `m2-terminal-profiles`, and a new milestone M4 Integrations: `m4-git-history`, `m4-git-accounts`, `m4-remote-history`, `m4-claude-chat`; KB §p; Architecture §Credentials. | Icons need the themes' colors; read-only local status needs no account; network and credentials come after v1.0 and under one rule, so no secret ever reaches settings or logs. |
 | D17 | At the check of `m1-themes` (2026-12-12) the owner found the window's title bar light under dark themes, with the Wayland "W" icon: on KDE Wayland KWin draws it in the system's colors. | Task T70 `m1-title-bar` (feature UI-03, M1): a title bar drawn by the app in the theme's colors on Linux and Windows, native buttons kept on macOS, the setting `window.titleBarStyle` to use the system's bar from the next start (KWin Wayland cannot add it to an open window, found at the owner's check of S6); at the owner's check after its S2 the Settings drop-down (a native list in GTK colors) was redrawn by the app too. | The window follows the selected theme from top to bottom, as the owner asked ("falla abbinata al tema che si seleziona in app"). |
+| D18 | At the check of `m1-themes` (2026-12-12) the owner asked to make syntax color palettes in the app: colors per category (member-access operators, variables, classes, their own functions, operators, primitive types…) for light and dark, per language, with export and import of a file. FEATURES had no such feature; TH-03 imported only whole VS Code themes, in M2. | Evolution EV-004: TH-04 (Must, M1), task T71 `m1-syntax-palettes` right after `m1-title-bar`; about 30 categories, general plus per-language exceptions, a palette used over any color theme or saved as one theme family's adjustments (owner: "Entrambe"), export and import including a VS Code theme's syntax colors; TH-03 and T52 narrowed to whole-theme import; KB §q. | The owner chose M1 right after the title bar; the categories come from what CodeMirror's parsers tell apart (KB §q), so the editor offers only colors that can be shown. |
 
 ## Architecture
 
@@ -181,7 +182,7 @@ npm run perf:check      # budgets (warn-only until 3 green runs, then failing)
 | Milestone | Goal | Tasks |
 | --- | --- | --- |
 | **M0 Skeleton** | Runnable Tauri app with workbench layout and a plain editor, portable data dir, activity log, CI on 3 OS, per-OS portable artifacts, measured performance baseline. | 9 |
-| **M1 MVP** | Daily-usable editor: multi-root explorer with file icons, tabs, highlighting and detection, themes, terminal, JSON/XML outline, epoch converter, save-format suggestion, basic autocomplete, text conversions (Base64, URL), log access, IT/EN UI. | 28 |
+| **M1 MVP** | Daily-usable editor: multi-root explorer with file icons, tabs, highlighting and detection, themes, terminal, JSON/XML outline, epoch converter, save-format suggestion, basic autocomplete, text conversions (Base64, URL), log access, IT/EN UI. | 29 |
 | **M2 Full** | Formatter + user-defined rules (engine and UI), JSON/XML/text comparator, split view, session restore, search, snippets, theme import, terminal profiles (with Claude Code), git status, more text conversions, language-aware auto-correction. | 25 |
 | **M3 Later** | Optional extras: minimap, .code-workspace import, external formatter hook, LSP client. | 4 |
 | **M4 Integrations** | Git history with a graph, GitHub/GitLab accounts and remote history, Claude chat (EV-003, 2026-12-12). | 4 |
@@ -383,6 +384,7 @@ HIGH-risk triggers: none expected
 6. Open a 100 MB generated file: large-file banner, UI responsive.
 7. Select `perché`, run "Convert: Base64 encode" (`cGVyY2jDqQ==`), undo, then decode `w6g=` to `è`; decode `@@@` (error shown, text unchanged); URL-encode `a b&c` (`a%20b%26c`).
 8. Run "Add log marker…" with `TEST 1 start`, repeat step 7, then "Open logs folder": the marker and the step's events are in the current log.
+9. Make a syntax palette: function calls orange, a Python exception for keywords; a Python file shows both, a JavaScript file only the first; export it, delete it, import the file back.
 
 **Acceptance criteria.**
 
@@ -955,6 +957,24 @@ Narrowest verification: npm run verify
 HIGH-risk triggers: none
 ```
 
+#### T71 `m1-syntax-palettes` — Syntax color palettes made in the app
+
+Risk: **HIGH-risk candidate — file-system writes (palette files, export)**. Features: TH-04. Expected plan size: 6 steps. Branch: `feat/m1-syntax-palettes`. Added on 2026-12-13 by evolution EV-004 (owner request, D18).
+
+```text
+TASK REQUEST — paste into Promptizer
+Slug: m1-syntax-palettes
+Intent: An editor in the app for named syntax color palettes: about 30 categories that the parsers tell apart (member-access operator, variable, class, function defined and called, operator, primitive type…), a color for light and for dark, general colors plus exceptions for one language, a live preview with a contrast warning; a palette is used over any color theme ("Theme colors" stays the default) or saved as the adjustments of one theme family; export a palette to a JSON file and import one, also the syntax colors of a VS Code color theme file.
+Task class: substantial
+Context: KB §q (VS Code customizations, TextMate scopes, Lezer tags and modifiers); TH-04; D18; m1-themes (theme engine, SYNTAX_SCOPES), m1-syntax-highlighting (HighlightStyle in syntax.ts), m1-title-bar (themed Dropdown). Project rules: project-context.md. Audit trail: WORKFLOW_HANDOFFS/m1-syntax-palettes/.
+Constraints: Categories only where a Lezer tag or modifier tells them apart, each falling back to a broader one and finally to the theme's color. A language exception never changes another language. Palettes and their choice live in the data directory and the settings; writes are atomic and inside the data directory, except the export, which goes to a file the user picks. Imported files are validated (size cap, JSON, colors), never executed. Contrast below 4.5:1 is warned about, not blocked. IT and EN strings. No palette content in the logs beyond names and counts. Plan ≤ 6 atomic steps, one Conventional Commit per step on branch feat/m1-syntax-palettes, no-reply identity only, manual handoffs, human approval of the exact plan revision before any edit.
+Expected evidence: Vitest: category fallback, per-language exception, palette over a theme and as a theme's adjustments, export and import round trip, VS Code tokenColors import; Rust tests for the palette files; the owner's check in the app.
+Out of scope: Font styles (bold, italic); whole-theme import (m2-theme-import); semantic highlighting from language servers. Fixes to delivered work go through skills/change-assurance/SKILL.md, not this task.
+Depends on: m1-themes, m1-title-bar, m1-settings-ui
+Narrowest verification: npm run verify
+HIGH-risk triggers: file-system writes
+```
+
 #### T35 `m1-mvp-release` — MVP hardening and v0.1.0 draft release
 
 Risk: **HIGH-risk candidate — release step**. Features: — (enabling task). Expected plan size: 4 steps. Branch: `chore/m1-mvp-release`.
@@ -968,7 +988,7 @@ Context: Milestone M1 demo script and acceptance criteria in docs/ROADMAP.md. Pr
 Constraints: Defects found here go through change-assurance on the owning task; this task only records, tags and drafts. Plan ≤ 6 atomic steps, one Conventional Commit per step on branch chore/m1-mvp-release, no-reply identity only, manual handoffs, human approval of the exact plan revision before any edit.
 Expected evidence: Regression output on 3 OS; perf table; demo checklist ticked by the owner; draft release URL.
 Out of scope: New features. Fixes to delivered work go through skills/change-assurance/SKILL.md, not this task.
-Depends on: m1-settings-ui, m1-title-bar, m1-editing-essentials, m1-large-file-mode, m1-file-watching, m1-terminal-panel, m1-outline-json-xml, m1-suggest-save-format, m1-epoch-converter, m1-autocomplete-basic, m1-layout-persistence, m1-text-conversions, m1-log-access, m1-file-icons
+Depends on: m1-settings-ui, m1-title-bar, m1-syntax-palettes, m1-editing-essentials, m1-large-file-mode, m1-file-watching, m1-terminal-panel, m1-outline-json-xml, m1-suggest-save-format, m1-epoch-converter, m1-autocomplete-basic, m1-layout-persistence, m1-text-conversions, m1-log-access, m1-file-icons
 Narrowest verification: npm run verify && npm run test:e2e && npm run perf:check (PROPOSED; real command per project-context.md after M0)
 HIGH-risk triggers: release step
 ```
@@ -1288,7 +1308,7 @@ Risk: **HIGH-risk candidate — file-system writes**. Features: TH-03. Expected 
 ```text
 TASK REQUEST — paste into Promptizer
 Slug: m2-theme-import
-Intent: Import *-color-theme.json (colors + tokenColors subset) into data/themes with mapping report.
+Intent: Import a whole *-color-theme.json (workbench colors + tokenColors subset) into data/themes as a user theme, with a mapping report. Importing only a theme's syntax colors is done by m1-syntax-palettes (EV-004).
 Task class: substantial
 Context: KB §k decision 1; TH-03. Project rules: project-context.md. Audit trail: WORKFLOW_HANDOFFS/m2-theme-import/.
 Constraints: Unknown keys ignored and listed in the report. Plan ≤ 6 atomic steps, one Conventional Commit per step on branch feat/m2-theme-import, no-reply identity only, manual handoffs, human approval of the exact plan revision before any edit.
@@ -1651,6 +1671,7 @@ HIGH-risk triggers: credentials; network access; new dependencies (HTTP client o
 | SX-02 | Syntax detection and highlighting: language detection | `m1-language-registry` |
 | SX-03 | Manual language selection | `m1-language-picker` |
 | TH-01 | Color themes: bundled set | `m1-themes` |
+| TH-04 | Syntax color palettes | `m1-syntax-palettes` |
 | FM-01 | Formatter | `m2-formatter-core`, `m2-formatter-prettier` |
 | FM-02 | User-defined formatting rules | `m2-formatting-rules-engine` |
 | FM-03 | Formatting rules editor UI | `m2-formatting-rules-ui` |
@@ -1681,6 +1702,7 @@ HIGH-risk triggers: credentials; network access; new dependencies (HTTP client o
 | `m1-explorer-create` | file-system writes |
 | `m1-file-watching` | new dependencies (notify, debouncer) |
 | `m1-file-icons` | new dependency or bundled third-party assets (icon set) |
+| `m1-syntax-palettes` | file-system writes (palette files, export) |
 | `m1-syntax-highlighting` | new dependencies (@codemirror/lang-*, legacy-modes) |
 | `m1-terminal-backend` | terminal/PTY and process spawning; new dependencies (portable-pty) |
 | `m1-terminal-panel` | new dependencies (@xterm/*); terminal/PTY |

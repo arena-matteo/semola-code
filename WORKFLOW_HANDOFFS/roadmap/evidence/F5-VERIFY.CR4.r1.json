@@ -1,0 +1,18 @@
+{
+  "schema": 1,
+  "task_id": "roadmap",
+  "plan_path": "WORKFLOW_HANDOFFS/roadmap/plan.r5.approved.json",
+  "plan_sha256": "10574cbd37a06c2b0187d4a523c95cd7012156ae4132670fea5ab683f9a5ddbb",
+  "step_id": "F5-VERIFY",
+  "criterion_ref": "CR4",
+  "command": "python3 -I WORKFLOW_HANDOFFS/kb-feature-spec/checks/check_docs.py",
+  "cwd": ".",
+  "started_at": "2026-12-13T08:39:32Z",
+  "duration_seconds": 0.027,
+  "exit_code": 0,
+  "timed_out": false,
+  "output_tail": "topic a: OK\ntopic b: OK\ntopic c: OK\ntopic d: OK\ntopic e: OK\ntopic f: OK\ntopic g: OK\ntopic h: OK\ntopic i: OK\ntopic j: OK\ntopic k: OK\ntopic l: OK\ntopic m: OK\ntopic n: OK\ntopic o: OK\ntopic p: OK\ntopic q: OK\nfeature \"Multi-root project explorer\": OK\nfeature \"Create file/folder with any extension\": OK\nfeature \"JSON/XML structure outline\": OK\nfeature \"YAML/TOML structure outline\": OK\nfeature \"Integrated terminal\": OK\nfeature \"Syntax detection and highlighting\": OK\nfeature \"Color themes\": OK\nfeature \"Formatter\": OK\nfeature \"User-defined formatting rules\": OK\nfeature \"Suggest save format\": OK\nfeature \"Epoch converter\": OK\nfeature \"JSON/XML/text comparator\": OK\nfeature \"Syntax-aware autocomplete\": OK\nfeature \"Portable\": OK\nfeature \"i18n IT/EN\": OK\nfeature \"Text conversions\": OK\nfeature \"Activity log\": OK\nfeature \"File and folder icons\": OK\nfeature \"Source control\": OK\nfeature \"Claude integration\": OK\nfeature \"Syntax color palettes\": OK\nrows 77 unique True\nCounter({'Must': 42, 'Should': 21, 'Could': 14})\nrecommendation: OK\nALL PASS\n",
+  "output_sha256": "b2f712a0e600c6393daf56dc7fb48cdf6da48c711c1a6e2f50fb80fca51cc87a",
+  "match": null,
+  "match_result": null
+}

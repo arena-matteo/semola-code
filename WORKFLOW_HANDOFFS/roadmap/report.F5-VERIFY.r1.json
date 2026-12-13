@@ -1,0 +1,333 @@
+{
+  "schema_version": "2.0",
+  "task_id": "roadmap",
+  "handoff_id": "roadmap.report.F5-VERIFY.r1",
+  "revision": 1,
+  "created_at": "2026-12-13T08:39:40Z",
+  "stage": "report",
+  "producer": "Executor",
+  "consumer": "User",
+  "predecessor": {
+    "path": "WORKFLOW_HANDOFFS/roadmap/plan.r5.approved.json",
+    "handoff_id": "roadmap.plan.r5.approved",
+    "revision": 5,
+    "sha256": "10574cbd37a06c2b0187d4a523c95cd7012156ae4132670fea5ab683f9a5ddbb"
+  },
+  "intent": {
+    "objective": "Decompose FEATURES.md and STACK_DECISION.md into docs/ROADMAP.md: architecture, quality gates and milestones of ready-to-paste Promptizer task requests. Design only.",
+    "task_class": "substantial"
+  },
+  "scope": {
+    "allowed_paths": [
+      "docs/ROADMAP.md",
+      "WORKFLOW_HANDOFFS/roadmap",
+      "docs/FEATURES.md",
+      "docs/KNOWLEDGE_BASE.md",
+      "WORKFLOW_HANDOFFS/kb-feature-spec/checks"
+    ],
+    "exclusions": [
+      "Implementing any task",
+      "Editing project-context.md",
+      "Creating WORKFLOW_HANDOFFS for backlog tasks"
+    ],
+    "constraints": [
+      "Stop after writing the file",
+      "Verification commands marked PROPOSED until M0",
+      "Direct entry: the owner supplied the technical prompt verbatim (REQUEST.md)",
+      "Scope extension to docs/FEATURES.md, docs/KNOWLEDGE_BASE.md and WORKFLOW_HANDOFFS/kb-feature-spec/checks is authorized only by the owner's approval of r2 (K8)",
+      "EV-003 (2026-12-12): the same paths plus WORKFLOW_HANDOFFS/roadmap/checks, authorized only by the owner's approval of r4 (K8)",
+      "EV-004 (2026-12-13): docs/KNOWLEDGE_BASE.md, docs/FEATURES.md, docs/ROADMAP.md and WORKFLOW_HANDOFFS/kb-feature-spec/checks, already in scope; no scope extension"
+    ]
+  },
+  "context": {
+    "facts": [],
+    "assumptions": [],
+    "blocking_unknowns": []
+  },
+  "artifacts": [
+    {
+      "id": "PLAN",
+      "path": "WORKFLOW_HANDOFFS/roadmap/plan.r5.approved.json",
+      "purpose": "Approved plan executed by this report",
+      "sha256": "10574cbd37a06c2b0187d4a523c95cd7012156ae4132670fea5ab683f9a5ddbb"
+    }
+  ],
+  "acceptance_criteria": [
+    {
+      "id": "AC1",
+      "condition": "ROADMAP.md contains Decisions, Architecture, milestones M0..Mn, tasks with all required fields, the coverage table and quality gates.",
+      "verification": {
+        "kind": "command",
+        "instruction": "python3 -I WORKFLOW_HANDOFFS/roadmap/checks/check_roadmap.py",
+        "expected_result": "no missing section or field"
+      }
+    },
+    {
+      "id": "AC2",
+      "condition": "Every Must ID maps to at least one slug; no duplicate slug; every dependency is an earlier slug.",
+      "verification": {
+        "kind": "command",
+        "instruction": "python3 -I WORKFLOW_HANDOFFS/roadmap/checks/check_roadmap.py",
+        "expected_result": "unique=True covered=36 (100%)"
+      }
+    },
+    {
+      "id": "AC3",
+      "condition": "No source code written.",
+      "verification": {
+        "kind": "command",
+        "instruction": "git ls-files -- '*.ts' '*.js' '*.rs' '*.svelte' | wc -l",
+        "expected_result": "0"
+      }
+    },
+    {
+      "id": "CR1",
+      "condition": "KNOWLEDGE_BASE.md has topic 'n. Text conversions' citing only retrieved sources (Notepad++ MIME Tools/Converter/manual, RFC 4648, MDN).",
+      "verification": {
+        "kind": "command",
+        "instruction": "python3 -I WORKFLOW_HANDOFFS/kb-feature-spec/checks/check_docs.py",
+        "expected_result": "topic n: OK; ALL PASS"
+      }
+    },
+    {
+      "id": "CR2",
+      "condition": "FEATURES.md lists TX-01..TX-09 (and SAML Won't), maps the requested feature 'Text conversions', and updates milestone lists and counts.",
+      "verification": {
+        "kind": "command",
+        "instruction": "python3 -I WORKFLOW_HANDOFFS/kb-feature-spec/checks/check_docs.py",
+        "expected_result": "feature \"Text conversions\": OK; rows unique; ALL PASS"
+      }
+    },
+    {
+      "id": "CR3",
+      "condition": "ROADMAP.md adds tasks m1-text-conversions and m2-text-conversions-extra with all fields, D12, demos, counts and coverage of TX-01..TX-03.",
+      "verification": {
+        "kind": "command",
+        "instruction": "python3 -I WORKFLOW_HANDOFFS/roadmap/checks/check_roadmap.py",
+        "expected_result": "unique=True, 100% Must coverage, ALL PASS"
+      }
+    },
+    {
+      "id": "REG1",
+      "condition": "The spec-docs suite is green before and after the change.",
+      "verification": {
+        "kind": "command",
+        "instruction": "bash WORKFLOW_HANDOFFS/roadmap/change/checks/run_suite.sh",
+        "expected_result": "every check PASS in baseline and post"
+      }
+    },
+    {
+      "id": "CR4",
+      "condition": "KNOWLEDGE_BASE.md has topic 'o. Activity logging' citing only retrieved sources (S78-S81).",
+      "verification": {
+        "kind": "command",
+        "instruction": "python3 -I WORKFLOW_HANDOFFS/kb-feature-spec/checks/check_docs.py",
+        "expected_result": "topic o: OK; ALL PASS"
+      }
+    },
+    {
+      "id": "CR5",
+      "condition": "FEATURES.md has DG-01 (Must, M0) and DG-02 (Should, M1), the requested feature 'Activity log', the TX-02 warning popup, and updated milestones and counts (68: Must 40, Should 18, Could 10).",
+      "verification": {
+        "kind": "command",
+        "instruction": "python3 -I WORKFLOW_HANDOFFS/kb-feature-spec/checks/check_docs.py",
+        "expected_result": "feature \"Activity log\": OK; ALL PASS"
+      }
+    },
+    {
+      "id": "CR6",
+      "condition": "ROADMAP.md has tasks m0-activity-log and m1-log-access with all fields, D13, an Architecture 'Logging' subsection, the m1-text-conversions warning constraint, demos, counts and DG-01 coverage.",
+      "verification": {
+        "kind": "command",
+        "instruction": "python3 -I WORKFLOW_HANDOFFS/roadmap/checks/check_roadmap.py",
+        "expected_result": "covered=40 (100%), ALL PASS"
+      }
+    },
+    {
+      "id": "CR7",
+      "condition": "check_roadmap.py accepts a dependency that is an earlier task block or a task done outside the backlog with an approved plan in WORKFLOW_HANDOFFS/<slug>/; an unknown dependency still fails; it passes on the unchanged ROADMAP.",
+      "verification": {
+        "kind": "command",
+        "instruction": "python3 -I WORKFLOW_HANDOFFS/roadmap/checks/check_roadmap.py",
+        "expected_result": "ALL PASS"
+      }
+    },
+    {
+      "id": "CR8",
+      "condition": "KNOWLEDGE_BASE.md has a topic 'p. Source control, accounts and AI integration' (git libraries, OS credential stores, GitHub and GitLab APIs and sign-in, the Claude API, file-icon sets and licenses) citing only retrieved sources.",
+      "verification": {
+        "kind": "command",
+        "instruction": "python3 -I WORKFLOW_HANDOFFS/kb-feature-spec/checks/check_docs.py",
+        "expected_result": "ALL PASS"
+      }
+    },
+    {
+      "id": "CR9",
+      "condition": "FEATURES.md has FX-06 (Should, M1), SC-01 (Should, M2), SC-02, SC-03, AI-01 (Could, M4), AI-02 (Could, M2), the three requested-feature rows, milestone M4, 'Git integration UI' out of the Won't list, and updated counts.",
+      "verification": {
+        "kind": "command",
+        "instruction": "python3 -I WORKFLOW_HANDOFFS/kb-feature-spec/checks/check_docs.py",
+        "expected_result": "ALL PASS"
+      }
+    },
+    {
+      "id": "CR10",
+      "condition": "ROADMAP.md has m1-file-icons and m2-git-status (dependencies of their release tasks), section M4 Integrations with m4-git-history, m4-git-accounts, m4-remote-history and m4-claude-chat, all fields; the m2-terminal-profiles Claude Code constraint; D16; an Architecture 'Credentials' subsection; milestone counts; HIGH-risk rows.",
+      "verification": {
+        "kind": "command",
+        "instruction": "python3 -I WORKFLOW_HANDOFFS/roadmap/checks/check_roadmap.py",
+        "expected_result": "covered=40 (100%), ALL PASS"
+      }
+    },
+    {
+      "id": "CR11",
+      "condition": "KNOWLEDGE_BASE.md has a topic 'q. Syntax color customization' (VS Code token color customizations and their format, TextMate scope naming with the language suffix, the Lezer highlight tags and modifiers) citing only retrieved sources; check_docs.py requires topic q.",
+      "verification": {
+        "kind": "command",
+        "instruction": "python3 -I WORKFLOW_HANDOFFS/kb-feature-spec/checks/check_docs.py",
+        "expected_result": "topic q: OK; ALL PASS"
+      }
+    },
+    {
+      "id": "CR12",
+      "condition": "FEATURES.md has TH-04 'Syntax color palettes' (requested, Must, L, M1) with the owner's decisions, the requested-feature row, TH-03 narrowed to whole-theme import, the M1 list and counts 77 (Must 42); check_docs.py requires the feature name.",
+      "verification": {
+        "kind": "command",
+        "instruction": "python3 -I WORKFLOW_HANDOFFS/kb-feature-spec/checks/check_docs.py",
+        "expected_result": "feature \"Syntax color palettes\": OK; ALL PASS"
+      }
+    },
+    {
+      "id": "CR13",
+      "condition": "ROADMAP.md has T71 m1-syntax-palettes with every field (a dependency of m1-mvp-release), D18, M1 count 29, T52's intent narrowed, the Must coverage row TH-04, the HIGH-risk row and the M1 demo step.",
+      "verification": {
+        "kind": "command",
+        "instruction": "python3 -I WORKFLOW_HANDOFFS/roadmap/checks/check_roadmap.py",
+        "expected_result": "covered=42 (100%), ALL PASS"
+      }
+    }
+  ],
+  "approval": {
+    "status": "pending",
+    "evidence": null
+  },
+  "payload": {
+    "plan_ref": "PLAN",
+    "step_id": "F5-VERIFY",
+    "status": "PASS",
+    "correction_cycles": 0,
+    "changed_paths": [],
+    "results": [
+      {
+        "criterion_ref": "AC1",
+        "status": "PASS",
+        "evidence": "exit_code=0; output_sha256=b37a99b14d380eb2c2dacf8ca001ce6bf9bb69d576146b011ff2b90767cce3d1; re-verification of the reopened steps (S1-S3, C3-C6, D2-D5, E3-E6) after EV-004: check_docs.py ALL PASS (topics a-q, 77 features: Must 42, Should 21, Could 14) and check_roadmap.py ALL PASS (75 tasks, 42 Musts covered).",
+        "evidence_ref": {
+          "path": "WORKFLOW_HANDOFFS/roadmap/evidence/F5-VERIFY.AC1.r1.json",
+          "sha256": "7d6141c04882febe0c223a3131dd0ae96513f01a6f2217229972daea803054af"
+        }
+      },
+      {
+        "criterion_ref": "AC2",
+        "status": "PASS",
+        "evidence": "exit_code=0; output_sha256=b37a99b14d380eb2c2dacf8ca001ce6bf9bb69d576146b011ff2b90767cce3d1; re-verification of the reopened steps (S1-S3, C3-C6, D2-D5, E3-E6) after EV-004: check_docs.py ALL PASS (topics a-q, 77 features: Must 42, Should 21, Could 14) and check_roadmap.py ALL PASS (75 tasks, 42 Musts covered).",
+        "evidence_ref": {
+          "path": "WORKFLOW_HANDOFFS/roadmap/evidence/F5-VERIFY.AC2.r1.json",
+          "sha256": "2352d5ac3fcabb11b55e4fcfd70c8a9d0f6355b91794f8eb1c2de7fcfa7fcf54"
+        }
+      },
+      {
+        "criterion_ref": "AC3",
+        "status": "PASS",
+        "evidence": "exit_code=0; output_sha256=21bbc7d059f7f9f228c4e6382772bd603ff65755827c2ecc0c6020554fed694c; re-verification of the reopened steps (S1-S3, C3-C6, D2-D5, E3-E6) after EV-004: check_docs.py ALL PASS (topics a-q, 77 features: Must 42, Should 21, Could 14) and check_roadmap.py ALL PASS (75 tasks, 42 Musts covered).",
+        "evidence_ref": {
+          "path": "WORKFLOW_HANDOFFS/roadmap/evidence/F5-VERIFY.AC3.r1.json",
+          "sha256": "97f510857c9c71fdc525a78def41bf3b025e826104da1de0c7a4051fc9daae64"
+        }
+      },
+      {
+        "criterion_ref": "CR1",
+        "status": "PASS",
+        "evidence": "exit_code=0; output_sha256=b2f712a0e600c6393daf56dc7fb48cdf6da48c711c1a6e2f50fb80fca51cc87a; re-verification of the reopened steps (S1-S3, C3-C6, D2-D5, E3-E6) after EV-004: check_docs.py ALL PASS (topics a-q, 77 features: Must 42, Should 21, Could 14) and check_roadmap.py ALL PASS (75 tasks, 42 Musts covered).",
+        "evidence_ref": {
+          "path": "WORKFLOW_HANDOFFS/roadmap/evidence/F5-VERIFY.CR1.r1.json",
+          "sha256": "71140fddaabe3af460709e08770bf2ab1b8825479f196781b402e9b329bc53ee"
+        }
+      },
+      {
+        "criterion_ref": "CR2",
+        "status": "PASS",
+        "evidence": "exit_code=0; output_sha256=b2f712a0e600c6393daf56dc7fb48cdf6da48c711c1a6e2f50fb80fca51cc87a; re-verification of the reopened steps (S1-S3, C3-C6, D2-D5, E3-E6) after EV-004: check_docs.py ALL PASS (topics a-q, 77 features: Must 42, Should 21, Could 14) and check_roadmap.py ALL PASS (75 tasks, 42 Musts covered).",
+        "evidence_ref": {
+          "path": "WORKFLOW_HANDOFFS/roadmap/evidence/F5-VERIFY.CR2.r1.json",
+          "sha256": "78d998ef6d8a8439cca396ec69dfc21b60367a2b8264b9f8394393b72839e4c2"
+        }
+      },
+      {
+        "criterion_ref": "CR3",
+        "status": "PASS",
+        "evidence": "exit_code=0; output_sha256=b37a99b14d380eb2c2dacf8ca001ce6bf9bb69d576146b011ff2b90767cce3d1; re-verification of the reopened steps (S1-S3, C3-C6, D2-D5, E3-E6) after EV-004: check_docs.py ALL PASS (topics a-q, 77 features: Must 42, Should 21, Could 14) and check_roadmap.py ALL PASS (75 tasks, 42 Musts covered).",
+        "evidence_ref": {
+          "path": "WORKFLOW_HANDOFFS/roadmap/evidence/F5-VERIFY.CR3.r1.json",
+          "sha256": "397dbf79d07cb5f85dfccfc67c9d7730f00af2b50e17ace537dc9af26151ddd6"
+        }
+      },
+      {
+        "criterion_ref": "CR4",
+        "status": "PASS",
+        "evidence": "exit_code=0; output_sha256=b2f712a0e600c6393daf56dc7fb48cdf6da48c711c1a6e2f50fb80fca51cc87a; re-verification of the reopened steps (S1-S3, C3-C6, D2-D5, E3-E6) after EV-004: check_docs.py ALL PASS (topics a-q, 77 features: Must 42, Should 21, Could 14) and check_roadmap.py ALL PASS (75 tasks, 42 Musts covered).",
+        "evidence_ref": {
+          "path": "WORKFLOW_HANDOFFS/roadmap/evidence/F5-VERIFY.CR4.r1.json",
+          "sha256": "79d304642a74020153f365bdadf03e8553060efd39d5efe2fbeaa8aee9243674"
+        }
+      },
+      {
+        "criterion_ref": "CR5",
+        "status": "PASS",
+        "evidence": "exit_code=0; output_sha256=b2f712a0e600c6393daf56dc7fb48cdf6da48c711c1a6e2f50fb80fca51cc87a; re-verification of the reopened steps (S1-S3, C3-C6, D2-D5, E3-E6) after EV-004: check_docs.py ALL PASS (topics a-q, 77 features: Must 42, Should 21, Could 14) and check_roadmap.py ALL PASS (75 tasks, 42 Musts covered).",
+        "evidence_ref": {
+          "path": "WORKFLOW_HANDOFFS/roadmap/evidence/F5-VERIFY.CR5.r1.json",
+          "sha256": "fcb6bfe0c71937369a4c9a5d9cdd4584933ebe406342c64ce4839bc10d1b67a0"
+        }
+      },
+      {
+        "criterion_ref": "CR6",
+        "status": "PASS",
+        "evidence": "exit_code=0; output_sha256=b37a99b14d380eb2c2dacf8ca001ce6bf9bb69d576146b011ff2b90767cce3d1; re-verification of the reopened steps (S1-S3, C3-C6, D2-D5, E3-E6) after EV-004: check_docs.py ALL PASS (topics a-q, 77 features: Must 42, Should 21, Could 14) and check_roadmap.py ALL PASS (75 tasks, 42 Musts covered).",
+        "evidence_ref": {
+          "path": "WORKFLOW_HANDOFFS/roadmap/evidence/F5-VERIFY.CR6.r1.json",
+          "sha256": "ddcaed76767920c7a2141c8cdb8ef424df8abb0ee27f864fa0715486479b69c2"
+        }
+      },
+      {
+        "criterion_ref": "CR8",
+        "status": "PASS",
+        "evidence": "exit_code=0; output_sha256=b2f712a0e600c6393daf56dc7fb48cdf6da48c711c1a6e2f50fb80fca51cc87a; re-verification of the reopened steps (S1-S3, C3-C6, D2-D5, E3-E6) after EV-004: check_docs.py ALL PASS (topics a-q, 77 features: Must 42, Should 21, Could 14) and check_roadmap.py ALL PASS (75 tasks, 42 Musts covered).",
+        "evidence_ref": {
+          "path": "WORKFLOW_HANDOFFS/roadmap/evidence/F5-VERIFY.CR8.r1.json",
+          "sha256": "95c92cd4729ffde464c10c95aa5ec6a696781d533c049fb9f0d0e5be1c453f84"
+        }
+      },
+      {
+        "criterion_ref": "CR9",
+        "status": "PASS",
+        "evidence": "exit_code=0; output_sha256=b2f712a0e600c6393daf56dc7fb48cdf6da48c711c1a6e2f50fb80fca51cc87a; re-verification of the reopened steps (S1-S3, C3-C6, D2-D5, E3-E6) after EV-004: check_docs.py ALL PASS (topics a-q, 77 features: Must 42, Should 21, Could 14) and check_roadmap.py ALL PASS (75 tasks, 42 Musts covered).",
+        "evidence_ref": {
+          "path": "WORKFLOW_HANDOFFS/roadmap/evidence/F5-VERIFY.CR9.r1.json",
+          "sha256": "ca4240916c351e6cf94234d851a99dde48320d745531451dbf8ffa30817ac369"
+        }
+      },
+      {
+        "criterion_ref": "CR10",
+        "status": "PASS",
+        "evidence": "exit_code=0; output_sha256=b37a99b14d380eb2c2dacf8ca001ce6bf9bb69d576146b011ff2b90767cce3d1; re-verification of the reopened steps (S1-S3, C3-C6, D2-D5, E3-E6) after EV-004: check_docs.py ALL PASS (topics a-q, 77 features: Must 42, Should 21, Could 14) and check_roadmap.py ALL PASS (75 tasks, 42 Musts covered).",
+        "evidence_ref": {
+          "path": "WORKFLOW_HANDOFFS/roadmap/evidence/F5-VERIFY.CR10.r1.json",
+          "sha256": "7f22c760994d69a23de66c06153579a8830671ce7f19434ad5f5eea7cf6f98ba"
+        }
+      }
+    ],
+    "next_step": "F6-POST"
+  },
+  "next_action": "Human reviews the report; the next step starts only on an explicit go-ahead."
+}

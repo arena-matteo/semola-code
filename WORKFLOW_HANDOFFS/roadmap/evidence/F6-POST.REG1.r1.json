@@ -1,0 +1,18 @@
+{
+  "schema": 1,
+  "task_id": "roadmap",
+  "plan_path": "WORKFLOW_HANDOFFS/roadmap/plan.r5.approved.json",
+  "plan_sha256": "10574cbd37a06c2b0187d4a523c95cd7012156ae4132670fea5ab683f9a5ddbb",
+  "step_id": "F6-POST",
+  "criterion_ref": "REG1",
+  "command": "bash WORKFLOW_HANDOFFS/roadmap/change/checks/run_suite.sh",
+  "cwd": ".",
+  "started_at": "2026-12-13T08:40:44Z",
+  "duration_seconds": 6.676,
+  "exit_code": 0,
+  "timed_out": false,
+  "output_tail": "kb-docs-check PASS\nroadmap-check PASS\nhandoffs-valid PASS\n",
+  "output_sha256": "a57cb6305e286a596c286ecd16079ec49c7cd41744857845cd3e914992967e91",
+  "match": null,
+  "match_result": null
+}
