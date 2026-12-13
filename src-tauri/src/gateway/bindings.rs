@@ -84,6 +84,17 @@ pub fn commands() -> Vec<Command> {
             ty::<semola_settings::UserThemes>(),
         ),
         cmd(
+            "list_syntax_palettes",
+            vec![],
+            ty::<semola_settings::SyntaxPalettes>(),
+        ),
+        cmd(
+            "write_syntax_palette",
+            vec![arg("id", s()), arg("json", JSON_OBJECT)],
+            VOID,
+        ),
+        cmd("delete_syntax_palette", vec![arg("id", s())], VOID),
+        cmd(
             "read_file",
             vec![
                 arg("path", s()),
@@ -338,6 +349,18 @@ fn declarations(cfg: &Config) -> Vec<(String, String)> {
             <semola_settings::UserThemes as TS>::decl(cfg),
         ),
         (
+            <semola_settings::PaletteFile as TS>::name(cfg),
+            <semola_settings::PaletteFile as TS>::decl(cfg),
+        ),
+        (
+            <semola_settings::PaletteFileError as TS>::name(cfg),
+            <semola_settings::PaletteFileError as TS>::decl(cfg),
+        ),
+        (
+            <semola_settings::SyntaxPalettes as TS>::name(cfg),
+            <semola_settings::SyntaxPalettes as TS>::decl(cfg),
+        ),
+        (
             <semola_watch::ChangeKind as TS>::name(cfg),
             <semola_watch::ChangeKind as TS>::decl(cfg),
         ),
@@ -479,6 +502,6 @@ mod tests {
         unique.sort();
         unique.dedup();
         assert_eq!(unique.len(), names.len());
-        assert_eq!(names.len(), 33);
+        assert_eq!(names.len(), 36);
     }
 }

@@ -1,0 +1,188 @@
+{
+  "schema_version": "2.0",
+  "task_id": "m1-syntax-palettes",
+  "handoff_id": "m1-syntax-palettes.report.S2.r1",
+  "revision": 1,
+  "created_at": "2026-12-13T09:10:43Z",
+  "stage": "report",
+  "producer": "Executor",
+  "consumer": "User",
+  "predecessor": {
+    "path": "WORKFLOW_HANDOFFS/m1-syntax-palettes/plan.r1.approved.json",
+    "handoff_id": "m1-syntax-palettes.plan.r1.approved",
+    "revision": 1,
+    "sha256": "6c1b2a401051aae272bf8fa10ec7521d7e0f6ca888b355d488ef83e987d84295"
+  },
+  "intent": {
+    "objective": "An editor in the app for named syntax color palettes (TH-04): 32 categories with fallbacks, light and dark colors, general plus per-language exceptions, live preview with a contrast warning, an app-drawn color picker, a palette used over any color theme or saved as one theme family's adjustments, stored in the data directory, exported to and imported from a JSON file (also a VS Code theme's syntax colors).",
+    "task_class": "substantial"
+  },
+  "scope": {
+    "allowed_paths": [
+      "src",
+      "src-tauri",
+      "README.md",
+      "CHANGELOG.md",
+      "docs/ARCHITECTURE.md",
+      "docs/FEATURES.md",
+      "WORKFLOW_HANDOFFS/m1-syntax-palettes"
+    ],
+    "exclusions": [
+      "Font styles (bold, italic)",
+      "Whole-theme import (m2-theme-import)",
+      "Semantic highlighting from language servers",
+      "File icons (m1-file-icons)"
+    ],
+    "constraints": [
+      "Categories only where a Lezer tag or modifier tells them apart, each falling back to a broader one and finally to the theme's color",
+      "With no palette nothing changes on screen",
+      "A language exception never changes another language",
+      "Order: theme colors < the active family's adjustments < the active palette (owner: both uses)",
+      "Palette files only in <data>/syntax-palettes, atomic writes, validated ids and sizes; the export only to the file the user picks",
+      "Imported files validated (size cap, JSON, colors), never executed",
+      "Contrast below 4.5:1 warned about, not blocked",
+      "No native color input or select in any component",
+      "No palette content in logs beyond ids and counts",
+      "IT and EN strings (parity test)",
+      "Verification commands are single exact commands",
+      "Every edited file must be inside the current step's paths",
+      "Merge only after green CI on the three systems and the owner's check",
+      "No-reply identity only"
+    ]
+  },
+  "context": {
+    "facts": [],
+    "assumptions": [],
+    "blocking_unknowns": []
+  },
+  "artifacts": [
+    {
+      "id": "PLAN",
+      "path": "WORKFLOW_HANDOFFS/m1-syntax-palettes/plan.r1.approved.json",
+      "purpose": "Approved plan executed by this report",
+      "sha256": "6c1b2a401051aae272bf8fa10ec7521d7e0f6ca888b355d488ef83e987d84295"
+    }
+  ],
+  "acceptance_criteria": [
+    {
+      "id": "AC1",
+      "condition": "THINK 1, 2: 32 categories as CSS variables with fallbacks to the 17 theme tokens, syntax.ts mapping each tag to its category, editors carrying data-language, the palette model (parse, validate, serialize) and its stylesheet (general and per-language rules, light and dark); nothing changes on screen without a palette; tests; npm run verify passes.",
+      "verification": {
+        "kind": "command",
+        "instruction": "npm run verify",
+        "expected_result": "exit 0",
+        "match": {
+          "exit_code": 0
+        }
+      }
+    },
+    {
+      "id": "AC2",
+      "condition": "THINK 3, 4: Rust list/write/delete of <data>/syntax-palettes (limits, ids, atomic) through the gateway with the contract test and bindings; IPC client; setting editor.syntaxPalette; the controller applying theme < adjustments < active palette at once and logging ids; tests; npm run verify passes.",
+      "verification": {
+        "kind": "command",
+        "instruction": "npm run verify",
+        "expected_result": "exit 0",
+        "match": {
+          "exit_code": 0
+        }
+      }
+    },
+    {
+      "id": "AC3",
+      "condition": "THINK 5, 6, 8: the Syntax Colors tab (palettes list and actions, scope General or a language, 32 categories with light and dark colors, inherited colors, preview samples, contrast warnings, use, save as a family's adjustments, autosave), the command and the Settings link, the app-drawn color picker (keyboard, ARIA), IT/EN, no native color input; tests; npm run verify passes.",
+      "verification": {
+        "kind": "command",
+        "instruction": "npm run verify",
+        "expected_result": "exit 0",
+        "match": {
+          "exit_code": 0
+        }
+      }
+    },
+    {
+      "id": "AC4",
+      "condition": "THINK 7: export through pick_save_file and write_file; import through pick_open_file and read_file of our format or a VS Code theme's tokenColors and semanticTokenColors, with a report; validation and size cap; events without content; tests; npm run verify passes.",
+      "verification": {
+        "kind": "command",
+        "instruction": "npm run verify",
+        "expected_result": "exit 0",
+        "match": {
+          "exit_code": 0
+        }
+      }
+    },
+    {
+      "id": "AC5",
+      "condition": "THINK 10: README, ARCHITECTURE, CHANGELOG, FEATURES TH-04 delivered; npm run verify passes.",
+      "verification": {
+        "kind": "command",
+        "instruction": "npm run verify",
+        "expected_result": "exit 0",
+        "match": {
+          "exit_code": 0
+        }
+      }
+    },
+    {
+      "id": "AC6",
+      "condition": "THINK 11: the owner's check recorded; PR into env/dev, CI green on Ubuntu, macOS and Windows, squash-merge.",
+      "verification": {
+        "kind": "command",
+        "instruction": "gh run list --branch feat/m1-syntax-palettes --workflow CI --limit 1",
+        "expected_result": "the latest run is listed",
+        "match": {
+          "exit_code": 0
+        }
+      }
+    }
+  ],
+  "approval": {
+    "status": "pending",
+    "evidence": null
+  },
+  "payload": {
+    "plan_ref": "PLAN",
+    "step_id": "S2",
+    "status": "PASS",
+    "correction_cycles": 2,
+    "changed_paths": [
+      "src-tauri/crates/settings/src/lib.rs",
+      "src-tauri/crates/settings/src/palettes.rs",
+      "src-tauri/src/gateway/bindings.rs",
+      "src-tauri/src/gateway/contract.rs",
+      "src-tauri/src/gateway/mod.rs",
+      "src-tauri/src/gateway/settings.rs",
+      "src/App.svelte",
+      "src/app/contributions/reference/en.json",
+      "src/app/contributions/reference/it.json",
+      "src/app/contributions/reference/settings.json",
+      "src/app/contributions/workbench/locales/en.json",
+      "src/app/contributions/workbench/locales/it.json",
+      "src/app/contributions/workbench/settings.json",
+      "src/app/settings-view.test.ts",
+      "src/app/style/scheme.ts",
+      "src/app/style/syntax-palette-controller.test.ts",
+      "src/app/style/syntax-palette-controller.ts",
+      "src/lib/ipc/app.ts",
+      "src/lib/ipc/generated/commands.ts",
+      "src/lib/ipc/generated/types.ts",
+      "src/lib/ipc/types.ts",
+      "src/lib/settings/form.test.ts",
+      "src/lib/settings/settings.test.ts"
+    ],
+    "results": [
+      {
+        "criterion_ref": "AC2",
+        "status": "PASS",
+        "evidence": "exit_code=0; output_sha256=9a4352c6a177b1ad331d3b4e2efde3dda05e2b740eb333729a534425ae0c12a6; semola-settings: read_json_folder shared by list_user_themes and the new palettes module: list_syntax_palettes (<data>/syntax-palettes, .json only, no subfolders or links, 100 files of 256 KB), write_syntax_palette (id [a-z0-9][a-z0-9-]{0,63} or InvalidName, JSON object only, 256 KB cap, folder created, atomic_write), delete_syntax_palette (by id, already gone is fine); 3 Rust tests (ids that would leave the folder refused and nothing written, round trip with nothing outside the folder, refusals). Gateway commands with palettes.list {counts}, palette.write/palette.delete {id} (no content); bindings (PaletteFile, PaletteFileError, SyntaxPalettes; 36 commands); contract test (write, list, ../x refused, delete). Front end: IPC client; setting editor.syntaxPalette (string, default '', application, IT/EN); scheme controller onChange; syntax-palette-controller.ts: load (misnamed, invalid or unreadable files skipped and logged by name), setSetting, save (one adjustments palette per family, the previous one rewritten without its family), remove, apply (theme < active family's adjustments < active palette, light/dark from the theme, previews included) into one <style>, syntax.palette {palette, missing, adjustments, scheme}; wired in App.svelte. Tests: controller (5), settings lists (17 settings). npm run verify exit 0 (966 tests). Two cycles: the settings lists; a misnamed file logged 0 issues.",
+        "evidence_ref": {
+          "path": "WORKFLOW_HANDOFFS/m1-syntax-palettes/evidence/S2.AC2.r1.json",
+          "sha256": "801528137825e879441ccadfde1979a30c9587ebe0de6454068326158f07c754"
+        }
+      }
+    ],
+    "next_step": "S3"
+  },
+  "next_action": "Human reviews the report; the next step starts only on an explicit go-ahead."
+}

@@ -15,6 +15,12 @@ use std::fs;
 use std::io;
 use std::path::{Path, PathBuf};
 
+pub mod palettes;
+pub use palettes::{
+    delete_syntax_palette, list_syntax_palettes, write_syntax_palette, PaletteFile,
+    PaletteFileError, SyntaxPalettes,
+};
+
 /// Settings files the front end may read and write: the user's settings, and the language
 /// detection's memory of the user's corrections (m1-language-registry, THINK decision 7).
 pub const ALLOWED_FILES: &[&str] = &["settings.json", "language-learning.json"];
@@ -97,11 +103,45 @@ pub struct UserThemes {
 /// JSON with comments, each an object of at most [`MAX_THEME_BYTES`]. A missing folder has no
 /// themes. Nothing is written.
 pub fn list_user_themes(data_dir: &Path) -> Result<UserThemes, IpcError> {
-    let dir = data_dir.join(THEMES_DIR);
-    let entries = match fs::read_dir(&dir) {
+    let found = read_json_folder(&data_dir.join(THEMES_DIR), MAX_THEMES, MAX_THEME_BYTES)?;
+    Ok(UserThemes {
+        themes: found
+            .files
+            .into_iter()
+            .map(|(file, json)| UserTheme { file, json })
+            .collect(),
+        errors: found
+            .errors
+            .into_iter()
+            .map(|(file, error)| UserThemeError { file, error })
+            .collect(),
+        skipped: found.skipped,
+    })
+}
+
+/// The `.json` files of a folder, read as JSON objects (comments allowed), with per-file errors.
+pub(crate) struct JsonFolder {
+    pub files: Vec<(String, Value)>,
+    pub errors: Vec<(String, String)>,
+    pub skipped: u32,
+}
+
+/// Reads the `.json` files of `dir` (not its subfolders, not links), sorted by name, at most
+/// `max_files` of at most `max_bytes` each; a missing folder is empty. Nothing is written.
+pub(crate) fn read_json_folder(
+    dir: &Path,
+    max_files: usize,
+    max_bytes: u64,
+) -> Result<JsonFolder, IpcError> {
+    let mut out = JsonFolder {
+        files: Vec::new(),
+        errors: Vec::new(),
+        skipped: 0,
+    };
+    let entries = match fs::read_dir(dir) {
         Ok(entries) => entries,
-        Err(e) if e.kind() == io::ErrorKind::NotFound => return Ok(UserThemes::default()),
-        Err(e) => return Err(IpcError::from_io(&e, &dir)),
+        Err(e) if e.kind() == io::ErrorKind::NotFound => return Ok(out),
+        Err(e) => return Err(IpcError::from_io(&e, dir)),
     };
     let mut files: Vec<(String, PathBuf, u64)> = entries
         .filter_map(Result::ok)
@@ -113,32 +153,25 @@ pub fn list_user_themes(data_dir: &Path) -> Result<UserThemes, IpcError> {
         })
         .collect();
     files.sort_by(|a, b| a.0.cmp(&b.0));
-    let mut out = UserThemes {
-        skipped: files.len().saturating_sub(MAX_THEMES) as u32,
-        ..UserThemes::default()
-    };
-    for (file, path, size) in files.into_iter().take(MAX_THEMES) {
-        let refuse = |error: String| UserThemeError {
-            file: file.clone(),
-            error,
-        };
-        if size > MAX_THEME_BYTES {
-            out.errors.push(refuse("too large".into()));
+    out.skipped = files.len().saturating_sub(max_files) as u32;
+    for (file, path, size) in files.into_iter().take(max_files) {
+        if size > max_bytes {
+            out.errors.push((file, "too large".into()));
             continue;
         }
         let text = match fs::read_to_string(&path) {
             Ok(text) => text,
             Err(e) => {
-                out.errors.push(refuse(format!("unreadable: {}", e.kind())));
+                out.errors.push((file, format!("unreadable: {}", e.kind())));
                 continue;
             }
         };
         match serde_json::from_str::<Value>(&strip_jsonc(&text)) {
-            Ok(json @ Value::Object(_)) => out.themes.push(UserTheme { file, json }),
-            Ok(_) => out.errors.push(refuse("not an object".into())),
+            Ok(json @ Value::Object(_)) => out.files.push((file, json)),
+            Ok(_) => out.errors.push((file, "not an object".into())),
             Err(e) => out
                 .errors
-                .push(refuse(format!("invalid JSON at line {}", e.line()))),
+                .push((file, format!("invalid JSON at line {}", e.line()))),
         }
     }
     Ok(out)

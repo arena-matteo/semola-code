@@ -31,11 +31,14 @@
     return `editor-tab-${key}`;
   }
 
-  const nameOf = (tab: Tab) => (tab.kind === "document" ? tab.doc.name : t("settingsView.tab"));
+  const nameOf = (tab: Tab) =>
+    tab.kind === "document"
+      ? tab.doc.name
+      : t(tab.kind === "settings" ? "settingsView.tab" : "syntaxColors.tab");
   const closeLabel = (tab: Tab) =>
     tab.kind === "document"
       ? t("editor.closeTab", { name: tab.doc.name })
-      : t("settingsView.close");
+      : t(tab.kind === "settings" ? "settingsView.close" : "syntaxColors.close");
 
   function focusTab(index: number) {
     const tab = tabs[index];

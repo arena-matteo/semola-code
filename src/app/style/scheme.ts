@@ -77,6 +77,8 @@ export interface SchemeController {
   /** The family of the `ui.theme` setting. */
   family(): string;
   current(): ThemeState;
+  /** Calls `listener` after every update, previews included (the syntax palettes follow). */
+  onChange(listener: (state: ThemeState) => void): () => void;
   dispose(): void;
 }
 
@@ -101,6 +103,7 @@ export function createSchemeController(
   let all: readonly ThemeFamily[] = BUNDLED_FAMILIES;
   let state: ThemeState | null = null;
   let logged: ThemeState | null = null;
+  const listeners = new Set<(state: ThemeState) => void>();
 
   const update = () => {
     const source: SchemeSource = setting === "system" ? "system" : "setting";
@@ -110,6 +113,7 @@ export function createSchemeController(
     const next: ThemeState = { scheme, source, family: asked, theme: theme.name, fallback };
     applyPalette(root, scheme, theme.palette);
     state = next;
+    for (const listener of listeners) listener({ ...next });
     // A preview is not logged at every row (the pick's outcome is, as theme.pick); a change is
     // logged once, also when a preview ends on another theme than the last one logged.
     if (previewing !== null) return;
@@ -152,6 +156,10 @@ export function createSchemeController(
     families: () => all,
     family: () => family,
     current: () => ({ ...state! }),
+    onChange(listener) {
+      listeners.add(listener);
+      return () => listeners.delete(listener);
+    },
     dispose: () => media?.removeEventListener("change", onSystemChange),
   };
 }

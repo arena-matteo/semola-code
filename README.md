@@ -223,6 +223,20 @@ The palettes are our own values, inspired by those styles; no theme file is copi
 
 **Log events.** `ui.theme {scheme, source, family, theme, fallback}` at each change of the colors shown, `theme.pick {family, outcome}` after Color Theme…, `themes.list` and `theme.users` with counts, `theme.user {file, error}` for a file skipped; never a theme's content.
 
+### Syntax colors
+
+Make your own syntax colors over any color theme: **Syntax Color Palettes…** (command palette), or **Edit palettes…** next to **Syntax color palette** in Settings, opens the **Syntax Colors** tab.
+
+- **Palettes** at the left: **New** (starts from the theme's colors), **Duplicate**, **Import…**; the one in use is marked. **Theme colors** uses the theme's own colors (the default).
+- **Colors for**: **All languages**, or one language for its exceptions (e.g. keywords only in Python); an exception never changes another language.
+- **32 categories** in groups (comments, keywords, literals, types, variables, functions, operators and punctuation, markup, other), each with a **light** and a **dark** color. Among them: member access (`.`, `->`, `::`), primitive types (`int`, `bool`), classes, functions defined and functions called, methods, constants. A color not set shows the inherited one, dimmed (a broader category, else the theme's); ↺ goes back to it. ⚠ marks a color below 4.5:1 against the editor background (a warning, not a block).
+- The **color picker** is drawn by the app: a saturation/brightness square and a hue slider (arrows, Shift for bigger steps), a `#RRGGBB` field and the theme's colors as shortcuts; Enter keeps the color, Esc gives the first one back.
+- A **preview** shows a sample of the chosen language in light and dark (samples for 17 common languages, JavaScript otherwise). Changes are saved after a moment and open files take them at once.
+- **Use** makes the palette the active one (`editor.syntaxPalette`), over every color theme. **Adjustments of \<theme\>** saves it instead as the adjustments of the active theme family, used only with that family. Order, lowest first: the theme's colors, the family's adjustments, the active palette.
+- **Export…** writes the palette to a file you pick (`<id>.semola-palette.json`); **Import…** reads such a file, or the syntax colors of a VS Code color theme (`tokenColors` and `semanticTokenColors`, comments allowed; a scope ending with a language, like `keyword.control.python`, becomes an exception for it), as a new palette, and says how many colors it read and ignored. Files above 1 MB are refused.
+
+Palettes are stored in `<data>/syntax-palettes/<id>.json` (written atomically by the app, at most 100 files of 256 KB). Events: `palettes.list` with counts, `syntax.palette {palette, missing, adjustments, scheme}` when the colors in use change, `palette.write` and `palette.delete {id}`, `palette.file {file, outcome}` for a file not used, `palette.export {id, outcome}` and `palette.import {outcome, source, colors, ignored}`; never the colors.
+
 ### Language
 
 The interface is in English or Italian. By default it follows the operating system: an Italian system gets Italian, any other language gets English. The **EN / IT** item at the right of the status bar switches the language at once and saves the choice in `settings.json`; the other settings in the file are kept. To set it by hand:
@@ -495,6 +509,7 @@ Settings are stored in `settings.json` in the data directory, as one flat JSON o
 | --- | --- | --- | --- |
 | `ui.colorScheme` | `system`, `light`, `dark` | `system` | at once |
 | `ui.theme` | a theme family id | `semola-classic` | at once |
+| `editor.syntaxPalette` | a palette id, or empty for the theme's colors | empty | at once |
 | `window.titleBarStyle` | `custom`, `native` | `custom` | next start |
 | `ui.locale` | `system`, `en`, `it` | `system` | at once |
 | `log.captureContent` | `true`, `false` | `true` | at the next start |

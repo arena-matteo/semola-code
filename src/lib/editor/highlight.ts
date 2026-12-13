@@ -5,7 +5,7 @@
 // extensions (auto-closing tags, completions): this task adds colors, not editing behaviour.
 import { type Language, StreamLanguage } from "@codemirror/language";
 import { Compartment, type EditorState, type Extension, Facet } from "@codemirror/state";
-import type { EditorView } from "@codemirror/view";
+import { EditorView } from "@codemirror/view";
 import { languageById, type LanguageInfo } from "../languages";
 import { logEvent } from "../log";
 
@@ -373,6 +373,11 @@ export async function applyHighlight(
   }
   if (!stillShown() || highlightedAs(view.state) === info.id) return;
   view.dispatch({
-    effects: languageCompartment.reconfigure([language, highlightedId.of(info.id)]),
+    effects: languageCompartment.reconfigure([
+      language,
+      highlightedId.of(info.id),
+      // Per-language syntax colors (m1-syntax-palettes, THINK decision 2).
+      EditorView.editorAttributes.of({ "data-language": info.id }),
+    ]),
   });
 }

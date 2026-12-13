@@ -189,7 +189,7 @@ const isObject = (v: unknown): v is Record<string, unknown> =>
   typeof v === "object" && v !== null && !Array.isArray(v);
 
 /** The scopes of a tokenColors rule (a string, comma-separated, or an array). */
-function scopesOf(rule: Record<string, unknown>): string[] {
+export function scopesOf(rule: Record<string, unknown>): string[] {
   const scope = rule.scope;
   const list = Array.isArray(scope) ? scope : typeof scope === "string" ? scope.split(",") : [];
   return list
@@ -199,7 +199,7 @@ function scopesOf(rule: Record<string, unknown>): string[] {
 }
 
 /** How well a rule scope matches a target scope: its length if it is the target or a parent. */
-function matchLength(ruleScope: string, target: string): number {
+export function matchLength(ruleScope: string, target: string): number {
   // A selector with several parts ("source.js keyword") applies by its last part.
   const last = ruleScope.split(/\s+/).at(-1)!;
   return target === last || target.startsWith(`${last}.`) ? last.length : -1;

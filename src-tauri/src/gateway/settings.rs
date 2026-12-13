@@ -1,4 +1,5 @@
-//! Settings files (`read_settings`, `write_settings`) and the user's themes (`list_user_themes`).
+//! Settings files (`read_settings`, `write_settings`), the user's themes (`list_user_themes`) and
+//! syntax palettes (`list_syntax_palettes`, `write_syntax_palette`, `delete_syntax_palette`).
 
 use semola_core::ipc_error::IpcError;
 use semola_core::{content, logging, Session};
@@ -71,4 +72,58 @@ pub fn list_user_themes(
         ),
     }
     result
+}
+
+/// The user's syntax palettes in `<data>/syntax-palettes` (m1-syntax-palettes); counts only.
+#[tauri::command]
+pub fn list_syntax_palettes(
+    state: State<'_, Session>,
+) -> Result<semola_settings::SyntaxPalettes, IpcError> {
+    let result = semola_settings::list_syntax_palettes(&state.data_dir.path);
+    match &result {
+        Ok(found) => logging::log_event(
+            "palettes.list",
+            serde_json::json!({
+                "palettes": found.palettes.len(),
+                "errors": found.errors.len(),
+                "skipped": found.skipped,
+            }),
+        ),
+        Err(e) => log_palette_error("palettes.list", None, e),
+    }
+    result
+}
+
+/// Writes one palette file atomically; logs `palette.write {id}` without its content.
+#[tauri::command]
+pub fn write_syntax_palette(
+    state: State<'_, Session>,
+    id: String,
+    json: Value,
+) -> Result<(), IpcError> {
+    let result = semola_settings::write_syntax_palette(&state.data_dir.path, &id, &json);
+    match &result {
+        Ok(()) => logging::log_event("palette.write", serde_json::json!({ "id": id })),
+        Err(e) => log_palette_error("palette.write", Some(&id), e),
+    }
+    result
+}
+
+/// Deletes one palette file; logs `palette.delete {id}`.
+#[tauri::command]
+pub fn delete_syntax_palette(state: State<'_, Session>, id: String) -> Result<(), IpcError> {
+    let result = semola_settings::delete_syntax_palette(&state.data_dir.path, &id);
+    match &result {
+        Ok(()) => logging::log_event("palette.delete", serde_json::json!({ "id": id })),
+        Err(e) => log_palette_error("palette.delete", Some(&id), e),
+    }
+    result
+}
+
+fn log_palette_error(name: &str, id: Option<&str>, e: &IpcError) {
+    log::warn!(
+        target: logging::EVENT_TARGET,
+        "{}",
+        logging::event(name, &serde_json::json!({ "id": id, "error": e }))
+    );
 }
