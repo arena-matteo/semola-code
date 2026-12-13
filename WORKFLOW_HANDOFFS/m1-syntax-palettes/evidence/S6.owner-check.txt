@@ -1,0 +1,39 @@
+S6 owner check (2026-12-13): debug build with Vite on KDE Plasma (Wayland), new data dir, folder progetto (esempio.py, esempio.js, night-owl-color-theme.json: a VS Code theme with comments written for the test).
+Owner: "tutto ok" (the Syntax Colors tab from the command and from Settings, a new palette used, a color picked with the app's picker, a Python exception, light and dark, a theme's adjustments, export, delete and import, the VS Code theme imported).
+At the end: four palettes in <data>/syntax-palettes (night-owl-prova, palette-1, palette-1-2, palette-2); settings: editor.syntaxPalette night-owl-prova, ui.theme modern, ui.colorScheme dark.
+Owner's follow-ups (2026-12-13, AskUserQuestion), for a new task after this one: the palette editor simpler and more natural: click a token in the preview to edit its category, one variant at a time with a Light/Dark switch and one larger preview, ~10 essential categories first and the others under "Advanced", one "Apply to: all themes / only <theme> / none" instead of Use and Adjustments; Settings easier to read and navigate: a side index of sections and collapsible sections ("1 e 2").
+Log lines of the palette events (time, event; no colors are logged):
+2026-12-13 10:37:43.751782612 palettes.list {"errors":0,"palettes":0,"skipped":0}
+2026-12-13 10:37:43.752217169 syntax.palette {"palette":"","missing":false,"adjustments":"","scheme":"light"}
+2026-12-13 10:46:39.611040558 palette.write {"id":"palette-1"}
+2026-12-13 10:47:11.384878374 syntax.palette {"palette":"palette-1","missing":false,"adjustments":"","scheme":"light"}
+2026-12-13 10:48:01.073420288 palette.write {"id":"palette-1"}
+2026-12-13 10:48:08.784211936 palette.write {"id":"palette-1"}
+2026-12-13 10:51:08.134172761 syntax.palette {"palette":"palette-1","missing":false,"adjustments":"","scheme":"dark"}
+2026-12-13 10:51:12.228180761 syntax.palette {"palette":"palette-1","missing":false,"adjustments":"","scheme":"light"}
+2026-12-13 10:51:14.094467122 syntax.palette {"palette":"palette-1","missing":false,"adjustments":"","scheme":"dark"}
+2026-12-13 10:51:15.878209801 syntax.palette {"palette":"palette-1","missing":false,"adjustments":"","scheme":"light"}
+2026-12-13 10:51:43.715583002 syntax.palette {"palette":"palette-1","missing":false,"adjustments":"","scheme":"dark"}
+2026-12-13 10:53:16.319507102 syntax.palette {"palette":"palette-1","missing":false,"adjustments":"","scheme":"light"}
+2026-12-13 10:53:40.760771644 palette.write {"id":"palette-1"}
+2026-12-13 10:53:40.764653771 syntax.palette {"palette":"palette-1","missing":false,"adjustments":"palette-1","scheme":"light"}
+2026-12-13 10:53:49.120322162 syntax.palette {"palette":"","missing":false,"adjustments":"palette-1","scheme":"light"}
+2026-12-13 10:54:40.621014641 syntax.palette {"palette":"","missing":false,"adjustments":"","scheme":"light"}
+2026-12-13 10:54:56.630485884 palette.write {"id":"palette-1"}
+2026-12-13 10:54:56.632381027 syntax.palette {"palette":"","missing":false,"adjustments":"palette-1","scheme":"light"}
+2026-12-13 10:55:06.347012716 palette.write {"id":"palette-2"}
+2026-12-13 10:55:17.559672859 palette.write {"id":"palette-2"}
+2026-12-13 10:55:19.4987228 palette.write {"id":"palette-2"}
+2026-12-13 10:55:21.967089501 palette.write {"id":"palette-2"}
+2026-12-13 10:55:27.527391206 palette.write {"id":"palette-2"}
+2026-12-13 10:55:30.463570476 palette.write {"id":"palette-2"}
+2026-12-13 10:55:34.78370829 palette.write {"id":"palette-2"}
+2026-12-13 10:55:40.248045493 syntax.palette {"palette":"palette-2","missing":false,"adjustments":"palette-1","scheme":"light"}
+2026-12-13 10:57:04.389694529 palette.export {"id":"palette-2","outcome":"saved"}
+2026-12-13 10:57:09.560957567 palette.write {"id":"palette-1-2"}
+2026-12-13 10:57:09.562859841 palette.import {"outcome":"imported","source":"<user>","colors":5,"ignored":0}
+2026-12-13 10:58:41.178630582 palette.write {"id":"night-owl-prova"}
+2026-12-13 10:58:41.181056943 palette.import {"outcome":"imported","source":"vscode","colors":17,"ignored":0}
+2026-12-13 10:58:46.747446461 syntax.palette {"palette":"night-owl-prova","missing":false,"adjustments":"palette-1","scheme":"light"}
+2026-12-13 10:58:55.675358142 syntax.palette {"palette":"night-owl-prova","missing":false,"adjustments":"palette-1","scheme":"dark"}
+Note: the import of our own format is logged with source "semola"; the log's username redaction (the user name on this machine is the same word) wrote it as "<user>". Harmless; the follow-up task renames that value so it is not mistaken for a redaction.
