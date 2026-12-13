@@ -116,9 +116,16 @@ describe("Syntax Colors tab", () => {
     await settle();
     expect([...env.disk.keys()]).toEqual(["palette-1"]);
     expect(env.q(".name")).not.toBeNull();
-    expect(env.target.querySelectorAll("[data-category]")).toHaveLength(32);
+    // CR-001: the ten essential categories, the others behind More categories; one preview.
+    expect(env.target.querySelectorAll("[data-category]")).toHaveLength(10);
     expect(env.swatch("keyword", "light").classList.contains("inherited")).toBe(true);
-    expect(env.target.querySelectorAll(".sample .cm-editor")).toHaveLength(2);
+    expect(env.target.querySelectorAll(".sample .cm-editor")).toHaveLength(1);
+    const more = env.q<HTMLButtonElement>(".more")!;
+    expect(more.getAttribute("aria-expanded")).toBe("false");
+    expect(more.textContent).toContain("More categories (22)");
+    more.click();
+    flushSync();
+    expect(env.target.querySelectorAll("[data-category]")).toHaveLength(32);
   });
 
   it("a color picked is saved and applied; reset goes back to the inherited one", async () => {
@@ -150,6 +157,10 @@ describe("Syntax Colors tab", () => {
     flushSync();
     env.q<HTMLElement>('[role="option"][data-value="python"]')!.click();
     flushSync();
+    // One variant at a time (CR-001): switch to Dark first.
+    env.q<HTMLButtonElement>('.switch [data-variant="dark"]')!.click();
+    flushSync();
+    expect(env.q('.sample[data-variant="dark"]')).not.toBeNull();
     env.swatch("keyword", "dark").click();
     flushSync();
     const hex = env.q<HTMLInputElement>(".picker .hex")!;
@@ -169,8 +180,17 @@ describe("Syntax Colors tab", () => {
       { night: { version: 1, id: "night", name: "Night", light: { keyword: "#123456" } } },
       "night",
     );
-    expect(env.button("In use").disabled).toBe(true);
-    env.button("Theme colors").click();
+    // One Apply to (CR-001): All themes is the active palette.
+    const apply = () => env.q<HTMLButtonElement>("#syntax-apply")!;
+    const choose = async (value: string) => {
+      apply().click();
+      flushSync();
+      env.q<HTMLElement>(`[role="option"][data-value="${value}"]`)!.click();
+      await settle();
+    };
+    expect(apply().dataset.value).toBe("all");
+    expect(env.q('[data-id="night"] .badge')!.textContent).toBe("All themes");
+    await choose("none");
     expect(env.onuse).toHaveBeenLastCalledWith("");
     env.button("Duplicate").click();
     await settle();
@@ -178,9 +198,12 @@ describe("Syntax Colors tab", () => {
       name: "Night copy",
       light: { keyword: "#123456" },
     });
-    env.button("Adjustments of semola-classic").click();
-    await settle();
+    await choose("only:semola-classic");
     expect(env.disk.get("night-copy")).toMatchObject({ theme: "semola-classic" });
+    expect(env.q('[data-id="night-copy"] .badge')!.textContent).toBe("Only Semola Classic");
+    await choose("all");
+    expect(env.onuse).toHaveBeenLastCalledWith("night-copy");
+    expect((env.disk.get("night-copy") as { theme?: string }).theme).toBeUndefined();
     env.button("Delete").click();
     flushSync();
     expect(env.target.textContent).toContain("Delete this palette?");
@@ -205,7 +228,8 @@ describe("Syntax Colors tab", () => {
     setCurrentLocale("it");
     flushSync();
     expect(env.target.textContent).toContain("Funzione chiamata");
-    expect(env.target.textContent).toContain("Accesso ai membri");
+    expect(env.target.textContent).toContain("Altre categorie (22)");
+    expect(env.target.textContent).toContain("Applica a");
   });
 });
 
@@ -239,7 +263,7 @@ describe("export and import in the tab", () => {
     expect(env.target.textContent).toContain("“Night” imported: 1 colors, 0 ignored");
     expect(env.events).toEqual([
       ["palette.export", { id: "night", outcome: "saved" }],
-      ["palette.import", { outcome: "imported", source: "semola", colors: 1, ignored: 0 }],
+      ["palette.import", { outcome: "imported", source: "palette-file", colors: 1, ignored: 0 }],
     ]);
   });
 
