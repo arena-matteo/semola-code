@@ -39,6 +39,8 @@
     onkeep?: (id: number) => void;
     /** Content of the Settings tab (m1-settings-ui). */
     settingsPanel?: Snippet;
+    /** Content of the Syntax Colors tab (m1-syntax-palettes). */
+    syntaxColorsPanel?: Snippet;
     /** The find box, over the document's editor (m1-editing-essentials). */
     findBox?: Snippet;
   }
@@ -61,6 +63,7 @@
     onreload = () => undefined,
     onkeep = () => undefined,
     settingsPanel,
+    syntaxColorsPanel,
     findBox,
   }: Props = $props();
 
@@ -84,6 +87,7 @@
     size > 0 ? Math.min(100, Math.floor((loaded / size) * 100)) : 100;
 
   const settingsOpen = $derived(docs.tabs.some((tab) => tab.key === "settings"));
+  const syntaxColorsOpen = $derived(docs.tabs.some((tab) => tab.key === "syntaxColors"));
 </script>
 
 <main class="editor-area" aria-label={t("editor.label")}>
@@ -129,6 +133,17 @@
       hidden={docs.active !== "settings"}
     >
       {@render settingsPanel?.()}
+    </div>
+  {/if}
+  {#if syntaxColorsOpen}
+    <div
+      class="document"
+      role="tabpanel"
+      id="editor-panel-syntaxColors"
+      aria-labelledby="editor-tab-syntaxColors"
+      hidden={docs.active !== "syntaxColors"}
+    >
+      {@render syntaxColorsPanel?.()}
     </div>
   {/if}
   {#if shown}

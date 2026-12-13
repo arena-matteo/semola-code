@@ -128,5 +128,6 @@
   "disk.changedDirty": "“{name}” è stato modificato su disco e hai modifiche non salvate. Ricarica le scarta; Mantieni le mie le conserva, e salvando sovrascrivi il disco.",
   "disk.deleted": "“{name}” è stato eliminato dal disco. Il testo resta qui; salvando il file viene ricreato.",
   "disk.reload": "Ricarica",
-  "disk.keep": "Mantieni le mie"
+  "disk.keep": "Mantieni le mie",
+  "syntaxColors.close": "Chiudi Colori della sintassi"
 }

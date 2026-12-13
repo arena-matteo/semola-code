@@ -7,6 +7,12 @@
   import ActivityBar from "./ActivityBar.svelte";
   import EditorArea from "../lib/editor/EditorArea.svelte";
   import SettingsView from "./SettingsView.svelte";
+  import SyntaxColorsView from "./SyntaxColorsView.svelte";
+  import {
+    activePaletteController,
+    SYNTAX_PALETTE_SETTING,
+  } from "./style/syntax-palette-controller";
+  import { highlightKey } from "../lib/editor/highlight";
   import CommandPalette from "./CommandPalette.svelte";
   import InputBox from "./InputBox.svelte";
   import QuickPick, { type QuickPickItem } from "./QuickPick.svelte";
@@ -265,6 +271,27 @@
       settingsView++;
     }
     documents.showSpecial("settings");
+  }
+
+  // The Syntax Colors tab (m1-syntax-palettes): the app's palette and theme controllers.
+  const syntaxLanguages = languages
+    .filter((l) => highlightKey(l) !== null)
+    .map((l) => ({ id: l.id, name: l.name }))
+    .sort((a, b) => a.name.localeCompare(b.name));
+  let syntaxActive = $state("");
+  function openSyntaxColors() {
+    settingsStore = settings ?? activeSettingsStore();
+    syntaxActive = String(settingsStore?.get(SYNTAX_PALETTE_SETTING) ?? "");
+    documents.showSpecial("syntaxColors");
+  }
+  async function usePalette(id: string) {
+    const store = settings ?? activeSettingsStore();
+    try {
+      await store?.update(SYNTAX_PALETTE_SETTING, id);
+      syntaxActive = id;
+    } catch {
+      say(t("syntaxColors.useFailed"), true);
+    }
   }
 
   // What the command modules need from the workbench (src/app/commands/context.ts).
@@ -897,7 +924,7 @@
     return registerHandlers(commands, [
       layoutCommands(() => actions, openPalette),
       fileCommands(files),
-      preferenceCommands(ctx, openSettings, files, runSwitchLanguage),
+      preferenceCommands(ctx, openSettings, files, runSwitchLanguage, openSyntaxColors),
       languageCommands(
         ctx,
         createClearLearning(ctx, learning, languageById),
@@ -1103,8 +1130,24 @@
                 canOpenFile={info !== null}
                 onopenfile={() => void openSettingsFile()}
                 initialQuery={settingsQuery}
+                onsyntaxcolors={openSyntaxColors}
               />
             {/key}
+          {/if}
+        {/snippet}
+        {#snippet syntaxColorsPanel()}
+          {@const palettes = activePaletteController()}
+          {@const themeController = activeThemeController()}
+          {#if palettes && themeController}
+            <SyntaxColorsView
+              controller={palettes}
+              theme={themeController}
+              languages={syntaxLanguages}
+              active={syntaxActive}
+              onuse={usePalette}
+            />
+          {:else}
+            <p class="unavailable">{t("syntaxColors.unavailable")}</p>
           {/if}
         {/snippet}
       </EditorArea>
