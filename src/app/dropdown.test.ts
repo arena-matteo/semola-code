@@ -120,14 +120,17 @@ describe("Dropdown", () => {
 });
 
 describe("components", () => {
-  it("use no native <select>", () => {
+  // m1-syntax-palettes: nor a native color input (its dialog follows the desktop's colors).
+  it("use no native <select> or color input", () => {
     const sources = import.meta.glob<string>("/src/**/*.svelte", {
       query: "?raw",
       import: "default",
       eager: true,
     });
     const offenders = Object.entries(sources)
-      .filter(([, source]) => /<select[\s>]/.test(source.replace(/<!--[\s\S]*?-->/g, "")))
+      .filter(([, source]) =>
+        /<select[\s>]|type=["']color["']/.test(source.replace(/<!--[\s\S]*?-->/g, "")),
+      )
       .map(([file]) => file);
     expect(offenders).toEqual([]);
     expect(Object.keys(sources).length).toBeGreaterThan(10);

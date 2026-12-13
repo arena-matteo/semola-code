@@ -133,7 +133,8 @@ export function detectedLanguage(path: string, text: DocText): string {
 }
 
 /** Tabs that are not documents. */
-export type SpecialTab = "settings";
+/** Tabs that are not files: Settings (m1-settings-ui), Syntax Colors (m1-syntax-palettes). */
+export type SpecialTab = "settings" | "syntaxColors";
 
 /** A tab of the strip: a document (by id) or a special tab. */
 export type TabKey = number | SpecialTab;

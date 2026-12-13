@@ -35,6 +35,10 @@
     "title": "command.workbench.action.openSettings",
     "category": "command.category.preferences"
   },
+  "workbench.action.openSyntaxColors": {
+    "title": "command.workbench.action.openSyntaxColors",
+    "category": "command.category.preferences"
+  },
   "workbench.action.openSettingsJson": {
     "title": "command.workbench.action.openSettingsJson",
     "category": "command.category.preferences"

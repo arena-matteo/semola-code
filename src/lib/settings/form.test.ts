@@ -57,6 +57,7 @@ describe("buildRows", () => {
     expect(rows.map((r) => [r.key, r.control, r.title, r.value, r.modified])).toEqual([
       ["ui.colorScheme", "select", "Color scheme", "system", false],
       ["ui.theme", "text", "Color theme", "semola-classic", false],
+      ["editor.syntaxPalette", "text", "Syntax color palette", "", false],
       ["window.titleBarStyle", "select", "Title bar", "custom", false],
       ["ui.locale", "select", "Interface language", "system", false],
       ["log.captureContent", "checkbox", "Record content in the log", true, false],
@@ -119,6 +120,7 @@ describe("filterRows", () => {
       [
         "ui.colorScheme",
         "ui.theme",
+        "editor.syntaxPalette",
         "window.titleBarStyle",
         "ui.locale",
         "log.captureContent",
@@ -137,6 +139,7 @@ describe("filterRows", () => {
       [
         "ui.colorScheme",
         "ui.theme",
+        "editor.syntaxPalette",
         "window.titleBarStyle",
         "ui.locale",
         "log.captureContent",

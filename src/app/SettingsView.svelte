@@ -19,8 +19,17 @@
     onopenfile: () => void;
     /** Search shown when the view opens (the Full log item opens it on "log"). */
     initialQuery?: string;
+    /** Opens the Syntax Colors tab, linked from editor.syntaxPalette (m1-syntax-palettes). */
+    onsyntaxcolors?: () => void;
   }
-  let { store, schema = SCHEMA, canOpenFile, onopenfile, initialQuery = "" }: Props = $props();
+  let {
+    store,
+    schema = SCHEMA,
+    canOpenFile,
+    onopenfile,
+    initialQuery = "",
+    onsyntaxcolors,
+  }: Props = $props();
 
   let query = $state(untrack(() => initialQuery));
   /** Bumped on every layer change, so the rows are rebuilt. */
@@ -140,6 +149,11 @@
             <span class="default">
               {t("settingsView.default", { value: showValue(row.spec.default) })}
             </span>
+            {#if row.key === "editor.syntaxPalette" && onsyntaxcolors}
+              <button type="button" class="link" onclick={onsyntaxcolors}>
+                {t("settingsView.openSyntaxColors")}
+              </button>
+            {/if}
           {:else}
             <button
               id={id(row, "control")}

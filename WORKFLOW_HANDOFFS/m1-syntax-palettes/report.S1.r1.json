@@ -1,0 +1,169 @@
+{
+  "schema_version": "2.0",
+  "task_id": "m1-syntax-palettes",
+  "handoff_id": "m1-syntax-palettes.report.S1.r1",
+  "revision": 1,
+  "created_at": "2026-12-13T09:00:45Z",
+  "stage": "report",
+  "producer": "Executor",
+  "consumer": "User",
+  "predecessor": {
+    "path": "WORKFLOW_HANDOFFS/m1-syntax-palettes/plan.r1.approved.json",
+    "handoff_id": "m1-syntax-palettes.plan.r1.approved",
+    "revision": 1,
+    "sha256": "6c1b2a401051aae272bf8fa10ec7521d7e0f6ca888b355d488ef83e987d84295"
+  },
+  "intent": {
+    "objective": "An editor in the app for named syntax color palettes (TH-04): 32 categories with fallbacks, light and dark colors, general plus per-language exceptions, live preview with a contrast warning, an app-drawn color picker, a palette used over any color theme or saved as one theme family's adjustments, stored in the data directory, exported to and imported from a JSON file (also a VS Code theme's syntax colors).",
+    "task_class": "substantial"
+  },
+  "scope": {
+    "allowed_paths": [
+      "src",
+      "src-tauri",
+      "README.md",
+      "CHANGELOG.md",
+      "docs/ARCHITECTURE.md",
+      "docs/FEATURES.md",
+      "WORKFLOW_HANDOFFS/m1-syntax-palettes"
+    ],
+    "exclusions": [
+      "Font styles (bold, italic)",
+      "Whole-theme import (m2-theme-import)",
+      "Semantic highlighting from language servers",
+      "File icons (m1-file-icons)"
+    ],
+    "constraints": [
+      "Categories only where a Lezer tag or modifier tells them apart, each falling back to a broader one and finally to the theme's color",
+      "With no palette nothing changes on screen",
+      "A language exception never changes another language",
+      "Order: theme colors < the active family's adjustments < the active palette (owner: both uses)",
+      "Palette files only in <data>/syntax-palettes, atomic writes, validated ids and sizes; the export only to the file the user picks",
+      "Imported files validated (size cap, JSON, colors), never executed",
+      "Contrast below 4.5:1 warned about, not blocked",
+      "No native color input or select in any component",
+      "No palette content in logs beyond ids and counts",
+      "IT and EN strings (parity test)",
+      "Verification commands are single exact commands",
+      "Every edited file must be inside the current step's paths",
+      "Merge only after green CI on the three systems and the owner's check",
+      "No-reply identity only"
+    ]
+  },
+  "context": {
+    "facts": [],
+    "assumptions": [],
+    "blocking_unknowns": []
+  },
+  "artifacts": [
+    {
+      "id": "PLAN",
+      "path": "WORKFLOW_HANDOFFS/m1-syntax-palettes/plan.r1.approved.json",
+      "purpose": "Approved plan executed by this report",
+      "sha256": "6c1b2a401051aae272bf8fa10ec7521d7e0f6ca888b355d488ef83e987d84295"
+    }
+  ],
+  "acceptance_criteria": [
+    {
+      "id": "AC1",
+      "condition": "THINK 1, 2: 32 categories as CSS variables with fallbacks to the 17 theme tokens, syntax.ts mapping each tag to its category, editors carrying data-language, the palette model (parse, validate, serialize) and its stylesheet (general and per-language rules, light and dark); nothing changes on screen without a palette; tests; npm run verify passes.",
+      "verification": {
+        "kind": "command",
+        "instruction": "npm run verify",
+        "expected_result": "exit 0",
+        "match": {
+          "exit_code": 0
+        }
+      }
+    },
+    {
+      "id": "AC2",
+      "condition": "THINK 3, 4: Rust list/write/delete of <data>/syntax-palettes (limits, ids, atomic) through the gateway with the contract test and bindings; IPC client; setting editor.syntaxPalette; the controller applying theme < adjustments < active palette at once and logging ids; tests; npm run verify passes.",
+      "verification": {
+        "kind": "command",
+        "instruction": "npm run verify",
+        "expected_result": "exit 0",
+        "match": {
+          "exit_code": 0
+        }
+      }
+    },
+    {
+      "id": "AC3",
+      "condition": "THINK 5, 6, 8: the Syntax Colors tab (palettes list and actions, scope General or a language, 32 categories with light and dark colors, inherited colors, preview samples, contrast warnings, use, save as a family's adjustments, autosave), the command and the Settings link, the app-drawn color picker (keyboard, ARIA), IT/EN, no native color input; tests; npm run verify passes.",
+      "verification": {
+        "kind": "command",
+        "instruction": "npm run verify",
+        "expected_result": "exit 0",
+        "match": {
+          "exit_code": 0
+        }
+      }
+    },
+    {
+      "id": "AC4",
+      "condition": "THINK 7: export through pick_save_file and write_file; import through pick_open_file and read_file of our format or a VS Code theme's tokenColors and semanticTokenColors, with a report; validation and size cap; events without content; tests; npm run verify passes.",
+      "verification": {
+        "kind": "command",
+        "instruction": "npm run verify",
+        "expected_result": "exit 0",
+        "match": {
+          "exit_code": 0
+        }
+      }
+    },
+    {
+      "id": "AC5",
+      "condition": "THINK 10: README, ARCHITECTURE, CHANGELOG, FEATURES TH-04 delivered; npm run verify passes.",
+      "verification": {
+        "kind": "command",
+        "instruction": "npm run verify",
+        "expected_result": "exit 0",
+        "match": {
+          "exit_code": 0
+        }
+      }
+    },
+    {
+      "id": "AC6",
+      "condition": "THINK 11: the owner's check recorded; PR into env/dev, CI green on Ubuntu, macOS and Windows, squash-merge.",
+      "verification": {
+        "kind": "command",
+        "instruction": "gh run list --branch feat/m1-syntax-palettes --workflow CI --limit 1",
+        "expected_result": "the latest run is listed",
+        "match": {
+          "exit_code": 0
+        }
+      }
+    }
+  ],
+  "approval": {
+    "status": "pending",
+    "evidence": null
+  },
+  "payload": {
+    "plan_ref": "PLAN",
+    "step_id": "S1",
+    "status": "PASS",
+    "correction_cycles": 2,
+    "changed_paths": [
+      "src/lib/editor/highlight.ts",
+      "src/lib/editor/palettes.test.ts",
+      "src/lib/editor/palettes.ts",
+      "src/lib/editor/syntax.ts"
+    ],
+    "results": [
+      {
+        "criterion_ref": "AC1",
+        "status": "PASS",
+        "evidence": "exit_code=0; output_sha256=a979ff89ac33a82e36ed3bee19cb4bbdc158b51703d0ec72dfbe35db36183f4a; syntax.ts: SYNTAX_CATEGORIES (32: comment, docComment, keyword, controlKeyword, definitionKeyword, modifier, atom, string, escape, regexp, number, type, primitiveType, className, namespace, variable, variableDefinition, constant, property, functionCall, functionDefinition, method, operator, derefOperator, punctuation, bracket, tag, attribute, meta, heading, link, invalid), each rule colored var(--wb-syntax-c-<id>, parent, theme token); SYNTAX_TAGS derived per theme token; highlight.ts puts data-language on the highlighted editor (removed when plain); palettes.ts: model v1, parsePalette (ids, #rrggbb, known categories, language ids restricted so they cannot break the CSS selector), serializePalette, mergeLayers (a higher layer's general color also beats a lower layer's exception), paletteCss (:root and .cm-editor[data-language] rules). Tests: 32 categories and fallback chains, every one of 55 tags shows the theme token it showed before, the most specific category wins, model, stylesheet, layering, data-language. Defect found and fixed (pre-existing since m1-syntax-highlighting): a second HighlightStyle rule for the same tag replaced the first, so Markdown headings and links had bold or underline but never the theme's heading and link color; the style now sits in the category's rule (visible change: headings and links take the theme colors). npm run verify exit 0 (961 tests). Two cycles: the test helper read only the first class; the data-language test needed the language compartment.",
+        "evidence_ref": {
+          "path": "WORKFLOW_HANDOFFS/m1-syntax-palettes/evidence/S1.AC1.r1.json",
+          "sha256": "fbdfc984a82c7de529f453484b5d89430d8e474e5018d4ad54aaee9c28da7d60"
+        }
+      }
+    ],
+    "next_step": "S2"
+  },
+  "next_action": "Human reviews the report; the next step starts only on an explicit go-ahead."
+}
