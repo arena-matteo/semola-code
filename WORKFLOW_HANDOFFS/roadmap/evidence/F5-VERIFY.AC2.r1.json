@@ -1,0 +1,18 @@
+{
+  "schema": 1,
+  "task_id": "roadmap",
+  "plan_path": "WORKFLOW_HANDOFFS/roadmap/plan.r5.approved.json",
+  "plan_sha256": "10574cbd37a06c2b0187d4a523c95cd7012156ae4132670fea5ab683f9a5ddbb",
+  "step_id": "F5-VERIFY",
+  "criterion_ref": "AC2",
+  "command": "python3 -I WORKFLOW_HANDOFFS/roadmap/checks/check_roadmap.py",
+  "cwd": ".",
+  "started_at": "2026-12-13T08:39:32Z",
+  "duration_seconds": 0.032,
+  "exit_code": 0,
+  "timed_out": false,
+  "output_tail": "tasks=75 unique=True must_ids=42 covered=42 (100%)\nALL PASS\n",
+  "output_sha256": "b37a99b14d380eb2c2dacf8ca001ce6bf9bb69d576146b011ff2b90767cce3d1",
+  "match": null,
+  "match_result": null
+}
