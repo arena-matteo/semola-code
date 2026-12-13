@@ -1,0 +1,578 @@
+{
+  "schema_version": "2.0",
+  "task_id": "m1-syntax-palettes",
+  "intent": {
+    "objective": "An editor in the app for named syntax color palettes (TH-04): 32 categories with fallbacks, light and dark colors, general plus per-language exceptions, live preview with a contrast warning, an app-drawn color picker, a palette used over any color theme or saved as one theme family's adjustments, stored in the data directory, exported to and imported from a JSON file (also a VS Code theme's syntax colors).",
+    "task_class": "substantial"
+  },
+  "scope": {
+    "allowed_paths": [
+      "src",
+      "src-tauri",
+      "README.md",
+      "CHANGELOG.md",
+      "docs/ARCHITECTURE.md",
+      "docs/FEATURES.md",
+      "WORKFLOW_HANDOFFS/m1-syntax-palettes"
+    ],
+    "exclusions": [
+      "Font styles (bold, italic)",
+      "Whole-theme import (m2-theme-import)",
+      "Semantic highlighting from language servers",
+      "File icons (m1-file-icons)"
+    ],
+    "constraints": [
+      "Categories only where a Lezer tag or modifier tells them apart, each falling back to a broader one and finally to the theme's color",
+      "With no palette nothing changes on screen",
+      "A language exception never changes another language",
+      "Order: theme colors < the active family's adjustments < the active palette (owner: both uses)",
+      "Palette files only in <data>/syntax-palettes, atomic writes, validated ids and sizes; the export only to the file the user picks",
+      "Imported files validated (size cap, JSON, colors), never executed",
+      "Contrast below 4.5:1 warned about, not blocked",
+      "No native color input or select in any component",
+      "No palette content in logs beyond ids and counts",
+      "IT and EN strings (parity test)",
+      "Verification commands are single exact commands",
+      "Every edited file must be inside the current step's paths",
+      "Merge only after green CI on the three systems and the owner's check",
+      "No-reply identity only",
+      "CR-001 (revision 2): only the Syntax Colors tab, one log value, their tests, strings and docs change; palette files, the setting, the order of layers, the categories, the color picker and the export/import formats unchanged"
+    ]
+  },
+  "context": {
+    "facts": [
+      {
+        "id": "F1",
+        "statement": "The owner chose a tab like Settings for the editor and an app-drawn color picker; in EV-004: about 30 categories, general plus per-language exceptions, light and dark, a palette used over any theme and as one theme's adjustments, export and import.",
+        "source_ref": "A1",
+        "locator": "Owner's decisions"
+      },
+      {
+        "id": "F2",
+        "statement": "Syntax colors are 17 --wb-syntax-* CSS variables set by the theme controller and read by one HighlightStyle; CodeMirror applies the most specific matching rule.",
+        "source_ref": "A2",
+        "locator": "Evidence"
+      },
+      {
+        "id": "F3",
+        "statement": "pick_save_file and pick_open_file put the chosen file in scope, so write_file and read_file can export and import without a new unscoped command.",
+        "source_ref": "A2",
+        "locator": "Evidence"
+      },
+      {
+        "id": "F4",
+        "statement": "After the S6 check the owner asked for a simpler tab: click a token in the preview, one variant at a time, essential and advanced categories, one Apply to.",
+        "source_ref": "A5",
+        "locator": "Trigger"
+      }
+    ],
+    "assumptions": [
+      "U1: CSS rules on .cm-editor[data-language] override root variables for that editor only (standard CSS custom-property inheritance)."
+    ],
+    "blocking_unknowns": []
+  },
+  "artifacts": [
+    {
+      "id": "A1",
+      "path": "WORKFLOW_HANDOFFS/m1-syntax-palettes/REQUEST.md",
+      "purpose": "Owner request and decisions"
+    },
+    {
+      "id": "A2",
+      "path": "WORKFLOW_HANDOFFS/m1-syntax-palettes/THINK.md",
+      "purpose": "Decision record"
+    },
+    {
+      "id": "A3",
+      "path": "WORKFLOW_HANDOFFS/roadmap/change/THINK.r5.md",
+      "purpose": "EV-004 decisions"
+    },
+    {
+      "id": "A4",
+      "path": "WORKFLOW_HANDOFFS/m1-syntax-palettes/change/change-record.r2.json",
+      "purpose": "Change record CR-001 (change request: a simpler Syntax Colors tab)"
+    },
+    {
+      "id": "A5",
+      "path": "WORKFLOW_HANDOFFS/m1-syntax-palettes/change/THINK.r2.md",
+      "purpose": "Decision record of CR-001, with the contingencies statement"
+    }
+  ],
+  "acceptance_criteria": [
+    {
+      "id": "AC1",
+      "condition": "THINK 1, 2: 32 categories as CSS variables with fallbacks to the 17 theme tokens, syntax.ts mapping each tag to its category, editors carrying data-language, the palette model (parse, validate, serialize) and its stylesheet (general and per-language rules, light and dark); nothing changes on screen without a palette; tests; npm run verify passes.",
+      "verification": {
+        "kind": "command",
+        "instruction": "npm run verify",
+        "expected_result": "exit 0",
+        "match": {
+          "exit_code": 0
+        }
+      }
+    },
+    {
+      "id": "AC2",
+      "condition": "THINK 3, 4: Rust list/write/delete of <data>/syntax-palettes (limits, ids, atomic) through the gateway with the contract test and bindings; IPC client; setting editor.syntaxPalette; the controller applying theme < adjustments < active palette at once and logging ids; tests; npm run verify passes.",
+      "verification": {
+        "kind": "command",
+        "instruction": "npm run verify",
+        "expected_result": "exit 0",
+        "match": {
+          "exit_code": 0
+        }
+      }
+    },
+    {
+      "id": "AC3",
+      "condition": "THINK 5, 6, 8: the Syntax Colors tab (palettes list and actions, scope General or a language, 32 categories with light and dark colors, inherited colors, preview samples, contrast warnings, use, save as a family's adjustments, autosave), the command and the Settings link, the app-drawn color picker (keyboard, ARIA), IT/EN, no native color input; tests; npm run verify passes.",
+      "verification": {
+        "kind": "command",
+        "instruction": "npm run verify",
+        "expected_result": "exit 0",
+        "match": {
+          "exit_code": 0
+        }
+      }
+    },
+    {
+      "id": "AC4",
+      "condition": "THINK 7: export through pick_save_file and write_file; import through pick_open_file and read_file of our format or a VS Code theme's tokenColors and semanticTokenColors, with a report; validation and size cap; events without content; tests; npm run verify passes.",
+      "verification": {
+        "kind": "command",
+        "instruction": "npm run verify",
+        "expected_result": "exit 0",
+        "match": {
+          "exit_code": 0
+        }
+      }
+    },
+    {
+      "id": "AC5",
+      "condition": "THINK 10: README, ARCHITECTURE, CHANGELOG, FEATURES TH-04 delivered; npm run verify passes.",
+      "verification": {
+        "kind": "command",
+        "instruction": "npm run verify",
+        "expected_result": "exit 0",
+        "match": {
+          "exit_code": 0
+        }
+      }
+    },
+    {
+      "id": "AC6",
+      "condition": "THINK 11: the owner's check recorded; PR into env/dev, CI green on Ubuntu, macOS and Windows, squash-merge.",
+      "verification": {
+        "kind": "command",
+        "instruction": "gh run list --branch feat/m1-syntax-palettes --workflow CI --limit 1",
+        "expected_result": "the latest run is listed",
+        "match": {
+          "exit_code": 0
+        }
+      }
+    },
+    {
+      "id": "CR1",
+      "condition": "CR-001 THINK r2 12, 13, 15, 16: a Light/Dark switch with one preview for the chosen variant; ten essential categories shown and the other 22 under More categories; one Apply to drop-down per palette (Not applied, All themes, Only <active family>) replacing Use and Adjustments, the list showing each palette's state; palette.import source palette-file; IT/EN; tests; npm run verify passes.",
+      "verification": {
+        "kind": "command",
+        "instruction": "npm run verify",
+        "expected_result": "exit 0",
+        "match": {
+          "exit_code": 0
+        }
+      }
+    },
+    {
+      "id": "CR2",
+      "condition": "CR-001 THINK r2 14: hovering a token in the preview names its category; a click selects that category (More categories opens if needed, the row is highlighted and scrolled to) and opens its color picker; plain text does nothing; tests; npm run verify passes.",
+      "verification": {
+        "kind": "command",
+        "instruction": "npm run verify",
+        "expected_result": "exit 0",
+        "match": {
+          "exit_code": 0
+        }
+      }
+    },
+    {
+      "id": "CR3",
+      "condition": "CR-001 THINK r2 17: README Syntax colors and the CHANGELOG entry describe the simpler tab; npm run verify passes.",
+      "verification": {
+        "kind": "command",
+        "instruction": "npm run verify",
+        "expected_result": "exit 0",
+        "match": {
+          "exit_code": 0
+        }
+      }
+    },
+    {
+      "id": "CR4",
+      "condition": "CR-001: the owner's check of the simpler tab recorded; the PR into env/dev green on Ubuntu, macOS and Windows.",
+      "verification": {
+        "kind": "command",
+        "instruction": "gh run list --branch change/m1-syntax-palettes-ux --workflow CI --limit 1",
+        "expected_result": "the latest run is listed",
+        "match": {
+          "exit_code": 0
+        }
+      }
+    },
+    {
+      "id": "REG1",
+      "condition": "CR-001: the suite palettes-ux (every test of the palette test files by name and npm run verify) has no check that passed before and not after.",
+      "verification": {
+        "kind": "command",
+        "instruction": "bash WORKFLOW_HANDOFFS/m1-syntax-palettes/change/checks/run_suite.sh post WORKFLOW_HANDOFFS/m1-syntax-palettes/change/runs/post.r2.json",
+        "expected_result": "exit 0, every check PASS",
+        "match": {
+          "exit_code": 0
+        }
+      }
+    }
+  ],
+  "approval": {
+    "status": "pending",
+    "evidence": null
+  },
+  "revision": 2,
+  "created_at": "2026-12-13T16:40:23Z",
+  "predecessor": {
+    "path": "WORKFLOW_HANDOFFS/m1-syntax-palettes/prompt.r1.json",
+    "handoff_id": "m1-syntax-palettes.prompt.r1",
+    "revision": 1
+  },
+  "handoff_id": "m1-syntax-palettes.plan.r2",
+  "stage": "plan",
+  "producer": "Planner",
+  "consumer": "Executor",
+  "payload": {
+    "summary": "14 steps (revision 2): S1-S6 done (revision 1); change CR-001 (change request, owner 2026-12-13) F1-F8: a simpler Syntax Colors tab: one variant at a time with one larger preview, ten essential categories and the rest under More categories, a click on a token in the preview opens its color, one Apply to instead of Use and Adjustments; the import's log value renamed; docs; the owner's check and CI; certificate. Risk HIGH (unchanged from revision 1; this change only touches the tab, one log value and docs). Rollback: revert the squash commit.",
+    "decision_record": "A5",
+    "risk": {
+      "level": "HIGH",
+      "triggers": [
+        "file-system writes"
+      ]
+    },
+    "steps": [
+      {
+        "id": "S1",
+        "action": "THINK 1, 2: src/lib/editor/syntax.ts with the 32 categories (CSS variables falling back to the 17 theme tokens) and the tag mapping; editors carry data-language following the document's language; src/lib/editor/palettes.ts (model, parse/validate/serialize, stylesheet with general and per-language rules for light and dark); tests (fallbacks, most specific tag, stylesheet, no change without a palette).",
+        "paths": [
+          "src",
+          "WORKFLOW_HANDOFFS/m1-syntax-palettes/evidence"
+        ],
+        "depends_on": [],
+        "acceptance_refs": [
+          "AC1"
+        ],
+        "verification": {
+          "kind": "command",
+          "instruction": "npm run verify",
+          "expected_result": "exit 0",
+          "match": {
+            "exit_code": 0
+          }
+        }
+      },
+      {
+        "id": "S2",
+        "action": "THINK 3, 4: semola-settings list_syntax_palettes, write_syntax_palette, delete_syntax_palette (<data>/syntax-palettes, .json only, no subfolders or links, 100 files of 256 KB, id pattern, atomic) with Rust tests; gateway commands, bindings, contract test; src/lib/ipc client; setting editor.syntaxPalette (IT/EN); the palette controller (theme < active family's adjustments < active palette, light/dark from the scheme, applied at once, syntax.palette logged with ids); tests.",
+        "paths": [
+          "src",
+          "src-tauri",
+          "WORKFLOW_HANDOFFS/m1-syntax-palettes/evidence"
+        ],
+        "depends_on": [
+          "S1"
+        ],
+        "acceptance_refs": [
+          "AC2"
+        ],
+        "verification": {
+          "kind": "command",
+          "instruction": "npm run verify",
+          "expected_result": "exit 0",
+          "match": {
+            "exit_code": 0
+          }
+        }
+      },
+      {
+        "id": "S3",
+        "action": "THINK 5, 6, 8: SpecialTab syntaxColors and SyntaxColorsView.svelte (palettes list: new, duplicate, rename, delete, use, Theme colors; scope General or a language through Dropdown; 32 grouped categories with light and dark swatches, inherited colors, reset; preview samples in light and dark; contrast warnings; save as the active family's adjustments; autosave); ColorPicker.svelte (saturation/value square, hue slider, hex field, theme swatches, keyboard, ARIA); command workbench.action.openSyntaxColors and the Settings link; IT/EN; a test against native color inputs; tests.",
+        "paths": [
+          "src",
+          "WORKFLOW_HANDOFFS/m1-syntax-palettes/evidence"
+        ],
+        "depends_on": [
+          "S2"
+        ],
+        "acceptance_refs": [
+          "AC3"
+        ],
+        "verification": {
+          "kind": "command",
+          "instruction": "npm run verify",
+          "expected_result": "exit 0",
+          "match": {
+            "exit_code": 0
+          }
+        }
+      },
+      {
+        "id": "S4",
+        "action": "THINK 7: export (pick_save_file, write_file, suggested <name>.semola-palette.json) and import (pick_open_file, read_file, 1 MB cap; our format or a VS Code theme's tokenColors and semanticTokenColors mapped to the categories, the file's type as the variant) with a report; palette.export and palette.import events without content; tests (round trip, VS Code import, invalid files).",
+        "paths": [
+          "src",
+          "WORKFLOW_HANDOFFS/m1-syntax-palettes/evidence"
+        ],
+        "depends_on": [
+          "S3"
+        ],
+        "acceptance_refs": [
+          "AC4"
+        ],
+        "verification": {
+          "kind": "command",
+          "instruction": "npm run verify",
+          "expected_result": "exit 0",
+          "match": {
+            "exit_code": 0
+          }
+        }
+      },
+      {
+        "id": "S5",
+        "action": "THINK 10: README (Syntax colors), docs/ARCHITECTURE.md (Themes), CHANGELOG.md, docs/FEATURES.md TH-04 delivered.",
+        "paths": [
+          "README.md",
+          "CHANGELOG.md",
+          "docs/ARCHITECTURE.md",
+          "docs/FEATURES.md",
+          "WORKFLOW_HANDOFFS/m1-syntax-palettes/evidence"
+        ],
+        "depends_on": [
+          "S4"
+        ],
+        "acceptance_refs": [
+          "AC5"
+        ],
+        "verification": {
+          "kind": "command",
+          "instruction": "npm run verify",
+          "expected_result": "exit 0",
+          "match": {
+            "exit_code": 0
+          }
+        }
+      },
+      {
+        "id": "S6",
+        "action": "THINK 11: the owner's check in the debug build recorded in evidence/S6.owner-check.txt; PR into env/dev; CI green on the three systems recorded; squash-merge (record committed and pushed first, PR head checked); branch deleted.",
+        "paths": [
+          "WORKFLOW_HANDOFFS/m1-syntax-palettes"
+        ],
+        "depends_on": [
+          "S5"
+        ],
+        "acceptance_refs": [
+          "AC6"
+        ],
+        "verification": {
+          "kind": "command",
+          "instruction": "gh run list --branch feat/m1-syntax-palettes --workflow CI --limit 1",
+          "expected_result": "the latest run is listed",
+          "match": {
+            "exit_code": 0
+          }
+        }
+      },
+      {
+        "id": "F1-BASE",
+        "action": "CR-001 baseline: change/checks/run_suite.sh (suite palettes-ux: each test of the palette test files by name through Vitest JUnit, and npm run verify) run on unchanged code into change/runs/baseline.r2.json; no product change.",
+        "paths": [
+          "WORKFLOW_HANDOFFS/m1-syntax-palettes/change/checks",
+          "WORKFLOW_HANDOFFS/m1-syntax-palettes/change/runs"
+        ],
+        "depends_on": [
+          "S6"
+        ],
+        "acceptance_refs": [
+          "REG1"
+        ],
+        "verification": {
+          "kind": "command",
+          "instruction": "bash WORKFLOW_HANDOFFS/m1-syntax-palettes/change/checks/run_suite.sh baseline WORKFLOW_HANDOFFS/m1-syntax-palettes/change/runs/baseline.r2.json",
+          "expected_result": "exit 0, every check PASS",
+          "match": {
+            "exit_code": 0
+          }
+        }
+      },
+      {
+        "id": "F2-CHANGE",
+        "action": "CR-001 THINK r2 12, 13, 15, 16: SyntaxColorsView.svelte with the Light/Dark switch and one preview, the ten essential categories and More categories, the Apply to drop-down (and the list's state), palette-import.ts source palette-file; strings IT/EN; tests updated.",
+        "paths": [
+          "src",
+          "WORKFLOW_HANDOFFS/m1-syntax-palettes/evidence"
+        ],
+        "depends_on": [
+          "F1-BASE"
+        ],
+        "acceptance_refs": [
+          "CR1"
+        ],
+        "verification": {
+          "kind": "command",
+          "instruction": "npm run verify",
+          "expected_result": "exit 0",
+          "match": {
+            "exit_code": 0
+          }
+        }
+      },
+      {
+        "id": "F3-CHANGE",
+        "action": "CR-001 THINK r2 14: the preview names the category under the pointer and a click opens that category's color picker (More categories opened, row highlighted and scrolled into view); a map from highlight classes to categories; tests.",
+        "paths": [
+          "src",
+          "WORKFLOW_HANDOFFS/m1-syntax-palettes/evidence"
+        ],
+        "depends_on": [
+          "F2-CHANGE"
+        ],
+        "acceptance_refs": [
+          "CR2"
+        ],
+        "verification": {
+          "kind": "command",
+          "instruction": "npm run verify",
+          "expected_result": "exit 0",
+          "match": {
+            "exit_code": 0
+          }
+        }
+      },
+      {
+        "id": "F4-CHANGE",
+        "action": "CR-001 THINK r2 17: README Syntax colors and the CHANGELOG entry.",
+        "paths": [
+          "README.md",
+          "CHANGELOG.md",
+          "WORKFLOW_HANDOFFS/m1-syntax-palettes/evidence"
+        ],
+        "depends_on": [
+          "F3-CHANGE"
+        ],
+        "acceptance_refs": [
+          "CR3"
+        ],
+        "verification": {
+          "kind": "command",
+          "instruction": "npm run verify",
+          "expected_result": "exit 0",
+          "match": {
+            "exit_code": 0
+          }
+        }
+      },
+      {
+        "id": "F5-VERIFY",
+        "action": "CR-001: re-verify the reopened S1-S5 with npm run verify.",
+        "paths": [
+          "src",
+          "WORKFLOW_HANDOFFS/m1-syntax-palettes/evidence"
+        ],
+        "depends_on": [
+          "F4-CHANGE"
+        ],
+        "acceptance_refs": [
+          "AC1",
+          "AC2",
+          "AC3",
+          "AC4",
+          "AC5"
+        ],
+        "verification": {
+          "kind": "command",
+          "instruction": "npm run verify",
+          "expected_result": "exit 0",
+          "match": {
+            "exit_code": 0
+          }
+        }
+      },
+      {
+        "id": "F6-CHECK",
+        "action": "CR-001: the owner's check of the simpler tab in the debug build recorded in evidence/F6.owner-check.txt; PR change/m1-syntax-palettes-ux into env/dev; CI green on the three systems recorded.",
+        "paths": [
+          "WORKFLOW_HANDOFFS/m1-syntax-palettes/evidence"
+        ],
+        "depends_on": [
+          "F5-VERIFY"
+        ],
+        "acceptance_refs": [
+          "CR4"
+        ],
+        "verification": {
+          "kind": "command",
+          "instruction": "gh run list --branch change/m1-syntax-palettes-ux --workflow CI --limit 1",
+          "expected_result": "the latest run is listed",
+          "match": {
+            "exit_code": 0
+          }
+        }
+      },
+      {
+        "id": "F7-POST",
+        "action": "CR-001: run the same suite into change/runs/post.r2.json.",
+        "paths": [
+          "WORKFLOW_HANDOFFS/m1-syntax-palettes/change/runs"
+        ],
+        "depends_on": [
+          "F6-CHECK"
+        ],
+        "acceptance_refs": [
+          "REG1"
+        ],
+        "verification": {
+          "kind": "command",
+          "instruction": "bash WORKFLOW_HANDOFFS/m1-syntax-palettes/change/checks/run_suite.sh post WORKFLOW_HANDOFFS/m1-syntax-palettes/change/runs/post.r2.json",
+          "expected_result": "exit 0, every check PASS",
+          "match": {
+            "exit_code": 0
+          }
+        }
+      },
+      {
+        "id": "F8-CERT",
+        "action": "CR-001: certify_change.py on change/change-record.r2.json (dry run, then --write); record committed and pushed, PR head checked, squash-merge, branch deleted.",
+        "paths": [
+          "WORKFLOW_HANDOFFS/m1-syntax-palettes/change"
+        ],
+        "depends_on": [
+          "F7-POST"
+        ],
+        "acceptance_refs": [
+          "CR1",
+          "CR2",
+          "CR3",
+          "CR4",
+          "REG1"
+        ],
+        "verification": {
+          "kind": "command",
+          "instruction": "python3 skills/change-assurance/certify_change.py WORKFLOW_HANDOFFS/m1-syntax-palettes/change/change-record.r2.json",
+          "expected_result": "exit 0",
+          "match": {
+            "exit_code": 0
+          }
+        }
+      }
+    ]
+  },
+  "next_action": "Owner approves plan r2 (CR-001); then the Executor runs F1-BASE."
+}

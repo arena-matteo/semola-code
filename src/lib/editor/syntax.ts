@@ -169,3 +169,31 @@ export const syntaxStyle = HighlightStyle.define([
 export function syntaxColors(): Extension {
   return syntaxHighlighting(syntaxStyle);
 }
+
+let classes: Map<string, CategoryId> | null = null;
+
+/**
+ * The category of a token span's highlight class (m1-syntax-palettes CR-001, THINK r2 14): the
+ * preview of the Syntax Colors tab tells which category the user points at. Null for a class of
+ * no category (plain text, bold, italic).
+ */
+export function categoryOfClass(cls: string): CategoryId | null {
+  if (!classes) {
+    classes = new Map();
+    for (const c of SYNTAX_CATEGORIES)
+      for (const tag of c.tags) {
+        const name = syntaxStyle.style([tag]);
+        if (name && !classes.has(name)) classes.set(name, c.id);
+      }
+  }
+  return classes.get(cls) ?? null;
+}
+
+/** The category of the token at `element` (its own span or the nearest one around it). */
+export function categoryAt(element: Element | null, stop: Element): CategoryId | null {
+  for (let e = element; e && e !== stop; e = e.parentElement) {
+    const id = categoryOfClass(e.className) ?? [...e.classList].map(categoryOfClass).find(Boolean);
+    if (id) return id;
+  }
+  return null;
+}

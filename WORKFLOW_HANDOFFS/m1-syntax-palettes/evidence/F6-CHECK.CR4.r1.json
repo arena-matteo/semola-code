@@ -1,0 +1,20 @@
+{
+  "schema": 1,
+  "task_id": "m1-syntax-palettes",
+  "plan_path": "WORKFLOW_HANDOFFS/m1-syntax-palettes/plan.r2.approved.json",
+  "plan_sha256": "553fc3785901af3facc0723b68af2e17837ca21cf029c309db1bfd04cb13fa8e",
+  "step_id": "F6-CHECK",
+  "criterion_ref": "CR4",
+  "command": "gh run list --branch change/m1-syntax-palettes-ux --workflow CI --limit 1",
+  "cwd": ".",
+  "started_at": "2026-12-13T17:50:26Z",
+  "duration_seconds": 0.802,
+  "exit_code": 0,
+  "timed_out": false,
+  "output_tail": "completed\tsuccess\tfeat: a simpler Syntax Colors tab (m1-syntax-palettes CR-001)\tCI\tchange/m1-syntax-palettes-ux\tpull_request\t49142384456\t5m7s\t2026-12-13T17:44:55Z\n",
+  "output_sha256": "aa831b9edcaded3fc427547225e6a695562519b4d3c93e37cb76c12f84c37c40",
+  "match": {
+    "exit_code": 0
+  },
+  "match_result": true
+}

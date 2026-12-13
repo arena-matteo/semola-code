@@ -21,7 +21,7 @@ describe("export and import", () => {
     const text = exportPalette(p);
     expect(text.endsWith("\n")).toBe(true);
     const r = importPalette(JSON.parse(text), { ...opts, id: "night-2" })!;
-    expect(r).toMatchObject({ source: "semola", colors: 3, ignored: 0 });
+    expect(r).toMatchObject({ source: "palette-file", colors: 3, ignored: 0 });
     const expected: SyntaxPalette = { ...p, id: "night-2" };
     delete expected.theme;
     expect(r.palette).toEqual(expected);

@@ -4,12 +4,13 @@
   // light and a dark color each (unset: the inherited color, shown dimmed), a preview of a sample
   // in both variants and a warning where the contrast with the editor background is below 4.5:1.
   // Edits are saved after a short pause and applied at once (open files too).
-  import { onDestroy, untrack } from "svelte";
+  import { onDestroy, tick, untrack } from "svelte";
   import { EditorState } from "@codemirror/state";
   import { EditorView } from "@codemirror/view";
   import { t } from "../lib/i18n";
   import {
     SYNTAX_CATEGORIES,
+    categoryAt,
     categoryVariable,
     syntaxColors,
     type CategoryId,
@@ -29,6 +30,7 @@
   import type { Palette } from "./style/themes";
   import { contrast } from "./style/tokens";
   import Dropdown from "./Dropdown.svelte";
+  import { familyLabel } from "./commands/theme";
   import { exportPalette, importPalette } from "./style/palette-import";
   import {
     isLarge,
@@ -98,6 +100,23 @@
     ["markup", ["tag", "attribute", "heading", "link"]],
     ["other", ["meta", "invalid"]],
   ];
+  /** Shown first (CR-001, THINK r2 13); the others are under More categories. */
+  const ESSENTIAL: CategoryId[] = [
+    "comment",
+    "keyword",
+    "string",
+    "number",
+    "type",
+    "className",
+    "functionCall",
+    "functionDefinition",
+    "variable",
+    "operator",
+  ];
+  const MORE = GROUPS.map(
+    ([group, ids]) =>
+      [group, ids.filter((id) => !ESSENTIAL.includes(id))] as [string, CategoryId[]],
+  ).filter(([, ids]) => ids.length > 0);
   const VARIANTS: Variant[] = ["light", "dark"];
   const categories = new Map<string, SyntaxCategory>(SYNTAX_CATEGORIES.map((c) => [c.id, c]));
 
@@ -108,7 +127,23 @@
   let selectedId = $state(untrack(() => active || ($palettes[0]?.id ?? "")));
   let draft = $state<SyntaxPalette | null>(null);
   let scope = $state("");
-  let picker = $state<{ category: CategoryId; variant: Variant } | null>(null);
+  let picker = $state<CategoryId | null>(null);
+  /** The variant being edited (CR-001, THINK r2 12): the one in use when the tab opens. */
+  let variant = $state<Variant>(untrack(() => theme.current().scheme));
+  let moreOpen = $state(false);
+  /** The category under the pointer in the preview (CR-001, THINK r2 14). */
+  let hovered = $state<CategoryId | null>(null);
+  let rows: HTMLDivElement | undefined = $state();
+
+  /** A click on a token edits its category: opened, highlighted and shown in the list. */
+  async function pickFromPreview(target: EventTarget | null) {
+    const id = previewEl ? categoryAt(target as Element | null, previewEl) : null;
+    if (!id) return;
+    if (!ESSENTIAL.includes(id)) moreOpen = true;
+    picker = id;
+    await tick();
+    rows?.querySelector(`[data-category="${id}"]`)?.scrollIntoView?.({ block: "nearest" });
+  }
   let confirmDelete = $state(false);
   let message = $state("");
   let timer: ReturnType<typeof setTimeout> | undefined;
@@ -265,58 +300,76 @@
     });
   }
 
-  function toggleAdjustments() {
-    edit((p) => {
-      if (p.theme === themeState.family) delete p.theme;
-      else p.theme = themeState.family;
-    });
-    clearTimeout(timer);
-    void save(structuredClone($state.snapshot(draft!)) as SyntaxPalette);
+  /** How a palette is applied (CR-001, THINK r2 15): "none", "all" or "only:<family>". */
+  function applyMode(p: SyntaxPalette): string {
+    if (p.id === active) return "all";
+    return p.theme ? `only:${p.theme}` : "none";
   }
+  const familyName = (id: string) => {
+    const family = theme.families().find((f) => f.id === id);
+    return family ? familyLabel(family) : id;
+  };
+  async function setApply(mode: string) {
+    if (!draft) return;
+    const id = draft.id;
+    const family = mode.startsWith("only:") ? mode.slice(5) : undefined;
+    if (draft.theme !== family) {
+      edit((p) => {
+        if (family) p.theme = family;
+        else delete p.theme;
+      });
+      clearTimeout(timer);
+      await save(structuredClone($state.snapshot(draft)) as SyntaxPalette);
+    }
+    if (mode === "all" && active !== id) await onuse(id);
+    else if (mode !== "all" && active === id) await onuse("");
+  }
+  const applyOptions = $derived([
+    { value: "none", label: t("syntaxColors.applyNone") },
+    { value: "all", label: t("syntaxColors.applyAll") },
+    ...[...new Set([themeState.family, draft?.theme].filter((f): f is string => !!f))].map((f) => ({
+      value: `only:${f}`,
+      label: t("syntaxColors.applyOnly", { theme: familyName(f) }),
+    })),
+  ]);
 
-  // The preview: a read-only editor per variant, with the theme of that variant and every
-  // category's resolved color set on the editor itself (so the active palette does not leak in).
-  let previews: Partial<Record<Variant, HTMLDivElement>> = $state({});
-  const views: Partial<Record<Variant, EditorView>> = {};
+  // The preview (CR-001, THINK r2 12): one read-only editor for the variant being edited, with
+  // that variant's theme and every category's resolved color set on the editor itself (so the
+  // active palette does not leak in).
+  let previewEl: HTMLDivElement | undefined = $state();
+  let view: EditorView | null = null;
   let viewsMade = $state(0);
   const sample = $derived(sampleFor(scope));
   $effect(() => {
     const { language, text } = sample;
-    for (const variant of VARIANTS) {
-      const parent = previews[variant];
-      if (!parent) continue;
-      views[variant]?.destroy();
-      const view = new EditorView({
-        parent,
-        state: EditorState.create({
-          doc: text,
-          extensions: [highlightExtensions(), syntaxColors(), EditorView.editable.of(false)],
-        }),
-      });
-      views[variant] = view;
-      void applyHighlight(view, { language, large: false });
-    }
+    if (!previewEl) return;
+    view?.destroy();
+    view = new EditorView({
+      parent: previewEl,
+      state: EditorState.create({
+        doc: text,
+        extensions: [highlightExtensions(), syntaxColors(), EditorView.editable.of(false)],
+      }),
+    });
+    void applyHighlight(view, { language, large: false });
     untrack(() => viewsMade++);
   });
-  /** Sets the theme of each variant and every category's resolved color on its preview. */
+  /** Sets the variant's theme and every category's resolved color on the preview. */
   function paint() {
-    // Every edit, the scope, the theme and new preview editors repaint.
+    // Every edit, the scope, the variant, the theme and a new preview editor repaint.
     void viewsMade;
     void scope;
     void $state.snapshot(draft);
-    for (const variant of VARIANTS) {
-      const view = views[variant];
-      if (!view) continue;
-      applyPalette(view.dom, variant, themeColors[variant]);
-      for (const c of SYNTAX_CATEGORIES)
-        view.dom.style.setProperty(categoryVariable(c.id), resolve(c.id, variant).color);
-    }
+    if (!view) return;
+    applyPalette(view.dom, variant, themeColors[variant]);
+    for (const c of SYNTAX_CATEGORIES)
+      view.dom.style.setProperty(categoryVariable(c.id), resolve(c.id, variant).color);
   }
   $effect(paint);
 
   onDestroy(() => {
     stopTheme();
-    for (const v of Object.values(views)) v?.destroy();
+    view?.destroy();
     if (timer && draft) {
       clearTimeout(timer);
       void save(structuredClone($state.snapshot(draft)) as SyntaxPalette);
@@ -327,27 +380,13 @@
     { value: "", label: t("syntaxColors.general") },
     ...languages.map((l) => ({ value: l.id, label: l.name })),
   ]);
-  const swatches = $derived(
-    SYNTAX_CATEGORIES.map((c) => themeColors[themeState.scheme][tokenKey(c.token)]),
-  );
+  const swatches = $derived(SYNTAX_CATEGORIES.map((c) => themeColors[variant][tokenKey(c.token)]));
 </script>
 
 <div class="syntax-colors">
   <aside class="list" aria-label={t("syntaxColors.palettes")}>
     <h2>{t("syntaxColors.title")}</h2>
     <ul role="listbox" aria-label={t("syntaxColors.palettes")}>
-      <li>
-        <button
-          type="button"
-          class="palette"
-          class:active={active === ""}
-          aria-current={active === "" ? "true" : undefined}
-          onclick={() => void onuse("")}
-        >
-          {t("syntaxColors.themeColors")}
-          {#if active === ""}<span class="badge">{t("syntaxColors.inUse")}</span>{/if}
-        </button>
-      </li>
       {#each $palettes as p (p.id)}
         <li role="option" aria-selected={p.id === selectedId}>
           <button
@@ -358,17 +397,22 @@
             onclick={() => {
               selectedId = p.id;
               confirmDelete = false;
+              picker = null;
             }}
           >
-            {p.name}
-            {#if p.id === active}<span class="badge">{t("syntaxColors.inUse")}</span>{/if}
-            {#if p.theme}<span class="badge">
-                {t("syntaxColors.adjusts", { theme: p.theme })}
-              </span>{/if}
+            <span>{p.name}</span>
+            {#if p.id === active}
+              <span class="badge">{t("syntaxColors.applyAll")}</span>
+            {:else if p.theme}
+              <span class="badge">
+                {t("syntaxColors.applyOnly", { theme: familyName(p.theme) })}
+              </span>
+            {/if}
           </button>
         </li>
       {/each}
     </ul>
+    {#if active === ""}<p class="hint">{t("syntaxColors.themeColorsInUse")}</p>{/if}
     <div class="actions">
       <button type="button" onclick={() => void create(null)}>{t("syntaxColors.new")}</button>
       <button type="button" disabled={!draft} onclick={() => draft && void create(draft)}>
@@ -392,21 +436,6 @@
             if (name) edit((p) => (p.name = name));
           }}
         />
-        <button
-          type="button"
-          class="use"
-          disabled={active === draft.id}
-          onclick={() => void onuse(draft!.id)}
-        >
-          {active === draft.id ? t("syntaxColors.inUse") : t("syntaxColors.use")}
-        </button>
-        <button
-          type="button"
-          aria-pressed={draft.theme === themeState.family}
-          onclick={toggleAdjustments}
-        >
-          {t("syntaxColors.adjustmentsOf", { theme: themeState.family })}
-        </button>
         <button type="button" onclick={() => void exportDraft()}>{t("syntaxColors.export")}</button>
         {#if confirmDelete}
           <span class="confirm" role="group" aria-label={t("syntaxColors.deleteAsk")}>
@@ -424,96 +453,144 @@
           </button>
         {/if}
       </div>
-      <div class="scope">
-        <span id="syntax-scope-label">{t("syntaxColors.scope")}</span>
-        <Dropdown
-          id="syntax-scope"
-          options={scopeOptions}
-          value={scope}
-          describedby="syntax-scope-label"
-          onchange={(value) => (scope = value)}
-        />
+      <div class="options">
+        <span class="field">
+          <span id="syntax-apply-label">{t("syntaxColors.applyTo")}</span>
+          <Dropdown
+            id="syntax-apply"
+            options={applyOptions}
+            value={applyMode(draft)}
+            describedby="syntax-apply-label"
+            onchange={(mode) => void setApply(mode)}
+          />
+        </span>
+        <span class="field">
+          <span id="syntax-scope-label">{t("syntaxColors.scope")}</span>
+          <Dropdown
+            id="syntax-scope"
+            options={scopeOptions}
+            value={scope}
+            describedby="syntax-scope-label"
+            onchange={(value) => (scope = value)}
+          />
+        </span>
+        <span class="switch" role="group" aria-label={t("syntaxColors.variant")}>
+          {#each VARIANTS as v (v)}
+            <button
+              type="button"
+              aria-pressed={variant === v}
+              data-variant={v}
+              onclick={() => {
+                variant = v;
+                picker = null;
+              }}
+            >
+              {t(`syntaxColors.${v}`)}
+            </button>
+          {/each}
+        </span>
       </div>
 
       <div class="body">
-        <div class="categories">
-          <div class="columns" aria-hidden="true">
-            <span></span><span>{t("syntaxColors.light")}</span><span>{t("syntaxColors.dark")}</span>
-          </div>
-          {#each GROUPS as [group, ids] (group)}
-            <h3>{t(`syntaxColors.group.${group}`)}</h3>
-            {#each ids as id (id)}
-              <div class="category" data-category={id}>
-                <span class="label">{t(`syntaxColors.category.${id}`)}</span>
-                {#each VARIANTS as variant (variant)}
-                  {@const r = resolve(id, variant)}
-                  {@const ratio = contrast(r.color, themeColors[variant].editorBg)}
-                  <span class="cell">
-                    <button
-                      type="button"
-                      class="swatch"
-                      class:inherited={!r.own}
-                      data-variant={variant}
-                      style:background-color={r.color}
-                      aria-label={t("syntaxColors.colorOf", {
-                        category: t(`syntaxColors.category.${id}`),
-                        variant: t(`syntaxColors.${variant}`),
-                        color: r.color,
-                      })}
-                      title={r.own ? r.color : t("syntaxColors.inherited", { color: r.color })}
-                      onclick={() => (picker = { category: id, variant })}
-                    ></button>
-                    {#if ratio < 4.5}
-                      <span
-                        class="warn"
-                        role="img"
-                        aria-label={t("syntaxColors.lowContrast", { ratio: ratio.toFixed(1) })}
-                        title={t("syntaxColors.lowContrast", { ratio: ratio.toFixed(1) })}
-                      >
-                        ⚠
-                      </span>
-                    {/if}
-                    {#if r.own}
-                      <button
-                        type="button"
-                        class="reset"
-                        aria-label={t("syntaxColors.reset")}
-                        title={t("syntaxColors.reset")}
-                        onclick={() => setColor(id, variant, null)}
-                      >
-                        ↺
-                      </button>
-                    {/if}
-                    {#if picker?.category === id && picker.variant === variant}
-                      <ColorPicker
-                        value={r.color}
-                        {swatches}
-                        label={t("syntaxColors.colorOf", {
-                          category: t(`syntaxColors.category.${id}`),
-                          variant: t(`syntaxColors.${variant}`),
-                          color: r.color,
-                        })}
-                        onpick={(color) => {
-                          setColor(id, variant, color);
-                          picker = null;
-                        }}
-                        oncancel={() => (picker = null)}
-                      />
-                    {/if}
+        <div class="categories" bind:this={rows}>
+          {#snippet row(id: CategoryId)}
+            {@const r = resolve(id, variant)}
+            {@const ratio = contrast(r.color, themeColors[variant].editorBg)}
+            <div class="category" data-category={id} class:picked={picker === id}>
+              <span class="label">{t(`syntaxColors.category.${id}`)}</span>
+              <span class="cell">
+                <button
+                  type="button"
+                  class="swatch"
+                  class:inherited={!r.own}
+                  data-variant={variant}
+                  style:background-color={r.color}
+                  aria-label={t("syntaxColors.colorOf", {
+                    category: t(`syntaxColors.category.${id}`),
+                    variant: t(`syntaxColors.${variant}`),
+                    color: r.color,
+                  })}
+                  title={r.own ? r.color : t("syntaxColors.inherited", { color: r.color })}
+                  onclick={() => (picker = id)}
+                ></button>
+                {#if ratio < 4.5}
+                  <span
+                    class="warn"
+                    role="img"
+                    aria-label={t("syntaxColors.lowContrast", { ratio: ratio.toFixed(1) })}
+                    title={t("syntaxColors.lowContrast", { ratio: ratio.toFixed(1) })}
+                  >
+                    ⚠
                   </span>
-                {/each}
-              </div>
+                {/if}
+                {#if r.own}
+                  <button
+                    type="button"
+                    class="reset"
+                    aria-label={t("syntaxColors.reset")}
+                    title={t("syntaxColors.reset")}
+                    onclick={() => setColor(id, variant, null)}
+                  >
+                    ↺
+                  </button>
+                {/if}
+                {#if picker === id}
+                  <ColorPicker
+                    value={r.color}
+                    {swatches}
+                    label={t("syntaxColors.colorOf", {
+                      category: t(`syntaxColors.category.${id}`),
+                      variant: t(`syntaxColors.${variant}`),
+                      color: r.color,
+                    })}
+                    onpick={(color) => {
+                      setColor(id, variant, color);
+                      picker = null;
+                    }}
+                    oncancel={() => (picker = null)}
+                  />
+                {/if}
+              </span>
+            </div>
+          {/snippet}
+          {#each ESSENTIAL as id (id)}{@render row(id)}{/each}
+          <button
+            type="button"
+            class="more"
+            aria-expanded={moreOpen}
+            onclick={() => (moreOpen = !moreOpen)}
+          >
+            {moreOpen ? "▾" : "▸"}
+            {t("syntaxColors.moreCategories", { count: MORE.flatMap(([, ids]) => ids).length })}
+          </button>
+          {#if moreOpen}
+            {#each MORE as [group, ids] (group)}
+              <h3>{t(`syntaxColors.group.${group}`)}</h3>
+              {#each ids as id (id)}{@render row(id)}{/each}
             {/each}
-          {/each}
+          {/if}
         </div>
-        <div class="preview" aria-label={t("syntaxColors.preview")}>
-          {#each VARIANTS as variant (variant)}
-            <figure>
-              <figcaption>{t(`syntaxColors.${variant}`)}</figcaption>
-              <div class="sample" data-variant={variant} bind:this={previews[variant]}></div>
-            </figure>
-          {/each}
-        </div>
+        <figure class="preview" aria-label={t("syntaxColors.preview")}>
+          <!-- Pointer help for the color list: the same colors are reachable from the list. -->
+          <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
+          <div
+            class="sample"
+            data-variant={variant}
+            bind:this={previewEl}
+            title={hovered
+              ? t("syntaxColors.pointed", { category: t(`syntaxColors.category.${hovered}`) })
+              : ""}
+            onmousemove={(e) =>
+              (hovered = previewEl ? categoryAt(e.target as Element, previewEl) : null)}
+            onmouseleave={() => (hovered = null)}
+            onclick={(e) => void pickFromPreview(e.target)}
+          ></div>
+          <figcaption class="pointed" aria-live="polite">
+            {hovered
+              ? t("syntaxColors.pointed", { category: t(`syntaxColors.category.${hovered}`) })
+              : t("syntaxColors.pointHint")}
+          </figcaption>
+        </figure>
       </div>
     </section>
   {:else}
@@ -582,8 +659,7 @@
     color: var(--wb-sidebar-muted);
   }
   .actions,
-  .head,
-  .scope {
+  .head {
     display: flex;
     gap: 6px;
     flex-wrap: wrap;
@@ -638,17 +714,52 @@
   .categories {
     min-width: 340px;
   }
-  .columns,
   .category {
     display: grid;
-    grid-template-columns: 180px 80px 80px;
+    grid-template-columns: 200px 110px;
     align-items: center;
     gap: 6px;
+    padding: 2px 4px;
+    border-radius: 5px;
   }
-  .columns {
-    font-size: 11px;
+  .category.picked {
+    background: var(--wb-selection-bg);
+  }
+  .options {
+    display: flex;
+    gap: 16px;
+    flex-wrap: wrap;
+    align-items: center;
+    margin: 10px 0;
+  }
+  .field {
+    display: inline-flex;
+    gap: 6px;
+    align-items: center;
+  }
+  .switch {
+    display: inline-flex;
+  }
+  .switch button {
+    border-radius: 0;
+  }
+  .switch button:first-child {
+    border-radius: 6px 0 0 6px;
+  }
+  .switch button:last-child {
+    border-radius: 0 6px 6px 0;
+    margin-left: -1px;
+  }
+  .more {
+    margin-top: 10px;
+    border: none;
+    background: transparent;
     color: var(--wb-editor-muted);
-    margin-top: 8px;
+    padding: 4px 0;
+  }
+  .hint {
+    font-size: 12px;
+    color: var(--wb-sidebar-muted);
   }
   .cell {
     position: relative;
@@ -678,24 +789,24 @@
   }
   .preview {
     flex: 1;
-    min-width: 300px;
-    display: flex;
-    flex-direction: column;
-    gap: 8px;
-  }
-  figure {
+    min-width: 340px;
     margin: 0;
+    position: sticky;
+    top: 0;
   }
-  figcaption {
-    font-size: 11px;
+  .sample :global(.cm-content) {
+    cursor: pointer;
+  }
+  .pointed {
+    margin-top: 4px;
+    font-size: 12px;
     color: var(--wb-editor-muted);
-    margin-bottom: 2px;
   }
   .sample {
     border: 1px solid var(--wb-border);
     border-radius: 6px;
     overflow: hidden;
-    font-size: 12px;
+    font-size: 13px;
   }
   .message {
     color: var(--wb-warning-text);

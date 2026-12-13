@@ -1,0 +1,214 @@
+{
+  "record_version": "1.0",
+  "change_id": "CR-001",
+  "task_id": "m1-syntax-palettes",
+  "kind": "change_request",
+  "trigger": {
+    "source": "owner request of 2026-12-13 after the S6 check",
+    "description": "A simpler, more natural Syntax Colors tab: click a token in the preview, one variant at a time, essential and advanced categories, one Apply to; plus a log value shown as <user> by the username redaction."
+  },
+  "baseline_plan": {
+    "path": "WORKFLOW_HANDOFFS/m1-syntax-palettes/plan.r1.approved.json",
+    "revision": 1,
+    "sha256": "6c1b2a401051aae272bf8fa10ec7521d7e0f6ca888b355d488ef83e987d84295"
+  },
+  "new_plan": {
+    "path": "WORKFLOW_HANDOFFS/m1-syntax-palettes/plan.r2.approved.json",
+    "revision": 2
+  },
+  "impact": {
+    "affected_paths": [
+      "src/app/SyntaxColorsView.svelte",
+      "src/app/style/palette-import.ts",
+      "src/app/contributions/workbench/locales",
+      "src/app/contributions/reference",
+      "src/app/syntax-colors.test.ts",
+      "src/app/style/palette-import.test.ts",
+      "README.md",
+      "CHANGELOG.md"
+    ],
+    "expected_collateral": [
+      "WORKFLOW_HANDOFFS/m1-syntax-palettes/evidence"
+    ],
+    "invariants": [
+      "Palette files, ids and format unchanged",
+      "The setting editor.syntaxPalette and the order theme < adjustments < active palette unchanged",
+      "The 32 categories and their fallbacks unchanged",
+      "Export and import formats unchanged",
+      "The color picker's keyboard and ARIA unchanged",
+      "IT and EN parity",
+      "No colors in logs"
+    ]
+  },
+  "insertion": {
+    "policy": "new_milestone",
+    "anchor_step": null,
+    "rationale": "Every revision 1 step (S1-S6) is complete; the change follows S6."
+  },
+  "replan": [
+    {
+      "step_id": "F1-BASE",
+      "disposition": "added",
+      "role": "baseline",
+      "reason": "Freeze the baseline before changing the tab."
+    },
+    {
+      "step_id": "F2-CHANGE",
+      "disposition": "added",
+      "role": "change",
+      "reason": "One variant, essential and advanced categories, Apply to, the log value."
+    },
+    {
+      "step_id": "F3-CHANGE",
+      "disposition": "added",
+      "role": "change",
+      "reason": "Click in the preview."
+    },
+    {
+      "step_id": "F4-CHANGE",
+      "disposition": "added",
+      "role": "change",
+      "reason": "Docs."
+    },
+    {
+      "step_id": "F5-VERIFY",
+      "disposition": "added",
+      "role": "verify",
+      "reason": "Re-verify the reopened steps."
+    },
+    {
+      "step_id": "F6-CHECK",
+      "disposition": "added",
+      "role": "change",
+      "reason": "The owner's check and CI of the change."
+    },
+    {
+      "step_id": "F7-POST",
+      "disposition": "added",
+      "role": "post",
+      "reason": "Re-run the same suite."
+    },
+    {
+      "step_id": "F8-CERT",
+      "disposition": "added",
+      "role": "certify",
+      "reason": "Certify CR-001."
+    },
+    {
+      "step_id": "S1",
+      "disposition": "reopened",
+      "reason": "Its paths include an affected path."
+    },
+    {
+      "step_id": "S2",
+      "disposition": "reopened",
+      "reason": "Its paths include an affected path."
+    },
+    {
+      "step_id": "S3",
+      "disposition": "reopened",
+      "reason": "Its paths include an affected path."
+    },
+    {
+      "step_id": "S4",
+      "disposition": "reopened",
+      "reason": "Its paths include an affected path."
+    },
+    {
+      "step_id": "S5",
+      "disposition": "reopened",
+      "reason": "Its paths include an affected path."
+    }
+  ],
+  "reverification": [
+    {
+      "step_id": "S1",
+      "by_step": "F5-VERIFY"
+    },
+    {
+      "step_id": "S2",
+      "by_step": "F5-VERIFY"
+    },
+    {
+      "step_id": "S3",
+      "by_step": "F5-VERIFY"
+    },
+    {
+      "step_id": "S4",
+      "by_step": "F5-VERIFY"
+    },
+    {
+      "step_id": "S5",
+      "by_step": "F5-VERIFY"
+    }
+  ],
+  "regression": {
+    "suite_id": "palettes-ux",
+    "command": "bash WORKFLOW_HANDOFFS/m1-syntax-palettes/change/checks/run_suite.sh",
+    "baseline_run": "WORKFLOW_HANDOFFS/m1-syntax-palettes/change/runs/baseline.r2.json",
+    "post_run": "WORKFLOW_HANDOFFS/m1-syntax-palettes/change/runs/post.r2.json",
+    "coverage_map": [
+      {
+        "path": "src/app/SyntaxColorsView.svelte",
+        "checks": [
+          "src/app/syntax-colors.test.ts > Syntax Colors tab > a color picked is saved and applied; reset goes back to the inherited one",
+          "verify"
+        ]
+      },
+      {
+        "path": "src/app/style/palette-import.ts",
+        "checks": [
+          "src/app/style/palette-import.test.ts > export and import > round-trips our format as a new palette (id and theme are the importer's)",
+          "verify"
+        ]
+      },
+      {
+        "path": "src/app/contributions/workbench/locales",
+        "checks": [
+          "verify"
+        ]
+      },
+      {
+        "path": "src/app/contributions/reference",
+        "checks": [
+          "verify"
+        ]
+      },
+      {
+        "path": "src/app/syntax-colors.test.ts",
+        "checks": [
+          "verify"
+        ]
+      },
+      {
+        "path": "src/app/style/palette-import.test.ts",
+        "checks": [
+          "verify"
+        ]
+      },
+      {
+        "path": "README.md",
+        "checks": [
+          "verify"
+        ]
+      },
+      {
+        "path": "CHANGELOG.md",
+        "checks": [
+          "verify"
+        ]
+      }
+    ],
+    "coverage_waivers": [],
+    "known_failures": [],
+    "allowed_removals": []
+  },
+  "change_criteria": [
+    "CR1",
+    "CR2",
+    "CR3",
+    "CR4"
+  ],
+  "dropped_criteria": [],
+  "rollback": "git revert the squash commit of the change PR; the baseline run proves the pre-change state."
+}

@@ -1,0 +1,13 @@
+F6 owner check of CR-001 (2026-12-13): debug build with Vite on KDE Plasma (Wayland), new data dir with a palette "Prova" (function calls orange), folder progetto (esempio.py, esempio.js).
+Exercised by the owner: the Light/Dark switch and one preview, the ten categories and More categories, a click on a word of the preview opening its category's color, Apply to (All themes, Only <theme>, Not applied) with the list's badges; the choice kept after a restart (log: adjustments "prova" applied at start).
+First report (two "small changes"): (1) clicking Dark seemed to turn the whole app dark; (2) opening Settings or Syntax Colors seemed to hide the explorer side bar.
+Investigation: the log of that session shows ui.colorScheme set to dark through the Settings tab (settings.write after ui.theme {source: setting}; only the Settings tab writes that setting) and no side-bar change when the tabs opened (layout.toggle events only later, all via keyboard, i.e. Ctrl+B, repeated); a jsdom test that opens Settings and Syntax Colors and clicks Dark wrote no setting and kept the side bar.
+Guided re-test with the log watched live: the owner opened Syntax Colors from the command palette and switched Light/Dark: "no non sparisce, inoltre il chiaro/scuro in fase configurazione palette non cambia il tema chiaro/scuro dell'app". Neither happens; no change made.
+Log lines of the guided re-test (time, event):
+2026-12-13 18:42:39.319502102 ui.theme {"scheme":"light","source":"system","family":"semola-classic","theme":"Semola Classic Light","fallback":false}
+2026-12-13 18:42:39.324045063 syntax.palette {"palette":"","missing":false,"adjustments":"","scheme":"light"}
+2026-12-13 18:42:39.337653693 syntax.palette {"palette":"","missing":false,"adjustments":"prova","scheme":"light"}
+2026-12-13 18:42:39.338255166 syntax.palette {"palette":"","missing":false,"adjustments":"prova","scheme":"dark"}
+2026-12-13 18:42:39.33887803 ui.theme {"scheme":"dark","source":"setting","family":"semola-classic","theme":"Semola Classic Dark","fallback":false}
+2026-12-13 18:42:46.601196751 command.run {"id":"workbench.action.showCommands","source":"keyboard"}
+2026-12-13 18:42:53.363012388 command.run {"id":"workbench.action.openSyntaxColors","source":"palette"}

@@ -1,0 +1,247 @@
+{
+  "record_version": "1.0",
+  "change_id": "CR-001",
+  "task_id": "m1-syntax-palettes",
+  "kind": "change_request",
+  "trigger": {
+    "source": "dry run of certify_change.py on change-record.r2.json, 2026-12-13",
+    "description": "NOT_CERTIFIED: G5 (F5-VERIFY older than the change step F6-CHECK) and G8 (src/lib/editor/syntax.ts outside the r2 impact). Also the owner's F6 check: two first impressions not reproduced, to be kept so by a regression test."
+  },
+  "baseline_plan": {
+    "path": "WORKFLOW_HANDOFFS/m1-syntax-palettes/plan.r2.approved.json",
+    "revision": 2,
+    "sha256": "553fc3785901af3facc0723b68af2e17837ca21cf029c309db1bfd04cb13fa8e"
+  },
+  "new_plan": {
+    "path": "WORKFLOW_HANDOFFS/m1-syntax-palettes/plan.r3.approved.json",
+    "revision": 3
+  },
+  "impact": {
+    "affected_paths": [
+      "src/app/SyntaxColorsView.svelte",
+      "src/app/style/palette-import.ts",
+      "src/lib/editor/syntax.ts",
+      "src/app/contributions/workbench/locales",
+      "src/app/contributions/reference",
+      "src/app/syntax-colors.test.ts",
+      "src/app/style/palette-import.test.ts",
+      "src/app/syntax-colors-workbench.test.ts",
+      "README.md",
+      "CHANGELOG.md"
+    ],
+    "expected_collateral": [
+      "WORKFLOW_HANDOFFS/m1-syntax-palettes/evidence"
+    ],
+    "invariants": [
+      "No product behavior changes in revision 3 (a test only)",
+      "Palette files, ids and format unchanged",
+      "The setting editor.syntaxPalette and the order of layers unchanged",
+      "IT and EN parity",
+      "No colors in logs"
+    ]
+  },
+  "insertion": {
+    "policy": "new_milestone",
+    "anchor_step": null,
+    "rationale": "Every revision 2 step up to F7 is complete; F8-CERT (pending) is superseded by F13-CERT; F9-F13 follow F7."
+  },
+  "replan": [
+    {
+      "step_id": "F9-BASE",
+      "disposition": "added",
+      "role": "baseline",
+      "reason": "A new baseline for the revision-3 cycle."
+    },
+    {
+      "step_id": "F10-CHANGE",
+      "disposition": "added",
+      "role": "change",
+      "reason": "A workbench regression test for the owner's two first impressions."
+    },
+    {
+      "step_id": "F11-VERIFY",
+      "disposition": "added",
+      "role": "verify",
+      "reason": "Re-verify the reopened steps after the last change step (G5 of r2)."
+    },
+    {
+      "step_id": "F12-POST",
+      "disposition": "added",
+      "role": "post",
+      "reason": "Re-run the same suite."
+    },
+    {
+      "step_id": "F13-CERT",
+      "disposition": "added",
+      "role": "certify",
+      "reason": "Certify CR-001."
+    },
+    {
+      "step_id": "F8-CERT",
+      "disposition": "removed",
+      "reason": "Pending; superseded by F13-CERT after the r2 dry run failed (K5)."
+    },
+    {
+      "step_id": "S1",
+      "disposition": "reopened",
+      "reason": "Its paths include an affected path."
+    },
+    {
+      "step_id": "S2",
+      "disposition": "reopened",
+      "reason": "Its paths include an affected path."
+    },
+    {
+      "step_id": "S3",
+      "disposition": "reopened",
+      "reason": "Its paths include an affected path."
+    },
+    {
+      "step_id": "S4",
+      "disposition": "reopened",
+      "reason": "Its paths include an affected path."
+    },
+    {
+      "step_id": "S5",
+      "disposition": "reopened",
+      "reason": "Its paths include an affected path."
+    },
+    {
+      "step_id": "F2-CHANGE",
+      "disposition": "reopened",
+      "reason": "Its paths include an affected path."
+    },
+    {
+      "step_id": "F3-CHANGE",
+      "disposition": "reopened",
+      "reason": "Its paths include an affected path."
+    },
+    {
+      "step_id": "F4-CHANGE",
+      "disposition": "reopened",
+      "reason": "Its paths include an affected path."
+    },
+    {
+      "step_id": "F5-VERIFY",
+      "disposition": "reopened",
+      "reason": "Its paths include an affected path."
+    }
+  ],
+  "reverification": [
+    {
+      "step_id": "S1",
+      "by_step": "F11-VERIFY"
+    },
+    {
+      "step_id": "S2",
+      "by_step": "F11-VERIFY"
+    },
+    {
+      "step_id": "S3",
+      "by_step": "F11-VERIFY"
+    },
+    {
+      "step_id": "S4",
+      "by_step": "F11-VERIFY"
+    },
+    {
+      "step_id": "S5",
+      "by_step": "F11-VERIFY"
+    },
+    {
+      "step_id": "F2-CHANGE",
+      "by_step": "F11-VERIFY"
+    },
+    {
+      "step_id": "F3-CHANGE",
+      "by_step": "F11-VERIFY"
+    },
+    {
+      "step_id": "F4-CHANGE",
+      "by_step": "F11-VERIFY"
+    },
+    {
+      "step_id": "F5-VERIFY",
+      "by_step": "F11-VERIFY"
+    }
+  ],
+  "regression": {
+    "suite_id": "palettes-ux",
+    "command": "bash WORKFLOW_HANDOFFS/m1-syntax-palettes/change/checks/run_suite.sh",
+    "baseline_run": "WORKFLOW_HANDOFFS/m1-syntax-palettes/change/runs/baseline.r3.json",
+    "post_run": "WORKFLOW_HANDOFFS/m1-syntax-palettes/change/runs/post.r3.json",
+    "coverage_map": [
+      {
+        "path": "src/app/SyntaxColorsView.svelte",
+        "checks": [
+          "src/app/syntax-colors.test.ts > Syntax Colors tab > a color picked is saved and applied; reset goes back to the inherited one",
+          "verify"
+        ]
+      },
+      {
+        "path": "src/app/style/palette-import.ts",
+        "checks": [
+          "src/app/style/palette-import.test.ts > export and import > round-trips our format as a new palette (id and theme are the importer's)",
+          "verify"
+        ]
+      },
+      {
+        "path": "src/lib/editor/syntax.ts",
+        "checks": [
+          "src/app/syntax-colors.test.ts > click in the preview (CR-001) > maps every category's class back to the category",
+          "verify"
+        ]
+      },
+      {
+        "path": "src/app/contributions/workbench/locales",
+        "checks": [
+          "verify"
+        ]
+      },
+      {
+        "path": "src/app/contributions/reference",
+        "checks": [
+          "verify"
+        ]
+      },
+      {
+        "path": "src/app/syntax-colors.test.ts",
+        "checks": [
+          "verify"
+        ]
+      },
+      {
+        "path": "src/app/style/palette-import.test.ts",
+        "checks": [
+          "verify"
+        ]
+      },
+      {
+        "path": "src/app/syntax-colors-workbench.test.ts",
+        "checks": [
+          "verify"
+        ]
+      },
+      {
+        "path": "README.md",
+        "checks": [
+          "verify"
+        ]
+      },
+      {
+        "path": "CHANGELOG.md",
+        "checks": [
+          "verify"
+        ]
+      }
+    ],
+    "coverage_waivers": [],
+    "known_failures": [],
+    "allowed_removals": []
+  },
+  "change_criteria": [
+    "CR5"
+  ],
+  "dropped_criteria": [],
+  "rollback": "git revert the squash commit of the change PR; the baseline runs prove the pre-change states."
+}

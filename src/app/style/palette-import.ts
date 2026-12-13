@@ -93,7 +93,8 @@ const SEMANTIC: Readonly<Record<string, CategoryId>> = {
 
 export interface ImportResult {
   palette: SyntaxPalette;
-  source: "semola" | "vscode";
+  /** `palette-file`: our format (not "semola": the log hides user names, and that is one). */
+  source: "palette-file" | "vscode";
   /** Colors read. */
   colors: number;
   /** Rules, keys or values not used. */
@@ -130,7 +131,7 @@ export function importPalette(
       count(palette.light) +
       count(palette.dark) +
       Object.values(palette.languages).reduce((n, l) => n + count(l.light) + count(l.dark), 0);
-    return { palette, source: "semola", colors, ignored: issues.length };
+    return { palette, source: "palette-file", colors, ignored: issues.length };
   }
   if (!Array.isArray(json.tokenColors) && !isObject(json.semanticTokenColors)) return null;
   const variant: Variant = json.type === "light" || json.type === "hc-light" ? "light" : "dark";
