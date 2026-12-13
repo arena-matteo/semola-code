@@ -70,6 +70,7 @@ const resolve = (layers: Layers, language: string | null = null) =>
 describe("schema.json", () => {
   it("holds the settings in use, each default valid against its own rules", () => {
     expect(Object.keys(SCHEMA.settings).sort()).toEqual([
+      "editor.syntaxPalette",
       "explorer.showHiddenFiles",
       "files.associations",
       "files.largeFileThresholdMB",
@@ -96,6 +97,7 @@ describe("schema.json", () => {
     expect(defaults()).toEqual({
       "ui.colorScheme": "system",
       "ui.theme": "semola-classic",
+      "editor.syntaxPalette": "",
       "window.titleBarStyle": "custom",
       "ui.locale": "system",
       "log.captureContent": true,
@@ -115,6 +117,7 @@ describe("schema.json", () => {
     expect(r.values).toEqual({
       "ui.colorScheme": "system",
       "ui.theme": "semola-classic",
+      "editor.syntaxPalette": "",
       "window.titleBarStyle": "custom",
       "ui.locale": "it",
       "log.captureContent": true,

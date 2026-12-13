@@ -55,6 +55,8 @@
   "settings.window.titleBarStyle.custom": "App",
   "settings.window.titleBarStyle.native": "Sistema",
   "titleBar.nextStart": "La barra del titolo cambia al prossimo avvio",
+  "settings.editor.syntaxPalette": "La palette dei colori della sintassi usata sopra ogni tema colori: il suo id, oppure vuoto per i colori del tema. Si crea e si sceglie in Palette colori della sintassi….",
+  "settings.editor.syntaxPalette.title": "Palette colori della sintassi",
   "toggle.panel": "Mostra/nascondi il pannello ({keys})",
   "file.open.title": "Apri file",
   "file.saveAs.title": "Salva con nome",

@@ -180,6 +180,21 @@ fn contract_every_command_answers_with_its_declared_type() {
     assert_eq!(themes.themes.len(), 1);
     assert_eq!(themes.themes[0].json["type"], "dark");
     assert_eq!(themes.errors.len(), 1);
+    // m1-syntax-palettes: palette files, only inside <data>/syntax-palettes.
+    let () = h.ok(
+        "write_syntax_palette",
+        json!({ "id": "night", "json": { "version": 1, "name": "Night" } }),
+    );
+    let palettes: semola_settings::SyntaxPalettes = h.ok("list_syntax_palettes", json!({}));
+    assert_eq!(palettes.palettes[0].json["name"], "Night");
+    h.err(
+        "write_syntax_palette",
+        json!({ "id": "../x", "json": {} }),
+        IpcErrorCode::InvalidName,
+    );
+    let () = h.ok("delete_syntax_palette", json!({ "id": "night" }));
+    let palettes: semola_settings::SyntaxPalettes = h.ok("list_syntax_palettes", json!({}));
+    assert!(palettes.palettes.is_empty());
 
     let a = h.file("a.txt", "alpha\n");
     // `ReadResult` is untagged: each answer is parsed as the variant it must be.

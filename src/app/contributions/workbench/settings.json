@@ -21,6 +21,13 @@
       "title": "settings.ui.theme.title",
       "description": "settings.ui.theme"
     },
+    "editor.syntaxPalette": {
+      "type": "string",
+      "default": "",
+      "scope": "application",
+      "title": "settings.editor.syntaxPalette.title",
+      "description": "settings.editor.syntaxPalette"
+    },
     "window.titleBarStyle": {
       "type": "string",
       "enum": ["custom", "native"],

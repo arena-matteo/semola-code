@@ -98,6 +98,10 @@ export type NameProblem = { issue: NameIssue, segment: string, };
 
 export type NewEntryKind = "file" | "folder";
 
+export type PaletteFile = { file: string, json: Record<string, unknown>, };
+
+export type PaletteFileError = { file: string, error: string, };
+
 export type QuestionSupport = { 
 /**
  * The OS can show the questions.
@@ -115,6 +119,8 @@ export type SaveChoice = "save" | "discard" | "cancel";
 export type SavePrompt = { title: string, message: string, save: string, discard: string, cancel: string, };
 
 export type StartupWorkspace = { workspace: WorkspaceFile | null, error: IpcError | null, folders: Array<string>, };
+
+export type SyntaxPalettes = { palettes: Array<PaletteFile>, errors: Array<PaletteFileError>, skipped: number, };
 
 export type TooLarge = { tooLarge: true, size: number, 
 /**

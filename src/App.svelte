@@ -8,6 +8,11 @@
     setActiveThemeController,
   } from "./app/style/scheme";
   import { loadUserThemes } from "./app/style/user-themes";
+  import {
+    createPaletteController,
+    setActivePaletteController,
+    SYNTAX_PALETTE_SETTING,
+  } from "./app/style/syntax-palette-controller";
   import { LOCALE_SETTING, createLocaleController } from "./lib/i18n";
   import { describeIpcError, getAppInfo } from "./lib/ipc/app";
   import type { AppInfo } from "./lib/ipc/types";
@@ -55,11 +60,16 @@
     void learning.load();
     // The user's themes in <data>/themes (m1-themes): their families join the bundled ones.
     void loadUserThemes(scheme);
+    // Syntax color palettes over the theme (m1-syntax-palettes).
+    const palettes = createPaletteController({ theme: scheme });
+    setActivePaletteController(palettes);
+    void palettes.load();
     const settings = createSettingsStore(realSettingsIo);
     setActiveSettingsStore(settings);
     const disconnect = connectSettings(settings, {
       [SCHEME_SETTING]: scheme,
       [THEME_SETTING]: { setSetting: (value) => scheme.setFamily(value) },
+      [SYNTAX_PALETTE_SETTING]: palettes,
       [TITLE_BAR_SETTING]: titleBar,
       [LOCALE_SETTING]: locale,
       // Size limits for opening files (m1-large-file-mode).
@@ -100,6 +110,8 @@
       setActiveSettingsStore(null);
       scheme.dispose();
       setActiveThemeController(null);
+      palettes.dispose();
+      setActivePaletteController(null);
       locale.dispose();
     };
   });

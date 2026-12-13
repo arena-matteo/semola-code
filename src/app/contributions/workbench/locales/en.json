@@ -32,6 +32,8 @@
   "settings.window.titleBarStyle.custom": "App",
   "settings.window.titleBarStyle.native": "System",
   "titleBar.nextStart": "The title bar changes at the next start",
+  "settings.editor.syntaxPalette": "The syntax color palette used over every color theme: its id, or empty for the theme's own colors. Made and chosen in Syntax Color Palettes….",
+  "settings.editor.syntaxPalette.title": "Syntax color palette",
   "toggle.panel": "Toggle panel ({keys})",
   "file.readOnly": "{name} is read-only.",
   "error.NotFound": "the file does not exist",
