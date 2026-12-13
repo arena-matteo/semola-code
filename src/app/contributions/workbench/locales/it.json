@@ -127,6 +127,7 @@
   "syntaxColors.themeColorsInUse": "In uso ora: i colori del tema.",
   "syntaxColors.pointed": "{category}: clic per cambiarne il colore",
   "syntaxColors.pointHint": "Passa sul codice per vedere la categoria di una parola; cliccala per cambiarne il colore.",
+  "syntaxColors.schemeFailed": "Non è stato possibile salvare lo schema colori nelle impostazioni",
   "toggle.panel": "Mostra/nascondi il pannello ({keys})",
   "file.readOnly": "{name} è in sola lettura.",
   "error.NotFound": "il file non esiste",

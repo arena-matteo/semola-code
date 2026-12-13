@@ -54,7 +54,9 @@ function fakeFiles(): FakeFiles {
   return f;
 }
 
+let schemeFails = false;
 async function setup(files: Record<string, unknown> = {}, active = "", fs = fakeFiles()) {
+  schemeFails = false;
   setCurrentLocale("en");
   const disk = new Map<string, unknown>(Object.entries(files));
   const io: PaletteIo = {
@@ -93,6 +95,11 @@ async function setup(files: Record<string, unknown> = {}, active = "", fs = fake
       ],
       active,
       onuse,
+      // The app saves ui.colorScheme and the theme follows (CR-002); here the theme directly.
+      onscheme: async (scheme: "light" | "dark") => {
+        if (schemeFails) throw new Error("io");
+        theme.setSetting(scheme);
+      },
       saveDelay: 0,
       files: fs as never,
       log: (name: string, fields?: unknown) => void events.push([name, fields]),
@@ -212,6 +219,26 @@ describe("Syntax Colors tab", () => {
     await settle();
     expect([...env.disk.keys()]).toEqual(["night"]);
     expect(get(env.controller.palettes).map((p) => p.id)).toEqual(["night"]);
+  });
+
+  it("Light/Dark switches the app's scheme (CR-002); a failure is said", async () => {
+    const env = await setup({ night: { version: 1, id: "night", name: "Night" } });
+    const dark = env.q<HTMLButtonElement>('.switch [data-variant="dark"]')!;
+    expect(dark.getAttribute("aria-pressed")).toBe("false");
+    dark.click();
+    await settle();
+    expect(env.theme.current().scheme).toBe("dark");
+    expect(dark.getAttribute("aria-pressed")).toBe("true");
+    expect(env.q('.sample[data-variant="dark"]')).not.toBeNull();
+    // The app's scheme changed elsewhere (Settings): the tab follows.
+    env.theme.setSetting("light");
+    flushSync();
+    expect(env.q('.sample[data-variant="light"]')).not.toBeNull();
+    schemeFails = true;
+    dark.click();
+    await settle();
+    expect(env.theme.current().scheme).toBe("light");
+    expect(env.target.textContent).toContain("The color scheme could not be saved in the settings");
   });
 
   it("warns where the contrast with the background is low", async () => {

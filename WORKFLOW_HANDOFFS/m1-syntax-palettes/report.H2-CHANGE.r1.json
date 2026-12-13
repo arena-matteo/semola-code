@@ -1,0 +1,308 @@
+{
+  "schema_version": "2.0",
+  "task_id": "m1-syntax-palettes",
+  "handoff_id": "m1-syntax-palettes.report.H2-CHANGE.r1",
+  "revision": 1,
+  "created_at": "2026-12-13T19:11:08Z",
+  "stage": "report",
+  "producer": "Executor",
+  "consumer": "User",
+  "predecessor": {
+    "path": "WORKFLOW_HANDOFFS/m1-syntax-palettes/plan.r4.approved.json",
+    "handoff_id": "m1-syntax-palettes.plan.r4.approved",
+    "revision": 4,
+    "sha256": "0db7f0e42c5724ed0a9c0b1cea0cc64524fc6447d0632fff27eba6ada5a60aa5"
+  },
+  "intent": {
+    "objective": "An editor in the app for named syntax color palettes (TH-04): 32 categories with fallbacks, light and dark colors, general plus per-language exceptions, live preview with a contrast warning, an app-drawn color picker, a palette used over any color theme or saved as one theme family's adjustments, stored in the data directory, exported to and imported from a JSON file (also a VS Code theme's syntax colors).",
+    "task_class": "substantial"
+  },
+  "scope": {
+    "allowed_paths": [
+      "src",
+      "src-tauri",
+      "README.md",
+      "CHANGELOG.md",
+      "docs/ARCHITECTURE.md",
+      "docs/FEATURES.md",
+      "WORKFLOW_HANDOFFS/m1-syntax-palettes"
+    ],
+    "exclusions": [
+      "Font styles (bold, italic)",
+      "Whole-theme import (m2-theme-import)",
+      "Semantic highlighting from language servers",
+      "File icons (m1-file-icons)"
+    ],
+    "constraints": [
+      "Categories only where a Lezer tag or modifier tells them apart, each falling back to a broader one and finally to the theme's color",
+      "With no palette nothing changes on screen",
+      "A language exception never changes another language",
+      "Order: theme colors < the active family's adjustments < the active palette (owner: both uses)",
+      "Palette files only in <data>/syntax-palettes, atomic writes, validated ids and sizes; the export only to the file the user picks",
+      "Imported files validated (size cap, JSON, colors), never executed",
+      "Contrast below 4.5:1 warned about, not blocked",
+      "No native color input or select in any component",
+      "No palette content in logs beyond ids and counts",
+      "IT and EN strings (parity test)",
+      "Verification commands are single exact commands",
+      "Every edited file must be inside the current step's paths",
+      "Merge only after green CI on the three systems and the owner's check",
+      "No-reply identity only",
+      "CR-001 (revision 2): only the Syntax Colors tab, one log value, their tests, strings and docs change; palette files, the setting, the order of layers, the categories, the color picker and the export/import formats unchanged",
+      "CR-001 (revision 3): a regression test only; the r2 certificate gaps (G5 order, G8 impact) closed by a new short cycle, F8-CERT superseded",
+      "CR-002 (revision 4): Light/Dark in the tab saves ui.colorScheme; opening Settings or Syntax Colors closes the explorer and returning to a file reopens it unless the user toggled it; palettes, categories, picker and export/import unchanged"
+    ]
+  },
+  "context": {
+    "facts": [],
+    "assumptions": [],
+    "blocking_unknowns": []
+  },
+  "artifacts": [
+    {
+      "id": "PLAN",
+      "path": "WORKFLOW_HANDOFFS/m1-syntax-palettes/plan.r4.approved.json",
+      "purpose": "Approved plan executed by this report",
+      "sha256": "0db7f0e42c5724ed0a9c0b1cea0cc64524fc6447d0632fff27eba6ada5a60aa5"
+    }
+  ],
+  "acceptance_criteria": [
+    {
+      "id": "AC1",
+      "condition": "THINK 1, 2: 32 categories as CSS variables with fallbacks to the 17 theme tokens, syntax.ts mapping each tag to its category, editors carrying data-language, the palette model (parse, validate, serialize) and its stylesheet (general and per-language rules, light and dark); nothing changes on screen without a palette; tests; npm run verify passes.",
+      "verification": {
+        "kind": "command",
+        "instruction": "npm run verify",
+        "expected_result": "exit 0",
+        "match": {
+          "exit_code": 0
+        }
+      }
+    },
+    {
+      "id": "AC2",
+      "condition": "THINK 3, 4: Rust list/write/delete of <data>/syntax-palettes (limits, ids, atomic) through the gateway with the contract test and bindings; IPC client; setting editor.syntaxPalette; the controller applying theme < adjustments < active palette at once and logging ids; tests; npm run verify passes.",
+      "verification": {
+        "kind": "command",
+        "instruction": "npm run verify",
+        "expected_result": "exit 0",
+        "match": {
+          "exit_code": 0
+        }
+      }
+    },
+    {
+      "id": "AC3",
+      "condition": "THINK 5, 6, 8: the Syntax Colors tab (palettes list and actions, scope General or a language, 32 categories with light and dark colors, inherited colors, preview samples, contrast warnings, use, save as a family's adjustments, autosave), the command and the Settings link, the app-drawn color picker (keyboard, ARIA), IT/EN, no native color input; tests; npm run verify passes.",
+      "verification": {
+        "kind": "command",
+        "instruction": "npm run verify",
+        "expected_result": "exit 0",
+        "match": {
+          "exit_code": 0
+        }
+      }
+    },
+    {
+      "id": "AC4",
+      "condition": "THINK 7: export through pick_save_file and write_file; import through pick_open_file and read_file of our format or a VS Code theme's tokenColors and semanticTokenColors, with a report; validation and size cap; events without content; tests; npm run verify passes.",
+      "verification": {
+        "kind": "command",
+        "instruction": "npm run verify",
+        "expected_result": "exit 0",
+        "match": {
+          "exit_code": 0
+        }
+      }
+    },
+    {
+      "id": "AC5",
+      "condition": "THINK 10: README, ARCHITECTURE, CHANGELOG, FEATURES TH-04 delivered; npm run verify passes.",
+      "verification": {
+        "kind": "command",
+        "instruction": "npm run verify",
+        "expected_result": "exit 0",
+        "match": {
+          "exit_code": 0
+        }
+      }
+    },
+    {
+      "id": "AC6",
+      "condition": "THINK 11: the owner's check recorded; PR into env/dev, CI green on Ubuntu, macOS and Windows, squash-merge.",
+      "verification": {
+        "kind": "command",
+        "instruction": "gh run list --branch feat/m1-syntax-palettes --workflow CI --limit 1",
+        "expected_result": "the latest run is listed",
+        "match": {
+          "exit_code": 0
+        }
+      }
+    },
+    {
+      "id": "CR1",
+      "condition": "CR-001 THINK r2 12, 13, 15, 16: a Light/Dark switch with one preview for the chosen variant; ten essential categories shown and the other 22 under More categories; one Apply to drop-down per palette (Not applied, All themes, Only <active family>) replacing Use and Adjustments, the list showing each palette's state; palette.import source palette-file; IT/EN; tests; npm run verify passes.",
+      "verification": {
+        "kind": "command",
+        "instruction": "npm run verify",
+        "expected_result": "exit 0",
+        "match": {
+          "exit_code": 0
+        }
+      }
+    },
+    {
+      "id": "CR2",
+      "condition": "CR-001 THINK r2 14: hovering a token in the preview names its category; a click selects that category (More categories opens if needed, the row is highlighted and scrolled to) and opens its color picker; plain text does nothing; tests; npm run verify passes.",
+      "verification": {
+        "kind": "command",
+        "instruction": "npm run verify",
+        "expected_result": "exit 0",
+        "match": {
+          "exit_code": 0
+        }
+      }
+    },
+    {
+      "id": "CR3",
+      "condition": "CR-001 THINK r2 17: README Syntax colors and the CHANGELOG entry describe the simpler tab; npm run verify passes.",
+      "verification": {
+        "kind": "command",
+        "instruction": "npm run verify",
+        "expected_result": "exit 0",
+        "match": {
+          "exit_code": 0
+        }
+      }
+    },
+    {
+      "id": "CR4",
+      "condition": "CR-001: the owner's check of the simpler tab recorded; the PR into env/dev green on Ubuntu, macOS and Windows.",
+      "verification": {
+        "kind": "command",
+        "instruction": "gh run list --branch change/m1-syntax-palettes-ux --workflow CI --limit 1",
+        "expected_result": "the latest run is listed",
+        "match": {
+          "exit_code": 0
+        }
+      }
+    },
+    {
+      "id": "REG1",
+      "condition": "CR-001: the suite palettes-ux (every test of the palette test files by name and npm run verify) has no check that passed before and not after.",
+      "verification": {
+        "kind": "command",
+        "instruction": "bash WORKFLOW_HANDOFFS/m1-syntax-palettes/change/checks/run_suite.sh post WORKFLOW_HANDOFFS/m1-syntax-palettes/change/runs/post.r2.json",
+        "expected_result": "exit 0, every check PASS",
+        "match": {
+          "exit_code": 0
+        }
+      }
+    },
+    {
+      "id": "CR5",
+      "condition": "CR-001 THINK r3 19: src/app/syntax-colors-workbench.test.ts: in the mounted workbench, opening Settings and Syntax Colors keeps the side bar; Light/Dark in the tab writes no setting and leaves the app's scheme as it was; the preview takes the chosen variant; npm run verify passes.",
+      "verification": {
+        "kind": "command",
+        "instruction": "npm run verify",
+        "expected_result": "exit 0",
+        "match": {
+          "exit_code": 0
+        }
+      }
+    },
+    {
+      "id": "CR6",
+      "condition": "CR-002 THINK r4 23: the tab's Light/Dark switch shows the scheme in use and saves ui.colorScheme light or dark; the whole app, the preview and the edited colors follow; a failed save is said; tests; npm run verify passes.",
+      "verification": {
+        "kind": "command",
+        "instruction": "npm run verify",
+        "expected_result": "exit 0",
+        "match": {
+          "exit_code": 0
+        }
+      }
+    },
+    {
+      "id": "CR7",
+      "condition": "CR-002 THINK r4 24, 25: opening Settings or Syntax Colors closes a visible side bar (layout.toggle via tab); a document tab or no tab reopens it if the workbench closed it; a user toggle in between wins; the replaced workbench tests; npm run verify passes.",
+      "verification": {
+        "kind": "command",
+        "instruction": "npm run verify",
+        "expected_result": "exit 0",
+        "match": {
+          "exit_code": 0
+        }
+      }
+    },
+    {
+      "id": "CR8",
+      "condition": "CR-002 THINK r4 26: README and CHANGELOG describe it; npm run verify passes.",
+      "verification": {
+        "kind": "command",
+        "instruction": "npm run verify",
+        "expected_result": "exit 0",
+        "match": {
+          "exit_code": 0
+        }
+      }
+    },
+    {
+      "id": "CR9",
+      "condition": "CR-002: the owner's explicit answer on every point of the check recorded; the PR into env/dev green on Ubuntu, macOS and Windows.",
+      "verification": {
+        "kind": "command",
+        "instruction": "gh run list --branch change/m1-syntax-palettes-ux2 --workflow CI --limit 1",
+        "expected_result": "the latest run is listed",
+        "match": {
+          "exit_code": 0
+        }
+      }
+    },
+    {
+      "id": "REG2",
+      "condition": "CR-002: the suite palettes-ux (palette tests, the Settings and layout workbench tests, npm run verify) has no check that passed before and not after, except the two declared replacements.",
+      "verification": {
+        "kind": "command",
+        "instruction": "bash WORKFLOW_HANDOFFS/m1-syntax-palettes/change/checks/run_suite.sh post WORKFLOW_HANDOFFS/m1-syntax-palettes/change/runs/post.r4.json",
+        "expected_result": "exit 0, every check PASS",
+        "match": {
+          "exit_code": 0
+        }
+      }
+    }
+  ],
+  "approval": {
+    "status": "pending",
+    "evidence": null
+  },
+  "payload": {
+    "plan_ref": "PLAN",
+    "step_id": "H2-CHANGE",
+    "status": "PASS",
+    "correction_cycles": 0,
+    "changed_paths": [
+      "src/app/SyntaxColorsView.svelte",
+      "src/app/Workbench.svelte",
+      "src/app/contributions/reference/en.json",
+      "src/app/contributions/reference/it.json",
+      "src/app/contributions/workbench/locales/en.json",
+      "src/app/contributions/workbench/locales/it.json",
+      "src/app/syntax-colors-workbench.test.ts",
+      "src/app/syntax-colors.test.ts"
+    ],
+    "results": [
+      {
+        "criterion_ref": "CR6",
+        "status": "PASS",
+        "evidence": "exit_code=0; output_sha256=5c88359ced5b6901206d44c40a32c35ab5db4d5809a4fe1fd12ed61cef7868b8; SyntaxColorsView: the variant edited is the app's scheme in use (derived from the theme controller); Light/Dark calls onscheme, a failure says 'The color scheme could not be saved in the settings'; Workbench saveScheme updates ui.colorScheme through the settings store (the theme controller follows, so the whole app, the preview and the edited colors change). IT/EN string. Tests: the tab switches the app's scheme, follows a change made elsewhere, says a failure; syntax-colors-workbench.test.ts: the test that pinned 'never the app's scheme or a setting' replaced by 'Dark in the tab saves ui.colorScheme dark and the whole app follows' (declared in allowed_removals). npm run verify exit 0.",
+        "evidence_ref": {
+          "path": "WORKFLOW_HANDOFFS/m1-syntax-palettes/evidence/H2-CHANGE.CR6.r1.json",
+          "sha256": "bdded0dfcca878c87219599cca116dc6364c029dad66531974aa23a9857cb767"
+        }
+      }
+    ],
+    "next_step": "H3-CHANGE"
+  },
+  "next_action": "Human reviews the report; the next step starts only on an explicit go-ahead."
+}

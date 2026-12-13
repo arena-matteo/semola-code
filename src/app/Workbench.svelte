@@ -103,7 +103,7 @@
   import { createClearLearning, languageCommands } from "./commands/languages";
   import { createChangeLanguageMode } from "./commands/language-mode";
   import { createSelectTheme, themeCommands } from "./commands/theme";
-  import { activeThemeController } from "./style/scheme";
+  import { activeThemeController, SCHEME_SETTING } from "./style/scheme";
   import { loadUserThemes } from "./style/user-themes";
   import { languageById, languages, learning, PLAIN_TEXT } from "../lib/languages";
   import { createLogActions, logCommands } from "./commands/logs";
@@ -283,6 +283,12 @@
     settingsStore = settings ?? activeSettingsStore();
     syntaxActive = String(settingsStore?.get(SYNTAX_PALETTE_SETTING) ?? "");
     documents.showSpecial("syntaxColors");
+  }
+  /** Light/Dark in the Syntax Colors tab is the app's Color scheme (CR-002, THINK r4 23). */
+  async function saveScheme(scheme: "light" | "dark") {
+    const store = settings ?? activeSettingsStore();
+    if (!store) throw new Error("no settings");
+    await store.update(SCHEME_SETTING, scheme);
   }
   async function usePalette(id: string) {
     const store = settings ?? activeSettingsStore();
@@ -1145,6 +1151,7 @@
               languages={syntaxLanguages}
               active={syntaxActive}
               onuse={usePalette}
+              onscheme={saveScheme}
             />
           {:else}
             <p class="unavailable">{t("syntaxColors.unavailable")}</p>

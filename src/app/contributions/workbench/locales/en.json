@@ -127,6 +127,7 @@
   "syntaxColors.themeColorsInUse": "In use now: the theme's own colors.",
   "syntaxColors.pointed": "{category}: click to change its color",
   "syntaxColors.pointHint": "Point at the code to see a token's category; click it to change its color.",
+  "syntaxColors.schemeFailed": "The color scheme could not be saved in the settings",
   "toggle.panel": "Toggle panel ({keys})",
   "file.readOnly": "{name} is read-only.",
   "error.NotFound": "the file does not exist",

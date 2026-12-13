@@ -86,6 +86,8 @@ async function render() {
   docs = createDocumentsStore();
   settings = createSettingsStore(realSettingsIo);
   await settings.load();
+  // As App.svelte does: the theme follows ui.colorScheme.
+  settings.onChange("ui.colorScheme", (value) => theme.setSetting(value));
   target = document.createElement("div");
   document.body.appendChild(target);
   app = mount(Workbench, {
@@ -136,21 +138,21 @@ describe("Syntax Colors in the workbench", () => {
     expect(q(".sidebar")).not.toBeNull();
   });
 
-  it("Light/Dark in the tab changes only the preview, never the app's scheme or a setting", async () => {
+  // CR-002 (THINK r4 23): Light/Dark in the tab is the app's Color scheme.
+  it("Dark in the tab saves ui.colorScheme dark and the whole app follows", async () => {
     await render();
     docs.showSpecial("syntaxColors");
     await settle();
     expect(theme.current().scheme).toBe("light");
     q<HTMLButtonElement>('.switch [data-variant="dark"]')!.click();
     await settle();
-    expect(q('.sample[data-variant="dark"]')).not.toBeNull();
+    expect(writes.at(-1)).toMatchObject({ "ui.colorScheme": "dark" });
+    expect(settings.get("ui.colorScheme")).toBe("dark");
+    expect(theme.current().scheme).toBe("dark");
     expect(q<HTMLElement>(".sample .cm-editor")!.dataset.scheme).toBe("dark");
-    expect(theme.current().scheme).toBe("light");
-    expect(writes).toEqual([]);
-    expect(settings.get("ui.colorScheme")).toBe("system");
     q<HTMLButtonElement>('.switch [data-variant="light"]')!.click();
     await settle();
-    expect(q<HTMLElement>(".sample .cm-editor")!.dataset.scheme).toBe("light");
-    expect(writes).toEqual([]);
+    expect(writes.at(-1)).toMatchObject({ "ui.colorScheme": "light" });
+    expect(theme.current().scheme).toBe("light");
   });
 });
