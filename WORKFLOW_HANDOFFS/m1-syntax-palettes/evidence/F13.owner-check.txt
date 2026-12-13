@@ -1,0 +1,11 @@
+F13 owner check of CR-001 (2026-12-13), repeated because the F6 record did not hold the owner's explicit answer on every point of the simpler tab: debug build with Vite on KDE Plasma (Wayland), the F6 data dir (palette "Prova"), ui.colorScheme reset to system.
+Owner, point by point:
+1. Light/Dark in the tab changes only the preview and the colors edited, not the whole app: "al click su chiaro/scuro non cambia il tema di tutta l'app".
+5. Opening Syntax Color Palettes keeps the explorer: "quando accedo a 'Palette colori della sintassi' l'esplora risorse non si chiude".
+2. Ten categories, More categories (22) opens and closes; 3. pointing at a word names its category, a click opens its color, a method opens More categories by itself; 4. Apply to: All themes colors the open files, Only <theme> only with that family (checked by changing the theme), Not applied back to the theme's colors, the list's state: "tutto ok 2, 3 e 4".
+Log lines of this session (time, event):
+2026-12-13 19:15:35.258003533 ui.theme {"scheme":"light","source":"system","family":"semola-classic","theme":"Semola Classic Light","fallback":false}
+2026-12-13 19:15:35.262056048 syntax.palette {"palette":"","missing":false,"adjustments":"","scheme":"light"}
+2026-12-13 19:15:35.275005486 syntax.palette {"palette":"","missing":false,"adjustments":"prova","scheme":"light"}
+2026-12-13 19:15:40.641450326 command.run {"id":"workbench.action.showCommands","source":"keyboard"}
+2026-12-13 19:15:44.07285794 command.run {"id":"workbench.action.openSyntaxColors","source":"palette"}
