@@ -1,0 +1,290 @@
+{
+  "record_version": "1.0",
+  "change_id": "CR-002",
+  "task_id": "m1-syntax-palettes",
+  "kind": "change_request",
+  "trigger": {
+    "source": "owner requests of 2026-12-13 (at the CR-001 check, then after its merge)",
+    "description": "Light/Dark in the Syntax Colors tab should change the whole app (saved as Color scheme); opening Settings or Syntax Colors should close the explorer and returning to a file reopen it."
+  },
+  "baseline_plan": {
+    "path": "WORKFLOW_HANDOFFS/m1-syntax-palettes/plan.r3.approved.json",
+    "revision": 3,
+    "sha256": "acf9f51bdc496351465e414061b49602a833c64f95ae867aa2afc8f048b36191"
+  },
+  "new_plan": {
+    "path": "WORKFLOW_HANDOFFS/m1-syntax-palettes/plan.r4.approved.json",
+    "revision": 4
+  },
+  "impact": {
+    "affected_paths": [
+      "src/app/SyntaxColorsView.svelte",
+      "src/app/Workbench.svelte",
+      "src/app/layout",
+      "src/app/syntax-colors.test.ts",
+      "src/app/syntax-colors-workbench.test.ts",
+      "src/app/settings-workbench.test.ts",
+      "src/app/contributions/workbench/locales",
+      "src/app/contributions/reference",
+      "README.md",
+      "CHANGELOG.md"
+    ],
+    "expected_collateral": [
+      "WORKFLOW_HANDOFFS/m1-syntax-palettes/evidence"
+    ],
+    "invariants": [
+      "Palette files, format and ids unchanged",
+      "The order of layers and the 32 categories unchanged",
+      "Export, import and the color picker unchanged",
+      "The Settings tab's content unchanged",
+      "Ctrl+B and the activity bar unchanged",
+      "IT and EN parity",
+      "No colors in logs"
+    ]
+  },
+  "insertion": {
+    "policy": "new_milestone",
+    "anchor_step": null,
+    "rationale": "Every revision 3 step is complete; H1-H8 follow F13."
+  },
+  "replan": [
+    {
+      "step_id": "H1-BASE",
+      "disposition": "added",
+      "role": "baseline",
+      "reason": "Freeze the baseline before CR-002."
+    },
+    {
+      "step_id": "H2-CHANGE",
+      "disposition": "added",
+      "role": "change",
+      "reason": "Light/Dark saves the app's Color scheme."
+    },
+    {
+      "step_id": "H3-CHANGE",
+      "disposition": "added",
+      "role": "change",
+      "reason": "The explorer closes for Settings and Syntax Colors and reopens on files."
+    },
+    {
+      "step_id": "H4-CHANGE",
+      "disposition": "added",
+      "role": "change",
+      "reason": "Docs."
+    },
+    {
+      "step_id": "H5-CHECK",
+      "disposition": "added",
+      "role": "change",
+      "reason": "The owner's check point by point and CI."
+    },
+    {
+      "step_id": "H6-VERIFY",
+      "disposition": "added",
+      "role": "verify",
+      "reason": "Re-verify the reopened steps after the last change step."
+    },
+    {
+      "step_id": "H7-POST",
+      "disposition": "added",
+      "role": "post",
+      "reason": "Re-run the same suite."
+    },
+    {
+      "step_id": "H8-CERT",
+      "disposition": "added",
+      "role": "certify",
+      "reason": "Certify CR-002."
+    },
+    {
+      "step_id": "S1",
+      "disposition": "reopened",
+      "reason": "Its paths include an affected path."
+    },
+    {
+      "step_id": "S2",
+      "disposition": "reopened",
+      "reason": "Its paths include an affected path."
+    },
+    {
+      "step_id": "S3",
+      "disposition": "reopened",
+      "reason": "Its paths include an affected path."
+    },
+    {
+      "step_id": "S4",
+      "disposition": "reopened",
+      "reason": "Its paths include an affected path."
+    },
+    {
+      "step_id": "S5",
+      "disposition": "reopened",
+      "reason": "Its paths include an affected path."
+    },
+    {
+      "step_id": "F2-CHANGE",
+      "disposition": "reopened",
+      "reason": "Its paths include an affected path."
+    },
+    {
+      "step_id": "F3-CHANGE",
+      "disposition": "reopened",
+      "reason": "Its paths include an affected path."
+    },
+    {
+      "step_id": "F4-CHANGE",
+      "disposition": "reopened",
+      "reason": "Its paths include an affected path."
+    },
+    {
+      "step_id": "F5-VERIFY",
+      "disposition": "reopened",
+      "reason": "Its paths include an affected path."
+    },
+    {
+      "step_id": "F10-CHANGE",
+      "disposition": "reopened",
+      "reason": "Its paths include an affected path."
+    },
+    {
+      "step_id": "F11-VERIFY",
+      "disposition": "reopened",
+      "reason": "Its paths include an affected path."
+    }
+  ],
+  "reverification": [
+    {
+      "step_id": "S1",
+      "by_step": "H6-VERIFY"
+    },
+    {
+      "step_id": "S2",
+      "by_step": "H6-VERIFY"
+    },
+    {
+      "step_id": "S3",
+      "by_step": "H6-VERIFY"
+    },
+    {
+      "step_id": "S4",
+      "by_step": "H6-VERIFY"
+    },
+    {
+      "step_id": "S5",
+      "by_step": "H6-VERIFY"
+    },
+    {
+      "step_id": "F2-CHANGE",
+      "by_step": "H6-VERIFY"
+    },
+    {
+      "step_id": "F3-CHANGE",
+      "by_step": "H6-VERIFY"
+    },
+    {
+      "step_id": "F4-CHANGE",
+      "by_step": "H6-VERIFY"
+    },
+    {
+      "step_id": "F5-VERIFY",
+      "by_step": "H6-VERIFY"
+    },
+    {
+      "step_id": "F10-CHANGE",
+      "by_step": "H6-VERIFY"
+    },
+    {
+      "step_id": "F11-VERIFY",
+      "by_step": "H6-VERIFY"
+    }
+  ],
+  "regression": {
+    "suite_id": "palettes-ux",
+    "command": "bash WORKFLOW_HANDOFFS/m1-syntax-palettes/change/checks/run_suite.sh",
+    "baseline_run": "WORKFLOW_HANDOFFS/m1-syntax-palettes/change/runs/baseline.r4.json",
+    "post_run": "WORKFLOW_HANDOFFS/m1-syntax-palettes/change/runs/post.r4.json",
+    "coverage_map": [
+      {
+        "path": "src/app/SyntaxColorsView.svelte",
+        "checks": [
+          "src/app/syntax-colors.test.ts > Syntax Colors tab > a color picked is saved and applied; reset goes back to the inherited one",
+          "verify"
+        ]
+      },
+      {
+        "path": "src/app/Workbench.svelte",
+        "checks": [
+          "verify"
+        ]
+      },
+      {
+        "path": "src/app/layout",
+        "checks": [
+          "verify"
+        ]
+      },
+      {
+        "path": "src/app/syntax-colors.test.ts",
+        "checks": [
+          "verify"
+        ]
+      },
+      {
+        "path": "src/app/syntax-colors-workbench.test.ts",
+        "checks": [
+          "verify"
+        ]
+      },
+      {
+        "path": "src/app/settings-workbench.test.ts",
+        "checks": [
+          "verify"
+        ]
+      },
+      {
+        "path": "src/app/contributions/workbench/locales",
+        "checks": [
+          "verify"
+        ]
+      },
+      {
+        "path": "src/app/contributions/reference",
+        "checks": [
+          "verify"
+        ]
+      },
+      {
+        "path": "README.md",
+        "checks": [
+          "verify"
+        ]
+      },
+      {
+        "path": "CHANGELOG.md",
+        "checks": [
+          "verify"
+        ]
+      }
+    ],
+    "coverage_waivers": [],
+    "known_failures": [],
+    "allowed_removals": [
+      {
+        "check_id": "src/app/syntax-colors-workbench.test.ts > Syntax Colors in the workbench > opening Settings, then Syntax Colors, keeps the explorer side bar",
+        "reason": "It pinned the opposite of the owner's request (CR-002 THINK r4 25); replaced by a test of the requested behavior."
+      },
+      {
+        "check_id": "src/app/syntax-colors-workbench.test.ts > Syntax Colors in the workbench > Light/Dark in the tab changes only the preview, never the app's scheme or a setting",
+        "reason": "It pinned the opposite of the owner's request (CR-002 THINK r4 25); replaced by a test of the requested behavior."
+      }
+    ]
+  },
+  "change_criteria": [
+    "CR6",
+    "CR7",
+    "CR8",
+    "CR9"
+  ],
+  "dropped_criteria": [],
+  "rollback": "git revert the squash commit of the change PR; the baseline run proves the pre-change state."
+}
