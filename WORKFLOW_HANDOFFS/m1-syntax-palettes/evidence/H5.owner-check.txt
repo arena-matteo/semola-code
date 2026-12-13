@@ -1,0 +1,29 @@
+H5 owner check of CR-002 (2026-12-13): debug build of the H3 code with Vite on KDE Plasma (Wayland), new data dir with the palette "Prova", Color scheme starting from system, folder progetto (esempio.py, esempio.js). The check ran after H3 and before the docs of H4 (docs only).
+Points asked, one by one, and the owner's answer to all of them: "funziona tutto, procedi".
+1. Opening Syntax Color Palettes with the explorer open closes it; the preview sits beside the categories.
+2. The gear (Settings) does the same; moving between Settings and Syntax Colors keeps it closed.
+3. Opening esempio.py and going back and forth: the explorer opens on the file and closes on the tab.
+4. The user's choice wins: opened by hand while Settings is shown it stays open on the file; closed by hand before, it stays closed.
+5. Light/Dark in the tab switches the whole app and is saved (Settings shows Light or Dark); at the end settings.json holds "ui.colorScheme": "light".
+Log lines of the session (time, event):
+2026-12-13 20:17:12.051325119 ui.theme {"scheme":"light","source":"system","family":"semola-classic","theme":"Semola Classic Light","fallback":false}
+2026-12-13 20:17:12.054461817 syntax.palette {"palette":"","missing":false,"adjustments":"","scheme":"light"}
+2026-12-13 20:17:12.068350526 syntax.palette {"palette":"","missing":false,"adjustments":"prova","scheme":"light"}
+2026-12-13 20:17:15.84412892 command.run {"id":"workbench.action.showCommands","source":"keyboard"}
+2026-12-13 20:17:20.796240636 command.run {"id":"workbench.action.openSyntaxColors","source":"palette"}
+2026-12-13 20:17:20.833843316 layout.toggle {"region":"sidebar","visible":false,"via":"tab"}
+2026-12-13 20:17:24.273543686 syntax.palette {"palette":"","missing":false,"adjustments":"prova","scheme":"dark"}
+2026-12-13 20:17:24.275393443 ui.theme {"scheme":"dark","source":"setting","family":"semola-classic","theme":"Semola Classic Dark","fallback":false}
+2026-12-13 20:17:24.297788503 settings.write {"file":"settings.json"}
+2026-12-13 20:17:25.086317139 syntax.palette {"palette":"","missing":false,"adjustments":"prova","scheme":"light"}
+2026-12-13 20:17:25.087805391 ui.theme {"scheme":"light","source":"setting","family":"semola-classic","theme":"Semola Classic Light","fallback":false}
+2026-12-13 20:17:25.101045114 settings.write {"file":"settings.json"}
+2026-12-13 20:17:25.646698428 syntax.palette {"palette":"","missing":false,"adjustments":"prova","scheme":"dark"}
+2026-12-13 20:17:25.648640216 ui.theme {"scheme":"dark","source":"setting","family":"semola-classic","theme":"Semola Classic Dark","fallback":false}
+2026-12-13 20:17:25.668413244 settings.write {"file":"settings.json"}
+2026-12-13 20:17:26.136230272 syntax.palette {"palette":"","missing":false,"adjustments":"prova","scheme":"light"}
+2026-12-13 20:17:26.137575188 ui.theme {"scheme":"light","source":"setting","family":"semola-classic","theme":"Semola Classic Light","fallback":false}
+2026-12-13 20:17:26.149367662 settings.write {"file":"settings.json"}
+2026-12-13 20:17:29.029119436 layout.toggle {"region":"sidebar","visible":true,"via":"tab"}
+2026-12-13 20:17:32.645910673 layout.toggle {"region":"sidebar","visible":false,"via":"tab"}
+2026-12-13 20:17:36.206623392 layout.toggle {"region":"sidebar","visible":true,"via":"tab"}

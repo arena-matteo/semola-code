@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Regression suite "palettes-ux" for change CR-001 (m1-syntax-palettes, revisions 2 and 3).
+# Regression suite "palettes-ux" for change CR-001 (m1-syntax-palettes, revisions 2 and 3), and change CR-002 (revision 4).
 # Run from the repository root: writes a change-assurance run file to $2 (phase $1).
 # Checks: every test of the palette test files by name (Vitest JUnit), and `verify` (npm run verify).
 set -u -o pipefail
@@ -8,7 +8,8 @@ tmp=$(mktemp -d)
 npx vitest --run --reporter=junit --outputFile="$tmp/junit.xml" \
   src/app/syntax-colors.test.ts src/app/style/palette-import.test.ts \
   src/app/style/syntax-palette-controller.test.ts src/lib/editor/palettes.test.ts \
-  src/app/dropdown.test.ts src/app/syntax-colors-workbench.test.ts > "$tmp/vitest.txt" 2>&1
+  src/app/dropdown.test.ts src/app/syntax-colors-workbench.test.ts \
+  src/app/settings-workbench.test.ts src/app/layout/workbench-layout.test.ts > "$tmp/vitest.txt" 2>&1
 if npm run verify > "$tmp/verify.txt" 2>&1; then verify=PASS; else verify=FAIL; fi
 python3 - "$phase" "$out" "$tmp/junit.xml" "$verify" <<'PY'
 import json, subprocess, sys, datetime

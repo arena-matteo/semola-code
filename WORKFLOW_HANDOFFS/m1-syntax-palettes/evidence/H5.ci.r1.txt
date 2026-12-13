@@ -1,0 +1,9 @@
+H5 CI of PR #66 (head 401c971), run 49152755032, 2026-12-13:
+actionlint	pass
+changes	pass
+handoffs	pass
+msrv	pass
+verify (macos-latest)	pass
+verify (ubuntu-22.04)	pass
+verify (windows-latest)	pass
+perf (linux)	skipping

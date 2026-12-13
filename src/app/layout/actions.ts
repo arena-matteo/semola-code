@@ -5,7 +5,8 @@ import type { ActivityView, PanelTab } from "./model";
 import type { LayoutStore } from "./store";
 
 export type Region = "sidebar" | "panel";
-export type ToggleSource = "keyboard" | "activityBar" | "button" | "palette";
+/** `tab`: the workbench itself, when Settings or Syntax Colors opens and closes (m1-syntax-palettes CR-002). */
+export type ToggleSource = "keyboard" | "activityBar" | "button" | "palette" | "tab";
 export type LogFn = (name: string, fields?: EventFields) => unknown;
 
 export interface LayoutActions {

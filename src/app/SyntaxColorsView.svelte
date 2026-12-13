@@ -57,6 +57,8 @@
     languages: readonly { id: string; name: string }[];
     /** Makes a palette the active one ("" = the theme's colors), through the setting. */
     onuse: (id: string) => Promise<void>;
+    /** Saves the app's Color scheme (CR-002, THINK r4 23); the whole app follows. */
+    onscheme?: (scheme: Variant) => Promise<void>;
     /** The setting's current value. */
     active: string;
     /** Wait before saving an edit (ms); 0 in tests. */
@@ -83,6 +85,7 @@
     theme,
     languages,
     onuse,
+    onscheme = async () => undefined,
     active,
     saveDelay = 400,
     files = tauriFiles,
@@ -129,7 +132,18 @@
   let scope = $state("");
   let picker = $state<CategoryId | null>(null);
   /** The variant being edited (CR-001, THINK r2 12): the one in use when the tab opens. */
-  let variant = $state<Variant>(untrack(() => theme.current().scheme));
+  /** The variant being edited is the app's scheme in use (CR-002, THINK r4 23). */
+  const variant = $derived<Variant>(themeState.scheme);
+  /** Light/Dark saves the app's Color scheme; the theme controller then moves everything. */
+  async function switchScheme(next: Variant) {
+    picker = null;
+    if (next === variant) return;
+    try {
+      await onscheme(next);
+    } catch {
+      message = t("syntaxColors.schemeFailed");
+    }
+  }
   let moreOpen = $state(false);
   /** The category under the pointer in the preview (CR-001, THINK r2 14). */
   let hovered = $state<CategoryId | null>(null);
@@ -480,10 +494,7 @@
               type="button"
               aria-pressed={variant === v}
               data-variant={v}
-              onclick={() => {
-                variant = v;
-                picker = null;
-              }}
+              onclick={() => void switchScheme(v)}
             >
               {t(`syntaxColors.${v}`)}
             </button>
