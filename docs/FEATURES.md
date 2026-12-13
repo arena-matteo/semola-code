@@ -36,6 +36,7 @@ Every owner-requested feature, by exact name, with its matrix IDs:
 | File and folder icons and colors (explorer) | FX-06 |
 | Source control (git status, history, GitHub/GitLab) | SC-01, SC-02, SC-03 |
 | Claude integration (chat, Claude Code in the terminal) | AI-01, AI-02 |
+| Syntax color palettes (made in the app, per language, export and import) | TH-04 |
 
 ## Feature matrix
 
@@ -85,7 +86,8 @@ Every owner-requested feature, by exact name, with its matrix IDs:
 | SX-04 | Content-based detection for untitled buffers | Sniff JSON/XML/YAML/HTML/shell etc. while typing in untitled buffers (KB §d) | requested | Should | M | SX-02 | M2 |
 | TH-01 | Color themes: bundled set | Google-like light/dark and Xcode-like light/dark, plus GitHub-like, Solarized-like, Modern-like and Gruvbox-like light/dark (the owner's examples, 2026-12-12), original palettes (KB §k). Delivered by m1-themes (2026-12-12): six families light/dark, `ui.theme`, Color Theme… with preview, user themes in `<data>/themes` | requested | Must | M | ED-01, UI-01 | M1 |
 | TH-02 | Follow OS light/dark | Auto switch with OS appearance; manual override (KB §k). Delivered: each family's variant follows `ui.colorScheme` and the OS (m1-themes) | requested | Should | S | TH-01 | M1 |
-| TH-03 | VS Code theme JSON import | Load `*-color-theme.json` subset (colors + tokenColors) (KB §k) | requested | Should | M | TH-01 | M2 |
+| TH-03 | VS Code theme JSON import | Load a whole `*-color-theme.json` subset (workbench colors + tokenColors) as a user theme (KB §k). Importing only a theme's syntax colors is part of TH-04 (EV-004) | requested | Should | M | TH-01 | M2 |
+| TH-04 | Syntax color palettes | An editor in the app for named syntax palettes: about 30 color categories that the parsers tell apart (e.g. member-access operator, variable, class, function defined and called, operator, primitive type), a color for the light and the dark variant of each, general colors plus exceptions for one language, live preview with a contrast warning; a palette is used over any color theme or saved as the adjustments of one theme family; export to a JSON file and import (also a VS Code theme's syntax colors) (KB §q). Owner request 2026-12-12/13 (ROADMAP D18) | requested | Must | L | TH-01, ED-11 | M1 |
 | FM-01 | Formatter | Format document/selection: JSON, XML built-in; web/Markdown/YAML via Prettier standalone (KB §i) | requested | Must | L | SX-02 | M2 |
 | FM-02 | User-defined formatting rules | Declarative `formatting-rules.json` (schema-validated) applied on format/save (KB §i) | requested | Must | L | FM-01 | M2 |
 | FM-03 | Formatting rules editor UI | Form UI to create/edit/reorder/enable rules with live preview (KB §i) | requested | Must | M | FM-02 | M2 |
@@ -123,7 +125,7 @@ Every owner-requested feature, by exact name, with its matrix IDs:
 | Milestone | Goal | Feature IDs |
 | --- | --- | --- |
 | **M0 Skeleton** | Runnable Tauri window with workbench layout and a plain CodeMirror editor; portable data dir; activity log; CI building portable artifacts on 3 OSes; start/RAM measured | PL-01, PL-02, PL-03, UI-01, ED-01, ED-02, DG-01 |
-| **M1 MVP** | Daily-usable editor: explorer with file icons, tabs, highlighting + detection, themes, terminal, JSON/XML outline, epoch converter, suggest save format, basic autocomplete, text conversions (Base64, URL), IT/EN | UI-02, UI-03, ED-03, ED-04, ED-06, ED-08, ED-09, ED-11, ED-13, ED-14, ED-15, ED-16, ED-17, FX-01, FX-02, FX-04, FX-06, OL-01, OL-02, TM-01, SX-01, SX-02, SX-03, TH-01, TH-02, SF-01, EP-01, AC-01, TX-01, TX-02, TX-03, DG-02 |
+| **M1 MVP** | Daily-usable editor: explorer with file icons, tabs, highlighting + detection, themes and syntax palettes, terminal, JSON/XML outline, epoch converter, suggest save format, basic autocomplete, text conversions (Base64, URL), IT/EN | UI-02, UI-03, ED-03, ED-04, ED-06, ED-08, ED-09, ED-11, ED-13, ED-14, ED-15, ED-16, ED-17, FX-01, FX-02, FX-04, FX-06, OL-01, OL-02, TM-01, SX-01, SX-02, SX-03, TH-01, TH-02, TH-04, SF-01, EP-01, AC-01, TX-01, TX-02, TX-03, DG-02 |
 | **M2 Full** | Formatter + rules engine/UI, comparators, split view, session restore, search, snippets, theme import, terminal profiles (with Claude Code), git status, more text conversions | PL-04, ED-05, ED-07, ED-10, ED-12, ED-18, ED-19, FX-03, OL-03, TM-02, SX-04, TH-03, FM-01, FM-02, FM-03, FM-04, EP-02, DF-01, DF-02, DF-03, AC-02, AC-04, TX-04, TX-05, TX-06, TX-07, TX-08, TX-09, SC-01, AI-02 |
 | **M3 Later** | Optional extras | ED-20, FX-05, FM-05, AC-03 |
 | **M4 Integrations** | Git history with a graph, GitHub/GitLab accounts and remote history, Claude chat (added 2026-12-12, EV-003) | SC-02, SC-03, AI-01 |
@@ -137,4 +139,4 @@ Every owner-requested feature, by exact name, with its matrix IDs:
 
 ## Counts
 
-76 features: Must 41 · Should 21 · Could 14. Every `requested` feature is Must except OL-03 (Could; owner said "optionally YAML/TOML"), TM-02, SX-04, TH-02, TH-03, AC-02, AC-04, TX-04, TX-05, TX-06, DG-02 (Should) and EP-02, AC-03, TX-07, TX-08, TX-09 (Could), which are refinements of a Must feature, and the features added by EV-003 on 2026-12-12: FX-06, SC-01 (Should) and SC-02, SC-03, AI-01, AI-02 (Could), because the owner left their timing to the agent ("quando lo ritieni opportuno") and they come after the MVP's Musts.
+77 features: Must 42 · Should 21 · Could 14. Every `requested` feature is Must except OL-03 (Could; owner said "optionally YAML/TOML"), TM-02, SX-04, TH-02, TH-03, AC-02, AC-04, TX-04, TX-05, TX-06, DG-02 (Should) and EP-02, AC-03, TX-07, TX-08, TX-09 (Could), which are refinements of a Must feature, and the features added by EV-003 on 2026-12-12: FX-06, SC-01 (Should) and SC-02, SC-03, AI-01, AI-02 (Could), because the owner left their timing to the agent ("quando lo ritieni opportuno") and they come after the MVP's Musts.
