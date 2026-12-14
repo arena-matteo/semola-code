@@ -131,6 +131,14 @@
       "title": "settings.files.associations.title",
       "description": "settings.files.associations"
     },
+    "files.suggestSaveFormat": {
+      "type": "boolean",
+      "default": true,
+      "scope": "window",
+      "section": "files",
+      "title": "settings.files.suggestSaveFormat.title",
+      "description": "settings.files.suggestSaveFormat"
+    },
     "files.watcherExclude": {
       "type": "array",
       "default": [".git", "node_modules", "target"],

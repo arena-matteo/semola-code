@@ -30,6 +30,7 @@
   import { setFollowCursor } from "./lib/outline/options.svelte";
   import { setWatchExclude, WATCH_EXCLUDE_SETTING } from "./app/watch";
   import { associations, ASSOCIATIONS_SETTING, learning, LEARNING_SETTING } from "./lib/languages";
+  import { SAVE_FORMAT_SETTING, suggestSaveFormat } from "./lib/editor/save-format";
   import { afterNextPaint } from "./lib/ready-events";
 
   // The title bar: the app's or the system's, chosen at start (m1-title-bar, THINK 6 and 13).
@@ -92,6 +93,8 @@
       [WATCH_EXCLUDE_SETTING]: { setSetting: setWatchExclude },
       // Learning from language corrections (m1-language-registry).
       [LEARNING_SETTING]: { setSetting: (value) => learning.setEnabled(value) },
+      // Suggest save format (m1-suggest-save-format).
+      [SAVE_FORMAT_SETTING]: { setSetting: (value) => suggestSaveFormat.set(value === true) },
       // Languages chosen per file or extension (m1-language-picker): open documents follow.
       [ASSOCIATIONS_SETTING]: {
         setSetting: (value) => {
