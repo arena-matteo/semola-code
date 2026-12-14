@@ -1,0 +1,11 @@
+D6 CI of PR #67 (head 19f3ca4, the certificate commit), run 49255356297, 2026-12-14:
+perf (linux)	skipping
+verify (macos-latest)	pending
+actionlint	pass
+changes	pass
+handoffs	pass
+msrv	pass
+verify (ubuntu-22.04)	pass
+verify (windows-latest)	pass
+verify (macos-latest): attempts 1 and 2 were cancelled after 15 minutes in the queue with no runner and no step run (09:33-09:48 and 09:49-10:04 UTC); attempt 3 was queued. GitHub status: Actions operational. The previous run on this branch, 49252863441 at c1fe001 (the same product code; the later commits only add workflow records and the certificate), passed on macos-latest.
+Owner exception (2026-12-14): "procedi integreremo questo test su macos in futuro inglobandolo nei futuri merge del codice a seguito implementazioni di altri task" - merge without waiting for macOS on this head; macOS is checked again by the next merges.
