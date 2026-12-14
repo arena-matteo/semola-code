@@ -90,7 +90,12 @@ pub fn run() {
         // Used from Rust only (open_logs_folder); the capabilities give the web page no opener
         // permission (log_access tests).
         .plugin(tauri_plugin_opener::init())
-        .on_window_event(gateway::dialogs::on_window_event)
+        .on_window_event(|window, event| {
+            gateway::dialogs::on_window_event(window, event);
+            if window.label() == MAIN_WINDOW {
+                gateway::terminal::on_main_window_event(window, event);
+            }
+        })
         .setup(|app| {
             // Resolved before the window is used, so commands always find the state.
             let resolved = data_dir::resolve_from_env(app.path().config_dir().ok())?;
@@ -173,6 +178,7 @@ pub fn run() {
             app.manage(semola_dialogs::Guard::default());
             app.manage(semola_files::large::Sessions::default());
             app.manage(gateway::watch::WatchState::default());
+            app.manage(gateway::terminal::TerminalState::new(log_plugin::local_now));
             app.manage(gateway::app::StartupHandout {
                 files: std::sync::Mutex::new(named),
                 workspace: std::sync::Mutex::new(Some(opened)),
@@ -190,8 +196,11 @@ pub fn run() {
         .invoke_handler(invoke_handler!())
         .build(tauri::generate_context!())
         .expect("error while building Semola Code")
-        .run(|_app, event| {
+        .run(|app, event| {
             if let tauri::RunEvent::Exit = event {
+                if let Some(terminals) = app.try_state::<gateway::terminal::TerminalState>() {
+                    terminals.kill_all("appExit");
+                }
                 logging::log_event("app.exit", serde_json::json!({}));
                 log::logger().flush();
             }

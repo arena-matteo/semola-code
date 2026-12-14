@@ -33,6 +33,7 @@ pub type TerminalId = String;
 /// What a terminal sends.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 #[cfg_attr(feature = "bindings", derive(serde::Deserialize, ts_rs::TS))]
+#[cfg_attr(feature = "bindings", ts(rename = "TerminalEvent"))]
 #[serde(tag = "kind", rename_all = "camelCase")]
 pub enum Output {
     /// Text written by the program.
@@ -113,13 +114,16 @@ pub struct Terminals {
 }
 
 impl Terminals {
-    /// Starts `options.shell` on a new pseudo-terminal; `sink` receives its output, from the
-    /// session's own thread, until [`Output::Exit`].
-    pub fn spawn(
+    /// Starts `options.shell` on a new pseudo-terminal. `make_sink` is given the new id before
+    /// the program starts; the sink it returns receives the output, from the session's own
+    /// thread, until [`Output::Exit`].
+    pub fn spawn<S: Fn(Output) + Send + 'static>(
         &self,
         options: SpawnOptions,
-        sink: impl Fn(Output) + Send + 'static,
+        make_sink: impl FnOnce(&str) -> S,
     ) -> Result<TerminalId, Error> {
+        let id = format!("t{}", self.next.fetch_add(1, Ordering::Relaxed) + 1);
+        let sink = make_sink(&id);
         let pair = native_pty_system()
             .openpty(size(options.cols, options.rows))
             .map_err(pty_error)?;
@@ -138,7 +142,6 @@ impl Terminals {
             killer: Mutex::new(child.clone_killer()),
             gate: FlowGate::default(),
         });
-        let id = format!("t{}", self.next.fetch_add(1, Ordering::Relaxed) + 1);
         lock(&self.sessions).insert(id.clone(), Arc::clone(&session));
 
         // The waiter: the exit code, then the pseudo-terminal closed so the reader can finish.

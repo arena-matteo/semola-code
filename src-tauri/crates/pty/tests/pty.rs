@@ -72,8 +72,10 @@ impl Screen {
 fn spawn(t: &Terminals, shell: Shell) -> (String, Screen) {
     let (tx, rx) = channel();
     let id = t
-        .spawn(options(shell), move |o| {
-            let _ = tx.send(o);
+        .spawn(options(shell), |_| {
+            move |o| {
+                let _ = tx.send(o);
+            }
         })
         .expect("spawn");
     (id, Screen::new(rx))

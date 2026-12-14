@@ -3197,6 +3197,7 @@ dependencies = [
  "semola-dialogs",
  "semola-files",
  "semola-logs",
+ "semola-pty",
  "semola-settings",
  "semola-watch",
  "semola-workspace",

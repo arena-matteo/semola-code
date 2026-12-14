@@ -226,6 +226,37 @@ pub fn commands() -> Vec<Command> {
         cmd("get_log_info", vec![], ty::<semola_logs::access::LogInfo>()),
         cmd("list_encodings", vec![], ty::<Vec<String>>()),
         cmd("open_logs_folder", vec![], VOID),
+        // The channel argument is a Tauri `Channel<TerminalEvent>`, typed in terminal.ts.
+        cmd(
+            "terminal_spawn",
+            vec![
+                opt("cwd", s()),
+                arg("cols", ty::<u16>()),
+                arg("rows", ty::<u16>()),
+                arg("onEvent", Ty::Lit("unknown")),
+            ],
+            s(),
+        ),
+        cmd(
+            "terminal_write",
+            vec![arg("id", s()), arg("data", s())],
+            VOID,
+        ),
+        cmd(
+            "terminal_resize",
+            vec![
+                arg("id", s()),
+                arg("cols", ty::<u16>()),
+                arg("rows", ty::<u16>()),
+            ],
+            VOID,
+        ),
+        cmd(
+            "terminal_ack",
+            vec![arg("id", s()), arg("bytes", id())],
+            VOID,
+        ),
+        cmd("terminal_kill", vec![arg("id", s())], VOID),
     ]
 }
 
@@ -384,6 +415,10 @@ fn declarations(cfg: &Config) -> Vec<(String, String)> {
             <semola_workspace::Workspace as TS>::name(cfg),
             <semola_workspace::Workspace as TS>::decl(cfg),
         ),
+        (
+            <semola_pty::Output as TS>::name(cfg),
+            <semola_pty::Output as TS>::decl(cfg),
+        ),
     ]
     .into_iter()
     .collect();
@@ -502,6 +537,6 @@ mod tests {
         unique.sort();
         unique.dedup();
         assert_eq!(unique.len(), names.len());
-        assert_eq!(names.len(), 36);
+        assert_eq!(names.len(), 41);
     }
 }
