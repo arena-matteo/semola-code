@@ -67,6 +67,7 @@ impl Harness {
             .manage(semola_dialogs::Guard::default())
             .manage(semola_files::large::Sessions::default())
             .manage(super::watch::WatchState::default())
+            .manage(super::terminal::TerminalState::default())
             .manage(StartupHandout::default())
             .invoke_handler(invoke_handler!())
             .build(mock_context(noop_assets()))
@@ -284,6 +285,31 @@ fn contract_every_command_answers_with_its_declared_type() {
         json!({ "roots": [], "files": [], "exclude": [] }),
     );
     assert_eq!(none, semola_watch::WatchSummary::default());
+    // A terminal in the workspace folder (the channel is a front-end id; the mock drops what is
+    // sent on it); an unknown id is NotFound.
+    let id: String = h.ok(
+        "terminal_spawn",
+        json!({ "cwd": root, "cols": 80, "rows": 24, "onEvent": "__CHANNEL__:7" }),
+    );
+    assert_eq!(id, "t1");
+    let () = h.ok(
+        "terminal_resize",
+        json!({ "id": id, "cols": 100, "rows": 30 }),
+    );
+    let () = h.ok("terminal_write", json!({ "id": id, "data": "echo hi\r" }));
+    let () = h.ok("terminal_ack", json!({ "id": id, "bytes": 10 }));
+    let () = h.ok("terminal_kill", json!({ "id": id }));
+    h.err(
+        "terminal_write",
+        json!({ "id": "t99", "data": "x" }),
+        IpcErrorCode::NotFound,
+    );
+    // Only http and https links open (a valid one would start the browser).
+    h.err(
+        "open_url",
+        json!({ "url": "file:///etc/passwd" }),
+        IpcErrorCode::PermissionDenied,
+    );
     let removed: bool = h.ok("remove_root", json!({ "path": root }));
     assert!(removed);
     h.err(

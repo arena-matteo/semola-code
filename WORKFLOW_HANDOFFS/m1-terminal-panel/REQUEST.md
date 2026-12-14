@@ -1,0 +1,26 @@
+# REQUEST: m1-terminal-panel
+
+## Owner (2026-12-14)
+
+> avvia T28
+
+Next roadmap task (docs/ROADMAP.md, T28):
+
+```text
+Slug: m1-terminal-panel
+Intent: xterm.js terminal in the bottom panel (fit, search, web-links, unicode11), connected to the PTY backend; copy/paste, theme colours, cwd = active root.
+Task class: substantial
+Context: KB §e decisions 2-3. Project rules: project-context.md. Audit trail: WORKFLOW_HANDOFFS/m1-terminal-panel/.
+Constraints: WebGL addon off by default. Terminal created lazily on first open (startup budget). Plan ≤ 6 atomic steps, one Conventional Commit per step on branch feat/m1-terminal-panel, no-reply identity only, manual handoffs, human approval of the exact plan revision before any edit.
+Expected evidence: e2e: open panel, run `echo semola`, see output on each CI OS.
+Out of scope: Multiple terminals/profiles. Fixes to delivered work go through skills/change-assurance/SKILL.md, not this task.
+Depends on: m1-terminal-backend, m1-themes
+Narrowest verification: npm run test:e2e -- --spec terminal (PROPOSED; real command per project-context.md after M0)
+HIGH-risk triggers: new dependencies (@xterm/*); terminal/PTY
+```
+
+## Owner's decisions (2026-12-14)
+
+- When the shell ends: "Messaggio, poi un tasto riapre" — the text stays, a line says the process ended with its code and that a key opens it again; any key starts a new shell in the same folder.
+- Keys: "Come VS Code" — Ctrl+Shift+C / Ctrl+Shift+V on Linux and Windows, Cmd+C / Cmd+V on macOS; Ctrl+C sends the interrupt to the shell; a few shortcuts stay with the app (command palette, toggle panel, toggle terminal, Quick Open), every other key goes to the shell.
+- End-to-end test: "1 e 2 (per i CI)" — both: on Linux under Xvfb with real keys (xdotool), and on the three CI systems through a start option of debug builds only that opens the terminal and types the command.

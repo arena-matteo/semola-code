@@ -1,4 +1,5 @@
 <script lang="ts">
+  import type { Snippet } from "svelte";
   import { t } from "../lib/i18n";
   import type { PanelTab } from "./layout/model";
 
@@ -6,23 +7,29 @@
     tab: PanelTab;
     height: number;
     toggleTitle: string;
+    /** Hidden, but kept mounted so the terminal's shell keeps running (m1-terminal-panel). */
+    hidden?: boolean;
+    /** The terminal, once it was opened; kept mounted while the Output tab is shown. */
+    terminal?: Snippet;
     onselect: (tab: PanelTab) => void;
     onclose: () => void;
   }
-  let { tab, height, toggleTitle, onselect, onclose }: Props = $props();
+  let { tab, height, toggleTitle, hidden = false, terminal, onselect, onclose }: Props = $props();
 
-  const tabs: {
-    id: PanelTab;
-    label: "panel.terminal" | "panel.output";
-    empty: "panel.terminal.empty" | "panel.output.empty";
-  }[] = [
-    { id: "terminal", label: "panel.terminal", empty: "panel.terminal.empty" },
-    { id: "output", label: "panel.output", empty: "panel.output.empty" },
+  const tabs: { id: PanelTab; label: "panel.terminal" | "panel.output" }[] = [
+    { id: "terminal", label: "panel.terminal" },
+    { id: "output", label: "panel.output" },
   ];
   const current = $derived(tabs.find((x) => x.id === tab) ?? tabs[0]);
 </script>
 
-<section class="panel" aria-label={t("panel.label")} style:height="{height}px">
+<section
+  class="panel"
+  aria-label={t("panel.label")}
+  style:height="{height}px"
+  class:hidden
+  aria-hidden={hidden ? "true" : undefined}
+>
   <div class="strip">
     <div class="tabs" role="tablist" aria-label={t("panel.tabs")}>
       {#each tabs as item (item.id)}
@@ -48,8 +55,19 @@
       ×
     </button>
   </div>
-  <div class="view" role="tabpanel" id="panel-view" aria-labelledby="panel-tab-{current.id}">
-    <p>{t(current.empty)}</p>
+  <div
+    class="view"
+    class:terminal-view={current.id === "terminal"}
+    role="tabpanel"
+    id="panel-view"
+    aria-labelledby="panel-tab-{current.id}"
+  >
+    {#if terminal}
+      <div class="terminal" class:hidden={current.id !== "terminal"}>{@render terminal()}</div>
+    {/if}
+    {#if current.id === "output"}
+      <p>{t("panel.output.empty")}</p>
+    {/if}
   </div>
 </section>
 
@@ -117,5 +135,18 @@
   }
   .view p {
     margin: 0;
+  }
+  .view.terminal-view {
+    display: flex;
+    padding: 0;
+    overflow: hidden;
+  }
+  .terminal {
+    flex: 1;
+    min-height: 0;
+    display: flex;
+  }
+  .hidden {
+    display: none;
   }
 </style>

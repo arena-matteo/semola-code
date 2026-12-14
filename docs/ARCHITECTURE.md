@@ -74,7 +74,7 @@ The FE is split in three sub-layers, so FE teams also stay inside their own modu
 | Sub-layer | What | May import |
 | --- | --- | --- |
 | **shell** | `src/app`, `src/App.svelte`, `src/main.ts`: layout, focus, and the host that mounts features and wires their contributions | features, platform, shell |
-| **feature** | `src/lib/editor`, `src/lib/explorer`, `src/lib/workspace`, `src/lib/statusbar`, each with its views since feature-views; later the terminal, search, outline… | platform, and its own files only |
+| **feature** | `src/lib/editor`, `src/lib/explorer`, `src/lib/workspace`, `src/lib/statusbar`, `src/lib/terminal` (since m1-terminal-panel), each with its views since feature-views; later search, outline… | platform, and its own files only |
 | **platform** | `src/lib/ipc` (the gateway client), `src/lib/commands` (registry, handler types), `src/lib/settings` (store), `src/lib/i18n`, `src/lib/languages` (the language registry, detection and its learning), `src/lib/ui` (shared components: the context menu), `src/lib/log.ts`, `src/lib/ready-events.ts`, `src/lib/app-info.ts` | platform |
 
 - A feature never imports another feature. Features cooperate through the platform: command ids, settings keys, store events, and the shell's contribution points.
@@ -89,8 +89,9 @@ The FE is split in three sub-layers, so FE teams also stay inside their own modu
   3. maps the result to `Result<T, IpcError>`;
   4. writes the activity-log event.
 - A command holds no logic of its own.
-- Since A2 the gateway is `src-tauri/src/gateway/`, one file per area (`app`, `settings`, `files`, `workspace`, `dialogs`, `logs`, and `watch` since m1-file-watching). `lib.rs` only declares the modules and starts the app. The macro `invoke_handler!` in `gateway/mod.rs` lists every command once, for the app and for the contract test.
+- Since A2 the gateway is `src-tauri/src/gateway/`, one file per area (`app`, `settings`, `files`, `workspace`, `dialogs`, `logs`, `watch` since m1-file-watching, and `terminal` since m1-terminal-backend). `lib.rs` only declares the modules and starts the app. The macro `invoke_handler!` in `gateway/mod.rs` lists every command once, for the app and for the contract test.
 - The gateway also sends `files-changed` (m1-file-watching): `gateway::watch` keeps one `semola_watch::Watches` in the app state, sets it from `set_watched` (paths checked against the Session's scope) and emits each debounced batch.
+- The gateway streams terminal output on a Tauri `Channel` (m1-terminal-backend): `terminal_spawn` takes the channel from the front end (`onEvent`) and `gateway::terminal` sends each `TerminalEvent` (`data`, then `exit`) on it, from the session's reader thread. The program is always `semola_pty::shell::system_shell`; the front end sends only a working folder, accepted when it is a workspace folder. `terminal_ack` carries the flow-control acknowledgements. On the front end (m1-terminal-panel), `src/lib/terminal` is a feature: `TerminalSession` (no DOM) writes each `data` event to xterm and acknowledges it once written; `TerminalView.svelte` loads xterm and its addons with dynamic `import()`, so they are separate chunks; the shell mounts the view in the panel and keeps it mounted while hidden. The theme reaches the terminal through the `--wb-*` CSS variables, watched on the root element, since a feature cannot import the shell's theme controller. Links go through `open_url` in the gateway, which accepts only http and https. The app passes the log clock (`TerminalState::new`) and the main window's events, so the gateway needs nothing from `lib.rs`; the main window's `Destroyed` and `RunEvent::Exit` kill every terminal.
 - Besides commands, the gateway owns the window events: `gateway::dialogs::on_window_event` asks `semola-dialogs` what a close does and, where the OS cannot ask (Linux without zenity), sends the event `close-requested` with the question's texts; the front end answers with `discard_and_close` or nothing.
 - The TypeScript types in `src/lib/ipc/generated/` are **generated** from the Rust types by `ts-rs`:
   - `types.ts`: every type the commands exchange;
@@ -114,13 +115,14 @@ The FE is split in three sub-layers, so FE teams also stay inside their own modu
   | `semola-dialogs` | `dialogs` | native dialogs (desktop portal on Linux), the save question, the close guard and its decision, which system can ask the questions (`questions`: zenity, install command) (with `tauri`, `tauri-plugin-dialog`) |
   | `semola-logs` | `log` | log access, retention (the folder is not `logs/`: `check:no-logs` refuses any tracked file under a `logs/` folder) |
   | `semola-watch` | `watch` | file watching (`notify`, `notify-debouncer-full`): folders and single files, folder-name exclusions, a poll fallback; batches of created, modified and removed paths |
+  | `semola-pty` | `pty` | terminal sessions (`portable-pty`): the default shell per system (`shell`), spawn, write, resize, kill, `kill_all`; output as UTF-8 text never split inside a character (`chunk`); watermark flow control (`flow`: pause above 100000 bytes not acknowledged, resume at 10000) |
 
-  Later: `pty`, `search`.
+  Later: `search`.
 - **A BE4FE module never calls another BE4FE module.** When one needs another's work, it goes through the core:
   - **shared state** in the Session: for example, the scope of reachable paths;
   - **interfaces** (Rust traits) that the core defines and a module implements. The app wires the implementation at start, and the caller sees only the trait;
   - **events** the core publishes: for example, roots changed.
-- A BE4FE crate depends on `semola-core` and on external crates only, also in its tests. The compiler then enforces the rule: a module that imports another does not build. After A3 no BE4FE module needs another's work, so no trait or event exists yet; `semola-watch` needs none either (the scope check stays in the gateway); the next ones (`pty`, `search`) add them to the core when they need them.
+- A BE4FE crate depends on `semola-core` and on external crates only, also in its tests. The compiler then enforces the rule: a module that imports another does not build. After A3 no BE4FE module needs another's work, so no trait or event exists yet; `semola-watch` and `semola-pty` need none either (the scope check and the terminal log stay in the gateway, which uses the core's `TerminalLog`); the next one (`search`) adds them to the core when it needs them.
 - The IPC types of a BE4FE crate derive `ts_rs::TS` and, for the contract test, `serde::Deserialize` under its `bindings` feature. Only the app's dev-dependencies enable it, so `ts-rs` is never in a release build.
 - Each crate's tests run alone: `cargo test -p semola-files` (and so on). They use the core's `Scope` and its `test-support` `TempDir`: the BE4FE functions take the parts of the Session they need, not the Session.
 

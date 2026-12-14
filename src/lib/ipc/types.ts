@@ -33,6 +33,7 @@ export type {
   SavePrompt,
   StartupWorkspace,
   SyntaxPalettes,
+  TerminalEvent,
   TooLarge,
   UserTheme,
   UserThemeError,

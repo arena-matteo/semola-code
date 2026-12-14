@@ -6,7 +6,13 @@ export type AppInfo = { version: string, os: string, dataDir: string, dataDirIsP
  * Whether the OS shows the save and close questions; false on Linux without zenity, where
  * the front end asks them itself (xdg-portal-dialogs).
  */
-nativeQuestions: boolean, };
+nativeQuestions: boolean, 
+/**
+ * Debug builds only (m1-terminal-panel, THINK decision 4): a line the front end types once
+ * into the terminal it shows at start, from `SEMOLA_E2E_TERMINAL_INPUT`, for the end-to-end
+ * check. Release builds never set it: the code reading the variable is not compiled there.
+ */
+e2eTerminalInput?: string, };
 
 export type Batch = { changes: Array<Change>, rescan: boolean, };
 
@@ -121,6 +127,8 @@ export type SavePrompt = { title: string, message: string, save: string, discard
 export type StartupWorkspace = { workspace: WorkspaceFile | null, error: IpcError | null, folders: Array<string>, };
 
 export type SyntaxPalettes = { palettes: Array<PaletteFile>, errors: Array<PaletteFileError>, skipped: number, };
+
+export type TerminalEvent = { "kind": "data", data: string, } | { "kind": "exit", code: number, };
 
 export type TooLarge = { tooLarge: true, size: number, 
 /**

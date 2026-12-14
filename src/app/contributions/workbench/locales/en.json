@@ -14,7 +14,6 @@
   "panel.tabs": "Panel views",
   "panel.terminal": "Terminal",
   "panel.output": "Output",
-  "panel.terminal.empty": "The terminal arrives with a later release.",
   "panel.output.empty": "No output yet.",
   "status.locale": "EN",
   "status.locale.error": "Could not save the language setting: {error}",

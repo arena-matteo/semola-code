@@ -1,0 +1,12 @@
+{
+  "command.category.terminal": "Terminal",
+  "command.workbench.action.terminal.toggleTerminal": "Toggle Terminal",
+  "command.workbench.action.terminal.clear": "Clear",
+  "command.workbench.action.terminal.kill": "Kill the Active Terminal",
+  "command.workbench.action.terminal.focusFind": "Find",
+  "terminal.exited": "Process ended (code {code}). Press any key to open it again.",
+  "terminal.find.label": "Find in terminal",
+  "terminal.find.previous": "Previous match (Shift+Enter)",
+  "terminal.find.next": "Next match (Enter)",
+  "terminal.find.close": "Close (Escape)"
+}

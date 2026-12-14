@@ -230,5 +230,21 @@
   "explorer.newFolder": {
     "title": "command.explorer.newFolder",
     "category": "command.category.file"
+  },
+  "workbench.action.terminal.toggleTerminal": {
+    "title": "command.workbench.action.terminal.toggleTerminal",
+    "category": "command.category.terminal"
+  },
+  "workbench.action.terminal.clear": {
+    "title": "command.workbench.action.terminal.clear",
+    "category": "command.category.terminal"
+  },
+  "workbench.action.terminal.kill": {
+    "title": "command.workbench.action.terminal.kill",
+    "category": "command.category.terminal"
+  },
+  "workbench.action.terminal.focusFind": {
+    "title": "command.workbench.action.terminal.focusFind",
+    "category": "command.category.terminal"
   }
 }

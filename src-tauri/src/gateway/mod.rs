@@ -43,6 +43,12 @@ macro_rules! invoke_handler {
             crate::gateway::files::list_encodings,
             crate::gateway::logs::open_logs_folder,
             crate::gateway::watch::set_watched,
+            crate::gateway::terminal::terminal_spawn,
+            crate::gateway::terminal::terminal_write,
+            crate::gateway::terminal::terminal_resize,
+            crate::gateway::terminal::terminal_ack,
+            crate::gateway::terminal::terminal_kill,
+            crate::gateway::terminal::open_url,
         ]
     };
 }
@@ -56,5 +62,6 @@ pub mod dialogs;
 pub mod files;
 pub mod logs;
 pub mod settings;
+pub mod terminal;
 pub mod watch;
 pub mod workspace;

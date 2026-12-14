@@ -8,7 +8,7 @@ VS Code and Xcode: left sidebar, tabbed editor, bottom panel, status bar.
 
 Pre-alpha, milestone M1, version `0.1.0-alpha.1`. The workbench opens folders and workspace
 files in an explorer and files in tabs of a CodeMirror editor, with each file's language recognised and
-highlighted; the terminal arrives with the next roadmap tasks. Portable builds for Windows, macOS and Linux are produced on each version tag
+highlighted, and an integrated terminal in the bottom panel. Portable builds for Windows, macOS and Linux are produced on each version tag
 (see [Portable builds](#portable-builds)).
 
 The repository is public: anyone can read, clone and download the code. For now only the owner changes it; see [CONTRIBUTING.md](CONTRIBUTING.md#public-repository).
@@ -43,6 +43,8 @@ npm run build       # build the front end into dist/
 
 `python3 scripts/e2e/explorer.py -- src-tauri/target/debug/semola-code` checks the explorer end to end on a generated fixture (two folders, hidden files, links, a workspace file) by reading the app's log; CI runs it on Ubuntu under Xvfb.
 
+`python3 scripts/e2e/terminal.py --input -- src-tauri/target/debug/semola-code` checks the terminal end to end: it starts the debug build on a workspace folder with the full log on, has the terminal run `echo e2e"-term-"ok`, and passes when the shell started in that folder and its answer is in the terminal's log. `--input` gives the line through `SEMOLA_E2E_TERMINAL_INPUT`, which only debug builds read (the app then shows the terminal at start and types it once); `--keys` (Linux, needs `xdotool`, under Xvfb) presses Ctrl+\` and types it as a user would. CI runs both on Ubuntu and `--input` on Windows and macOS.
+
 Single gates: `npm run check:layers`, `npm run lint`, `npm run format:check`, `npm run typecheck`,
 `npm run test -- --run`, `cargo test --manifest-path src-tauri/Cargo.toml`.
 
@@ -54,7 +56,7 @@ GitHub Actions runs `.github/workflows/ci.yml` on every pull request to `main` o
 
 | Job | What it does | Runs on |
 | --- | --- | --- |
-| `verify (<os>)` | `npm ci`, `npm run verify`, then a debug build (`npm run tauri build -- --debug --no-bundle`); on Ubuntu also the explorer end-to-end check (`scripts/e2e/explorer.py`, under Xvfb) and its tests | pull requests and manual runs: Ubuntu 22.04, Windows, macOS; pushes to `main` or `env/dev`: Ubuntu 22.04 only |
+| `verify (<os>)` | `npm ci`, `npm run verify`, then a debug build (`npm run tauri build -- --debug --no-bundle`); on Ubuntu also the explorer and terminal end-to-end checks (`scripts/e2e/explorer.py`, `scripts/e2e/terminal.py --keys` and `--input`, under Xvfb) and their tests; on Windows and macOS the terminal check with `--input` | pull requests and manual runs: Ubuntu 22.04, Windows, macOS; pushes to `main` or `env/dev`: Ubuntu 22.04 only |
 | `msrv` | `cargo check` with Rust 1.94, the declared minimum | Ubuntu 22.04 |
 | `handoffs` | validates the workflow handoffs added or changed in the run (`scripts/ci/validate_changed_handoffs.py`) | Ubuntu 22.04 |
 | `actionlint` | checks the workflow files | Ubuntu 22.04 |
@@ -81,7 +83,7 @@ The window follows the VS Code layout:
 - **Activity bar** (far left): Explorer and Search. Clicking the active view hides or shows the side bar; clicking another view switches to it. The gear at the bottom opens the [settings editor](#settings).
 - **Side bar**: the content of the selected view.
 - **Editor area**: tabs; for now a Welcome tab, which shows the data directory, or the open file, plus the Settings tab while it is open.
-- **Panel** (bottom): Terminal and Output tabs.
+- **Panel** (bottom): Terminal and Output tabs (see [Terminal](#terminal)).
 - **Status bar**: whether the data directory is portable, the items of the file in the active tab (see [Editor](#editor)), plus buttons to show or hide the side bar and the panel.
 
 The side bar and the panel are resized by dragging the bar between regions. With the keyboard, focus the bar with Tab, then:
@@ -97,6 +99,7 @@ Double-click a bar to restore the default size. Sizes always leave the editor at
 | Show the Explorer | Ctrl+Shift+E | Cmd+Shift+E |
 | Show Search | Ctrl+Shift+F | Cmd+Shift+F |
 | Open the settings editor | Ctrl+, | Cmd+, |
+| Show the terminal, or hide the panel when the terminal has the keyboard | Ctrl+\` | Ctrl+\` |
 
 Show the Explorer and Show Search open their view and never hide the side bar; clicking the view's icon in the activity bar still toggles it.
 
@@ -439,6 +442,27 @@ The **Explorer** view of the side bar (Ctrl/Cmd+Shift+E) shows the folders of th
 - `settings` is the [workspace level](#settings) of the settings. Saving the open workspace file in the editor applies it again.
 
 **Log events.** `app.args {files, folders, workspace}`, `explorer.root {action, path, source}`, `explorer.list {path, entries, skipped, ms}`, `explorer.open {preview, outcome}`, `explorer.create {path, kind, outcome, folders, warnings, code}`, `workspace.open {path, folders, missing, settings, source}`, `workspace.save {folders}`, `workspace.close`, `watch.set {roots, files, ignored, polled, exclude}`, `watch.change {created, modified, removed, rescan}`, `watch.fallback {path, error}`, `doc.reload {reason, outcome}`, `doc.externalChange {dirty, large, choice}` and `doc.deleted {dirty}`.
+
+## Terminal
+
+The **Terminal** tab of the bottom panel runs this system's default shell, as in VS Code:
+
+- **Shell.** On macOS and Linux, `$SHELL` as a login shell (`/bin/sh` when it is not set); on Windows, PowerShell 7 (`pwsh`), else Windows PowerShell, else `cmd`. It starts in the workspace folder that holds the active file, else the first workspace folder, else your home folder.
+- **When it starts.** The first time the panel shows the Terminal tab, after the window is drawn and the files and folders named on the command line are open; nothing about it is loaded before. Hiding the panel or switching to Output keeps it running.
+- **When the shell ends** (`exit`, or **Kill the Active Terminal**), a line says so with its exit code; the next key starts a new shell in the same folder.
+- **Keys.** Everything goes to the shell (Ctrl+C stops the running command), except:
+  - copy: Ctrl+Shift+C (Cmd+C on macOS) with a selection;
+  - paste: Ctrl+Shift+V (Cmd+V on macOS);
+  - find in the terminal: Ctrl+F (Cmd+F on macOS);
+  - the command palette, Quick Open, Show or hide the panel, and Ctrl+\` stay the app's; on macOS every Cmd shortcut does.
+- **Find bar:** Enter for the next match, Shift+Enter for the previous, Escape to close.
+- **Links** (`http://` and `https://` only) open in the browser on click.
+- **Colors** follow the theme: the panel's background and text, the accent for the cursor, the selection color, and VS Code's ANSI colors for light or dark themes. Text and emoji widths follow Unicode 11.
+- **Commands** (category Terminal in the palette): **Toggle Terminal** (Ctrl+\`), **Clear**, **Kill the Active Terminal**, **Find**.
+
+One terminal for now; several terminals and shell profiles are planned (TM-02, M2).
+
+**Log events.** `terminal.spawn {id, shell, args, cwd: root|home, cols, rows}`, `terminal.open` and `terminal.restart {id, cwd}`, `terminal.exit {id, code}`, `terminal.kill`, `terminal.link {host}` (or `{refused: true}`), `terminal.viewError`. What is typed and shown goes to `logs/terminal/` (see [Activity log](#activity-log)).
 
 ## Portable builds
 
