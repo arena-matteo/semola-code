@@ -1,0 +1,9 @@
+PR #70 checks at head d9c0bdc (all green on the three systems):
+verify (macos-latest): pass https://github.com/arena-matteo/semola-code/actions/runs/49307917479/job/151717419038
+verify (ubuntu-22.04): pass https://github.com/arena-matteo/semola-code/actions/runs/49307917479/job/151717418882
+verify (windows-latest): pass https://github.com/arena-matteo/semola-code/actions/runs/49307917479/job/151717418916
+changes: pass https://github.com/arena-matteo/semola-code/actions/runs/49307917479/job/151717286531
+msrv: pass https://github.com/arena-matteo/semola-code/actions/runs/49307917479/job/151717285942
+handoffs: pass https://github.com/arena-matteo/semola-code/actions/runs/49307917479/job/151717286849
+actionlint: pass https://github.com/arena-matteo/semola-code/actions/runs/49307917479/job/151717286659
+perf (linux): skipping https://github.com/arena-matteo/semola-code/actions/runs/49307917479/job/151717289460
