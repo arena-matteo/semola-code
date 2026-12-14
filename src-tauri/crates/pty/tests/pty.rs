@@ -179,9 +179,10 @@ fn pty_flow_control_pauses_without_acks_and_resumes_with_them() {
         }
         screen.pump(Duration::from_millis(200));
     }
-    assert!(screen.text.len() > paused_at + HIGH, "resumed after acks");
-    // ConPTY redraws a screen rather than passing every line through, so only Unix counts them.
+    // ConPTY keeps its own screen and, after a pause, may send that screen instead of every line
+    // written meanwhile (THINK 7): the counts hold where the PTY passes every byte.
     if cfg!(unix) {
+        assert!(screen.text.len() > paused_at + HIGH, "resumed after acks");
         assert_eq!(
             screen.text.matches("semola-flow-control-line").count(),
             60000

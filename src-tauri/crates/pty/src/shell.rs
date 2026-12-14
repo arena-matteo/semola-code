@@ -1,6 +1,7 @@
 //! The default shell of each system (m1-terminal-backend, THINK decision 1; KB §e).
 //!
-//! - macOS and Linux: `$SHELL` when it is an absolute path to an existing file, else `/bin/sh`,
+//! - macOS and Linux: `$SHELL` when it is an absolute path (starting with `/`) to an existing
+//!   file, else `/bin/sh`,
 //!   both as a login shell (`-l`), because an app started from the desktop does not get the
 //!   `PATH` of the shell's startup files.
 //! - Windows: `pwsh.exe` found on `PATH`, else `powershell.exe` found on `PATH`, else
@@ -57,7 +58,9 @@ pub fn default_shell(
         Os::Unix => {
             let program = var("SHELL")
                 .map(PathBuf::from)
-                .filter(|p| p.is_absolute() && is_file(p))
+                // `/`, not `Path::is_absolute`: the rule must not depend on the system running it
+                // (on Windows `/usr/bin/zsh` is not absolute), so its tests pass everywhere.
+                .filter(|p| p.to_string_lossy().starts_with('/') && is_file(p))
                 .unwrap_or_else(|| PathBuf::from("/bin/sh"));
             Shell {
                 program,
