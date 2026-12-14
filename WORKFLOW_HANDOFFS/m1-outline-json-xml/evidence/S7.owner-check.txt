@@ -1,0 +1,22 @@
+m1-outline-json-xml S7 (plan r2): owner's check in the app (debug build of 579dde3's code, Linux KDE),
+2026-12-14. The owner answered "tutto ok" to the twelve points below, all at once.
+An earlier check (S5 of plan r1) stopped at its start: the owner asked for the Outline as its own
+Activity Bar view instead of a section under the Explorer (plan r2, steps S5 and S6).
+
+1. Activity Bar: a third, green icon under Explorer and Search, tooltip "Struttura"; a click
+   shows the Outline view, a second click hides the side bar; Explorer shows the file tree alone.  ok
+2. The view: title STRUTTURA with Collapse All, then the filter and the tree, full side-bar height. ok
+3. JSON: keys with {n}, [n] and values; the top level expanded.                                   ok
+4. Click: the key with its value selected, cursor at its start, scrolled; focus stays in the tree. ok
+5. Keyboard: arrows, Right/Left, Home/End; Enter jumps and focuses the editor; Space jumps and
+   keeps the focus; type-ahead.                                                                   ok
+6. Follow cursor: the node at the cursor highlighted, parents expanded, scrolled into view.        ok
+7. Refresh: typing updates the outline within about half a second; another tab, its outline.      ok
+8. Filter (with parents, Escape clears) and Collapse All.                                         ok
+9. Other families: XML (@attributes), HTML/Vue (tag#id.class), YAML, Markdown headings, TOML
+   tables and keys, INI/properties sections and keys.                                             ok
+10. Messages: Python/JS "Nessuna struttura per …"; Settings or Welcome tab its message.            ok
+11. Palette (category Struttura): Focus on the Outline view (also with the side bar hidden),
+    Collapse All, Toggle Follow Cursor (also changes the setting in Settings, Editor section).     ok
+12. English texts (Outline …); themes light and dark (Gruvbox, Solarized): icon and selection
+    colors readable.                                                                              ok
