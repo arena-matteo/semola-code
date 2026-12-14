@@ -29,6 +29,8 @@ export interface SessionOptions {
   exited: (code: number) => string;
   spawn?: Spawn;
   log?: typeof logEvent;
+  /** Once per shell, when it runs and has shown its first output (the e2e line waits for it). */
+  ready?: () => void;
 }
 
 export type SessionState = "idle" | "starting" | "running" | "exited" | "disposed";
@@ -72,6 +74,13 @@ export class TerminalSession {
     // meanwhile is acknowledged once the handle is known.
     const early: string[] = [];
     let ended = false;
+    let output = false;
+    let announced = false;
+    const announce = () => {
+      if (announced || !output || this.current !== "running" || run !== this.starts) return;
+      announced = true;
+      this.options.ready?.();
+    };
     let handle: TerminalHandle | null = null;
     const cwd = this.options.cwd;
     const onEvent = (event: TerminalEvent) => {
@@ -80,6 +89,8 @@ export class TerminalSession {
         this.screen.write(event.data, () => {
           if (handle) void handle.ack(event.data).catch(() => undefined);
           else early.push(event.data);
+          output = true;
+          announce();
         });
         return;
       }
@@ -113,6 +124,7 @@ export class TerminalSession {
     if (ended) return;
     this.handle = spawned;
     this.current = "running";
+    announce();
   }
 
   /** Typed input or a paste: to the shell, or after the end any key starts a new one. */

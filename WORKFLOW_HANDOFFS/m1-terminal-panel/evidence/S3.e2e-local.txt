@@ -1,0 +1,37 @@
+$ python3 scripts/e2e/terminal.py --input -- src-tauri/target/debug/semola-code   (Linux, KDE Wayland session, debug build)
+e2e: fixture in /tmp/semola-e2e-75ql9vp4
+semola: data dir /tmp/semola-e2e-75ql9vp4/data (portable)
+semola: log file /tmp/semola-e2e-75ql9vp4/data/logs/semola-20261214-140026-6b1ff67a-13b4a.log
+semola: ready
+PASS  terminal.spawn in the workspace folder  ({"args": ["-l"], "cols": 121, "cwd": "root", "id": "t1", "rows": 11, "shell": "bash"})
+PASS  the shell answered e2e-term-ok  (119 characters of output)
+PASS  terminal.testInput typed the line once  ({"bytes": 19})
+terminal e2e (--input): 3 passed, 0 failed
+exit 0
+
+$ python3 -m unittest discover -s scripts/e2e -p 'test_*.py' -v
+test_parses_named_events_only (test_explorer.EventsTest.test_parses_named_events_only) ... ok
+test_two_roots_outside_folder_links_and_workspace_file (test_explorer.FixtureTest.test_two_roots_outside_folder_links_and_workspace_file) ... ok
+test_a_wrong_count_fails_that_check (test_explorer.RunTest.test_a_wrong_count_fails_that_check) ... ok
+test_changes_on_disk_not_noticed_fail_those_checks (test_explorer.RunTest.test_changes_on_disk_not_noticed_fail_those_checks) ... ok
+test_every_check_passes_with_a_correct_app (test_explorer.RunTest.test_every_check_passes_with_a_correct_app) ... ok
+test_keep_leaves_the_fixture (test_explorer.RunTest.test_keep_leaves_the_fixture) ... ok
+test_no_events_or_an_early_exit (test_explorer.RunTest.test_no_events_or_an_early_exit) ... ok
+test_usage (test_explorer.RunTest.test_usage) ... ok
+test_watch_root_is_a_link_to_root_a_where_one_can_be_made (test_explorer.RunTest.test_watch_root_is_a_link_to_root_a_where_one_can_be_made) ... ok
+test_watching_waits_for_both_files_and_the_watched_set (test_explorer.RunTest.test_watching_waits_for_both_files_and_the_watched_set) ... ok
+test_root_folder_and_full_log_on (test_terminal.FixtureTest.test_root_folder_and_full_log_on) ... ok
+test_joins_out_lines_without_escapes_and_skips_input (test_terminal.OutputTest.test_joins_out_lines_without_escapes_and_skips_input) ... ok
+test_the_typed_line_alone_does_not_match (test_terminal.OutputTest.test_the_typed_line_alone_does_not_match) ... ok
+test_a_terminal_started_at_home_fails_that_check (test_terminal.RunTest.test_a_terminal_started_at_home_fails_that_check) ... ok
+test_an_early_exit (test_terminal.RunTest.test_an_early_exit) ... ok
+test_input_mode_passes_with_a_correct_app (test_terminal.RunTest.test_input_mode_passes_with_a_correct_app) ... ok
+test_keys_mode_presses_then_types_once_the_shell_has_spoken (test_terminal.RunTest.test_keys_mode_presses_then_types_once_the_shell_has_spoken) ... ok
+test_keys_without_xdotool (test_terminal.RunTest.test_keys_without_xdotool) ... ok
+test_no_answer_fails_after_the_timeout (test_terminal.RunTest.test_no_answer_fails_after_the_timeout) ... ok
+test_usage (test_terminal.RunTest.test_usage) ... ok
+
+----------------------------------------------------------------------
+Ran 20 tests in 27.827s
+
+OK

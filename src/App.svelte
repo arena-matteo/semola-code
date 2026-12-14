@@ -39,6 +39,10 @@
   let info = $state<AppInfo | null>(null);
   let error = $state<string | null>(null);
 
+  // The command line's folders and files are open (the terminal starts in their folder).
+  let startupDone: () => void = () => {};
+  const startup = new Promise<void>((resolve) => (startupDone = resolve));
+
   onMount(() => {
     // Applied before the settings arrive (follows the system), then per ui.colorScheme.
     const scheme = createSchemeController();
@@ -101,8 +105,12 @@
       .finally(() =>
         afterNextPaint(async () => {
           // The command line's workspace and folders first (their settings apply), then files.
-          await openStartupWorkspace(workspace);
-          await openStartupFiles(documents);
+          try {
+            await openStartupWorkspace(workspace);
+            await openStartupFiles(documents);
+          } finally {
+            startupDone();
+          }
         }),
       );
     return () => {
@@ -117,7 +125,7 @@
   });
 </script>
 
-<Workbench {info} {error} />
+<Workbench {info} {error} {startup} />
 
 <style>
   :global(html, body) {

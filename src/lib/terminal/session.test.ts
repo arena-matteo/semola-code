@@ -135,4 +135,30 @@ describe("terminal session", () => {
     s.input("a");
     await vi.waitFor(() => expect(s.state).toBe("running"));
   });
+
+  it("is ready once per shell, after it runs and has shown output, in either order", async () => {
+    const early = fakeSpawn((emit) => emit({ kind: "data", data: "$ " }));
+    const ready = vi.fn();
+    const log = vi.fn(async () => undefined);
+    const a = new TerminalSession(new FakeScreen(), { exited, spawn: early.spawn, log, ready });
+    await a.start();
+    expect(ready).toHaveBeenCalledTimes(1);
+    early.started[0].emit({ kind: "data", data: "more" });
+    expect(ready).toHaveBeenCalledTimes(1);
+
+    const late = fakeSpawn();
+    const ready2 = vi.fn();
+    const b = new TerminalSession(new FakeScreen(), {
+      exited,
+      spawn: late.spawn,
+      log,
+      ready: ready2,
+    });
+    await b.start();
+    expect(ready2).not.toHaveBeenCalled();
+    late.started[0].emit({ kind: "data", data: "$ " });
+    expect(ready2).toHaveBeenCalledTimes(1);
+    b.input("echo hi\r");
+    expect(late.started[0].handle.writes).toEqual(["echo hi\r"]);
+  });
 });

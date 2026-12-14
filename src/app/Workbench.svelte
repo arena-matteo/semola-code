@@ -120,6 +120,9 @@
   interface Props {
     info: AppInfo | null;
     error: string | null;
+    /** Settles once the command line's folders and files are open (App); the terminal waits for
+     * it, so it starts in their folder. */
+    startup?: Promise<unknown>;
     /** Injected in tests; the app uses its single layout store, the activity log and the real platform. */
     store?: LayoutStore;
     log?: LogFn;
@@ -177,6 +180,7 @@
     windowControls = tauriWindow,
     titleBarStyle = appTitleBarStyle,
     titleBarNext = appTitleBarNext,
+    startup = Promise.resolve(),
   }: Props = $props();
   const customTitleBar = $derived($titleBarStyle === "custom");
   // A changed title bar applies at the next start: said once per change.
@@ -936,8 +940,9 @@
   let terminalCwd: string | undefined = $state();
   let terminalFocus = $state(false);
   let terminalView: ReturnType<typeof TerminalView> | undefined = $state();
-  // Not before the first paint: xterm and the shell stay out of the start (startup budget), even
-  // when the panel opens on the Terminal tab.
+  // Not before the first paint (xterm and the shell stay out of the start: startup budget) and the
+  // command line's folders and files (the working folder is theirs), even when the panel opens on
+  // the Terminal tab.
   let painted = $state(false);
 
   $effect(() => {
@@ -1074,9 +1079,16 @@
       .then((result) => (logInfo = result))
       .catch(() => (logInfo = null));
     window.addEventListener("keydown", onkeydown);
-    afterNextPaint(() => {
-      reportReady("workbench.ready");
+    const paint = new Promise<void>((resolve) =>
+      afterNextPaint(() => {
+        reportReady("workbench.ready");
+        resolve();
+      }),
+    );
+    void Promise.all([paint, startup.catch(() => undefined)]).then(() => {
       painted = true;
+      // Debug builds' e2e check (THINK decision 4): the terminal is shown at start.
+      if (info?.e2eTerminalInput) showTerminal();
     });
     // The tree follows the workspace's folders; a single folder opens expanded, as in VS Code.
     const stopWorkspace = workspace.subscribe((state) => {
@@ -1240,6 +1252,7 @@
           {mac}
           {bindings}
           autofocus={terminalFocus}
+          e2eInput={info?.e2eTerminalInput}
         />
       {/snippet}
       {#if current.panelVisible}

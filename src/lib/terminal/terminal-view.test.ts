@@ -123,12 +123,18 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-async function render(cwd?: string) {
+async function render(cwd?: string, e2eInput?: string) {
   target = document.createElement("div");
   document.body.append(target);
   app = mount(TerminalView, {
     target,
-    props: { ...(cwd ? { cwd } : {}), mac: false, bindings: [], spawn },
+    props: {
+      ...(cwd ? { cwd } : {}),
+      ...(e2eInput ? { e2eInput } : {}),
+      mac: false,
+      bindings: [],
+      spawn,
+    },
   });
   await vi.waitFor(() => expect(spawned).toHaveLength(1));
   return fakes.FakeTerminal.last!;
@@ -154,6 +160,16 @@ describe("TerminalView", () => {
     expect(term.written).toBe("hello");
     term.dataHandler!("ls\r");
     expect(spawned[0].writes).toEqual(["ls\r"]);
+  });
+
+  it("types the debug e2e line once, after the shell's first output", async () => {
+    await render(undefined, "echo e2e\r");
+    await vi.waitFor(() => expect(spawned[0]).toBeDefined());
+    await Promise.resolve();
+    expect(spawned[0].writes).toEqual([]);
+    spawned[0].emit({ kind: "data", data: "$ " });
+    spawned[0].emit({ kind: "data", data: "more" });
+    expect(spawned[0].writes).toEqual(["echo e2e\r"]);
   });
 
   it("keeps copy and paste keys from the shell and lets other keys through", async () => {

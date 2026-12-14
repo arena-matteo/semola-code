@@ -18,10 +18,12 @@
     bindings: readonly Binding[];
     /** Takes the keyboard once xterm is ready (the terminal was opened by a command). */
     autofocus?: boolean;
+    /** Debug builds' e2e line (SEMOLA_E2E_TERMINAL_INPUT): typed once the shell has spoken. */
+    e2eInput?: string;
     /** Replaces the IPC client (tests). */
     spawn?: Spawn;
   }
-  let { cwd, mac, bindings, autofocus = false, spawn }: Props = $props();
+  let { cwd, mac, bindings, autofocus = false, e2eInput, spawn }: Props = $props();
 
   type XTerm = import("@xterm/xterm").Terminal;
   type Fit = import("@xterm/addon-fit").FitAddon;
@@ -35,6 +37,7 @@
   let fit: Fit | null = null;
   let search: Search | null = null;
   let session: TerminalSession | null = null;
+  let e2eTyped = false;
   let resizeObserver: ResizeObserver | null = null;
   let themeObserver: MutationObserver | null = null;
   let destroyed = false;
@@ -125,6 +128,12 @@
     session = new TerminalSession(screen, {
       ...(cwd === undefined ? {} : { cwd }),
       exited: (code) => t("terminal.exited", { code: String(code) }),
+      ready: () => {
+        if (!e2eInput || e2eTyped) return;
+        e2eTyped = true;
+        void logEvent("terminal.testInput", { bytes: e2eInput.length });
+        session?.input(e2eInput);
+      },
       ...(spawn ? { spawn } : {}),
     });
     term.onData((data) => session?.input(data));
