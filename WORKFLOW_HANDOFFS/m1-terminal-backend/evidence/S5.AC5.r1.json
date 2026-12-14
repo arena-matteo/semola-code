@@ -1,0 +1,21 @@
+{
+  "schema": 1,
+  "task_id": "m1-terminal-backend",
+  "plan_path": "WORKFLOW_HANDOFFS/m1-terminal-backend/plan.r2.approved.json",
+  "plan_sha256": "0efe79f19ba4a00fc66eefe06e5d4d990d702589e7cfa7d0d45936a039c9e963",
+  "step_id": "S5",
+  "criterion_ref": "AC5",
+  "command": "gh run list --branch feat/m1-terminal-backend --workflow CI --limit 1 --json conclusion --jq .[0].conclusion",
+  "cwd": ".",
+  "started_at": "2026-12-14T12:32:57Z",
+  "duration_seconds": 1.475,
+  "exit_code": 0,
+  "timed_out": false,
+  "output_tail": "success\n",
+  "output_sha256": "81b2bd4ea98c8db66554fbc8d7637a1a69a130f331feb732b75caab4c4868fd5",
+  "match": {
+    "exit_code": 0,
+    "regex": "^success"
+  },
+  "match_result": true
+}

@@ -1,0 +1,295 @@
+//! Terminal sessions on a pseudo-terminal (m1-terminal-backend, THINK decision 1; KB §e).
+//!
+//! [`Terminals`] spawns a program on a native pseudo-terminal (`portable-pty`: ConPTY on Windows
+//! 10 1809+, the system PTY on macOS and Linux), writes to it, resizes and kills it. A reader
+//! thread per session hands the output to a callback as [`Output::Data`] text (at most
+//! [`chunk::READ_SIZE`] bytes read at a time, never splitting a character) under watermark flow
+//! control ([`flow`]), then [`Output::Exit`] once the program has ended and its output is read.
+//! Dropping [`Terminals`] kills every session. The program is the caller's: the gateway passes
+//! only [`shell::system_shell`].
+
+pub mod chunk;
+pub mod flow;
+pub mod shell;
+
+use chunk::{Utf8Chunker, READ_SIZE};
+use flow::FlowGate;
+use portable_pty::{native_pty_system, ChildKiller, CommandBuilder, MasterPty, PtySize};
+use serde::Serialize;
+use shell::Shell;
+use std::collections::HashMap;
+use std::io::{Read, Write};
+use std::path::PathBuf;
+use std::sync::atomic::{AtomicU64, Ordering};
+use std::sync::{mpsc, Arc, Mutex, MutexGuard, Weak};
+
+/// The widest and tallest terminal accepted; smaller or larger sizes are clamped.
+pub const MAX_COLS: u16 = 1000;
+pub const MAX_ROWS: u16 = 500;
+
+/// A terminal's id: `t1`, `t2`, ... in the order they were started, never reused.
+pub type TerminalId = String;
+
+/// What a terminal sends.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[cfg_attr(feature = "bindings", derive(serde::Deserialize, ts_rs::TS))]
+#[cfg_attr(feature = "bindings", ts(rename = "TerminalEvent"))]
+#[serde(tag = "kind", rename_all = "camelCase")]
+pub enum Output {
+    /// Text written by the program.
+    Data { data: String },
+    /// The program has ended (`code` 0 on success; after a kill, what the system reports).
+    Exit { code: u32 },
+}
+
+/// What to start, where and at what size.
+#[derive(Debug, Clone)]
+pub struct SpawnOptions {
+    pub shell: Shell,
+    pub cwd: PathBuf,
+    pub cols: u16,
+    pub rows: u16,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum Error {
+    /// No terminal with this id is running.
+    NotFound,
+    /// The system refused: the message says why.
+    Pty(String),
+}
+
+impl std::fmt::Display for Error {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            Error::NotFound => write!(f, "no such terminal"),
+            Error::Pty(e) => write!(f, "{e}"),
+        }
+    }
+}
+
+impl std::error::Error for Error {}
+
+fn pty_error(e: impl std::fmt::Display) -> Error {
+    Error::Pty(e.to_string())
+}
+
+fn size(cols: u16, rows: u16) -> PtySize {
+    PtySize {
+        cols: cols.clamp(1, MAX_COLS),
+        rows: rows.clamp(1, MAX_ROWS),
+        pixel_width: 0,
+        pixel_height: 0,
+    }
+}
+
+fn lock<T>(m: &Mutex<T>) -> MutexGuard<'_, T> {
+    m.lock().unwrap_or_else(|e| e.into_inner())
+}
+
+/// One running terminal. The master and the writer are dropped when the program ends, which on
+/// Windows closes the pseudo console so the reader sees the end of the output.
+struct Session {
+    master: Mutex<Option<Box<dyn MasterPty + Send>>>,
+    writer: Mutex<Option<Box<dyn Write + Send>>>,
+    killer: Mutex<Box<dyn ChildKiller + Send + Sync>>,
+    gate: FlowGate,
+}
+
+impl Session {
+    fn kill(&self) {
+        // Already ended: nothing to kill.
+        let _ = lock(&self.killer).kill();
+        self.gate.close();
+    }
+}
+
+type Sessions = Arc<Mutex<HashMap<TerminalId, Arc<Session>>>>;
+
+/// The running terminals.
+#[derive(Default)]
+pub struct Terminals {
+    next: AtomicU64,
+    sessions: Sessions,
+}
+
+impl Terminals {
+    /// Starts `options.shell` on a new pseudo-terminal. `make_sink` is given the new id before
+    /// the program starts; the sink it returns receives the output, from the session's own
+    /// thread, until [`Output::Exit`].
+    pub fn spawn<S: Fn(Output) + Send + 'static>(
+        &self,
+        options: SpawnOptions,
+        make_sink: impl FnOnce(&str) -> S,
+    ) -> Result<TerminalId, Error> {
+        let id = format!("t{}", self.next.fetch_add(1, Ordering::Relaxed) + 1);
+        let sink = make_sink(&id);
+        let pair = native_pty_system()
+            .openpty(size(options.cols, options.rows))
+            .map_err(pty_error)?;
+        let mut cmd = CommandBuilder::new(&options.shell.program);
+        cmd.args(&options.shell.args);
+        cmd.cwd(&options.cwd);
+        cmd.env("TERM", "xterm-256color");
+        cmd.env("COLORTERM", "truecolor");
+        let mut child = pair.slave.spawn_command(cmd).map_err(pty_error)?;
+        drop(pair.slave);
+        let reader = pair.master.try_clone_reader().map_err(pty_error)?;
+        let writer = pair.master.take_writer().map_err(pty_error)?;
+        let session = Arc::new(Session {
+            master: Mutex::new(Some(pair.master)),
+            writer: Mutex::new(Some(writer)),
+            killer: Mutex::new(child.clone_killer()),
+            gate: FlowGate::default(),
+        });
+        lock(&self.sessions).insert(id.clone(), Arc::clone(&session));
+
+        // The waiter: the exit code, then the pseudo-terminal closed so the reader can finish.
+        let (code_tx, code_rx) = mpsc::channel();
+        {
+            let session = Arc::clone(&session);
+            std::thread::Builder::new()
+                .name(format!("pty-wait-{id}"))
+                .spawn(move || {
+                    let code = child.wait().map(|s| s.exit_code()).unwrap_or(1);
+                    lock(&session.writer).take();
+                    lock(&session.master).take();
+                    let _ = code_tx.send(code);
+                })
+                .map_err(pty_error)?;
+        }
+        let sessions = Arc::downgrade(&self.sessions);
+        let reader_id = id.clone();
+        std::thread::Builder::new()
+            .name(format!("pty-read-{id}"))
+            .spawn(move || read_loop(reader, &session, &sink, code_rx, sessions, reader_id))
+            .map_err(pty_error)?;
+        Ok(id)
+    }
+
+    fn get(&self, id: &str) -> Result<Arc<Session>, Error> {
+        lock(&self.sessions).get(id).cloned().ok_or(Error::NotFound)
+    }
+
+    /// Writes typed input to the terminal.
+    pub fn write(&self, id: &str, bytes: &[u8]) -> Result<(), Error> {
+        let session = self.get(id)?;
+        let mut writer = lock(&session.writer);
+        let writer = writer.as_mut().ok_or(Error::NotFound)?;
+        writer.write_all(bytes).map_err(pty_error)?;
+        writer.flush().map_err(pty_error)
+    }
+
+    /// Sets the terminal's size (clamped to 1..=[`MAX_COLS`] and 1..=[`MAX_ROWS`]).
+    pub fn resize(&self, id: &str, cols: u16, rows: u16) -> Result<(), Error> {
+        let session = self.get(id)?;
+        let master = lock(&session.master);
+        let master = master.as_ref().ok_or(Error::NotFound)?;
+        master.resize(size(cols, rows)).map_err(pty_error)
+    }
+
+    /// Notes `bytes` of output written to the screen by the front end.
+    pub fn ack(&self, id: &str, bytes: usize) -> Result<(), Error> {
+        self.get(id)?.gate.ack(bytes);
+        Ok(())
+    }
+
+    /// Ends the terminal's program; its [`Output::Exit`] still follows.
+    pub fn kill(&self, id: &str) -> Result<(), Error> {
+        let session = lock(&self.sessions).remove(id).ok_or(Error::NotFound)?;
+        session.kill();
+        Ok(())
+    }
+
+    /// Ends every terminal; returns how many were running.
+    pub fn kill_all(&self) -> usize {
+        let all: Vec<Arc<Session>> = lock(&self.sessions).drain().map(|(_, s)| s).collect();
+        for session in &all {
+            session.kill();
+        }
+        all.len()
+    }
+
+    /// How many terminals are running.
+    pub fn len(&self) -> usize {
+        lock(&self.sessions).len()
+    }
+
+    pub fn is_empty(&self) -> bool {
+        self.len() == 0
+    }
+}
+
+impl Drop for Terminals {
+    fn drop(&mut self) {
+        self.kill_all();
+    }
+}
+
+fn read_loop(
+    mut reader: Box<dyn Read + Send>,
+    session: &Session,
+    sink: &dyn Fn(Output),
+    code: mpsc::Receiver<u32>,
+    sessions: Weak<Mutex<HashMap<TerminalId, Arc<Session>>>>,
+    id: TerminalId,
+) {
+    let mut chunker = Utf8Chunker::default();
+    let mut buf = vec![0u8; READ_SIZE];
+    while session.gate.wait() {
+        let n = match reader.read(&mut buf) {
+            Ok(0) | Err(_) => break,
+            Ok(n) => n,
+        };
+        let text = chunker.push(&buf[..n]);
+        if !text.is_empty() {
+            session.gate.sent(text.len());
+            sink(Output::Data { data: text });
+        }
+    }
+    let rest = chunker.finish();
+    if !rest.is_empty() {
+        sink(Output::Data { data: rest });
+    }
+    // A reader stopped by kill: make sure the program is gone before waiting for its code.
+    session.kill();
+    let code = code.recv().unwrap_or(1);
+    if let Some(sessions) = sessions.upgrade() {
+        lock(&sessions).remove(&id);
+    }
+    sink(Output::Exit { code });
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn sizes_are_clamped() {
+        let s = size(0, 0);
+        assert_eq!((s.cols, s.rows), (1, 1));
+        let s = size(u16::MAX, u16::MAX);
+        assert_eq!((s.cols, s.rows), (MAX_COLS, MAX_ROWS));
+        let s = size(80, 24);
+        assert_eq!((s.cols, s.rows), (80, 24));
+    }
+
+    #[test]
+    fn unknown_ids_are_not_found() {
+        let t = Terminals::default();
+        assert_eq!(t.write("t9", b"x"), Err(Error::NotFound));
+        assert_eq!(t.resize("t9", 80, 24), Err(Error::NotFound));
+        assert_eq!(t.ack("t9", 1), Err(Error::NotFound));
+        assert_eq!(t.kill("t9"), Err(Error::NotFound));
+        assert_eq!(t.kill_all(), 0);
+        assert!(t.is_empty());
+    }
+
+    #[test]
+    fn output_serializes_with_a_kind() {
+        let data = serde_json::to_string(&Output::Data { data: "hi".into() }).unwrap();
+        assert_eq!(data, r#"{"kind":"data","data":"hi"}"#);
+        let exit = serde_json::to_string(&Output::Exit { code: 3 }).unwrap();
+        assert_eq!(exit, r#"{"kind":"exit","code":3}"#);
+    }
+}

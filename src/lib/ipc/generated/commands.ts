@@ -40,6 +40,11 @@ export interface Commands {
   get_log_info: { args: Record<string, never>; result: LogInfo };
   list_encodings: { args: Record<string, never>; result: Array<string> };
   open_logs_folder: { args: Record<string, never>; result: void };
+  terminal_spawn: { args: { cwd?: string; cols: number; rows: number; onEvent: unknown }; result: string };
+  terminal_write: { args: { id: string; data: string }; result: void };
+  terminal_resize: { args: { id: string; cols: number; rows: number }; result: void };
+  terminal_ack: { args: { id: string; bytes: number }; result: void };
+  terminal_kill: { args: { id: string }; result: void };
 }
 
 export type CommandName = keyof Commands;

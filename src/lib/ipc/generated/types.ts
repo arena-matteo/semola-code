@@ -122,6 +122,8 @@ export type StartupWorkspace = { workspace: WorkspaceFile | null, error: IpcErro
 
 export type SyntaxPalettes = { palettes: Array<PaletteFile>, errors: Array<PaletteFileError>, skipped: number, };
 
+export type TerminalEvent = { "kind": "data", data: string, } | { "kind": "exit", code: number, };
+
 export type TooLarge = { tooLarge: true, size: number, 
 /**
  * The maximum, in bytes.

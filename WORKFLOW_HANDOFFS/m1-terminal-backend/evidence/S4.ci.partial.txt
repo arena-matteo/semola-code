@@ -1,0 +1,11 @@
+S4 CI of PR #69 (head 647b2d6), run 49278895530, 2026-12-14, interrupted for plan r2:
+verify (windows-latest)	fail
+actionlint	pass
+changes	pass
+handoffs	pass
+msrv	pass
+verify (macos-latest)	pass
+verify (ubuntu-22.04)	pass
+perf (linux)	skipping
+verify (windows-latest) failed in the unit test shell::tests::unix_uses_shell_as_a_login_shell (crates/pty/src/shell.rs:114): left "/bin/sh", right "/usr/bin/zsh". The Unix rule uses Path::is_absolute, which on Windows is false for "/usr/bin/zsh" (no drive), so the test of the Unix rule fails when run on Windows. cargo test stopped there, so the PTY integration tests did not run on Windows. Linux and macOS passed every test, the integration tests included.
+The fix is a product file (src-tauri/crates/pty) outside S4's paths: S4 stops and the plan is revised (r2).

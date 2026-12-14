@@ -1,0 +1,24 @@
+[package]
+name = "semola-pty"
+version = "0.1.0-alpha.1"
+description = "Semola Code BE4FE module: terminal sessions on a pseudo-terminal, the default shell per system and flow control (ADR-0002)."
+license = "MIT"
+edition = "2021"
+rust-version = "1.94"
+publish = false
+
+[lib]
+name = "semola_pty"
+path = "src/lib.rs"
+
+[features]
+# TypeScript declarations of the IPC types, for the app's bindings test; never in a release build.
+bindings = ["dep:ts-rs"]
+
+[dependencies]
+serde = { version = "1", features = ["derive"] }
+portable-pty = "=0.9.0"
+ts-rs = { version = "=12.0.1", optional = true }
+
+[dev-dependencies]
+serde_json = "1"

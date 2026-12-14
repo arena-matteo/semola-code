@@ -1,0 +1,20 @@
+{
+  "schema": 1,
+  "task_id": "m1-terminal-backend",
+  "plan_path": "WORKFLOW_HANDOFFS/m1-terminal-backend/plan.r2.approved.json",
+  "plan_sha256": "0efe79f19ba4a00fc66eefe06e5d4d990d702589e7cfa7d0d45936a039c9e963",
+  "step_id": "S4",
+  "criterion_ref": "AC4",
+  "command": "cargo test --manifest-path src-tauri/Cargo.toml -p semola-pty",
+  "cwd": ".",
+  "started_at": "2026-12-14T11:58:41Z",
+  "duration_seconds": 2.433,
+  "exit_code": 0,
+  "timed_out": false,
+  "output_tail": "    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.08s\n     Running unittests src/lib.rs (src-tauri/target/debug/build/semola-pty/929b5aa5d15a1f3a/out/semola_pty-929b5aa5d15a1f3a)\n\nrunning 11 tests\ntest chunk::tests::a_character_split_between_reads_waits_for_its_end ... ok\ntest flow::tests::more_acks_than_sent_never_underflow ... ok\ntest shell::tests::unix_uses_shell_as_a_login_shell ... ok\ntest flow::tests::pauses_above_high_and_resumes_at_low ... ok\ntest chunk::tests::invalid_bytes_become_replacement_characters ... ok\ntest tests::output_serializes_with_a_kind ... ok\ntest shell::tests::unix_falls_back_to_bin_sh_when_shell_is_missing_relative_or_nowhere ... ok\ntest shell::tests::windows_prefers_pwsh_then_powershell_then_comspec_then_cmd ... ok\ntest tests::sizes_are_clamped ... ok\ntest tests::unknown_ids_are_not_found ... ok\ntest flow::tests::a_paused_reader_waits_for_acks_and_close_releases_it ... ok\n\ntest result: ok. 11 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.10s\n\n     Running tests/pty.rs (src-tauri/target/debug/build/semola-pty/e8d3c198dc19beae/out/pty-e8d3c198dc19beae)\n\nrunning 5 tests\ntest pty_kill_all_ends_every_terminal ... ok\ntest pty_kill_ends_the_program_with_an_exit ... ok\ntest pty_resize_reaches_the_program ... ok\ntest pty_default_shell_runs_echo ... ok\ntest pty_flow_control_pauses_without_acks_and_resumes_with_them ... ok\n\ntest result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.20s\n\n   Doc-tests semola_pty\n\nrunning 0 tests\n\ntest result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s\n\n",
+  "output_sha256": "d3e2e21740b4a9fc1cc51958c9d1df82a1b8257b68144f0f5a9bb82fe6fe8068",
+  "match": {
+    "exit_code": 0
+  },
+  "match_result": true
+}
