@@ -1,0 +1,29 @@
+Owner check of m1-suggest-save-format (plan r1, S5), 2026-12-14, debug build (npm run tauri dev), Linux KDE.
+Test folder: a new empty folder added with Add Folder; files created with New File.
+
+Points and the owner's answers:
+1. Bar after Ctrl+S on "dati" with JSON: ok, after closing and reopening the file.
+   First attempt: no bar. The file was created empty (detected as plain text) and filled by typing; the
+   language is detected on open, reload and Save As only, so it stayed plain text. Not a defect of the
+   bar; the owner chose a change request (planned today, done tomorrow): detect the language again on
+   Ctrl+S when the user did not choose it.
+2. Rename to dati.json (disk, tab, no bar after): ok.
+3. script (#!/bin/bash) suggests script.sh; Keep for the session: ok.
+4. note.txt set to JSON for the session suggests note.json: ok.
+5. A taken name asks to replace; Cancel keeps both files, Replace renames over it: ok (second attempt
+   with altro / altro.json; the first attempt was done after point 4 had already renamed note.txt, so
+   note.json existed and could not be created again).
+6. Never and Undo: ok.
+7. Never kept after a restart: ok.
+8. Turn On Again for This File / for All Files (with the number of files): ok.
+9. Save As pre-filled with the .json name: ok.
+10. No bar for vuoto.json, plain text without extension, a file mapped in files.associations: ok.
+11. Setting files.suggestSaveFormat off: no bar: ok.
+12. English texts; the bar readable in a light and a dark theme: ok.
+
+Owner's words: "tutto ok tranne il punto 5" then, after the corrected steps, "punto 5 ok".
+
+Found during the check, outside this task: holding Ctrl+S on one file started about 15 saves in 3 s;
+two overlapped and one failed with NotFound (the atomic write's temporary file is named per process,
+not per write: semola-core fsutil). The file on disk stays whole. The owner chose a separate change
+request (needs the owner's approval: core), planned today and done tomorrow.
