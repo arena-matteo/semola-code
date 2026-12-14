@@ -1,0 +1,10 @@
+S5 CI of PR #69 (head a6d2785), run 49285267043, 2026-12-14:
+actionlint	pass
+changes	pass
+handoffs	pass
+msrv	pass
+verify (macos-latest)	pass
+verify (ubuntu-22.04)	pass
+verify (windows-latest)	pass
+perf (linux)	skipping
+The PTY integration tests (tests/pty.rs) ran on each system: on Windows pty_default_shell_runs_echo, pty_kill_ends_the_program_with_an_exit, pty_kill_all_ends_every_terminal and pty_flow_control_pauses_without_acks_and_resumes_with_them passed (pty_resize_reaches_the_program is Unix only); Linux and macOS ran all five. The earlier run 49278895530 failed on Windows (evidence/S4.ci.partial.txt), fixed by S4 (plan r2).
