@@ -5,8 +5,10 @@
 
 pub mod create;
 pub mod names;
+pub mod rename;
 
 pub use create::{create_entry, Created, NewEntryKind};
+pub use rename::rename_file;
 
 use semola_core::fsutil::atomic_write;
 use semola_core::ipc_error::{IpcError, IpcErrorCode};

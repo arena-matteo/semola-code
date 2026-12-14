@@ -1,0 +1,6 @@
+actionlint	pass	6s
+changes	pass	5s
+handoffs	pass	30s
+msrv	pass	47s
+verify (ubuntu-22.04)	pass	3m53s
+perf (linux)	skipping	0

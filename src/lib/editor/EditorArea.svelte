@@ -17,6 +17,7 @@
   import type { AppInfo } from "../ipc/types";
   import CodeEditor, { type EditorApi } from "./CodeEditor.svelte";
   import TabStrip from "./TabStrip.svelte";
+  import type { SaveFormatBar } from "./save-format";
 
   interface Props {
     info: AppInfo | null;
@@ -37,6 +38,9 @@
     /** The disk bar's Reload, and its Keep mine or Dismiss (m1-file-watching). */
     onreload?: (id: number) => void;
     onkeep?: (id: number) => void;
+    /** The save-format bar (m1-suggest-save-format) and what its buttons do. */
+    saveFormat?: SaveFormatBar | null;
+    onsaveformat?: (action: "rename" | "keep" | "never" | "undo") => void;
     /** Content of the Settings tab (m1-settings-ui). */
     settingsPanel?: Snippet;
     /** Content of the Syntax Colors tab (m1-syntax-palettes). */
@@ -61,6 +65,8 @@
     oncloseall = () => undefined,
     onmove = () => undefined,
     onreload = () => undefined,
+    saveFormat = null,
+    onsaveformat = () => undefined,
     onkeep = () => undefined,
     settingsPanel,
     syntaxColorsPanel,
@@ -154,6 +160,37 @@
       aria-labelledby={`editor-tab-${shown.id}`}
       hidden={docs.current === null}
     >
+      {#if saveFormat && saveFormat.id === shown.id}
+        <!-- Suggest save format (m1-suggest-save-format, THINK decisions 2 and 5). -->
+        <div class="banner disk save-format" role="status" data-notice="save-format">
+          <span class="message">
+            {saveFormat.state === "ask"
+              ? t("saveFormat.ask", {
+                  language: saveFormat.language,
+                  name: saveFormat.name,
+                  newName: saveFormat.newName,
+                })
+              : t("saveFormat.off", { name: saveFormat.name })}
+          </span>
+          <span class="actions">
+            {#if saveFormat.state === "ask"}
+              <button type="button" class="rename" onclick={() => onsaveformat("rename")}>
+                {t("saveFormat.rename")}
+              </button>
+              <button type="button" class="keep" onclick={() => onsaveformat("keep")}>
+                {t("saveFormat.keep")}
+              </button>
+              <button type="button" class="never" onclick={() => onsaveformat("never")}>
+                {t("saveFormat.never")}
+              </button>
+            {:else}
+              <button type="button" class="undo" onclick={() => onsaveformat("undo")}>
+                {t("saveFormat.undo")}
+              </button>
+            {/if}
+          </span>
+        </div>
+      {/if}
       {#if shown.disk && shown.diskBar}
         <!-- The file changed or was deleted on disk (m1-file-watching, THINK decision 5). -->
         <div class="banner disk" role="status" data-notice={`disk-${shown.disk}`}>

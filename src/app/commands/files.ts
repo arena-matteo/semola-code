@@ -6,7 +6,13 @@ import { writeSettings } from "../../lib/ipc/app";
 import { isWorkspaceFile } from "../../lib/workspace/workspace";
 import type { Handlers, WorkbenchContext } from "./context";
 
-export function createFileActions(ctx: WorkbenchContext) {
+/** The save-format suggestion (m1-suggest-save-format): told of each save, asked for Save As. */
+export interface SaveFormatHooks {
+  saved(id: number): void;
+  suggestionFor(id: number): { name: string } | null;
+}
+
+export function createFileActions(ctx: WorkbenchContext, saveFormat?: SaveFormatHooks) {
   const isSettingsPath = (path: string) => {
     const info = ctx.info();
     return info !== null && isSettingsFile(path, info.dataDir, info.os === "windows");
@@ -35,7 +41,11 @@ export function createFileActions(ctx: WorkbenchContext) {
     const documents = ctx.documents;
     if (!editor || !documents.current()) return;
     const text = documents.current()?.large ? editor.getDoc() : editor.getText();
-    const outcome = await (action === "save" ? documents.save(text) : documents.saveAs(text));
+    const id = documents.current()!.id;
+    const outcome = await (action === "save"
+      ? documents.save(text)
+      : documents.saveAs(text, saveFormat?.suggestionFor(id)?.name));
+    if (outcome === "saved" && action === "save") saveFormat?.saved(id);
     // A hand edit of settings.json applies at once (and updates the warning).
     const path = documents.current()?.path ?? "";
     if (outcome === "saved" && isSettingsPath(path)) {

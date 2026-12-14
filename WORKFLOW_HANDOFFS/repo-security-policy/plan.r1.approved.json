@@ -1,0 +1,157 @@
+{
+  "schema_version": "2.0",
+  "task_id": "repo-security-policy",
+  "revision": 1,
+  "intent": {
+    "objective": "Add a security policy (SECURITY.md) that sends vulnerability reports to GitHub's private vulnerability reporting, and point to it from CONTRIBUTING.md.",
+    "task_class": "small_change"
+  },
+  "scope": {
+    "allowed_paths": [
+      "SECURITY.md",
+      "CONTRIBUTING.md",
+      "WORKFLOW_HANDOFFS/repo-security-policy"
+    ],
+    "exclusions": [
+      "Any code, test, build, CI or behaviour change",
+      "Repository settings (private vulnerability reporting is already enabled)"
+    ],
+    "constraints": [
+      "Verification commands are single exact commands",
+      "Every edited file must be inside the current step's paths",
+      "Merge only after the required checks are green",
+      "No-reply identity only, signed commits"
+    ]
+  },
+  "context": {
+    "facts": [
+      {
+        "id": "F1",
+        "statement": "The owner asked for SECURITY.md (point 2) on a separate feature or fix branch, following the project's planning rules.",
+        "source_ref": "A1",
+        "locator": "Owner"
+      },
+      {
+        "id": "F2",
+        "statement": "No SECURITY.md exists; private vulnerability reporting is enabled; Markdown is outside prettier and npm run verify.",
+        "source_ref": "A2",
+        "locator": "Evidence"
+      }
+    ],
+    "assumptions": [],
+    "blocking_unknowns": []
+  },
+  "artifacts": [
+    {
+      "id": "A1",
+      "path": "WORKFLOW_HANDOFFS/repo-security-policy/REQUEST.md",
+      "purpose": "Owner request"
+    },
+    {
+      "id": "A2",
+      "path": "WORKFLOW_HANDOFFS/repo-security-policy/THINK.md",
+      "purpose": "Decision record"
+    }
+  ],
+  "acceptance_criteria": [
+    {
+      "id": "AC1",
+      "condition": "THINK 1-2: SECURITY.md explains private reporting ('Report a vulnerability') and CONTRIBUTING.md links (SECURITY.md).",
+      "verification": {
+        "kind": "command",
+        "instruction": "python3 -c \"import pathlib,sys; s=pathlib.Path('SECURITY.md').read_text(encoding='utf-8'); c=pathlib.Path('CONTRIBUTING.md').read_text(encoding='utf-8'); sys.exit(0 if 'Report a vulnerability' in s and '(SECURITY.md)' in c else 1)\"",
+        "expected_result": "exit 0",
+        "match": {
+          "exit_code": 0
+        }
+      }
+    },
+    {
+      "id": "AC2",
+      "condition": "THINK 3: PR into env/dev, required checks green, squash-merge.",
+      "verification": {
+        "kind": "command",
+        "instruction": "gh run list --branch feat/repo-security-policy --workflow CI --limit 1",
+        "expected_result": "the latest run is listed",
+        "match": {
+          "exit_code": 0
+        }
+      }
+    }
+  ],
+  "approval": {
+    "status": "approved",
+    "evidence": {
+      "source_ref": "wf approve WORKFLOW_HANDOFFS/repo-security-policy/plan.r1.json",
+      "statement": "Approvo il piano r1 di repo-security-policy: SECURITY.md e link nel CONTRIBUTING, rischio LOW",
+      "approved_revision": 1,
+      "approved_sha256": "9eb013812a908335fa6ac82391362debf5ec3545996ddd0d2f25a646df726cc5",
+      "approved_by": "semola",
+      "approved_at": "2026-12-14T20:50:05Z"
+    }
+  },
+  "created_at": "2026-12-14T20:50:05Z",
+  "predecessor": {
+    "path": "WORKFLOW_HANDOFFS/repo-security-policy/prompt.r1.json",
+    "handoff_id": "repo-security-policy.prompt.r1",
+    "revision": 1
+  },
+  "handoff_id": "repo-security-policy.plan.r1.approved",
+  "stage": "plan",
+  "producer": "Planner",
+  "consumer": "Executor",
+  "payload": {
+    "summary": "2 steps: SECURITY.md and the CONTRIBUTING.md link (S1); PR, required checks, squash-merge (S2). Risk LOW: documentation only. Rollback: revert the squash commit.",
+    "decision_record": "A2",
+    "risk": {
+      "level": "LOW",
+      "triggers": [
+        "documentation only"
+      ]
+    },
+    "steps": [
+      {
+        "id": "S1",
+        "action": "THINK 1-2: add SECURITY.md at the root; in CONTRIBUTING.md, section Public repository, add a line pointing to SECURITY.md.",
+        "paths": [
+          "SECURITY.md",
+          "CONTRIBUTING.md"
+        ],
+        "depends_on": [],
+        "acceptance_refs": [
+          "AC1"
+        ],
+        "verification": {
+          "kind": "command",
+          "instruction": "python3 -c \"import pathlib,sys; s=pathlib.Path('SECURITY.md').read_text(encoding='utf-8'); c=pathlib.Path('CONTRIBUTING.md').read_text(encoding='utf-8'); sys.exit(0 if 'Report a vulnerability' in s and '(SECURITY.md)' in c else 1)\"",
+          "expected_result": "exit 0",
+          "match": {
+            "exit_code": 0
+          }
+        }
+      },
+      {
+        "id": "S2",
+        "action": "THINK 3: PR into env/dev, required checks green, squash-merge; evidence recorded.",
+        "paths": [
+          "WORKFLOW_HANDOFFS/repo-security-policy/evidence"
+        ],
+        "depends_on": [
+          "S1"
+        ],
+        "acceptance_refs": [
+          "AC2"
+        ],
+        "verification": {
+          "kind": "command",
+          "instruction": "gh run list --branch feat/repo-security-policy --workflow CI --limit 1",
+          "expected_result": "the latest run is listed",
+          "match": {
+            "exit_code": 0
+          }
+        }
+      }
+    ]
+  },
+  "next_action": "Owner reviews and approves the exact plan revision with wf approve."
+}

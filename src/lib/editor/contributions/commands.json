@@ -78,5 +78,13 @@
   "workbench.action.keepEditor": {
     "title": "command.workbench.action.keepEditor",
     "category": "command.category.view"
+  },
+  "files.saveFormat.resetFile": {
+    "title": "command.files.saveFormat.resetFile",
+    "category": "command.category.file"
+  },
+  "files.saveFormat.resetAll": {
+    "title": "command.files.saveFormat.resetAll",
+    "category": "command.category.file"
   }
 }

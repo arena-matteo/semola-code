@@ -1,0 +1,20 @@
+{
+  "schema": 1,
+  "task_id": "repo-security-policy",
+  "plan_path": "WORKFLOW_HANDOFFS/repo-security-policy/plan.r1.approved.json",
+  "plan_sha256": "990474d5a427f112b616054320caf9c66a8aae9e3c5b1f56628f4b5e58cb9c7c",
+  "step_id": "S2",
+  "criterion_ref": "AC2",
+  "command": "gh run list --branch feat/repo-security-policy --workflow CI --limit 1",
+  "cwd": ".",
+  "started_at": "2026-12-14T20:55:14Z",
+  "duration_seconds": 1.548,
+  "exit_code": 0,
+  "timed_out": false,
+  "output_tail": "completed\tsuccess\tdocs(repo): add the security policy (repo-security-policy)\tCI\tfeat/repo-security-policy\tpull_request\t49389706010\t4m4s\t2026-12-14T20:50:55Z\n",
+  "output_sha256": "308aabfca4e943cd12ca7de067e5b78ef93a9478c363d0a3e70394addfd885e1",
+  "match": {
+    "exit_code": 0
+  },
+  "match_result": true
+}

@@ -1,0 +1,96 @@
+{
+  "schema_version": "2.0",
+  "task_id": "repo-security-policy",
+  "revision": 1,
+  "intent": {
+    "objective": "Add a security policy (SECURITY.md) that sends vulnerability reports to GitHub's private vulnerability reporting, and point to it from CONTRIBUTING.md.",
+    "task_class": "small_change"
+  },
+  "scope": {
+    "allowed_paths": [
+      "SECURITY.md",
+      "CONTRIBUTING.md",
+      "WORKFLOW_HANDOFFS/repo-security-policy"
+    ],
+    "exclusions": [
+      "Any code, test, build, CI or behaviour change",
+      "Repository settings (private vulnerability reporting is already enabled)"
+    ],
+    "constraints": [
+      "Verification commands are single exact commands",
+      "Every edited file must be inside the current step's paths",
+      "Merge only after the required checks are green",
+      "No-reply identity only, signed commits"
+    ]
+  },
+  "context": {
+    "facts": [
+      {
+        "id": "F1",
+        "statement": "The owner asked for SECURITY.md (point 2) on a separate feature or fix branch, following the project's planning rules.",
+        "source_ref": "A1",
+        "locator": "Owner"
+      },
+      {
+        "id": "F2",
+        "statement": "No SECURITY.md exists; private vulnerability reporting is enabled; Markdown is outside prettier and npm run verify.",
+        "source_ref": "A2",
+        "locator": "Evidence"
+      }
+    ],
+    "assumptions": [],
+    "blocking_unknowns": []
+  },
+  "artifacts": [
+    {
+      "id": "A1",
+      "path": "WORKFLOW_HANDOFFS/repo-security-policy/REQUEST.md",
+      "purpose": "Owner request"
+    },
+    {
+      "id": "A2",
+      "path": "WORKFLOW_HANDOFFS/repo-security-policy/THINK.md",
+      "purpose": "Decision record"
+    }
+  ],
+  "acceptance_criteria": [
+    {
+      "id": "AC1",
+      "condition": "THINK 1-2: SECURITY.md explains private reporting ('Report a vulnerability') and CONTRIBUTING.md links (SECURITY.md).",
+      "verification": {
+        "kind": "command",
+        "instruction": "python3 -c \"import pathlib,sys; s=pathlib.Path('SECURITY.md').read_text(encoding='utf-8'); c=pathlib.Path('CONTRIBUTING.md').read_text(encoding='utf-8'); sys.exit(0 if 'Report a vulnerability' in s and '(SECURITY.md)' in c else 1)\"",
+        "expected_result": "exit 0",
+        "match": {
+          "exit_code": 0
+        }
+      }
+    },
+    {
+      "id": "AC2",
+      "condition": "THINK 3: PR into env/dev, required checks green, squash-merge.",
+      "verification": {
+        "kind": "command",
+        "instruction": "gh run list --branch feat/repo-security-policy --workflow CI --limit 1",
+        "expected_result": "the latest run is listed",
+        "match": {
+          "exit_code": 0
+        }
+      }
+    }
+  ],
+  "approval": {
+    "status": "pending",
+    "evidence": null
+  },
+  "created_at": "2026-12-14T20:48:46Z",
+  "predecessor": null,
+  "handoff_id": "repo-security-policy.brief.r1",
+  "stage": "brief",
+  "producer": "Promptizer",
+  "consumer": "Prompter",
+  "payload": {
+    "summary": "Security policy for the public repository."
+  },
+  "next_action": "Prompter writes the implementation prompt."
+}

@@ -52,7 +52,7 @@ fn out_of_scope(path: &Path) -> IpcError {
 
 /// A name refused by [`check_name`]: `InvalidName`, the issue as the message (camelCase, as in
 /// `NameIssue`), the segment in the path.
-fn invalid(problem: &NameProblem) -> IpcError {
+pub(crate) fn invalid(problem: &NameProblem) -> IpcError {
     let issue = serde_json::to_value(problem.issue)
         .ok()
         .and_then(|v| v.as_str().map(str::to_string))

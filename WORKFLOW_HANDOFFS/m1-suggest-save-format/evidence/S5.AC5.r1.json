@@ -1,0 +1,21 @@
+{
+  "schema": 1,
+  "task_id": "m1-suggest-save-format",
+  "plan_path": "WORKFLOW_HANDOFFS/m1-suggest-save-format/plan.r1.approved.json",
+  "plan_sha256": "6446c8c61cca3537edfcaad5c6432e922df74d447c0c6d9da7ef243a42736b82",
+  "step_id": "S5",
+  "criterion_ref": "AC5",
+  "command": "gh run list --branch feat/m1-suggest-save-format --workflow CI --limit 1 --json conclusion --jq .[0].conclusion",
+  "cwd": ".",
+  "started_at": "2026-12-14T21:07:38Z",
+  "duration_seconds": 1.44,
+  "exit_code": 0,
+  "timed_out": false,
+  "output_tail": "success\n",
+  "output_sha256": "81b2bd4ea98c8db66554fbc8d7637a1a69a130f331feb732b75caab4c4868fd5",
+  "match": {
+    "exit_code": 0,
+    "regex": "^success"
+  },
+  "match_result": true
+}

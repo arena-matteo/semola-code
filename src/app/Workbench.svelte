@@ -113,6 +113,15 @@
   import { activeThemeController, SCHEME_SETTING } from "./style/scheme";
   import { loadUserThemes } from "./style/user-themes";
   import { languageById, languages, learning, PLAIN_TEXT } from "../lib/languages";
+  import {
+    createNeverList,
+    createSaveFormat,
+    SAVE_FORMAT_FILE,
+    SAVE_FORMAT_SETTING,
+    saveFormatCommands,
+    suggestSaveFormat,
+  } from "../lib/editor/save-format";
+  import { readSettings, writeSettings } from "../lib/ipc/app";
   import { createLogActions, logCommands } from "./commands/logs";
   import { createTabActions, tabCommands } from "../lib/editor/tab-commands";
   import { createEncodingActions, encodingCommands } from "./commands/encoding";
@@ -347,7 +356,55 @@
   };
   const tabs = createTabActions(ctx);
   const { activate, closeTab, closeOthers, closeAll } = tabs;
-  const files = createFileActions(ctx);
+  // Suggest save format (m1-suggest-save-format, THINK decisions 1-5).
+  const neverList = createNeverList(
+    {
+      read: () => readSettings(SAVE_FORMAT_FILE),
+      write: (json) => writeSettings(json, SAVE_FORMAT_FILE),
+    },
+    (error) => void log("saveFormat.never", { action: "writeFailed", error: String(error) }),
+  );
+  const docById = (id: number) => {
+    for (const tab of docs.tabs) if (tab.kind === "document" && tab.doc.id === id) return tab.doc;
+    return null;
+  };
+  const saveFormat = createSaveFormat({
+    document: (id) => {
+      const doc = docById(id);
+      return doc
+        ? {
+            id: doc.id,
+            path: doc.path,
+            name: doc.name,
+            language: languageById(doc.language),
+            languageBy: doc.languageBy,
+            languageOverride: doc.languageOverride,
+            large: doc.large !== null,
+            readOnly: doc.readOnly,
+          }
+        : null;
+    },
+    never: neverList,
+    rename: (id, newName, replace) => documents.renameDocument(id, newName, replace),
+    confirmReplace: async (newName) =>
+      (await askInApp(
+        t("saveFormat.replace.title"),
+        t("saveFormat.replace.message", { name: newName }),
+        [
+          { id: "replace", label: t("saveFormat.replace.replace") },
+          { id: "cancel", label: t("saveFormat.cancel") },
+        ],
+        "cancel",
+      )) === "replace",
+    log: (name, fields) => void log(name, fields),
+  });
+  $effect(() => {
+    const id = docs.current?.id ?? null;
+    void docs.current?.name;
+    void docs.current?.language;
+    untrack(() => saveFormat.refresh(id));
+  });
+  const files = createFileActions(ctx, saveFormat);
   const { openSettingsFile } = files;
   const explorer = createExplorerActions(ctx, () => actions.showView("explorer", "palette"));
   const { openFromExplorer, explorerCommand, creation: explorerCreation } = explorer;
@@ -1015,6 +1072,30 @@
         terminal: () => terminalView ?? null,
       }),
       fileCommands(files),
+      saveFormatCommands({
+        controller: saveFormat,
+        never: neverList,
+        active: () => {
+          const doc = documents.current();
+          return doc ? { path: doc.path, name: doc.name } : null;
+        },
+        confirmResetAll: async (count) =>
+          (await askInApp(
+            t("saveFormat.resetAll.title"),
+            t("saveFormat.resetAll.message", { n: String(count) }),
+            [
+              { id: "confirm", label: t("saveFormat.resetAll.confirm") },
+              { id: "cancel", label: t("saveFormat.cancel") },
+            ],
+            "cancel",
+          )) === "confirm",
+        done: (what, value) =>
+          say(
+            what === "file"
+              ? t("saveFormat.resetFile.done", { name: value })
+              : t("saveFormat.resetAll.done", { n: value }),
+          ),
+      }),
       preferenceCommands(ctx, openSettings, files, runSwitchLanguage, openSyntaxColors),
       languageCommands(
         ctx,
@@ -1144,6 +1225,12 @@
     // A settings store given here (tests) drives the hidden-files option directly.
     const stopHidden = settings?.onChange("explorer.showHiddenFiles", setShowHidden);
     const stopFollow = settings?.onChange("outline.followCursor", setFollowCursor);
+    // The save-format setting: from the app (App.svelte) or a settings store given here (tests).
+    const stopSuggest = suggestSaveFormat.subscribe((on) => saveFormat.setEnabled(on));
+    const stopSuggestSetting = settings?.onChange(SAVE_FORMAT_SETTING, (on) =>
+      suggestSaveFormat.set(on === true),
+    );
+    if (settings) suggestSaveFormat.set(settings.get(SAVE_FORMAT_SETTING) === true);
     if (settings) setFollowCursor(settings.get("outline.followCursor"));
     if (settings) setShowHidden(settings.get("explorer.showHiddenFiles"));
     // File watching (m1-file-watching): Rust watches the open folders and files.
@@ -1159,6 +1246,8 @@
       stopWorkspace();
       stopHidden?.();
       stopFollow?.();
+      stopSuggest();
+      stopSuggestSetting?.();
       outlineModel.dispose();
       stopExclude?.();
       stopWatch();
@@ -1259,6 +1348,13 @@
         oncloseall={() => void closeAll()}
         onmove={(key, index) => documents.move(key, index)}
         onreload={(id) => void documents.reload(id)}
+        saveFormat={$saveFormat}
+        onsaveformat={(action) => {
+          if (action === "rename") void saveFormat.renameNow();
+          else if (action === "keep") saveFormat.keep();
+          else if (action === "never") void saveFormat.never();
+          else void saveFormat.undo();
+        }}
         onkeep={(id) => documents.keepMine(id)}
       >
         {#snippet findBox()}
