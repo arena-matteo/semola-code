@@ -1,0 +1,279 @@
+{
+  "schema_version": "2.0",
+  "task_id": "m1-outline-json-xml",
+  "revision": 1,
+  "intent": {
+    "objective": "A structure outline (OL-01, OL-02, OL-03) in a collapsible Outline section under the Explorer: built from the editor's syntax tree for JSON, XML, HTML/Vue, YAML and Markdown and by a line reader for TOML, INI and properties, refreshed 300 ms after changes, off for large files; click selects the node in the editor, the cursor's node is highlighted and revealed (setting outline.followCursor), a text filter; commands Focus, Collapse All, Toggle Follow Cursor; an end-to-end test in the workbench.",
+    "task_class": "substantial"
+  },
+  "scope": {
+    "allowed_paths": [
+      "src",
+      "README.md",
+      "CHANGELOG.md",
+      "docs/ARCHITECTURE.md",
+      "docs/FEATURES.md",
+      "docs/ROADMAP.md",
+      "docs/architecture/layers.json",
+      "WORKFLOW_HANDOFFS/m1-outline-json-xml"
+    ],
+    "exclusions": [
+      "Outlines of programming languages (symbols of JavaScript, Python, …)",
+      "Sorting the outline, breadcrumbs",
+      "Remembering the section's size and state across launches (m1-layout-persistence)",
+      "Editing the document from the outline"
+    ],
+    "constraints": [
+      "Owner: an Outline section under the Explorer; follow cursor with highlight and reveal; a text filter",
+      "Owner: the families JSON, XML, HTML/Vue, YAML, Markdown, TOML, INI/properties",
+      "No new dependency; src/lib/outline is a feature module (layers.json, owner's approval in this plan)",
+      "Refresh 300 ms after the last change; nothing for large files or while the section is hidden; at most 20000 nodes",
+      "IT and EN strings (parity test), reference catalogs updated",
+      "Verification commands are single exact commands",
+      "Every edited file must be inside the current step's paths",
+      "Merge only after green CI on the three systems and the owner's check",
+      "No-reply identity only"
+    ]
+  },
+  "context": {
+    "facts": [
+      {
+        "id": "F1",
+        "statement": "The editor has Lezer syntax trees for JSON, XML, HTML, Vue, YAML and Markdown through packages already installed; TOML and INI/properties use legacy stream modes without a tree.",
+        "source_ref": "A2",
+        "locator": "Evidence"
+      },
+      {
+        "id": "F2",
+        "statement": "Large documents stay plain (no tree); a feature may import lib/languages but not another feature; the shell owns the editor view and mounts the explorer in Sidebar.svelte.",
+        "source_ref": "A2",
+        "locator": "Evidence"
+      },
+      {
+        "id": "F3",
+        "statement": "The owner decided the placement, follow cursor, the filter and widened the scope to YAML, HTML, Markdown, TOML, INI and properties.",
+        "source_ref": "A1",
+        "locator": "Owner's decisions"
+      }
+    ],
+    "assumptions": [
+      "U1: the real CodeMirror parsers run in Vitest's jsdom, as in the existing workbench tests."
+    ],
+    "blocking_unknowns": []
+  },
+  "artifacts": [
+    {
+      "id": "A1",
+      "path": "WORKFLOW_HANDOFFS/m1-outline-json-xml/REQUEST.md",
+      "purpose": "Owner request and decisions"
+    },
+    {
+      "id": "A2",
+      "path": "WORKFLOW_HANDOFFS/m1-outline-json-xml/THINK.md",
+      "purpose": "Decision record"
+    }
+  ],
+  "acceptance_criteria": [
+    {
+      "id": "AC1",
+      "condition": "THINK 1, 2: layers.json lib/outline as feature; src/lib/outline/model.ts with the builders for JSON, XML, HTML/Vue, YAML, Markdown (tree) and TOML, INI/properties (line readers), error nodes skipped, the 20000-node cap, the filter and the node at an offset; tests from fixtures; npm run verify passes.",
+      "verification": {
+        "kind": "command",
+        "instruction": "npm run verify",
+        "expected_result": "exit 0",
+        "match": {
+          "exit_code": 0
+        }
+      }
+    },
+    {
+      "id": "AC2",
+      "condition": "THINK 3, 4: the Outline section under the Explorer with OutlineView.svelte (tree and keyboard, click and Enter select the node, follow cursor with reveal and outline.followCursor, filter, Collapse All, messages for large files, no editor and other languages); debounced building in the shell; commands and texts in src/lib/outline/contributions and the reference catalogs; log events; tests; npm run verify passes.",
+      "verification": {
+        "kind": "command",
+        "instruction": "npm run verify",
+        "expected_result": "exit 0",
+        "match": {
+          "exit_code": 0
+        }
+      }
+    },
+    {
+      "id": "AC3",
+      "condition": "THINK 5: end-to-end tests in the workbench with the real editor: click a JSON and an XML node selects its expected range, the cursor's node is highlighted and revealed, YAML, Markdown and TOML documents give their outline, a large file shows the message; npm run verify passes.",
+      "verification": {
+        "kind": "command",
+        "instruction": "npm run verify",
+        "expected_result": "exit 0",
+        "match": {
+          "exit_code": 0
+        }
+      }
+    },
+    {
+      "id": "AC4",
+      "condition": "THINK 6: README, docs/ARCHITECTURE.md, docs/FEATURES.md, docs/ROADMAP.md, CHANGELOG.md updated; npm run verify passes.",
+      "verification": {
+        "kind": "command",
+        "instruction": "npm run verify",
+        "expected_result": "exit 0",
+        "match": {
+          "exit_code": 0
+        }
+      }
+    },
+    {
+      "id": "AC5",
+      "condition": "THINK 5: the owner's check in the debug build recorded point by point; PR into env/dev; CI green on Ubuntu, macOS and Windows; squash-merge.",
+      "verification": {
+        "kind": "command",
+        "instruction": "gh run list --branch feat/m1-outline-json-xml --workflow CI --limit 1 --json conclusion --jq .[0].conclusion",
+        "expected_result": "success",
+        "match": {
+          "exit_code": 0,
+          "regex": "^success"
+        }
+      }
+    }
+  ],
+  "approval": {
+    "status": "pending",
+    "evidence": null
+  },
+  "created_at": "2026-12-14T15:10:00Z",
+  "predecessor": {
+    "path": "WORKFLOW_HANDOFFS/m1-outline-json-xml/prompt.r1.json",
+    "handoff_id": "m1-outline-json-xml.prompt.r1",
+    "revision": 1
+  },
+  "handoff_id": "m1-outline-json-xml.plan.r1",
+  "stage": "plan",
+  "producer": "Planner",
+  "consumer": "Executor",
+  "payload": {
+    "summary": "5 steps: the outline module with its builders for seven families (S1), the Outline section under the Explorer with the shell's wiring, commands and filter (S2), end-to-end tests in the workbench (S3), docs (S4), the owner's check, CI and merge (S5). Risk MEDIUM: a new feature module in docs/architecture/layers.json (owner's approval in this plan); no new dependency, no Rust or IPC change. Rollback: revert the squash commit.",
+    "decision_record": "A2",
+    "risk": {
+      "level": "MEDIUM",
+      "triggers": [
+        "module layers change (docs/architecture/layers.json)"
+      ]
+    },
+    "steps": [
+      {
+        "id": "S1",
+        "action": "THINK 1, 2: docs/architecture/layers.json (lib/outline: feature); src/lib/outline/model.ts and its builders (json, xml, html, yaml, markdown from the tree; toml, ini/properties line readers), the cap, filter and node at an offset; tests from fixtures.",
+        "paths": [
+          "docs/architecture/layers.json",
+          "src",
+          "WORKFLOW_HANDOFFS/m1-outline-json-xml/evidence"
+        ],
+        "depends_on": [],
+        "acceptance_refs": [
+          "AC1"
+        ],
+        "verification": {
+          "kind": "command",
+          "instruction": "npm run verify",
+          "expected_result": "exit 0",
+          "match": {
+            "exit_code": 0
+          }
+        }
+      },
+      {
+        "id": "S2",
+        "action": "THINK 3, 4: src/lib/outline/OutlineView.svelte and contributions (commands, setting outline.followCursor, EN/IT texts); the Outline section under the Explorer (src/app Sidebar and Workbench), debounced building from the editor's updates, click and Enter select, follow cursor, filter; reference catalogs; log events; tests.",
+        "paths": [
+          "src",
+          "WORKFLOW_HANDOFFS/m1-outline-json-xml/evidence"
+        ],
+        "depends_on": [
+          "S1"
+        ],
+        "acceptance_refs": [
+          "AC2"
+        ],
+        "verification": {
+          "kind": "command",
+          "instruction": "npm run verify",
+          "expected_result": "exit 0",
+          "match": {
+            "exit_code": 0
+          }
+        }
+      },
+      {
+        "id": "S3",
+        "action": "THINK 5: end-to-end tests in the workbench with the real editor and parsers (JSON and XML click selects the expected range, cursor highlights and reveals, YAML, Markdown and TOML outlines, large file message).",
+        "paths": [
+          "src",
+          "WORKFLOW_HANDOFFS/m1-outline-json-xml/evidence"
+        ],
+        "depends_on": [
+          "S2"
+        ],
+        "acceptance_refs": [
+          "AC3"
+        ],
+        "verification": {
+          "kind": "command",
+          "instruction": "npm run verify",
+          "expected_result": "exit 0",
+          "match": {
+            "exit_code": 0
+          }
+        }
+      },
+      {
+        "id": "S4",
+        "action": "THINK 6: README (Outline), docs/ARCHITECTURE.md, docs/FEATURES.md, docs/ROADMAP.md (T53 note), CHANGELOG.md.",
+        "paths": [
+          "README.md",
+          "CHANGELOG.md",
+          "docs/ARCHITECTURE.md",
+          "docs/FEATURES.md",
+          "docs/ROADMAP.md",
+          "WORKFLOW_HANDOFFS/m1-outline-json-xml/evidence"
+        ],
+        "depends_on": [
+          "S3"
+        ],
+        "acceptance_refs": [
+          "AC4"
+        ],
+        "verification": {
+          "kind": "command",
+          "instruction": "npm run verify",
+          "expected_result": "exit 0",
+          "match": {
+            "exit_code": 0
+          }
+        }
+      },
+      {
+        "id": "S5",
+        "action": "THINK 5: the owner's check in the debug build, each point answered by the owner, recorded in evidence/S5.owner-check.txt; PR into env/dev; CI green on the three systems recorded; squash-merge (record committed and pushed first, PR head checked); branch deleted.",
+        "paths": [
+          "WORKFLOW_HANDOFFS/m1-outline-json-xml"
+        ],
+        "depends_on": [
+          "S4"
+        ],
+        "acceptance_refs": [
+          "AC5"
+        ],
+        "verification": {
+          "kind": "command",
+          "instruction": "gh run list --branch feat/m1-outline-json-xml --workflow CI --limit 1 --json conclusion --jq .[0].conclusion",
+          "expected_result": "success",
+          "match": {
+            "exit_code": 0,
+            "regex": "^success"
+          }
+        }
+      }
+    ]
+  },
+  "next_action": "Owner reviews and approves the exact plan revision with wf approve."
+}

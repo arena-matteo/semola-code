@@ -42,6 +42,7 @@ export const PALETTE_KEYS = [
   "accent",
   "iconExplorer",
   "iconSearch",
+  "iconOutline",
   "portableDot",
   "notPortableDot",
   "warningBg",

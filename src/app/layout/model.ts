@@ -1,7 +1,7 @@
 // Workbench layout model: pure state and actions, no Svelte or Tauri dependency.
 // The store (store.ts) wraps it; components read the store and call its actions.
 
-export type ActivityView = "explorer" | "search";
+export type ActivityView = "explorer" | "search" | "outline";
 export type PanelTab = "terminal" | "output";
 
 export interface LayoutState {

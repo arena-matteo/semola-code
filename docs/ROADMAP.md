@@ -1321,6 +1321,8 @@ HIGH-risk triggers: file-system writes
 
 #### T53 `m2-outline-yaml-toml` — YAML (and TOML if cheap) outline
 
+> **Delivered by T29 `m1-outline-json-xml` (2026-12-14).** The owner widened T29 to every markup and JSON-like family: YAML from the editor's syntax tree and TOML by a line reader, without the `yaml` dependency. This request is kept for the record; it is not to be started.
+
 Risk: **HIGH-risk candidate — new dependencies (yaml)**. Features: OL-03. Expected plan size: 4 steps. Branch: `feat/m2-outline-yaml-toml`.
 
 ```text

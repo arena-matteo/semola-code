@@ -75,6 +75,7 @@ describe("buildRows", () => {
         false,
       ],
       ["explorer.showHiddenFiles", "checkbox", "Show hidden files", true, false],
+      ["outline.followCursor", "checkbox", "Outline: follow cursor", true, false],
     ]);
     expect(rows[0]!.options).toEqual([
       { value: "system", label: "System" },
@@ -132,6 +133,7 @@ describe("filterRows", () => {
         "files.associations",
         "files.watcherExclude",
         "explorer.showHiddenFiles",
+        "outline.followCursor",
       ],
     ],
     [
@@ -151,6 +153,7 @@ describe("filterRows", () => {
         "files.associations",
         "files.watcherExclude",
         "explorer.showHiddenFiles",
+        "outline.followCursor",
       ],
     ],
     ["log", ["log.captureContent", "log.level"]],

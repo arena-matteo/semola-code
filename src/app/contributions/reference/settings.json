@@ -146,6 +146,14 @@
       "section": "files",
       "title": "settings.explorer.showHiddenFiles.title",
       "description": "settings.explorer.showHiddenFiles"
+    },
+    "outline.followCursor": {
+      "type": "boolean",
+      "default": true,
+      "scope": "window",
+      "section": "editor",
+      "title": "settings.outline.followCursor.title",
+      "description": "settings.outline.followCursor"
     }
   }
 }

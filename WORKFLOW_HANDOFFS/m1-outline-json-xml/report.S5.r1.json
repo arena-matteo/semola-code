@@ -1,0 +1,204 @@
+{
+  "schema_version": "2.0",
+  "task_id": "m1-outline-json-xml",
+  "handoff_id": "m1-outline-json-xml.report.S5.r1",
+  "revision": 1,
+  "created_at": "2026-12-14T16:01:38Z",
+  "stage": "report",
+  "producer": "Executor",
+  "consumer": "User",
+  "predecessor": {
+    "path": "WORKFLOW_HANDOFFS/m1-outline-json-xml/plan.r2.approved.json",
+    "handoff_id": "m1-outline-json-xml.plan.r2.approved",
+    "revision": 2,
+    "sha256": "d3515f6baa119e4a496fc8bde45be72816a4b3de4e021ec3bc1a8d439f4a7196"
+  },
+  "intent": {
+    "objective": "A structure outline (OL-01, OL-02, OL-03) in an Outline view of its own in the Activity Bar (revision 2, owner): built from the editor's syntax tree for JSON, XML, HTML/Vue, YAML and Markdown and by a line reader for TOML, INI and properties, refreshed 300 ms after changes, off for large files; click selects the node in the editor, the cursor's node is highlighted and revealed (setting outline.followCursor), a text filter; commands Focus, Collapse All, Toggle Follow Cursor; an end-to-end test in the workbench; the owner's check again after the move.",
+    "task_class": "substantial"
+  },
+  "scope": {
+    "allowed_paths": [
+      "src",
+      "README.md",
+      "CHANGELOG.md",
+      "docs/ARCHITECTURE.md",
+      "docs/FEATURES.md",
+      "docs/ROADMAP.md",
+      "docs/architecture/layers.json",
+      "WORKFLOW_HANDOFFS/m1-outline-json-xml"
+    ],
+    "exclusions": [
+      "Outlines of programming languages (symbols of JavaScript, Python, …)",
+      "Sorting the outline, breadcrumbs",
+      "Remembering the active view across launches (T33 m1-layout-persistence)",
+      "Editing the document from the outline"
+    ],
+    "constraints": [
+      "Owner: follow cursor with highlight and reveal; a text filter; revision 2: the Outline is its own view, a third Activity Bar icon under Explorer and Search, instead of a section under the Explorer",
+      "Owner: the families JSON, XML, HTML/Vue, YAML, Markdown, TOML, INI/properties",
+      "No new dependency; src/lib/outline is a feature module (layers.json, owner's approval in this plan)",
+      "Refresh 300 ms after the last change; nothing for large files or while the Outline view is hidden; at most 20000 nodes",
+      "The Outline icon's color is a new palette key iconOutline with a value in each of the nine bundled themes",
+      "IT and EN strings (parity test), reference catalogs updated",
+      "Verification commands are single exact commands",
+      "Every edited file must be inside the current step's paths",
+      "Merge only after green CI on the three systems and the owner's check",
+      "No-reply identity only"
+    ]
+  },
+  "context": {
+    "facts": [],
+    "assumptions": [],
+    "blocking_unknowns": []
+  },
+  "artifacts": [
+    {
+      "id": "PLAN",
+      "path": "WORKFLOW_HANDOFFS/m1-outline-json-xml/plan.r2.approved.json",
+      "purpose": "Approved plan executed by this report",
+      "sha256": "d3515f6baa119e4a496fc8bde45be72816a4b3de4e021ec3bc1a8d439f4a7196"
+    }
+  ],
+  "acceptance_criteria": [
+    {
+      "id": "AC1",
+      "condition": "THINK 1, 2: layers.json lib/outline as feature; src/lib/outline/model.ts with the builders for JSON, XML, HTML/Vue, YAML, Markdown (tree) and TOML, INI/properties (line readers), error nodes skipped, the 20000-node cap, the filter and the node at an offset; tests from fixtures; npm run verify passes.",
+      "verification": {
+        "kind": "command",
+        "instruction": "npm run verify",
+        "expected_result": "exit 0",
+        "match": {
+          "exit_code": 0
+        }
+      }
+    },
+    {
+      "id": "AC2",
+      "condition": "THINK 3, 4: the Outline section under the Explorer with OutlineView.svelte (tree and keyboard, click and Enter select the node, follow cursor with reveal and outline.followCursor, filter, Collapse All, messages for large files, no editor and other languages); debounced building in the shell; commands and texts in src/lib/outline/contributions and the reference catalogs; log events; tests; npm run verify passes.",
+      "verification": {
+        "kind": "command",
+        "instruction": "npm run verify",
+        "expected_result": "exit 0",
+        "match": {
+          "exit_code": 0
+        }
+      }
+    },
+    {
+      "id": "AC3",
+      "condition": "THINK 5: end-to-end tests in the workbench with the real editor: click a JSON and an XML node selects its expected range, the cursor's node is highlighted and revealed, YAML, Markdown and TOML documents give their outline, a large file shows the message; npm run verify passes.",
+      "verification": {
+        "kind": "command",
+        "instruction": "npm run verify",
+        "expected_result": "exit 0",
+        "match": {
+          "exit_code": 0
+        }
+      }
+    },
+    {
+      "id": "AC4",
+      "condition": "THINK 6: README, docs/ARCHITECTURE.md, docs/FEATURES.md, docs/ROADMAP.md, CHANGELOG.md updated; npm run verify passes.",
+      "verification": {
+        "kind": "command",
+        "instruction": "npm run verify",
+        "expected_result": "exit 0",
+        "match": {
+          "exit_code": 0
+        }
+      }
+    },
+    {
+      "id": "AC5",
+      "condition": "THINK 7: ActivityView outline and a third Activity Bar icon under Search tinted by the new palette key iconOutline (nine bundled themes); the side bar shows OutlineView as a full view with its title and Collapse All; the Explorer view back to the file tree alone; the outline built only while its view is shown; outline.focus shows the view; tests updated (layout, Activity Bar, themes, workbench and end-to-end); npm run verify passes.",
+      "verification": {
+        "kind": "command",
+        "instruction": "npm run verify",
+        "expected_result": "exit 0",
+        "match": {
+          "exit_code": 0
+        }
+      }
+    },
+    {
+      "id": "AC6",
+      "condition": "THINK 7: README, CHANGELOG, docs/ARCHITECTURE.md and docs/FEATURES.md describe the Outline as its own view in the Activity Bar; npm run verify passes.",
+      "verification": {
+        "kind": "command",
+        "instruction": "npm run verify",
+        "expected_result": "exit 0",
+        "match": {
+          "exit_code": 0
+        }
+      }
+    },
+    {
+      "id": "AC7",
+      "condition": "THINK 5 and 7: the owner's check of every point again in the debug build, recorded point by point; PR into env/dev; CI green on Ubuntu, macOS and Windows; squash-merge.",
+      "verification": {
+        "kind": "command",
+        "instruction": "gh run list --branch feat/m1-outline-json-xml --workflow CI --limit 1 --json conclusion --jq .[0].conclusion",
+        "expected_result": "success",
+        "match": {
+          "exit_code": 0,
+          "regex": "^success"
+        }
+      }
+    }
+  ],
+  "approval": {
+    "status": "pending",
+    "evidence": null
+  },
+  "payload": {
+    "plan_ref": "PLAN",
+    "step_id": "S5",
+    "status": "PASS",
+    "correction_cycles": 3,
+    "changed_paths": [
+      "WORKFLOW_HANDOFFS/m1-outline-json-xml/evidence/S5.AC5.r1.json",
+      "src/app/ActivityBar.svelte",
+      "src/app/Sidebar.svelte",
+      "src/app/Workbench.svelte",
+      "src/app/contributions/reference/en.json",
+      "src/app/contributions/reference/it.json",
+      "src/app/contributions/workbench/locales/en.json",
+      "src/app/contributions/workbench/locales/it.json",
+      "src/app/layout/layout-model.test.ts",
+      "src/app/layout/model.ts",
+      "src/app/layout/workbench-layout.test.ts",
+      "src/app/outline-workbench.test.ts",
+      "src/app/style/themes.test.ts",
+      "src/app/style/themes.ts",
+      "src/lib/outline/OutlineView.svelte",
+      "src/lib/outline/commands.ts",
+      "src/lib/outline/outline-view.svelte.test.ts",
+      "src/themes/github-style-dark.json",
+      "src/themes/github-style-light.json",
+      "src/themes/gruvbox-style-dark.json",
+      "src/themes/gruvbox-style-light.json",
+      "src/themes/modern-dark.json",
+      "src/themes/modern-light.json",
+      "src/themes/semola-classic-dark.json",
+      "src/themes/semola-classic-light.json",
+      "src/themes/semola-dark.json",
+      "src/themes/semola-light.json",
+      "src/themes/solarized-style-dark.json",
+      "src/themes/solarized-style-light.json"
+    ],
+    "results": [
+      {
+        "criterion_ref": "AC5",
+        "status": "PASS",
+        "evidence": "exit_code=0; output_sha256=805aea7c181dafcf247f86804a0f2138fce449a51a73fcb73b62303c8c4248b5; THINK 7: src/app/layout/model.ts ActivityView gains outline; src/app/ActivityBar.svelte a third icon (a list with indented lines) under Search, labelled activity.outline (Outline/Struttura, workbench and reference locales), tinted var(--wb-icon-outline); src/app/style/themes.ts palette key iconOutline with semola.iconOutline in every bundled theme: twelve, not nine as THINK 7 and the plan's constraint said (the count was wrong; the intent, each bundled theme, is met), a green hue distinct from Explorer (blue) and Search (orange); src/app/Sidebar.svelte draws the Outline view for activeView outline and the Explorer view with the file tree alone (the column wrapper removed); src/lib/outline/OutlineView.svelte fills the side bar: a fixed title OUTLINE/STRUTTURA with Collapse All, no open/ontoggle; src/app/Workbench.svelte builds the outline only while the Outline view is shown, outline.focus calls showView(outline), outline.collapse while the view is shown, the controller renamed outlineModel (the outline snippet shadowed it); src/lib/outline/commands.ts comments. Tests: layout model selectView outline, workbench-layout tint of the outline icon, themes chrome ids 41, the view's title row (replaces the collapse test), outline-workbench: the third view and its toggle, Focus on Outline View with the side bar hidden, the five end-to-end tests with the Outline view shown. npm run verify exit 0 (1086 TS tests). Cycles: theme count (twelve themes), the snippet shadowing the controller (svelte-check), the view test helper.",
+        "evidence_ref": {
+          "path": "WORKFLOW_HANDOFFS/m1-outline-json-xml/evidence/S5.AC5.r1.json",
+          "sha256": "68583a613dd20b574d9e4ae7404dfc0ea39d3e7b77afe5b4200a92dc6961be42"
+        }
+      }
+    ],
+    "next_step": "S6"
+  },
+  "next_action": "Human reviews the report; the next step starts only on an explicit go-ahead."
+}

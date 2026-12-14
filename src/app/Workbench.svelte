@@ -66,6 +66,10 @@
   import TerminalView from "../lib/terminal/TerminalView.svelte";
   import { terminalCommands } from "../lib/terminal/commands";
   import { activeRoot } from "../lib/terminal/root";
+  import OutlineView from "../lib/outline/OutlineView.svelte";
+  import { OutlineController, jumpTo } from "../lib/outline/controller";
+  import { outlineCommands } from "../lib/outline/commands";
+  import { outlineOptions, setFollowCursor } from "../lib/outline/options.svelte";
   import Sidebar from "./Sidebar.svelte";
   import Explorer from "../lib/explorer/Explorer.svelte";
   import { explorer as appExplorer, type ExplorerTree } from "../lib/explorer/tree";
@@ -960,8 +964,47 @@
     void tick().then(() => terminalView?.focus());
   }
 
+  // The Outline view of the side bar (m1-outline-json-xml, THINK decisions 3 and 7): built from
+  // the shown editor while the view is shown.
+  let outlineView: ReturnType<typeof OutlineView> | undefined = $state();
+  const outlineModel = new OutlineController(() => {
+    const doc = documents.current();
+    if (!editor || !doc || typeof docs.active !== "number") return null;
+    return {
+      key: doc.id,
+      state: editor.view().state,
+      language: doc.language,
+      large: doc.large !== null,
+    };
+  });
+  $effect(() => {
+    outlineModel.setEnabled(current.sidebarVisible && current.activeView === "outline");
+  });
+
+  async function focusOutline(): Promise<void> {
+    actions.showView("outline", "keyboard");
+    await tick();
+    await outlineView?.focus();
+  }
+
+  async function saveFollowCursor(on: boolean): Promise<void> {
+    const store = settings ?? activeSettingsStore();
+    try {
+      await store?.update("outline.followCursor", on);
+    } catch {
+      setFollowCursor(on);
+    }
+  }
+
   function registerCommands(): () => void {
     return registerHandlers(commands, [
+      outlineCommands({
+        focusOutline: () => void focusOutline(),
+        view: () =>
+          current.sidebarVisible && current.activeView === "outline" ? (outlineView ?? null) : null,
+        followCursor: () => outlineOptions.followCursor,
+        setFollowCursor: (on) => void saveFollowCursor(on),
+      }),
       layoutCommands(() => actions, openPalette),
       terminalCommands({
         terminalShown: () => current.panelVisible && current.activePanelTab === "terminal",
@@ -1100,6 +1143,8 @@
     });
     // A settings store given here (tests) drives the hidden-files option directly.
     const stopHidden = settings?.onChange("explorer.showHiddenFiles", setShowHidden);
+    const stopFollow = settings?.onChange("outline.followCursor", setFollowCursor);
+    if (settings) setFollowCursor(settings.get("outline.followCursor"));
     if (settings) setShowHidden(settings.get("explorer.showHiddenFiles"));
     // File watching (m1-file-watching): Rust watches the open folders and files.
     const stopExclude = settings?.onChange(WATCH_EXCLUDE_SETTING, setWatchExclude);
@@ -1113,6 +1158,8 @@
     return () => {
       stopWorkspace();
       stopHidden?.();
+      stopFollow?.();
+      outlineModel.dispose();
       stopExclude?.();
       stopWatch();
       observer?.disconnect();
@@ -1162,6 +1209,17 @@
             oncommand={(id, path) => void explorerCommand(id, path)}
           />
         {/snippet}
+        {#snippet outline()}
+          <OutlineView
+            bind:this={outlineView}
+            snapshot={$outlineModel}
+            followCursor={outlineOptions.followCursor}
+            onjump={(node, focus) => {
+              const view = editor?.view();
+              if (view) jumpTo(view, node, focus);
+            }}
+          />
+        {/snippet}
       </Sidebar>
       <Splitter
         orientation="vertical"
@@ -1182,9 +1240,18 @@
         openKeys={keys("workbench.action.files.openFile")}
         onopen={() => void commands.run("workbench.action.files.openFile", "button")}
         ondismiss={() => documents.dismissError()}
-        {onchange}
-        oncursor={(c) => (cursor = c)}
-        onready={(api) => (editor = api)}
+        onchange={(update) => {
+          onchange(update);
+          outlineModel.changed();
+        }}
+        oncursor={(c) => {
+          cursor = c;
+          outlineModel.cursor();
+        }}
+        onready={(api) => {
+          editor = api;
+          outlineModel.changed();
+        }}
         onactivate={activate}
         onclose={(key) => void closeTab(key)}
         onpin={(id) => documents.pin(id)}

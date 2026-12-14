@@ -246,5 +246,17 @@
   "workbench.action.terminal.focusFind": {
     "title": "command.workbench.action.terminal.focusFind",
     "category": "command.category.terminal"
+  },
+  "outline.focus": {
+    "title": "command.outline.focus",
+    "category": "command.category.outline"
+  },
+  "outline.collapse": {
+    "title": "command.outline.collapse",
+    "category": "command.category.outline"
+  },
+  "outline.toggleFollowCursor": {
+    "title": "command.outline.toggleFollowCursor",
+    "category": "command.category.outline"
   }
 }
