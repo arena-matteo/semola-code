@@ -19,7 +19,8 @@ Since 2026-12-11 the repository is public: anyone can read, clone, download and 
 - interactions are limited to collaborators (renewed every six months): others cannot open issues or pull requests, or comment;
 - workflows started by pull requests from forks wait for the owner's approval;
 - secret scanning and push protection are on;
-- commits, merges and pushes keep the owner's no-reply address, enforced by `.githooks/pre-push`.
+- commits, merges and pushes keep the owner's no-reply address, enforced by `.githooks/pre-push`;
+- security problems are reported privately, never in a public issue: see [SECURITY.md](SECURITY.md).
 
 ## Commit convention
 
