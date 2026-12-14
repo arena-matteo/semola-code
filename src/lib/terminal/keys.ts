@@ -6,12 +6,14 @@ import { commandForEvent, type Binding } from "../commands/keymap";
 
 /**
  * - `copy`: copy the selection;
+ * - `find`: open the terminal's find bar (Ctrl+F, Cmd+F on macOS: the terminal's own key, like
+ *   CodeMirror's, since the keymap gives Ctrl+F to the editor's find);
  * - `paste`: let the browser paste (xterm reads the paste event);
  * - `app`: not for the shell, the app's key handler runs the command;
  * - `none`: nothing (copy with no selection);
  * - `shell`: xterm sends the key to the shell.
  */
-export type KeyAction = "copy" | "paste" | "app" | "none" | "shell";
+export type KeyAction = "copy" | "find" | "paste" | "app" | "none" | "shell";
 
 /** The app commands whose keys work while the terminal has the focus. */
 export const APP_COMMANDS_IN_TERMINAL: readonly string[] = [
@@ -19,7 +21,6 @@ export const APP_COMMANDS_IN_TERMINAL: readonly string[] = [
   "workbench.action.quickOpen",
   "workbench.action.togglePanel",
   "workbench.action.terminal.toggleTerminal",
-  "workbench.action.terminal.focusFind",
 ];
 
 export type KeyInfo = Pick<
@@ -47,6 +48,10 @@ export function keyAction(e: KeyInfo, ctx: KeyContext): KeyAction {
     ? e.metaKey && !e.ctrlKey && !e.altKey && !e.shiftKey && isLetter(e, "v")
     : e.ctrlKey && e.shiftKey && !e.altKey && !e.metaKey && isLetter(e, "v");
   if (pasteKey) return "paste";
+  const findKey = ctx.mac
+    ? e.metaKey && !e.ctrlKey && !e.altKey && !e.shiftKey && isLetter(e, "f")
+    : e.ctrlKey && !e.shiftKey && !e.altKey && !e.metaKey && isLetter(e, "f");
+  if (findKey) return "find";
   const command = commandForEvent(e, ctx.bindings);
   if (command && APP_COMMANDS_IN_TERMINAL.includes(command)) return "app";
   // On macOS the Cmd shortcuts belong to the app, as in the system's terminals.

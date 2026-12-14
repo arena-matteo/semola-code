@@ -62,6 +62,7 @@ describe("merged contributions", () => {
       "workspace",
       "explorer",
       "statusbar",
+      "terminal",
     ]);
     const owners = new Map<string, string>();
     for (const c of CONTRIBUTIONS)

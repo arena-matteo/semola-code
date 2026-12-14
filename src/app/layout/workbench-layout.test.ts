@@ -87,13 +87,14 @@ describe("workbench layout", () => {
     render();
     q('[data-toggle="panel"]')!.click();
     flushSync();
-    expect(q("section")).toBeNull();
+    // Hidden: the panel stays mounted once the terminal was opened (m1-terminal-panel), hidden.
+    expect(q("section:not(.hidden)")).toBeNull();
     expect(q('[data-toggle="panel"]')!.getAttribute("aria-pressed")).toBe("false");
     q('[data-toggle="panel"]')!.click();
     flushSync();
     q("section .close")!.click();
     flushSync();
-    expect(q("section")).toBeNull();
+    expect(q("section:not(.hidden)")).toBeNull();
     q('[data-toggle="sidebar"]')!.click();
     flushSync();
     expect(q("aside")).toBeNull();
@@ -191,7 +192,7 @@ describe("workbench layout", () => {
     expect(press({ key: "b", ctrlKey: true }).defaultPrevented).toBe(true);
     expect(q("aside")).toBeNull();
     press({ key: "j", ctrlKey: true });
-    expect(q("section")).toBeNull();
+    expect(q("section:not(.hidden)")).toBeNull();
     const other = press({ key: "k", ctrlKey: true });
     expect(other.defaultPrevented).toBe(false);
     press({ key: "b", ctrlKey: true });

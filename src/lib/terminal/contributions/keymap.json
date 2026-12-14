@@ -1,0 +1,7 @@
+[
+  {
+    "key": "ctrl+`",
+    "mac": "ctrl+`",
+    "command": "workbench.action.terminal.toggleTerminal"
+  }
+]

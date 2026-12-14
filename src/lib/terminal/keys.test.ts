@@ -56,6 +56,12 @@ describe("terminal keys (owner: as VS Code)", () => {
     expect(keyAction(key("a", "KeyA"), linux)).toBe("shell");
   });
 
+  it("opens the terminal's find with Ctrl+F, Cmd+F on macOS", () => {
+    expect(keyAction(key("f", "KeyF", { ctrlKey: true }), linux)).toBe("find");
+    expect(keyAction(key("f", "KeyF", { metaKey: true }), mac)).toBe("find");
+    expect(keyAction(key("f", "KeyF", { ctrlKey: true }), mac)).toBe("shell");
+  });
+
   it("leaves the listed app commands to the app", () => {
     expect(keyAction(key("P", "KeyP", { ctrlKey: true, shiftKey: true }), linux)).toBe("app");
     expect(keyAction(key("j", "KeyJ", { ctrlKey: true }), linux)).toBe("app");

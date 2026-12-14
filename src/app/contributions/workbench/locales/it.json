@@ -14,7 +14,6 @@
   "panel.tabs": "Viste del pannello",
   "panel.terminal": "Terminale",
   "panel.output": "Output",
-  "panel.terminal.empty": "Il terminale arriverà in una versione successiva.",
   "panel.output.empty": "Ancora nessun output.",
   "status.locale": "IT",
   "status.locale.error": "Impossibile salvare l'impostazione della lingua: {error}",

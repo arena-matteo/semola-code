@@ -6,6 +6,7 @@
   import { t } from "../i18n";
   import type { Binding } from "../commands/keymap";
   import { openUrl } from "../ipc/terminal";
+  import { logEvent } from "../log";
   import { keyAction } from "./keys";
   import { TerminalSession, type Spawn } from "./session";
   import { currentColors } from "./theme";
@@ -15,10 +16,12 @@
     cwd?: string;
     mac: boolean;
     bindings: readonly Binding[];
+    /** Takes the keyboard once xterm is ready (the terminal was opened by a command). */
+    autofocus?: boolean;
     /** Replaces the IPC client (tests). */
     spawn?: Spawn;
   }
-  let { cwd, mac, bindings, spawn }: Props = $props();
+  let { cwd, mac, bindings, autofocus = false, spawn }: Props = $props();
 
   type XTerm = import("@xterm/xterm").Terminal;
   type Fit = import("@xterm/addon-fit").FitAddon;
@@ -56,7 +59,15 @@
     if (!document.execCommand?.("copy")) void navigator.clipboard?.writeText(text);
   }
 
-  onMount(async () => {
+  onMount(() => {
+    void start().catch((e) => {
+      // xterm could not load or start (a test page without layout, a broken install): the panel
+      // stays empty rather than breaking the workbench.
+      void logEvent("terminal.viewError", { error: String(e) }, "error");
+    });
+  });
+
+  async function start(): Promise<void> {
     const [{ Terminal }, { FitAddon }, { SearchAddon }, { WebLinksAddon }, { Unicode11Addon }] =
       await Promise.all([
         import("@xterm/xterm"),
@@ -95,6 +106,10 @@
           copySelection();
           e.preventDefault();
           return false;
+        case "find":
+          openFind();
+          e.preventDefault();
+          return false;
         case "none":
           e.preventDefault();
           return false;
@@ -115,9 +130,12 @@
     term.onData((data) => session?.input(data));
     term.onResize(({ cols, rows }) => session?.resize(cols, rows));
     void session.start();
+    if (autofocus) term.focus();
 
-    resizeObserver = new ResizeObserver(() => refit());
-    resizeObserver.observe(host);
+    if (typeof ResizeObserver !== "undefined") {
+      resizeObserver = new ResizeObserver(() => refit());
+      resizeObserver.observe(host);
+    }
     themeObserver = new MutationObserver(() => {
       if (term) term.options.theme = currentColors();
     });
@@ -125,7 +143,7 @@
       attributes: true,
       attributeFilter: ["style", "data-scheme"],
     });
-  });
+  }
 
   onDestroy(() => {
     destroyed = true;

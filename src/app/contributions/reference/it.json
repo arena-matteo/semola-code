@@ -32,7 +32,6 @@
   "panel.tabs": "Viste del pannello",
   "panel.terminal": "Terminale",
   "panel.output": "Output",
-  "panel.terminal.empty": "Il terminale arriverà in una versione successiva.",
   "panel.output.empty": "Ancora nessun output.",
   "status.label": "Barra di stato",
   "status.portable": "Portabile",
@@ -526,5 +525,15 @@
   "theme.family.github-style": "Stile GitHub",
   "theme.family.solarized-style": "Stile Solarized",
   "theme.family.modern": "Modern",
-  "theme.family.gruvbox-style": "Stile Gruvbox"
+  "theme.family.gruvbox-style": "Stile Gruvbox",
+  "command.category.terminal": "Terminale",
+  "command.workbench.action.terminal.toggleTerminal": "Mostra/nascondi terminale",
+  "command.workbench.action.terminal.clear": "Pulisci",
+  "command.workbench.action.terminal.kill": "Chiudi il terminale attivo",
+  "command.workbench.action.terminal.focusFind": "Cerca",
+  "terminal.exited": "Processo terminato (codice {code}). Premi un tasto per riaprirlo.",
+  "terminal.find.label": "Cerca nel terminale",
+  "terminal.find.previous": "Risultato precedente (Maiusc+Invio)",
+  "terminal.find.next": "Risultato successivo (Invio)",
+  "terminal.find.close": "Chiudi (Esc)"
 }
