@@ -32,3 +32,9 @@ HIGH: new dependencies (`@xterm/*`, five packages); terminal/PTY. Also: a new co
 
 - Guards: the program is still chosen only by Rust; `open_url` only http/https, logged by host; the start option exists only in debug builds (`cfg(debug_assertions)`), never in what users run; xterm is loaded only when the terminal is first shown; no WebGL.
 - Rollback: revert the squash commit; no data format changes (terminal logs stay under `<data>/logs/terminal/`).
+
+## Revision 2 (2026-12-14, at the start of S1)
+
+Evidence: `npm run check:layers` (`scripts/arch/check-layers.mjs`) refuses a front-end file whose folder has no module in `docs/architecture/layers.json` ("front-end file … has no module in layers.json"). Decision 2 puts the terminal in a new feature folder `src/lib/terminal`, but revision 1 does not name `layers.json`, whose changes need the owner's approval in a plan (project-context.md). S1 was started, the packages were installed and then put back; no file was changed.
+
+7. **`src/lib/terminal` is a feature module.** `docs/architecture/layers.json` gains `"lib/terminal": "feature"` in S1: it may import the platform only (`lib/ipc`, `lib/i18n`, `lib/ui`, `lib/log.ts`, …), never another feature, and only the shell mounts it (ADR-0002). Nothing else changes.
