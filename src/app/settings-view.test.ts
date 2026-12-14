@@ -4,7 +4,7 @@ import { afterEach, describe, expect, it, vi, type Mock } from "vitest";
 import { flushSync, mount, unmount } from "svelte";
 import SettingsView from "./SettingsView.svelte";
 import { setCurrentLocale } from "../lib/i18n/state.svelte";
-import { SCHEMA, type SettingsSchema } from "../lib/settings/schema";
+import { SCHEMA, SECTIONS, type SettingsSchema } from "../lib/settings/schema";
 import { createSettingsStore, type SettingsStore } from "../lib/settings/store";
 
 /** The app's four settings plus one of each other control, with i18n keys that do not exist. */
@@ -113,7 +113,9 @@ const optionLabels = (dropdown: HTMLButtonElement) => {
 describe("settings editor", () => {
   it("lists every setting with its translated title, description, key and control", async () => {
     await render();
-    expect(keys()).toEqual(Object.keys(TEST.settings));
+    // In sections (m1-settings-ui CR-001): the sections' order, each in contribution order.
+    const bySection = (key: string) => SECTIONS.indexOf(TEST.settings[key]!.section ?? "advanced");
+    expect(keys()).toEqual(Object.keys(TEST.settings).sort((x, y) => bySection(x) - bySection(y)));
     expect(count()).toBe("17 of 17 settings");
     expect(document.activeElement).toBe(search());
     const scheme = row("ui.colorScheme")!;
@@ -272,5 +274,89 @@ describe("settings editor", () => {
     type(search(), "scuro");
     flushSync();
     expect(keys()).toEqual(["ui.colorScheme"]);
+  });
+});
+
+// m1-settings-ui CR-001 (THINK r2 2-3): a side index and collapsible sections.
+describe("sections", () => {
+  const index = () =>
+    [...target.querySelectorAll<HTMLButtonElement>(".index button")].map((b) => [
+      b.dataset.index,
+      b.querySelector(".n")!.textContent,
+      b.disabled,
+    ]);
+  const toggle = (section: string) =>
+    target.querySelector<HTMLButtonElement>(`[data-section="${section}"] .toggle`)!;
+  const indexButton = (section: string) =>
+    target.querySelector<HTMLButtonElement>(`.index [data-index="${section}"]`)!;
+
+  it("an index of the sections with their counts; the section headings name them", async () => {
+    await render();
+    expect(index()).toEqual([
+      ["appearance", "4", false],
+      ["editor", "2", false],
+      ["files", "4", false],
+      ["language", "1", false],
+      ["log", "2", false],
+      // zenity.prompt, and the test schema's settings without a section.
+      ["advanced", String(Object.keys(TEST.settings).length - 13), false],
+    ]);
+    expect(target.querySelector(".index")!.getAttribute("aria-label")).toBe("Sections");
+    expect(toggle("appearance").textContent).toContain("Appearance");
+    expect(toggle("files").textContent).toContain("Files and explorer");
+    expect(row("ui.colorScheme")!.closest("[data-section]")!.getAttribute("data-section")).toBe(
+      "appearance",
+    );
+    indexButton("log").click();
+    flushSync();
+    await Promise.resolve();
+    expect(indexButton("log").getAttribute("aria-current")).toBe("true");
+  });
+
+  it("a section closes and opens; closed it stays closed while the app runs; the index opens it", async () => {
+    await render();
+    toggle("appearance").click();
+    flushSync();
+    expect(toggle("appearance").getAttribute("aria-expanded")).toBe("false");
+    expect(row("ui.colorScheme")).toBeNull();
+    expect(count()).toBe("17 of 17 settings");
+    if (app) unmount(app);
+    app = null;
+    target.remove();
+    await render();
+    expect(toggle("appearance").getAttribute("aria-expanded")).toBe("false");
+    indexButton("appearance").click();
+    flushSync();
+    expect(toggle("appearance").getAttribute("aria-expanded")).toBe("true");
+    expect(row("ui.colorScheme")).not.toBeNull();
+  });
+
+  it("searching shows the matching sections open and hides the others; clearing restores", async () => {
+    await render();
+    toggle("log").click();
+    flushSync();
+    type(search(), "log");
+    flushSync();
+    expect(
+      [...target.querySelectorAll("[data-section]")].map((s) => s.getAttribute("data-section")),
+    ).toEqual(["log"]);
+    expect(toggle("log").getAttribute("aria-expanded")).toBe("true");
+    expect(keys()).toEqual(["log.captureContent", "log.level"]);
+    expect(index().find(([s]) => s === "log")).toEqual(["log", "2", false]);
+    expect(index().find(([s]) => s === "appearance")).toEqual(["appearance", "0", true]);
+    type(search(), "");
+    flushSync();
+    expect(toggle("log").getAttribute("aria-expanded")).toBe("false");
+    toggle("log").click();
+    flushSync();
+  });
+
+  it("is translated", async () => {
+    await render();
+    setCurrentLocale("it");
+    flushSync();
+    expect(toggle("files").textContent).toContain("File ed esploratore");
+    expect(toggle("log").textContent).toContain("Registro attività");
+    expect(target.querySelector(".index")!.getAttribute("aria-label")).toBe("Sezioni");
   });
 });

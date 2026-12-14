@@ -1,13 +1,30 @@
+<script module lang="ts">
+  import type { SettingSection as Section } from "../lib/settings/schema";
+  /** The sections the user closed, kept while the app runs (m1-settings-ui CR-001). */
+  let closedSections: Section[] = [];
+</script>
+
 <script lang="ts">
   // The settings editor (m1-settings-ui, THINK decisions 3-7): rows generated from the schema,
   // search, changes saved at once through the settings store, reset to default, and the way to
   // settings.json for what has no control here.
-  import { onMount, untrack } from "svelte";
+  import { onMount, tick, untrack } from "svelte";
   import Dropdown from "./Dropdown.svelte";
   import { t } from "../lib/i18n";
   import { describeIssue, showValue } from "../lib/settings/describe";
-  import { buildRows, filterRows, parseInput, type SettingRow } from "../lib/settings/form";
-  import { SCHEMA, type SettingsSchema } from "../lib/settings/schema";
+  import {
+    buildRows,
+    filterRows,
+    groupRows,
+    parseInput,
+    type SettingRow,
+  } from "../lib/settings/form";
+  import {
+    SCHEMA,
+    sectionTitle,
+    type SettingSection,
+    type SettingsSchema,
+  } from "../lib/settings/schema";
   import { SettingsWriteError, type SettingsStore } from "../lib/settings/store";
 
   interface Props {
@@ -43,6 +60,48 @@
     return buildRows(store, schema);
   });
   const shown = $derived(filterRows(rows, query));
+
+  // Sections (m1-settings-ui CR-001, THINK r2 2-3): a side index and collapsible sections. All
+  // open at first; what the user closes stays closed while the app runs. While searching, the
+  // sections with matches are shown open and the others hidden.
+  const all = $derived(groupRows(rows));
+  const groups = $derived(groupRows(shown));
+  const searching = $derived(query.trim() !== "");
+  let collapsed = $state<SettingSection[]>([...closedSections]);
+  let current = $state<SettingSection | null>(null);
+  let body: HTMLDivElement | undefined = $state();
+  const isOpen = (section: SettingSection) => searching || !collapsed.includes(section);
+  const matches = (section: SettingSection) =>
+    groups.find((g) => g.section === section)?.rows.length ?? 0;
+
+  function toggleSection(section: SettingSection) {
+    collapsed = collapsed.includes(section)
+      ? collapsed.filter((s) => s !== section)
+      : [...collapsed, section];
+    closedSections = [...collapsed];
+  }
+  async function goTo(section: SettingSection) {
+    if (collapsed.includes(section)) toggleSection(section);
+    current = section;
+    await tick();
+    body?.querySelector(`[data-section="${section}"]`)?.scrollIntoView?.({ block: "start" });
+  }
+  // The section in view is marked in the index, where the browser can tell.
+  $effect(() => {
+    void groups;
+    if (!body || typeof IntersectionObserver === "undefined") return;
+    const observer = new IntersectionObserver(
+      (entries) => {
+        const top = entries
+          .filter((e) => e.isIntersecting)
+          .sort((a, b) => a.boundingClientRect.top - b.boundingClientRect.top)[0];
+        if (top) current = (top.target as HTMLElement).dataset.section as SettingSection;
+      },
+      { root: body.closest(".settings"), rootMargin: "0px 0px -70% 0px" },
+    );
+    for (const el of body.querySelectorAll("[data-section]")) observer.observe(el);
+    return () => observer.disconnect();
+  });
 
   onMount(() => {
     search.focus();
@@ -84,6 +143,79 @@
   const id = (row: SettingRow, part: string) => `setting-${part}-${row.key}`;
 </script>
 
+{#snippet settingRow(row: SettingRow)}
+  {@const issue = row.issue ? describeIssue(row.issue) : null}
+  {@const error = errors[row.key] ?? null}
+  <li class="row" data-key={row.key} data-modified={row.modified}>
+    <div class="heading">
+      <label for={id(row, "control")} class="title">{row.title}</label>
+      {#if row.modified}<span class="modified">{t("settingsView.modified")}</span>{/if}
+      <code class="key">{row.key}</code>
+    </div>
+    <p class="description" id={id(row, "description")}>{row.description}</p>
+    <div class="control">
+      {#if row.control === "select"}
+        <Dropdown
+          id={id(row, "control")}
+          describedby={id(row, "description")}
+          options={row.options.map((o) => ({ value: String(o.value), label: o.label }))}
+          value={String(row.value)}
+          onchange={(value) =>
+            void save(row, row.options.find((o) => String(o.value) === value)?.value)}
+        />
+      {:else if row.control === "checkbox"}
+        <input
+          id={id(row, "control")}
+          type="checkbox"
+          aria-describedby={id(row, "description")}
+          checked={row.value === true}
+          onchange={(event) => void save(row, event.currentTarget.checked)}
+        />
+      {:else if row.control === "number" || row.control === "text"}
+        <input
+          id={id(row, "control")}
+          type="text"
+          inputmode={row.control === "number" ? "decimal" : "text"}
+          aria-describedby={id(row, "description")}
+          aria-invalid={error ? "true" : undefined}
+          value={String(row.value)}
+          onchange={(event) => commitText(row, event.currentTarget.value)}
+        />
+        <span class="default">
+          {t("settingsView.default", { value: showValue(row.spec.default) })}
+        </span>
+        {#if row.key === "editor.syntaxPalette" && onsyntaxcolors}
+          <button type="button" class="link" onclick={onsyntaxcolors}>
+            {t("settingsView.openSyntaxColors")}
+          </button>
+        {/if}
+      {:else}
+        <button
+          id={id(row, "control")}
+          type="button"
+          aria-describedby={id(row, "description")}
+          disabled={!canOpenFile}
+          onclick={onopenfile}
+        >
+          {t("settingsView.editInFile")}
+        </button>
+      {/if}
+      {#if row.modified}
+        <button
+          type="button"
+          class="reset"
+          aria-label={t("settingsView.resetLabel", { title: row.title })}
+          onclick={() => void run(row.key, () => store.reset(row.key))}
+        >
+          {t("settingsView.reset")}
+        </button>
+      {/if}
+    </div>
+    {#if error}<p class="error" role="alert">{error}</p>{/if}
+    {#if issue}<p class="issue">{issue}</p>{/if}
+  </li>
+{/snippet}
+
 <section class="settings" aria-labelledby="settings-heading">
   <header>
     <h2 id="settings-heading">{t("settingsView.tab")}</h2>
@@ -107,80 +239,58 @@
       {t("settingsView.count", { shown: shown.length, total: rows.length })}
     {/if}
   </p>
-  <ul id="settings-rows" class="rows">
-    {#each shown as row (row.key)}
-      {@const issue = row.issue ? describeIssue(row.issue) : null}
-      {@const error = errors[row.key] ?? null}
-      <li class="row" data-key={row.key} data-modified={row.modified}>
-        <div class="heading">
-          <label for={id(row, "control")} class="title">{row.title}</label>
-          {#if row.modified}<span class="modified">{t("settingsView.modified")}</span>{/if}
-          <code class="key">{row.key}</code>
-        </div>
-        <p class="description" id={id(row, "description")}>{row.description}</p>
-        <div class="control">
-          {#if row.control === "select"}
-            <Dropdown
-              id={id(row, "control")}
-              describedby={id(row, "description")}
-              options={row.options.map((o) => ({ value: String(o.value), label: o.label }))}
-              value={String(row.value)}
-              onchange={(value) =>
-                void save(row, row.options.find((o) => String(o.value) === value)?.value)}
-            />
-          {:else if row.control === "checkbox"}
-            <input
-              id={id(row, "control")}
-              type="checkbox"
-              aria-describedby={id(row, "description")}
-              checked={row.value === true}
-              onchange={(event) => void save(row, event.currentTarget.checked)}
-            />
-          {:else if row.control === "number" || row.control === "text"}
-            <input
-              id={id(row, "control")}
-              type="text"
-              inputmode={row.control === "number" ? "decimal" : "text"}
-              aria-describedby={id(row, "description")}
-              aria-invalid={error ? "true" : undefined}
-              value={String(row.value)}
-              onchange={(event) => commitText(row, event.currentTarget.value)}
-            />
-            <span class="default">
-              {t("settingsView.default", { value: showValue(row.spec.default) })}
-            </span>
-            {#if row.key === "editor.syntaxPalette" && onsyntaxcolors}
-              <button type="button" class="link" onclick={onsyntaxcolors}>
-                {t("settingsView.openSyntaxColors")}
-              </button>
-            {/if}
-          {:else}
-            <button
-              id={id(row, "control")}
-              type="button"
-              aria-describedby={id(row, "description")}
-              disabled={!canOpenFile}
-              onclick={onopenfile}
-            >
-              {t("settingsView.editInFile")}
-            </button>
-          {/if}
-          {#if row.modified}
+  <div class="layout">
+    <nav class="index" aria-label={t("settingsView.sections")}>
+      <ul>
+        {#each all as group (group.section)}
+          {@const n = searching ? matches(group.section) : group.rows.length}
+          <li>
             <button
               type="button"
-              class="reset"
-              aria-label={t("settingsView.resetLabel", { title: row.title })}
-              onclick={() => void run(row.key, () => store.reset(row.key))}
+              data-index={group.section}
+              class:current={current === group.section}
+              aria-current={current === group.section ? "true" : undefined}
+              disabled={searching && n === 0}
+              onclick={() => void goTo(group.section)}
             >
-              {t("settingsView.reset")}
+              <span>{t(sectionTitle(group.section))}</span>
+              <span class="n">{n}</span>
             </button>
+          </li>
+        {/each}
+      </ul>
+    </nav>
+    <div id="settings-rows" class="groups" bind:this={body}>
+      {#each groups as group (group.section)}
+        {@const open = isOpen(group.section)}
+        <section
+          class="group"
+          data-section={group.section}
+          aria-labelledby={`settings-section-${group.section}-title`}
+        >
+          <h3 id={`settings-section-${group.section}-title`}>
+            <button
+              type="button"
+              class="toggle"
+              aria-expanded={open}
+              aria-controls={`settings-section-${group.section}`}
+              disabled={searching}
+              onclick={() => toggleSection(group.section)}
+            >
+              <span class="chevron" aria-hidden="true">{open ? "▾" : "▸"}</span>
+              {t(sectionTitle(group.section))}
+              <span class="n">{group.rows.length}</span>
+            </button>
+          </h3>
+          {#if open}
+            <ul id={`settings-section-${group.section}`} class="rows">
+              {#each group.rows as row (row.key)}{@render settingRow(row)}{/each}
+            </ul>
           {/if}
-        </div>
-        {#if error}<p class="error" role="alert">{error}</p>{/if}
-        {#if issue}<p class="issue">{issue}</p>{/if}
-      </li>
-    {/each}
-  </ul>
+        </section>
+      {/each}
+    </div>
+  </div>
 </section>
 
 <style>
@@ -253,6 +363,73 @@
   }
   .count {
     margin: 8px 0;
+    color: var(--wb-editor-muted);
+  }
+  .layout {
+    display: flex;
+    gap: 24px;
+    align-items: flex-start;
+  }
+  .index {
+    position: sticky;
+    top: 0;
+    flex: none;
+    width: 190px;
+  }
+  .index ul {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .index button {
+    width: 100%;
+    display: flex;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 5px 8px;
+    margin: 1px 0;
+    border: none;
+    border-radius: 5px;
+    background: transparent;
+    color: var(--wb-editor-text);
+    text-align: left;
+  }
+  .index button.current {
+    background: var(--wb-selection-bg);
+    font-weight: 600;
+  }
+  .index button:disabled {
+    color: var(--wb-editor-muted);
+    cursor: default;
+  }
+  .n {
+    color: var(--wb-editor-muted);
+    font-size: 12px;
+    font-weight: normal;
+  }
+  .groups {
+    flex: 1;
+    min-width: 0;
+  }
+  .group h3 {
+    margin: 14px 0 2px;
+    font-size: 15px;
+  }
+  .toggle {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 2px 0;
+    border: none;
+    background: transparent;
+    color: var(--wb-editor-text);
+    font-weight: 600;
+  }
+  .toggle:disabled {
+    cursor: default;
+  }
+  .chevron {
+    width: 12px;
     color: var(--wb-editor-muted);
   }
   .rows {
