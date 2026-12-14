@@ -1,0 +1,272 @@
+{
+  "record_version": "1.0",
+  "change_id": "CR-001",
+  "task_id": "m1-settings-ui",
+  "kind": "change_request",
+  "trigger": {
+    "source": "owner's check of C5, 2026-12-13/14",
+    "description": "Points 1-5 of the sections passed; new request: the search bar must stay visible while the settings scroll. The approved r2 plan changes during execution (K9)."
+  },
+  "baseline_plan": {
+    "path": "WORKFLOW_HANDOFFS/m1-settings-ui/plan.r2.approved.json",
+    "revision": 2,
+    "sha256": "7791fdcf7bf8f2901e9b4522727f5a6b49beb1cdf39f6d126fc05ec4fa7958bd"
+  },
+  "new_plan": {
+    "path": "WORKFLOW_HANDOFFS/m1-settings-ui/plan.r3.approved.json",
+    "revision": 3
+  },
+  "impact": {
+    "affected_paths": [
+      "src/lib/settings/schema.ts",
+      "src/lib/settings/form.ts",
+      "src/app/contributions/workbench/settings.json",
+      "src/app/contributions/reference/settings.json",
+      "src/lib/explorer/contributions/settings.json",
+      "src/lib/workspace/contributions/settings.json",
+      "src/app/SettingsView.svelte",
+      "src/app/contributions/workbench/locales",
+      "src/app/contributions/reference",
+      "src/lib/settings/form.test.ts",
+      "src/lib/settings/settings.test.ts",
+      "src/app/settings-view.test.ts",
+      "src/app/settings-workbench.test.ts",
+      "README.md",
+      "CHANGELOG.md"
+    ],
+    "expected_collateral": [
+      "WORKFLOW_HANDOFFS/m1-settings-ui/evidence"
+    ],
+    "invariants": [
+      "Settings' keys, defaults, scopes and validation unchanged",
+      "The settings files written unchanged",
+      "The search's matching rules unchanged",
+      "IT and EN parity"
+    ]
+  },
+  "insertion": {
+    "policy": "new_milestone",
+    "anchor_step": null,
+    "rationale": "Every revision 2 step up to C4 is complete; the pending C5-C8 are removed and superseded by D3-D6; D1-D6 follow C4."
+  },
+  "replan": [
+    {
+      "step_id": "D1-BASE",
+      "disposition": "added",
+      "role": "baseline",
+      "reason": "A new baseline for the revision-3 cycle."
+    },
+    {
+      "step_id": "D2-CHANGE",
+      "disposition": "added",
+      "role": "change",
+      "reason": "The header with the search stays visible."
+    },
+    {
+      "step_id": "D3-CHECK",
+      "disposition": "added",
+      "role": "change",
+      "reason": "The owner's check and CI."
+    },
+    {
+      "step_id": "D4-VERIFY",
+      "disposition": "added",
+      "role": "verify",
+      "reason": "Re-verify the reopened steps after the last change step."
+    },
+    {
+      "step_id": "D5-POST",
+      "disposition": "added",
+      "role": "post",
+      "reason": "Re-run the same suite."
+    },
+    {
+      "step_id": "D6-CERT",
+      "disposition": "added",
+      "role": "certify",
+      "reason": "Certify CR-001."
+    },
+    {
+      "step_id": "C5-CHECK",
+      "disposition": "removed",
+      "reason": "Pending in r2; superseded by the revision-3 cycle (K9)."
+    },
+    {
+      "step_id": "C6-VERIFY",
+      "disposition": "removed",
+      "reason": "Pending in r2; superseded by the revision-3 cycle (K9)."
+    },
+    {
+      "step_id": "C7-POST",
+      "disposition": "removed",
+      "reason": "Pending in r2; superseded by the revision-3 cycle (K9)."
+    },
+    {
+      "step_id": "C8-CERT",
+      "disposition": "removed",
+      "reason": "Pending in r2; superseded by the revision-3 cycle (K9)."
+    },
+    {
+      "step_id": "S1",
+      "disposition": "reopened",
+      "reason": "Its paths include an affected path."
+    },
+    {
+      "step_id": "S2",
+      "disposition": "reopened",
+      "reason": "Its paths include an affected path."
+    },
+    {
+      "step_id": "S3",
+      "disposition": "reopened",
+      "reason": "Its paths include an affected path."
+    },
+    {
+      "step_id": "C2-CHANGE",
+      "disposition": "reopened",
+      "reason": "Its paths include an affected path."
+    },
+    {
+      "step_id": "C3-CHANGE",
+      "disposition": "reopened",
+      "reason": "Its paths include an affected path."
+    },
+    {
+      "step_id": "C4-CHANGE",
+      "disposition": "reopened",
+      "reason": "Its paths include an affected path."
+    }
+  ],
+  "reverification": [
+    {
+      "step_id": "S1",
+      "by_step": "D4-VERIFY"
+    },
+    {
+      "step_id": "S2",
+      "by_step": "D4-VERIFY"
+    },
+    {
+      "step_id": "S3",
+      "by_step": "D4-VERIFY"
+    },
+    {
+      "step_id": "C2-CHANGE",
+      "by_step": "D4-VERIFY"
+    },
+    {
+      "step_id": "C3-CHANGE",
+      "by_step": "D4-VERIFY"
+    },
+    {
+      "step_id": "C4-CHANGE",
+      "by_step": "D4-VERIFY"
+    }
+  ],
+  "regression": {
+    "suite_id": "settings-sections",
+    "command": "bash WORKFLOW_HANDOFFS/m1-settings-ui/change/checks/run_suite.sh",
+    "baseline_run": "WORKFLOW_HANDOFFS/m1-settings-ui/change/runs/baseline.r3.json",
+    "post_run": "WORKFLOW_HANDOFFS/m1-settings-ui/change/runs/post.r3.json",
+    "coverage_map": [
+      {
+        "path": "src/lib/settings/schema.ts",
+        "checks": [
+          "verify"
+        ]
+      },
+      {
+        "path": "src/lib/settings/form.ts",
+        "checks": [
+          "verify"
+        ]
+      },
+      {
+        "path": "src/app/contributions/workbench/settings.json",
+        "checks": [
+          "verify"
+        ]
+      },
+      {
+        "path": "src/app/contributions/reference/settings.json",
+        "checks": [
+          "verify"
+        ]
+      },
+      {
+        "path": "src/lib/explorer/contributions/settings.json",
+        "checks": [
+          "verify"
+        ]
+      },
+      {
+        "path": "src/lib/workspace/contributions/settings.json",
+        "checks": [
+          "verify"
+        ]
+      },
+      {
+        "path": "src/app/SettingsView.svelte",
+        "checks": [
+          "verify"
+        ]
+      },
+      {
+        "path": "src/app/contributions/workbench/locales",
+        "checks": [
+          "verify"
+        ]
+      },
+      {
+        "path": "src/app/contributions/reference",
+        "checks": [
+          "verify"
+        ]
+      },
+      {
+        "path": "src/lib/settings/form.test.ts",
+        "checks": [
+          "verify"
+        ]
+      },
+      {
+        "path": "src/lib/settings/settings.test.ts",
+        "checks": [
+          "verify"
+        ]
+      },
+      {
+        "path": "src/app/settings-view.test.ts",
+        "checks": [
+          "verify"
+        ]
+      },
+      {
+        "path": "src/app/settings-workbench.test.ts",
+        "checks": [
+          "verify"
+        ]
+      },
+      {
+        "path": "README.md",
+        "checks": [
+          "verify"
+        ]
+      },
+      {
+        "path": "CHANGELOG.md",
+        "checks": [
+          "verify"
+        ]
+      }
+    ],
+    "coverage_waivers": [],
+    "known_failures": [],
+    "allowed_removals": []
+  },
+  "change_criteria": [
+    "CR5"
+  ],
+  "dropped_criteria": [],
+  "rollback": "git revert the squash commit of the change PR; the baseline run proves the pre-change state."
+}

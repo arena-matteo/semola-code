@@ -1,8 +1,8 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { CATALOGS, LOCALES } from "../i18n/locales";
 import { setCurrentLocale } from "../i18n/state.svelte";
-import { buildRows, controlFor, filterRows, parseInput } from "./form";
-import { SCHEMA, type SettingSpec } from "./schema";
+import { buildRows, controlFor, filterRows, groupRows, parseInput } from "./form";
+import { SCHEMA, SECTIONS, sectionTitle, type SettingSpec } from "./schema";
 import { createSettingsStore } from "./store";
 
 afterEach(() => setCurrentLocale("en"));
@@ -188,4 +188,39 @@ describe("parseInput", () => {
   ])("%j with %j → %j", (over, raw, expected) =>
     expect(parseInput(spec(over), raw)).toEqual(expected),
   );
+});
+
+// m1-settings-ui CR-001 (THINK r2 1): every setting in a section.
+describe("sections", () => {
+  it("every setting of the app has a known section, and every section a title in both languages", () => {
+    for (const [key, item] of Object.entries(SCHEMA.settings))
+      expect([key, SECTIONS.includes(item.section!)]).toEqual([key, true]);
+    for (const section of SECTIONS)
+      for (const locale of LOCALES) expect(CATALOGS[locale][sectionTitle(section)]).toBeTruthy();
+  });
+
+  it("groupRows keeps the sections' order and the rows' order, leaving out empty sections", () => {
+    const groups = groupRows(buildRows(storeWith({})));
+    expect(groups.map((g) => g.section)).toEqual([...SECTIONS]);
+    expect(groups.flatMap((g) => g.rows).length).toBe(Object.keys(SCHEMA.settings).length);
+    expect(groups[0]!.rows.map((r) => r.key)).toEqual([
+      "ui.colorScheme",
+      "ui.theme",
+      "editor.syntaxPalette",
+      "window.titleBarStyle",
+    ]);
+    expect(groups.find((g) => g.section === "files")!.rows.map((r) => r.key)).toEqual([
+      "files.largeFileThresholdMB",
+      "files.maxFileSizeMB",
+      "files.watcherExclude",
+      "explorer.showHiddenFiles",
+    ]);
+    const searched = groupRows(filterRows(buildRows(storeWith({})), "log"));
+    expect(searched.map((g) => g.section)).toEqual(["log"]);
+  });
+
+  it("a setting without a section counts as advanced", () => {
+    const rows = buildRows(storeWith({}), { settings: { "x.y": spec({}) } });
+    expect(groupRows(rows).map((g) => g.section)).toEqual(["advanced"]);
+  });
 });

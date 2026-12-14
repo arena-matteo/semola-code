@@ -20,7 +20,16 @@ export interface SettingSpec {
   description: string;
   /** i18n key of the label of each enum value (keyed by the value as a string). */
   enumLabels?: Readonly<Record<string, string>>;
+  /** The section of the settings editor (m1-settings-ui CR-001); every real setting has one. */
+  section?: SettingSection;
 }
+
+/** The settings editor's sections, in their order (m1-settings-ui CR-001, THINK r2 1). */
+export const SECTIONS = ["appearance", "editor", "files", "language", "log", "advanced"] as const;
+export type SettingSection = (typeof SECTIONS)[number];
+
+/** The i18n key of a section's title. */
+export const sectionTitle = (section: SettingSection) => `settingsView.section.${section}`;
 
 export interface SettingsSchema {
   settings: Readonly<Record<string, SettingSpec>>;

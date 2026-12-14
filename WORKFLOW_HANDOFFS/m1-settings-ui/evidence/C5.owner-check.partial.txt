@@ -1,0 +1,8 @@
+Owner check of CR-001 under plan r2, step C5 (2026-12-13/14), interrupted by a new request (K9): debug build with Vite on KDE Plasma (Wayland), new data dir, folder progetto (esempio.py).
+Points asked: 1 the six sections; 2 the side index (counts, click, section in view marked); 3 collapsible sections kept closed while the app runs, reopened from the index; 4 search showing only sections with matches, counts in the index, restored after clearing; 5 values, Reset to default, Open settings.json and the palette link unchanged.
+Owner: "tutto il resto è ok" (points 1-5 passed).
+New request ("ho una CR da richiedere"), with two screenshots: the search bar (the header with the title, the search field and Open settings.json) scrolls away with the settings; it must stay visible while scrolling with the mouse wheel. Handled by plan r3 (K9: the approved plan changes during execution); C5-CHECK was left without a report and is superseded.
+Log lines of the session (time, event):
+2026-12-14 10:01:36.739474783 layout.toggle {"region":"sidebar","visible":false,"via":"tab"}
+2026-12-14 10:02:54.081653829 layout.toggle {"region":"sidebar","visible":true,"via":"activityBar"}
+2026-12-14 10:02:54.689314239 layout.toggle {"region":"sidebar","visible":false,"via":"activityBar"}

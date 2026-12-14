@@ -5,6 +5,7 @@
       "type": "array",
       "default": [".git", "node_modules", "target"],
       "scope": "window",
+      "section": "files",
       "title": "settings.files.watcherExclude.title",
       "description": "settings.files.watcherExclude"
     }

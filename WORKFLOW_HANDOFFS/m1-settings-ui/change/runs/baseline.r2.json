@@ -1,0 +1,573 @@
+{
+  "phase": "baseline",
+  "suite_id": "settings-sections",
+  "command": "bash WORKFLOW_HANDOFFS/m1-settings-ui/change/checks/run_suite.sh",
+  "executed_at": "2026-12-13T20:00:32Z",
+  "workspace_ref": "b096b188596f22807afc6f14a18f963dce3e4446",
+  "tests": [
+    {
+      "id": "src/app/settings-view.test.ts > settings editor > lists every setting with its translated title, description, key and control",
+      "status": "PASS"
+    },
+    {
+      "id": "src/app/settings-view.test.ts > settings editor > filters by key, title, description and value labels, and says when nothing matches",
+      "status": "PASS"
+    },
+    {
+      "id": "src/app/settings-view.test.ts > settings editor > saves a choice at once, keeping the other keys of settings.json, and marks it modified",
+      "status": "PASS"
+    },
+    {
+      "id": "src/app/settings-view.test.ts > settings editor > saves a valid number or text, and never writes an invalid one",
+      "status": "PASS"
+    },
+    {
+      "id": "src/app/settings-view.test.ts > settings editor > resets to the default by removing the key, even when the value equals the default",
+      "status": "PASS"
+    },
+    {
+      "id": "src/app/settings-view.test.ts > settings editor > shows the issue of an invalid value, and reset clears it",
+      "status": "PASS"
+    },
+    {
+      "id": "src/app/settings-view.test.ts > settings editor > shows why a change was not saved: unreadable file, not an object, write failure",
+      "status": "PASS"
+    },
+    {
+      "id": "src/app/settings-view.test.ts > settings editor > opens settings.json from the header and from settings without a control",
+      "status": "PASS"
+    },
+    {
+      "id": "src/app/settings-view.test.ts > settings editor > follows hand edits of settings.json and the language live",
+      "status": "PASS"
+    },
+    {
+      "id": "src/app/settings-warning.test.ts > invalid-settings warning > is absent while every setting is valid",
+      "status": "PASS"
+    },
+    {
+      "id": "src/app/settings-warning.test.ts > invalid-settings warning > shows the count, an accessible label and one tooltip line per issue, live",
+      "status": "PASS"
+    },
+    {
+      "id": "src/app/settings-workbench.test.ts > Settings tab in the workbench > opens from the gear as a tab of the strip, and closes back to Welcome",
+      "status": "PASS"
+    },
+    {
+      "id": "src/app/settings-workbench.test.ts > Settings tab in the workbench > opens with Ctrl+, (Cmd+, on macOS)",
+      "status": "PASS"
+    },
+    {
+      "id": "src/app/settings-workbench.test.ts > Settings tab in the workbench > writes settings.json when a setting changes, and the app follows",
+      "status": "PASS"
+    },
+    {
+      "id": "src/app/settings-workbench.test.ts > Settings tab in the workbench > Open settings.json creates the missing file as {} and opens it in the editor",
+      "status": "PASS"
+    },
+    {
+      "id": "src/app/settings-workbench.test.ts > Settings tab in the workbench > saving settings.json in the editor reloads the settings and the view follows",
+      "status": "PASS"
+    },
+    {
+      "id": "src/app/settings-workbench.test.ts > Settings tab in the workbench > Ctrl+S does nothing while the Settings tab is shown",
+      "status": "PASS"
+    },
+    {
+      "id": "src/app/settings-workbench.test.ts > Settings tab in the workbench > labels the gear and the tab in Italian",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/settings/app.test.ts > connectSettings > applies each followed setting now and on every change",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/settings/app.test.ts > connectSettings > publishes the issues and logs each one once as a warning",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/settings/app.test.ts > connectSettings > publishes issues already present and stops on disconnect",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/settings/describe.test.ts > invalid-settings texts > has a description for every setting in every language",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/settings/describe.test.ts > invalid-settings texts > shows values as JSON, shortened",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/settings/describe.test.ts > invalid-settings texts > counts and describes the issues in English and Italian",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/settings/describe.test.ts > invalid-settings texts > has a text for every reason",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/settings/file.test.ts > settings.json path > /opt/semola/data \u2192 /opt/semola/data/settings.json",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/settings/file.test.ts > settings.json path > /opt/semola/data/ \u2192 /opt/semola/data/settings.json",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/settings/file.test.ts > settings.json path > C:\\Semola\\data \u2192 C:\\Semola\\data\\settings.json",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/settings/file.test.ts > settings.json path > C:\\Semola\\data\\ \u2192 C:\\Semola\\data\\settings.json",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/settings/file.test.ts > settings.json path > /opt/semola/data/settings.json in /opt/semola/data (windows false) \u2192 true",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/settings/file.test.ts > settings.json path > /opt/semola/data//settings.json in /opt/semola/data/ (windows false) \u2192 true",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/settings/file.test.ts > settings.json path > /opt/semola/data/Settings.json in /opt/semola/data (windows false) \u2192 false",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/settings/file.test.ts > settings.json path > /opt/semola/data/keybindings.json in /opt/semola/data (windows false) \u2192 false",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/settings/file.test.ts > settings.json path > /opt/semola/settings.json in /opt/semola/data (windows false) \u2192 false",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/settings/file.test.ts > settings.json path > c:/semola/DATA/settings.json in C:\\Semola\\data (windows true) \u2192 true",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/settings/file.test.ts > settings.json path > C:\\Semola\\data\\settings.json in C:\\Semola\\data (windows true) \u2192 true",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/settings/form.test.ts > schema labels > has a title, a description and enum labels for every setting in every language",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/settings/form.test.ts > controlFor > {\"type\":\"string\",\"enum\":[\"a\",\"b\"]} \u2192 select",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/settings/form.test.ts > controlFor > {\"type\":\"integer\",\"enum\":[1,2]} \u2192 select",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/settings/form.test.ts > controlFor > {\"type\":\"boolean\"} \u2192 checkbox",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/settings/form.test.ts > controlFor > {\"type\":\"integer\"} \u2192 number",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/settings/form.test.ts > controlFor > {\"type\":\"number\"} \u2192 number",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/settings/form.test.ts > controlFor > {\"type\":\"string\"} \u2192 text",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/settings/form.test.ts > controlFor > {\"type\":\"array\"} \u2192 json",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/settings/form.test.ts > controlFor > {\"type\":\"object\"} \u2192 json",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/settings/form.test.ts > buildRows > lists the settings in schema order with controls, labels and defaults",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/settings/form.test.ts > buildRows > marks user values as modified and attaches their issue",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/settings/form.test.ts > buildRows > treats a user layer that is not an object as empty",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/settings/form.test.ts > buildRows > uses the current language for labels",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/settings/form.test.ts > filterRows > \"\" \u2192 [\"ui.colorScheme\",\"ui.theme\",\"editor.syntaxPalette\",\"window.titleBarStyle\",\"ui.locale\",\"log.captureContent\",\"log.level\",\"files.largeFileThresholdMB\",\"files.maxFileSizeMB\",\"zenity.prompt\",\"languages.learning\",\"files.associations\",\"files.watcherExclude\",\"explorer.showHiddenFiles\"]",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/settings/form.test.ts > filterRows > \"   \" \u2192 [\"ui.colorScheme\",\"ui.theme\",\"editor.syntaxPalette\",\"window.titleBarStyle\",\"ui.locale\",\"log.captureContent\",\"log.level\",\"files.largeFileThresholdMB\",\"files.maxFileSizeMB\",\"zenity.prompt\",\"languages.learning\",\"files.associations\",\"files.watcherExclude\",\"explorer.showHiddenFiles\"]",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/settings/form.test.ts > filterRows > \"log\" \u2192 [\"log.captureContent\",\"log.level\"]",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/settings/form.test.ts > filterRows > \"zenity\" \u2192 [\"zenity.prompt\"]",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/settings/form.test.ts > filterRows > \"LOG LEVEL\" \u2192 [\"log.level\"]",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/settings/form.test.ts > filterRows > \"ui.locale\" \u2192 [\"ui.locale\"]",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/settings/form.test.ts > filterRows > \"dark\" \u2192 [\"ui.colorScheme\"]",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/settings/form.test.ts > filterRows > \"errors only\" \u2192 [\"log.level\"]",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/settings/form.test.ts > filterRows > \"next start\" \u2192 [\"window.titleBarStyle\",\"log.captureContent\",\"log.level\"]",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/settings/form.test.ts > filterRows > \"nothing-matches\" \u2192 []",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/settings/form.test.ts > filterRows > matches Italian words in an Italian UI, and English words too",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/settings/form.test.ts > parseInput > {\"type\":\"integer\",\"minimum\":1,\"maximum\":16} with \"4\" \u2192 {\"ok\":true,\"value\":4}",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/settings/form.test.ts > parseInput > {\"type\":\"integer\",\"minimum\":1,\"maximum\":16} with \" 8 \" \u2192 {\"ok\":true,\"value\":8}",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/settings/form.test.ts > parseInput > {\"type\":\"integer\",\"minimum\":1,\"maximum\":16} with \"0\" \u2192 {\"ok\":false,\"reason\":\"minimum\"}",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/settings/form.test.ts > parseInput > {\"type\":\"integer\",\"minimum\":1,\"maximum\":16} with \"17\" \u2192 {\"ok\":false,\"reason\":\"maximum\"}",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/settings/form.test.ts > parseInput > {\"type\":\"integer\"} with \"2.5\" \u2192 {\"ok\":false,\"reason\":\"type\"}",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/settings/form.test.ts > parseInput > {\"type\":\"integer\"} with \"\" \u2192 {\"ok\":false,\"reason\":\"type\"}",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/settings/form.test.ts > parseInput > {\"type\":\"number\"} with \"abc\" \u2192 {\"ok\":false,\"reason\":\"type\"}",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/settings/form.test.ts > parseInput > {\"type\":\"number\"} with \"13.5\" \u2192 {\"ok\":true,\"value\":13.5}",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/settings/form.test.ts > parseInput > {\"type\":\"string\",\"pattern\":\"^[a-z]+$\"} with \"abc\" \u2192 {\"ok\":true,\"value\":\"abc\"}",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/settings/form.test.ts > parseInput > {\"type\":\"string\",\"pattern\":\"^[a-z]+$\"} with \"ABC\" \u2192 {\"ok\":false,\"reason\":\"pattern\"}",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/settings/settings.test.ts > schema.json > holds the settings in use, each default valid against its own rules",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/settings/settings.test.ts > schema.json > resolves the real settings from a user file",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/settings/settings.test.ts > validate > ui.theme = \"b\" \u2192 null",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/settings/settings.test.ts > validate > ui.theme = \"z\" \u2192 enum",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/settings/settings.test.ts > validate > ui.theme = 1 \u2192 type",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/settings/settings.test.ts > validate > ui.app = true \u2192 null",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/settings/settings.test.ts > validate > ui.app = \"true\" \u2192 type",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/settings/settings.test.ts > validate > editor.tabSize = 2 \u2192 null",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/settings/settings.test.ts > validate > editor.tabSize = 2.5 \u2192 type",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/settings/settings.test.ts > validate > editor.tabSize = 0 \u2192 minimum",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/settings/settings.test.ts > validate > editor.tabSize = 17 \u2192 maximum",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/settings/settings.test.ts > validate > editor.fontSize = 13.5 \u2192 null",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/settings/settings.test.ts > validate > editor.fontSize = null \u2192 type",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/settings/settings.test.ts > validate > editor.fontSize = \"13\" \u2192 type",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/settings/settings.test.ts > validate > editor.rulers = [80,120] \u2192 null",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/settings/settings.test.ts > validate > editor.rulers = {\"0\":80} \u2192 type",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/settings/settings.test.ts > validate > editor.font = \"Fira Code\" \u2192 null",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/settings/settings.test.ts > validate > editor.font = \"Fira-Code\" \u2192 pattern",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/settings/settings.test.ts > validate > files.exclude = {\"a\":true} \u2192 null",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/settings/settings.test.ts > validate > files.exclude = [1] \u2192 type",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/settings/settings.test.ts > validate > files.exclude = null \u2192 type",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/settings/settings.test.ts > precedence > default only",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/settings/settings.test.ts > precedence > user",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/settings/settings.test.ts > precedence > workspace over user",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/settings/settings.test.ts > precedence > user [lang] over workspace",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/settings/settings.test.ts > precedence > workspace [lang] over user [lang]",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/settings/settings.test.ts > precedence > [lang] of another language ignored",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/settings/settings.test.ts > precedence > no language: blocks ignored",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/settings/settings.test.ts > precedence > invalid workspace falls back to user",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/settings/settings.test.ts > precedence > invalid user falls back to default",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/settings/settings.test.ts > precedence > invalid [lang] falls back to workspace",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/settings/settings.test.ts > merge rules > merges objects key by key over the lower layers, deeply",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/settings/settings.test.ts > merge rules > replaces arrays and primitives",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/settings/settings.test.ts > merge rules > never shares objects with the schema or the layers",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/settings/settings.test.ts > issues > records each invalid value with the value used instead",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/settings/settings.test.ts > issues > enforces scopes: application keys in the user layer only, language blocks for language keys",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/settings/settings.test.ts > issues > checks every language block, applying only the active one",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/settings/settings.test.ts > issues > ignores a layer or block that is not an object, with one issue",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/settings/settings.test.ts > issues > ignores unknown keys without an issue",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/settings/store.test.ts > deepEqual > 1 vs 1 \u2192 true",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/settings/store.test.ts > deepEqual > null vs null \u2192 true",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/settings/store.test.ts > deepEqual > \"a\" vs \"b\" \u2192 false",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/settings/store.test.ts > deepEqual > [1,[2]] vs [1,[2]] \u2192 true",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/settings/store.test.ts > deepEqual > [1] vs [1,2] \u2192 false",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/settings/store.test.ts > deepEqual > {\"a\":{\"b\":1}} vs {\"a\":{\"b\":1}} \u2192 true",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/settings/store.test.ts > deepEqual > {\"a\":1} vs {\"b\":1} \u2192 false",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/settings/store.test.ts > deepEqual > {} vs {} \u2192 false",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/settings/store.test.ts > deepEqual > [1] vs {\"0\":1} \u2192 false",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/settings/store.test.ts > deepEqual > null vs {} \u2192 false",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/settings/store.test.ts > settings store > starts with the defaults and loads the user layer",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/settings/store.test.ts > settings store > fires change events only for values that really change",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/settings/store.test.ts > settings store > fires on a language change only for language-specific values",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/settings/store.test.ts > settings store > stops calling a listener after unsubscribe",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/settings/store.test.ts > settings store > reports issues and tells issue listeners when they change",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/settings/store.test.ts > settings store > does not share objects with the layers it was given",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/settings/store.test.ts > settings store > keeps the layer and rethrows when loading fails",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/settings/store.test.ts > settings store > update > writes the key and keeps every other key, including unknown ones",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/settings/store.test.ts > settings store > update > re-reads the file, so changes made outside the app are kept",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/settings/store.test.ts > settings store > update > never writes over a file holding [1]",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/settings/store.test.ts > settings store > update > never writes over a file holding \"text\"",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/settings/store.test.ts > settings store > update > never writes over a file holding null",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/settings/store.test.ts > settings store > update > never writes over a file holding 3",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/settings/store.test.ts > settings store > update > never writes when the file cannot be read, and reports write failures",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/settings/store.test.ts > settings store > update > refuses an invalid value without changing anything",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/settings/store.test.ts > settings store > update > fires one change event",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/settings/store.test.ts > settings store > reset > removes the key from settings.json, keeping every other key, and fires one change event",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/settings/store.test.ts > settings store > reset > also removes an invalid value, and works when the key is absent",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/settings/store.test.ts > settings store > reset > never writes over a file that is not a JSON object or cannot be read",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/settings/store.test.ts > settings store > returns copies of its layers",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/settings/store.test.ts > settings store > tells layer listeners about every layer change, even when no value changes",
+      "status": "PASS"
+    },
+    {
+      "id": "verify",
+      "status": "PASS"
+    }
+  ]
+}

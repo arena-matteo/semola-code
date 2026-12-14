@@ -1,0 +1,20 @@
+{
+  "schema": 1,
+  "task_id": "m1-settings-ui",
+  "plan_path": "WORKFLOW_HANDOFFS/m1-settings-ui/plan.r3.approved.json",
+  "plan_sha256": "d3a92f7029101eb60cd47ad0bf4bee13735fb4566a4cc182925aa80494d612d9",
+  "step_id": "D6-CERT",
+  "criterion_ref": "CR4",
+  "command": "gh run list --branch change/m1-settings-ui-sections --workflow CI --limit 1",
+  "cwd": ".",
+  "started_at": "2026-12-14T10:09:15Z",
+  "duration_seconds": 1.489,
+  "exit_code": 0,
+  "timed_out": false,
+  "output_tail": "queued\t\tfeat: Settings in sections with an index (m1-settings-ui CR-001)\tCI\tchange/m1-settings-ui-sections\tpull_request\t49255356297\t4m11s\t2026-12-14T10:05:04Z\n",
+  "output_sha256": "eaa632a6012fd89afd0dcc8c61729a6fe84b7085963616fd422075d6a7a45ebb",
+  "match": {
+    "exit_code": 0
+  },
+  "match_result": true
+}

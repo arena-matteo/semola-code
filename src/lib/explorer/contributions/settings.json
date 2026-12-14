@@ -5,6 +5,7 @@
       "type": "boolean",
       "default": true,
       "scope": "window",
+      "section": "files",
       "title": "settings.explorer.showHiddenFiles.title",
       "description": "settings.explorer.showHiddenFiles"
     }
