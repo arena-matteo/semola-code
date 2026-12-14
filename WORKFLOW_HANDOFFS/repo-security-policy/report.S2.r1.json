@@ -1,0 +1,103 @@
+{
+  "schema_version": "2.0",
+  "task_id": "repo-security-policy",
+  "handoff_id": "repo-security-policy.report.S2.r1",
+  "revision": 1,
+  "created_at": "2026-12-14T20:55:16Z",
+  "stage": "report",
+  "producer": "Executor",
+  "consumer": "User",
+  "predecessor": {
+    "path": "WORKFLOW_HANDOFFS/repo-security-policy/plan.r1.approved.json",
+    "handoff_id": "repo-security-policy.plan.r1.approved",
+    "revision": 1,
+    "sha256": "990474d5a427f112b616054320caf9c66a8aae9e3c5b1f56628f4b5e58cb9c7c"
+  },
+  "intent": {
+    "objective": "Add a security policy (SECURITY.md) that sends vulnerability reports to GitHub's private vulnerability reporting, and point to it from CONTRIBUTING.md.",
+    "task_class": "small_change"
+  },
+  "scope": {
+    "allowed_paths": [
+      "SECURITY.md",
+      "CONTRIBUTING.md",
+      "WORKFLOW_HANDOFFS/repo-security-policy"
+    ],
+    "exclusions": [
+      "Any code, test, build, CI or behaviour change",
+      "Repository settings (private vulnerability reporting is already enabled)"
+    ],
+    "constraints": [
+      "Verification commands are single exact commands",
+      "Every edited file must be inside the current step's paths",
+      "Merge only after the required checks are green",
+      "No-reply identity only, signed commits"
+    ]
+  },
+  "context": {
+    "facts": [],
+    "assumptions": [],
+    "blocking_unknowns": []
+  },
+  "artifacts": [
+    {
+      "id": "PLAN",
+      "path": "WORKFLOW_HANDOFFS/repo-security-policy/plan.r1.approved.json",
+      "purpose": "Approved plan executed by this report",
+      "sha256": "990474d5a427f112b616054320caf9c66a8aae9e3c5b1f56628f4b5e58cb9c7c"
+    }
+  ],
+  "acceptance_criteria": [
+    {
+      "id": "AC1",
+      "condition": "THINK 1-2: SECURITY.md explains private reporting ('Report a vulnerability') and CONTRIBUTING.md links (SECURITY.md).",
+      "verification": {
+        "kind": "command",
+        "instruction": "python3 -c \"import pathlib,sys; s=pathlib.Path('SECURITY.md').read_text(encoding='utf-8'); c=pathlib.Path('CONTRIBUTING.md').read_text(encoding='utf-8'); sys.exit(0 if 'Report a vulnerability' in s and '(SECURITY.md)' in c else 1)\"",
+        "expected_result": "exit 0",
+        "match": {
+          "exit_code": 0
+        }
+      }
+    },
+    {
+      "id": "AC2",
+      "condition": "THINK 3: PR into env/dev, required checks green, squash-merge.",
+      "verification": {
+        "kind": "command",
+        "instruction": "gh run list --branch feat/repo-security-policy --workflow CI --limit 1",
+        "expected_result": "the latest run is listed",
+        "match": {
+          "exit_code": 0
+        }
+      }
+    }
+  ],
+  "approval": {
+    "status": "pending",
+    "evidence": null
+  },
+  "payload": {
+    "plan_ref": "PLAN",
+    "step_id": "S2",
+    "status": "PASS",
+    "correction_cycles": 0,
+    "changed_paths": [
+      "WORKFLOW_HANDOFFS/repo-security-policy/evidence/S2.AC2.r1.json",
+      "WORKFLOW_HANDOFFS/repo-security-policy/evidence/S2.ci.txt"
+    ],
+    "results": [
+      {
+        "criterion_ref": "AC2",
+        "status": "PASS",
+        "evidence": "exit_code=0; output_sha256=308aabfca4e943cd12ca7de067e5b78ef93a9478c363d0a3e70394addfd885e1",
+        "evidence_ref": {
+          "path": "WORKFLOW_HANDOFFS/repo-security-policy/evidence/S2.AC2.r1.json",
+          "sha256": "aaa5010830182aed07425066a5a25f58670c6ad08655ac84f971dc0790ed2fa3"
+        }
+      }
+    ],
+    "next_step": null
+  },
+  "next_action": "Human reviews the report; the next step starts only on an explicit go-ahead."
+}
