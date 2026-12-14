@@ -151,8 +151,8 @@
   },
   "created_at": "2026-12-14T11:57:12Z",
   "predecessor": {
-    "path": "WORKFLOW_HANDOFFS/m1-terminal-backend/plan.r1.json",
-    "handoff_id": "m1-terminal-backend.plan.r1",
+    "path": "WORKFLOW_HANDOFFS/m1-terminal-backend/prompt.r1.json",
+    "handoff_id": "m1-terminal-backend.prompt.r1",
     "revision": 1
   },
   "handoff_id": "m1-terminal-backend.plan.r2",
