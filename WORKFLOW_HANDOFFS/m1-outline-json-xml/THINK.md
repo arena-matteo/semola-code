@@ -39,3 +39,16 @@ MEDIUM: a change to `docs/architecture/layers.json` (a new feature module), whic
 
 - Guards: the outline reads the editor's state only, never writes the document except the selection; nothing is built for large files or while hidden; the node cap.
 - Rollback: revert the squash commit.
+
+## Revision 2 (2026-12-14, the owner's request at the start of the S5 check)
+
+Evidence: the Activity Bar (`src/app/ActivityBar.svelte`) lists the views `explorer` and `search` of `ActivityView` (`src/app/layout/model.ts`); `Sidebar.svelte` draws the active view; each view's icon is tinted by a theme color (`--wb-icon-explorer`, `--wb-icon-search`, from the palette keys `iconExplorer`, `iconSearch` of the nine bundled themes; an imported theme without the key takes the base theme's value). The layout is not saved across launches (T33).
+
+7. **The Outline is a view of its own (replaces the placement of decision 4).** `ActivityView` gains `"outline"`; the Activity Bar shows a third icon (a list with indented lines, drawn as the others) under Search, labelled "Outline"/"Struttura"; clicking it shows the Outline view in the side bar, clicking it again hides the side bar, as for the other views (`layout.view {view}` logged as now). The Explorer view goes back to the file tree alone.
+   - `OutlineView.svelte` fills the side bar: a fixed title "OUTLINE"/"STRUTTURA" (no collapse twisty, no `open` state), Collapse All in the title row, then the filter, the messages and the tree as in decision 4.
+   - The outline is built only while the Outline view is shown (side bar visible and `activeView` `outline`).
+   - `outline.focus` (Focus on Outline View) shows the Outline view and focuses the tree; `outline.collapse` is available while the view is shown. No new keyboard shortcut.
+   - The icon's color: a new palette key `iconOutline` (`--wb-icon-outline`), with a value in each of the nine bundled themes, a hue distinct from Explorer and Search; imported themes take the base theme's value as for the other icons.
+   - Tests: the layout model and Activity Bar with three views, the workbench test of the view (in place of the section under the explorer), the end-to-end tests opening the Outline view; the theme tests for the new key.
+   - Docs: README (Outline, the Activity Bar), CHANGELOG, docs/ARCHITECTURE.md (the view in the side bar), docs/FEATURES.md (OL-01 note).
+   - Then the owner's check again, every point (decision 5).

@@ -25,3 +25,7 @@ HIGH-risk triggers: none expected
 - Cursor: "Evidenzia e rivela" — as VS Code's Follow Cursor: the node at the cursor is highlighted, its parents expanded and the view scrolled to it.
 - Filter: "Sì, campo filtro" — a field at the top of the section keeps the nodes whose label contains the text, with their parents.
 - Scope widened by the owner, during the planning: "voglio che questa cosa pero` sia fattibile per tutti i linguaggi di markup o json like o simili, ad esempio yaml". Asked which families beyond JSON and XML, the owner chose all four offered: **YAML**, **HTML (and Vue, ASP, JSP…)**, **Markdown** (headings), **TOML, INI and properties** (with a line reader, since they have no syntax tree). The roadmap's "Out of scope: YAML/TOML" is therefore lifted: this task also delivers OL-03 (planned as T53 `m2-outline-yaml-toml`).
+
+## Owner's request at the check (2026-12-14, after S4)
+
+At the start of the S5 check, with a screenshot of the section under the file tree: "non mi piace dove e` situato struttura … fai una icona/voce in piu sotto a esplora risorse e ricerca. Dopo aver fatto questo rifacciamo tutti i test". A change of the placement decided in planning (a request, not a defect): the Outline becomes its own view in the Activity Bar, a third icon under Explorer and Search; then the whole check again.
