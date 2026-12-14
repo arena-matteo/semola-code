@@ -1,0 +1,170 @@
+{
+  "record_version": "1.0",
+  "change_id": "CR-001",
+  "task_id": "m0-editor-core",
+  "kind": "fix",
+  "trigger": {
+    "source": "owner's check of m1-suggest-save-format S5 (2026-12-14)",
+    "description": "Ctrl+S held on one file: two overlapping write_file calls shared the atomic write's temporary name and one failed with NotFound (the file stayed whole)."
+  },
+  "baseline_plan": {
+    "path": "WORKFLOW_HANDOFFS/m0-editor-core/plan.r1.approved.json",
+    "revision": 1,
+    "sha256": "d989405fac4e962a6336fbff07f65d7da266634f787c21cefd38a5c87b5db1e9"
+  },
+  "new_plan": {
+    "path": "WORKFLOW_HANDOFFS/m0-editor-core/plan.r3.approved.json",
+    "revision": 3
+  },
+  "impact": {
+    "affected_paths": [
+      "src-tauri/crates/core/src/fsutil.rs",
+      "src/lib/editor/documents.ts",
+      "src/lib/editor/documents.test.ts",
+      "CHANGELOG.md"
+    ],
+    "expected_collateral": [
+      "WORKFLOW_HANDOFFS/m0-editor-core/evidence",
+      "WORKFLOW_HANDOFFS/m0-editor-core/REQUEST.md"
+    ],
+    "invariants": [
+      "IPC contract unchanged (commands, payloads, errors)",
+      "AtomicFile and atomic_write signatures unchanged",
+      "The old file left whole when a write fails; the temporary file removed on failure and drop",
+      "Unix permission bits kept",
+      "Dirty state and lastWrite of a document (no outside-change notice for its own writes)",
+      "file.save events"
+    ]
+  },
+  "insertion": {
+    "policy": "new_milestone",
+    "anchor_step": null,
+    "rationale": "Every revision 1 step is complete and merged; E1-E8 follow S5."
+  },
+  "replan": [
+    {
+      "step_id": "E1-BASE",
+      "disposition": "added",
+      "role": "baseline",
+      "reason": "Freeze the baseline before CR-001."
+    },
+    {
+      "step_id": "E2-CHANGE",
+      "disposition": "added",
+      "role": "change",
+      "reason": "A temporary name per write in semola-core."
+    },
+    {
+      "step_id": "E3-CHANGE",
+      "disposition": "added",
+      "role": "change",
+      "reason": "One save at a time per document."
+    },
+    {
+      "step_id": "E4-CHANGE",
+      "disposition": "added",
+      "role": "change",
+      "reason": "CHANGELOG."
+    },
+    {
+      "step_id": "E5-CHECK",
+      "disposition": "added",
+      "role": "change",
+      "reason": "The owner's check point by point and CI."
+    },
+    {
+      "step_id": "E6-VERIFY",
+      "disposition": "added",
+      "role": "verify",
+      "reason": "Re-verify the reopened steps after the last change step."
+    },
+    {
+      "step_id": "E7-POST",
+      "disposition": "added",
+      "role": "post",
+      "reason": "Re-run the same suite."
+    },
+    {
+      "step_id": "E8-CERT",
+      "disposition": "added",
+      "role": "certify",
+      "reason": "Certify CR-001."
+    },
+    {
+      "step_id": "S3",
+      "disposition": "reopened",
+      "reason": "Its paths include an affected path."
+    },
+    {
+      "step_id": "S4",
+      "disposition": "reopened",
+      "reason": "Its paths include an affected path."
+    },
+    {
+      "step_id": "S5",
+      "disposition": "reopened",
+      "reason": "Its paths include an affected path."
+    }
+  ],
+  "reverification": [
+    {
+      "step_id": "S3",
+      "by_step": "E6-VERIFY"
+    },
+    {
+      "step_id": "S4",
+      "by_step": "E6-VERIFY"
+    },
+    {
+      "step_id": "S5",
+      "by_step": "E6-VERIFY"
+    }
+  ],
+  "regression": {
+    "suite_id": "atomic-save",
+    "command": "bash WORKFLOW_HANDOFFS/m0-editor-core/change/checks/run_suite.sh",
+    "baseline_run": "WORKFLOW_HANDOFFS/m0-editor-core/change/runs/baseline.r3.json",
+    "post_run": "WORKFLOW_HANDOFFS/m0-editor-core/change/runs/post.r3.json",
+    "coverage_map": [
+      {
+        "path": "src-tauri/crates/core/src/fsutil.rs",
+        "checks": [
+          "semola-core > fsutil::tests::fsutil_atomic_write_creates_and_replaces",
+          "semola-core > fsutil::tests::fsutil_atomic_file_in_pieces_and_dropped_without_commit",
+          "semola-core > fsutil::tests::fsutil_atomic_write_keeps_permission_bits",
+          "verify"
+        ]
+      },
+      {
+        "path": "src/lib/editor/documents.ts",
+        "checks": [
+          "src/lib/editor/documents.test.ts > documents store > saves with the document's encoding, BOM and EOL",
+          "src/lib/editor/documents.test.ts > documents store > stays dirty when typing continued during the save",
+          "src/lib/editor/documents.test.ts > documents store > a failed save keeps the document dirty and reports PermissionDenied",
+          "verify"
+        ]
+      },
+      {
+        "path": "src/lib/editor/documents.test.ts",
+        "checks": [
+          "src/lib/editor/documents.test.ts > documents store > saves with the document's encoding, BOM and EOL",
+          "verify"
+        ]
+      },
+      {
+        "path": "CHANGELOG.md",
+        "checks": [
+          "verify"
+        ]
+      }
+    ]
+  },
+  "change_criteria": [
+    "CR1",
+    "CR2",
+    "CR3",
+    "CR4",
+    "REG1"
+  ],
+  "rollback": "Revert the squash commit of the CR-001 pull request in env/dev (git revert), push through a PR with green CI; the revision 1 behavior returns."
+}

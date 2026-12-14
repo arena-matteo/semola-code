@@ -17,3 +17,7 @@ Depends on: m0-workbench-layout, m0-portable-data-dir
 Narrowest verification: npm run test:e2e -- --spec editor-open-save (PROPOSED until M0 defines the toolchain)
 HIGH-risk triggers: new dependencies (@codemirror/*); file-system writes; tauri-plugin-dialog
 ```
+
+## Owner's request (2026-12-14, check of m1-suggest-save-format S5): CR-001
+
+Found at that check: holding Ctrl+S on one file started about 15 saves in 3 s; two overlapped and one failed with `file.save {"code":"NotFound","error":"No such file or directory (os error 2)"}`. Proposed fix: a temporary name unique to each write in the core, and in the editor a Ctrl+S that waits for the save in progress of the same file and then writes the latest text. Owner: "ok, prepara la r2 e poi la change request … pianifichiamo il tutto ma la implementiamo domani" (planned 2026-12-14, implemented the next day).
