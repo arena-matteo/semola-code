@@ -319,6 +319,8 @@
   "learning.cleared": "Correzioni del linguaggio cancellate: {language}",
   "settings.files.associations.title": "Linguaggio dei file",
   "settings.files.associations": "Il linguaggio di file precisi o di tutti i file con un'estensione, scelto con Cambia linguaggio: le chiavi sono il percorso completo di un file o un modello come *.txt, i valori l'id di un linguaggio (per esempio \"json\"). La voce di un file vale più di quella della sua estensione. Si può impostare anche in un file workspace.",
+  "settings.files.suggestSaveFormat.title": "Suggerisci l'estensione del file",
+  "settings.files.suggestSaveFormat": "Dopo un salvataggio, propone di rinominare un file senza estensione, o con un'estensione che non è del suo linguaggio, con l'estensione del linguaggio (per esempio dati in dati.json). Mai per questo file si annulla con i comandi Suggerisci estensione: riattiva per questo file e per tutti i file.",
   "command.workbench.action.editor.changeLanguageMode": "Cambia linguaggio…",
   "languageMode.pick.title": "Scegli il linguaggio di questo file",
   "languageMode.auto": "Rileva automaticamente",

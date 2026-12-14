@@ -152,7 +152,7 @@ export interface DocumentNotice {
 }
 
 export interface DocumentError {
-  action: "open" | "save";
+  action: "open" | "save" | "rename";
   code: IpcErrorCode;
   name: string;
   message: string;
@@ -195,8 +195,20 @@ export interface DocumentsStore extends Readable<DocumentsState> {
   ): Promise<OpenOutcome>;
   /** Saves `text` to the active document's file (a `Text` for a large document). */
   save(text: DocText): Promise<SaveOutcome>;
-  /** Asks for a new path, then saves the active document there. */
-  saveAs(text: DocText): Promise<SaveOutcome>;
+  /**
+   * Asks for a new path, then saves the active document there. The dialog starts with
+   * `suggestedName` when given (m1-suggest-save-format), else the document's name.
+   */
+  saveAs(text: DocText, suggestedName?: string | null): Promise<SaveOutcome>;
+  /**
+   * Renames the document's file in its folder (m1-suggest-save-format, THINK decision 3): the
+   * path, name and language follow; "exists" when the name is taken and `replace` is false.
+   */
+  renameDocument(
+    id: number,
+    newName: string,
+    replace?: boolean,
+  ): Promise<"renamed" | "exists" | "failed" | "nothing">;
   /**
    * The editor reports the active document's text after a change; updates `dirty`. A large
    * document reports its `Text` (no copy of the whole text per keystroke).
@@ -301,7 +313,7 @@ export function errorMessage(error: DocumentError): string {
       column: column!,
     });
   }
-  return t(error.action === "open" ? "file.error.open" : "file.error.save", {
+  return t(`file.error.${error.action}`, {
     name: error.name,
     reason: t(`error.${error.code}`),
   });
@@ -936,12 +948,12 @@ export function createDocumentsStore(): DocumentsStore {
       return writeTo(doc.id, doc.path, text);
     },
 
-    async saveAs(text) {
+    async saveAs(text, suggestedName) {
       const doc = get(state).current;
       if (!doc || doc.readOnly || doc.large?.loading) return "nothing";
       let path: string | null;
       try {
-        path = await files.pickSaveFile(t("file.saveAs.title"), doc.name);
+        path = await files.pickSaveFile(t("file.saveAs.title"), suggestedName ?? doc.name);
       } catch (reason) {
         patch({ error: toError("save", doc.name, reason) });
         return "failed";
@@ -991,6 +1003,35 @@ export function createDocumentsStore(): DocumentsStore {
       if (!doc || sameIndentation(doc.indentation, indentation)) return;
       updateDocument(id, { indentation: { ...indentation } });
       void logEvent("editor.indentation", { ...indentation });
+    },
+
+    async renameDocument(id, newName, replace = false) {
+      const doc = document(id);
+      if (!doc || doc.readOnly || doc.large?.loading) return "nothing";
+      let path: string;
+      try {
+        path = await files.renameFile(doc.path, newName, replace);
+      } catch (reason) {
+        if (!replace && isIpcError(reason) && reason.code === "Exists") return "exists";
+        patch({ error: toError("rename", doc.name, reason) });
+        void logEvent("saveFormat.rename", { outcome: "failed", replace });
+        return "failed";
+      }
+      const current = document(id);
+      if (!current) return "renamed";
+      // The watcher reports the new name as created: that is this rename, not an outside change.
+      lastWrite.set(id, Date.now());
+      const text = latest(current);
+      // The session choice is dropped when the new name gives that language by itself.
+      const byName = detectDocumentLanguage(path, text, null);
+      const language =
+        current.languageOverride !== null && byName.language === current.languageOverride
+          ? byName
+          : detectDocumentLanguage(path, text, current.languageOverride);
+      updateDocument(id, { ...language, path, name: baseName(path), disk: null, diskBar: false });
+      patch({ error: null });
+      void logEvent("saveFormat.rename", { outcome: "renamed", replace });
+      return "renamed";
     },
 
     setLanguageOverride(id, language) {

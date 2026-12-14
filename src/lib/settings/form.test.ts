@@ -67,6 +67,7 @@ describe("buildRows", () => {
       ["zenity.prompt", "select", "Install zenity for the system's questions", "ask", false],
       ["languages.learning", "checkbox", "Learn from language corrections", true, false],
       ["files.associations", "json", "Language of files", {}, false],
+      ["files.suggestSaveFormat", "checkbox", "Suggest the file extension", true, false],
       [
         "files.watcherExclude",
         "json",
@@ -131,6 +132,7 @@ describe("filterRows", () => {
         "zenity.prompt",
         "languages.learning",
         "files.associations",
+        "files.suggestSaveFormat",
         "files.watcherExclude",
         "explorer.showHiddenFiles",
         "outline.followCursor",
@@ -151,6 +153,7 @@ describe("filterRows", () => {
         "zenity.prompt",
         "languages.learning",
         "files.associations",
+        "files.suggestSaveFormat",
         "files.watcherExclude",
         "explorer.showHiddenFiles",
         "outline.followCursor",
@@ -169,8 +172,14 @@ describe("filterRows", () => {
   it("matches Italian words in an Italian UI, and English words too", () => {
     setCurrentLocale("it");
     expect(keys("scuro")).toEqual(["ui.colorScheme"]);
-    // "lingua" is also in "linguaggio" (languages.learning, files.associations).
-    expect(keys("lingua")).toEqual(["ui.locale", "languages.learning", "files.associations"]);
+    // "lingua" is also in "linguaggio" (languages.learning, files.associations,
+    // files.suggestSaveFormat).
+    expect(keys("lingua")).toEqual([
+      "ui.locale",
+      "languages.learning",
+      "files.associations",
+      "files.suggestSaveFormat",
+    ]);
     expect(keys("dark")).toEqual(["ui.colorScheme"]);
     expect(keys("interface language")).toEqual(["ui.locale"]);
   });
@@ -215,6 +224,7 @@ describe("sections", () => {
     expect(groups.find((g) => g.section === "files")!.rows.map((r) => r.key)).toEqual([
       "files.largeFileThresholdMB",
       "files.maxFileSizeMB",
+      "files.suggestSaveFormat",
       "files.watcherExclude",
       "explorer.showHiddenFiles",
     ]);

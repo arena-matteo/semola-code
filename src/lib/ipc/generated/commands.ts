@@ -23,6 +23,7 @@ export interface Commands {
   get_startup_workspace: { args: Record<string, never>; result: StartupWorkspace };
   list_dir: { args: { path: string }; result: Listing };
   create_entry: { args: { parent: string; name: string; kind: NewEntryKind }; result: Created };
+  rename_file: { args: { path: string; newName: string; replace: boolean }; result: string };
   open_workspace: { args: { path: string; source?: string }; result: WorkspaceFile };
   save_workspace: { args: { path: string; json: Record<string, unknown> }; result: void };
   remove_root: { args: { path: string }; result: boolean };

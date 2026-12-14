@@ -93,7 +93,7 @@ Every owner-requested feature, by exact name, with its matrix IDs:
 | FM-03 | Formatting rules editor UI | Form UI to create/edit/reorder/enable rules with live preview (KB §i) | requested | Must | M | FM-02 | M2 |
 | FM-04 | EditorConfig support | Apply `.editorconfig` indentation/EOL/charset/trim/final-newline (KB §i) | baseline | Should | M | FM-02 | M2 |
 | FM-05 | External formatter hook | Per-language external CLI formatter via stdin/stdout (KB §i) | baseline | Could | M | FM-01 | M3 |
-| SF-01 | Suggest save format | On save of untitled/mismatched file, suggest detected format's extension; never auto-apply (KB §j) | requested | Must | S | SX-02 | M1 |
+| SF-01 | Suggest save format | On save of untitled/mismatched file, suggest detected format's extension; never auto-apply (KB §j). Delivered by m1-suggest-save-format (2026-12-14) for files without an extension or with a language chosen by hand: a bar after Ctrl+S with Rename (on disk), Keep and Never (with Undo and commands to turn it on again), Save As pre-filled; untitled documents come with T72 m1-untitled-files (owner's decision) | requested | Must | S | SX-02 | M1 |
 | EP-01 | Epoch converter | s/ms/µs/ns ↔ human date, unit auto-detect, timezone selector, live "now", copy (KB §l) | requested | Must | M | UI-01, ED-15 | M1 |
 | EP-02 | Convert selection as epoch | Command/context action on a selected number (KB §l) | requested | Could | S | EP-01 | M2 |
 | DF-01 | JSON/XML/text comparator: text mode | Compare two tabs/files/clipboard; side-by-side and inline; ignore whitespace/EOL (KB §m) | requested | Must | M | ED-06 | M2 |

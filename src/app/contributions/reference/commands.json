@@ -258,5 +258,13 @@
   "outline.toggleFollowCursor": {
     "title": "command.outline.toggleFollowCursor",
     "category": "command.category.outline"
+  },
+  "files.saveFormat.resetFile": {
+    "title": "command.files.saveFormat.resetFile",
+    "category": "command.category.file"
+  },
+  "files.saveFormat.resetAll": {
+    "title": "command.files.saveFormat.resetAll",
+    "category": "command.category.file"
   }
 }

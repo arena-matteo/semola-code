@@ -75,6 +75,7 @@ describe("schema.json", () => {
       "files.associations",
       "files.largeFileThresholdMB",
       "files.maxFileSizeMB",
+      "files.suggestSaveFormat",
       "files.watcherExclude",
       "languages.learning",
       "log.captureContent",
@@ -109,6 +110,7 @@ describe("schema.json", () => {
       "zenity.prompt": "ask",
       "languages.learning": true,
       "files.associations": {},
+      "files.suggestSaveFormat": true,
       "files.watcherExclude": [".git", "node_modules", "target"],
       "outline.followCursor": true,
     });
@@ -130,6 +132,7 @@ describe("schema.json", () => {
       "zenity.prompt": "ask",
       "languages.learning": true,
       "files.associations": {},
+      "files.suggestSaveFormat": true,
       "files.watcherExclude": [".git", "node_modules", "target"],
       "outline.followCursor": true,
     });

@@ -75,6 +75,29 @@ pub async fn create_entry(
     result
 }
 
+/// Renames a file in its own folder (m1-suggest-save-format, THINK decision 3): the Rename of the
+/// save-format suggestion; `replace` only after the user said so. Logs `file.rename`.
+#[tauri::command]
+pub async fn rename_file(
+    state: State<'_, Session>,
+    path: String,
+    new_name: String,
+    replace: bool,
+) -> Result<String, IpcError> {
+    let started = std::time::Instant::now();
+    let result = semola_workspace::rename_file(
+        &state.scope,
+        std::path::Path::new(&path),
+        &new_name,
+        replace,
+    );
+    let shown = result.as_ref().map_or(path.as_str(), String::as_str);
+    let mut fields = file_event_fields(shown, started, result.as_ref().err());
+    fields.insert("replace".into(), replace.into());
+    log_file_event("file.rename", fields, result.is_err());
+    result
+}
+
 /// Opens a workspace file in scope (picked, or the open one again after an edit): its folders
 /// replace the current workspace folders (`workspace.open`).
 #[tauri::command]

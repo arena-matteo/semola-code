@@ -45,7 +45,7 @@ export type {
 } from "./generated/types";
 
 /** Settings files the backend allows (semola-settings ALLOWED_FILES). */
-export type SettingsFile = "settings.json" | "language-learning.json";
+export type SettingsFile = "settings.json" | "language-learning.json" | "save-format.json";
 
 /** Content of a settings file: a JSON object. */
 export type Settings = Record<string, unknown>;
