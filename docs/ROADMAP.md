@@ -30,6 +30,7 @@ Inconsistencies and gaps found while reading the three inputs, each with its res
 | D16 | The owner asked on 2026-12-12 for colored file and folder icons in the explorer, git status, GitHub/GitLab accounts with project and commit-history browsing in a graphical section, Claude chat in the app and Claude Code from its terminal. FEATURES listed "Git integration UI" as Won't. | Evolution EV-003: FX-06 `m1-file-icons` (M1, after `m1-themes`), SC-01 `m2-git-status` (M2), AI-02 as a profile in `m2-terminal-profiles`, and a new milestone M4 Integrations: `m4-git-history`, `m4-git-accounts`, `m4-remote-history`, `m4-claude-chat`; KB §p; Architecture §Credentials. | Icons need the themes' colors; read-only local status needs no account; network and credentials come after v1.0 and under one rule, so no secret ever reaches settings or logs. |
 | D17 | At the check of `m1-themes` (2026-12-12) the owner found the window's title bar light under dark themes, with the Wayland "W" icon: on KDE Wayland KWin draws it in the system's colors. | Task T70 `m1-title-bar` (feature UI-03, M1): a title bar drawn by the app in the theme's colors on Linux and Windows, native buttons kept on macOS, the setting `window.titleBarStyle` to use the system's bar from the next start (KWin Wayland cannot add it to an open window, found at the owner's check of S6); at the owner's check after its S2 the Settings drop-down (a native list in GTK colors) was redrawn by the app too. | The window follows the selected theme from top to bottom, as the owner asked ("falla abbinata al tema che si seleziona in app"). |
 | D18 | At the check of `m1-themes` (2026-12-12) the owner asked to make syntax color palettes in the app: colors per category (member-access operators, variables, classes, their own functions, operators, primitive types…) for light and dark, per language, with export and import of a file. FEATURES had no such feature; TH-03 imported only whole VS Code themes, in M2. | Evolution EV-004: TH-04 (Must, M1), task T71 `m1-syntax-palettes` right after `m1-title-bar`; about 30 categories, general plus per-language exceptions, a palette used over any color theme or saved as one theme family's adjustments (owner: "Entrambe"), export and import including a VS Code theme's syntax colors; TH-03 and T52 narrowed to whole-theme import; KB §q. | The owner chose M1 right after the title bar; the categories come from what CodeMirror's parsers tell apart (KB §q), so the editor offers only colors that can be shown. |
+| D19 | Planning `m1-suggest-save-format` (2026-12-14): the app has no untitled documents (every document has a path), so the suggestion's "untitled buffer" case could not happen. | The owner chose a separate task: T72 `m1-untitled-files` (M1, before `m1-mvp-release`) adds New Untitled File (Ctrl+N) and reuses the suggestion; T30 covers files without an extension or with a language chosen by hand, Rename renaming on disk. | Keeps T30 small and leaves untitled documents, which change the documents model, to their own plan. |
 
 ## Architecture
 
@@ -832,6 +833,8 @@ HIGH-risk triggers: none expected
 
 #### T30 `m1-suggest-save-format` — Suggest save format
 
+> **Delivered (2026-12-14)** for files without an extension or with a language chosen by hand (D19): the bar after Ctrl+S with Rename on disk (`rename_file`), Keep and Never (`save-format.json`, Undo, two commands), Save As pre-filled, setting `files.suggestSaveFormat`. Untitled documents: T72.
+
 Risk: **not a HIGH-risk candidate (Planner computes LOW/MEDIUM)**. Features: SF-01. Expected plan size: 3 steps. Branch: `feat/m1-suggest-save-format`.
 
 ```text
@@ -973,6 +976,24 @@ Out of scope: Font styles (bold, italic); whole-theme import (m2-theme-import); 
 Depends on: m1-themes, m1-title-bar, m1-settings-ui
 Narrowest verification: npm run verify
 HIGH-risk triggers: file-system writes
+```
+
+#### T72 `m1-untitled-files` — Untitled documents (New Untitled File)
+
+Risk: **not a HIGH-risk candidate (Planner computes LOW/MEDIUM)**. Features: SF-01 (untitled part). Expected plan size: 5 steps. Branch: `feat/m1-untitled-files`. Added on 2026-12-14 (D19, owner's decision while planning T30).
+
+```text
+TASK REQUEST — paste into Promptizer
+Slug: m1-untitled-files
+Intent: New Untitled File (Ctrl+N, Cmd+N on macOS) opens a tab without a file ("Untitled-1"); its language is detected from the text as it is typed (or chosen with Change Language Mode); Ctrl+S opens Save As pre-filled with the save-format suggestion (Untitled-1.json for JSON); closing it with text asks Save / Don't Save / Cancel; the app's close question includes it.
+Task class: substantial
+Context: KB §j; SF-01; m1-suggest-save-format (the suggestion, suggestName), m1-language-registry (detection), m1-editor-core (documents store). Project rules: project-context.md. Audit trail: WORKFLOW_HANDOFFS/m1-untitled-files/.
+Constraints: Documents without a path in the documents store (no file watching, no reload, no rename until saved); untitled text is never written anywhere until the user saves (no hot exit). IT and EN strings. Plan ≤ 6 atomic steps, one Conventional Commit per step on branch feat/m1-untitled-files, no-reply identity only, manual handoffs, human approval of the exact plan revision before any edit.
+Expected evidence: Vitest: the documents store with untitled documents (save, close, detection from text); e2e: Ctrl+N, paste JSON, Ctrl+S, the dialog pre-filled with .json.
+Out of scope: restoring untitled tabs after a restart (hot exit). Fixes to delivered work go through skills/change-assurance/SKILL.md, not this task.
+Depends on: m1-suggest-save-format
+Narrowest verification: npm run verify
+HIGH-risk triggers: none expected
 ```
 
 #### T35 `m1-mvp-release` — MVP hardening and v0.1.0 draft release
