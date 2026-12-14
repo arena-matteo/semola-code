@@ -1,0 +1,152 @@
+{
+  "schema_version": "2.0",
+  "task_id": "m1-outline-json-xml",
+  "handoff_id": "m1-outline-json-xml.report.S3.r1",
+  "revision": 1,
+  "created_at": "2026-12-14T15:37:40Z",
+  "stage": "report",
+  "producer": "Executor",
+  "consumer": "User",
+  "predecessor": {
+    "path": "WORKFLOW_HANDOFFS/m1-outline-json-xml/plan.r1.approved.json",
+    "handoff_id": "m1-outline-json-xml.plan.r1.approved",
+    "revision": 1,
+    "sha256": "117778ad3e44cbc5b4bf36f9a4cc09bbc9206444797783ccb79a6f7c8e6928f0"
+  },
+  "intent": {
+    "objective": "A structure outline (OL-01, OL-02, OL-03) in a collapsible Outline section under the Explorer: built from the editor's syntax tree for JSON, XML, HTML/Vue, YAML and Markdown and by a line reader for TOML, INI and properties, refreshed 300 ms after changes, off for large files; click selects the node in the editor, the cursor's node is highlighted and revealed (setting outline.followCursor), a text filter; commands Focus, Collapse All, Toggle Follow Cursor; an end-to-end test in the workbench.",
+    "task_class": "substantial"
+  },
+  "scope": {
+    "allowed_paths": [
+      "src",
+      "README.md",
+      "CHANGELOG.md",
+      "docs/ARCHITECTURE.md",
+      "docs/FEATURES.md",
+      "docs/ROADMAP.md",
+      "docs/architecture/layers.json",
+      "WORKFLOW_HANDOFFS/m1-outline-json-xml"
+    ],
+    "exclusions": [
+      "Outlines of programming languages (symbols of JavaScript, Python, …)",
+      "Sorting the outline, breadcrumbs",
+      "Remembering the section's size and state across launches (m1-layout-persistence)",
+      "Editing the document from the outline"
+    ],
+    "constraints": [
+      "Owner: an Outline section under the Explorer; follow cursor with highlight and reveal; a text filter",
+      "Owner: the families JSON, XML, HTML/Vue, YAML, Markdown, TOML, INI/properties",
+      "No new dependency; src/lib/outline is a feature module (layers.json, owner's approval in this plan)",
+      "Refresh 300 ms after the last change; nothing for large files or while the section is hidden; at most 20000 nodes",
+      "IT and EN strings (parity test), reference catalogs updated",
+      "Verification commands are single exact commands",
+      "Every edited file must be inside the current step's paths",
+      "Merge only after green CI on the three systems and the owner's check",
+      "No-reply identity only"
+    ]
+  },
+  "context": {
+    "facts": [],
+    "assumptions": [],
+    "blocking_unknowns": []
+  },
+  "artifacts": [
+    {
+      "id": "PLAN",
+      "path": "WORKFLOW_HANDOFFS/m1-outline-json-xml/plan.r1.approved.json",
+      "purpose": "Approved plan executed by this report",
+      "sha256": "117778ad3e44cbc5b4bf36f9a4cc09bbc9206444797783ccb79a6f7c8e6928f0"
+    }
+  ],
+  "acceptance_criteria": [
+    {
+      "id": "AC1",
+      "condition": "THINK 1, 2: layers.json lib/outline as feature; src/lib/outline/model.ts with the builders for JSON, XML, HTML/Vue, YAML, Markdown (tree) and TOML, INI/properties (line readers), error nodes skipped, the 20000-node cap, the filter and the node at an offset; tests from fixtures; npm run verify passes.",
+      "verification": {
+        "kind": "command",
+        "instruction": "npm run verify",
+        "expected_result": "exit 0",
+        "match": {
+          "exit_code": 0
+        }
+      }
+    },
+    {
+      "id": "AC2",
+      "condition": "THINK 3, 4: the Outline section under the Explorer with OutlineView.svelte (tree and keyboard, click and Enter select the node, follow cursor with reveal and outline.followCursor, filter, Collapse All, messages for large files, no editor and other languages); debounced building in the shell; commands and texts in src/lib/outline/contributions and the reference catalogs; log events; tests; npm run verify passes.",
+      "verification": {
+        "kind": "command",
+        "instruction": "npm run verify",
+        "expected_result": "exit 0",
+        "match": {
+          "exit_code": 0
+        }
+      }
+    },
+    {
+      "id": "AC3",
+      "condition": "THINK 5: end-to-end tests in the workbench with the real editor: click a JSON and an XML node selects its expected range, the cursor's node is highlighted and revealed, YAML, Markdown and TOML documents give their outline, a large file shows the message; npm run verify passes.",
+      "verification": {
+        "kind": "command",
+        "instruction": "npm run verify",
+        "expected_result": "exit 0",
+        "match": {
+          "exit_code": 0
+        }
+      }
+    },
+    {
+      "id": "AC4",
+      "condition": "THINK 6: README, docs/ARCHITECTURE.md, docs/FEATURES.md, docs/ROADMAP.md, CHANGELOG.md updated; npm run verify passes.",
+      "verification": {
+        "kind": "command",
+        "instruction": "npm run verify",
+        "expected_result": "exit 0",
+        "match": {
+          "exit_code": 0
+        }
+      }
+    },
+    {
+      "id": "AC5",
+      "condition": "THINK 5: the owner's check in the debug build recorded point by point; PR into env/dev; CI green on Ubuntu, macOS and Windows; squash-merge.",
+      "verification": {
+        "kind": "command",
+        "instruction": "gh run list --branch feat/m1-outline-json-xml --workflow CI --limit 1 --json conclusion --jq .[0].conclusion",
+        "expected_result": "success",
+        "match": {
+          "exit_code": 0,
+          "regex": "^success"
+        }
+      }
+    }
+  ],
+  "approval": {
+    "status": "pending",
+    "evidence": null
+  },
+  "payload": {
+    "plan_ref": "PLAN",
+    "step_id": "S3",
+    "status": "PASS",
+    "correction_cycles": 2,
+    "changed_paths": [
+      "WORKFLOW_HANDOFFS/m1-outline-json-xml/evidence/S3.AC3.r1.json",
+      "src/app/outline-workbench.test.ts"
+    ],
+    "results": [
+      {
+        "criterion_ref": "AC3",
+        "status": "PASS",
+        "evidence": "exit_code=0; output_sha256=ad5a0d3e76ba969c303289789c0c538ed0c77a47f6fb02e750f43537a3009c79; src/app/outline-workbench.test.ts gains five end-to-end tests in the mounted workbench with the real CodeMirror editor, the real Lezer parsers (loaded as in the app) and the real 300 ms refresh, against a fake disk: JSON (a click on port selects from its key to the end of its value with the cursor at the start and the focus kept in the tree; ArrowDown and Enter select tags and move the focus into the editor), JSON follow cursor (a collapsed parent is expanded and the node at the cursor is highlighted and aria-selected), XML (ns:root with its namespace attribute and item; a click selects the whole element), YAML, Markdown, TOML and properties outlines through the same section, and the messages for Python (no outline) and a large JSON file (large-file mode). Run three times in a row: 8 passed each time. npm run verify exit 0 (1087 TS tests). Cycles: the focus check, rewritten to focus the tree first (the editor had the focus after opening).",
+        "evidence_ref": {
+          "path": "WORKFLOW_HANDOFFS/m1-outline-json-xml/evidence/S3.AC3.r1.json",
+          "sha256": "cf04066dbbefd32ba15995f1e061a0ab88530d014953d0279f9c111f1d64bc49"
+        }
+      }
+    ],
+    "next_step": "S4"
+  },
+  "next_action": "Human reviews the report; the next step starts only on an explicit go-ahead."
+}
