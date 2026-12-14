@@ -269,6 +269,26 @@ fn contract_every_command_answers_with_its_declared_type() {
         json!({ "parent": root, "name": "..", "kind": "file" }),
         IpcErrorCode::InvalidName,
     );
+    // Rename (m1-suggest-save-format): in the same folder, never over a name without replace.
+    let made: semola_workspace::Created = h.ok(
+        "create_entry",
+        json!({ "parent": root, "name": "data", "kind": "file" }),
+    );
+    let renamed: String = h.ok(
+        "rename_file",
+        json!({ "path": made.path, "newName": "data.json", "replace": false }),
+    );
+    assert!(renamed.ends_with("data.json"));
+    h.err(
+        "rename_file",
+        json!({ "path": renamed, "newName": "new", "replace": false }),
+        IpcErrorCode::Exists,
+    );
+    h.err(
+        "rename_file",
+        json!({ "path": renamed, "newName": "../x.json", "replace": false }),
+        IpcErrorCode::InvalidName,
+    );
     let () = h.ok(
         "save_workspace",
         json!({ "path": ws, "json": { "folders": [{ "path": root }] } }),

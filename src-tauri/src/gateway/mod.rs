@@ -26,6 +26,7 @@ macro_rules! invoke_handler {
             crate::gateway::app::get_startup_workspace,
             crate::gateway::workspace::list_dir,
             crate::gateway::workspace::create_entry,
+            crate::gateway::workspace::rename_file,
             crate::gateway::workspace::open_workspace,
             crate::gateway::workspace::save_workspace,
             crate::gateway::workspace::remove_root,

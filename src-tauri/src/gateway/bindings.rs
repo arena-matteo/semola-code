@@ -158,6 +158,15 @@ pub fn commands() -> Vec<Command> {
             ty::<semola_workspace::Created>(),
         ),
         cmd(
+            "rename_file",
+            vec![
+                arg("path", s()),
+                arg("newName", s()),
+                arg("replace", ty::<bool>()),
+            ],
+            s(),
+        ),
+        cmd(
             "open_workspace",
             vec![arg("path", s()), opt("source", s())],
             ty::<semola_workspace::Workspace>(),
@@ -538,6 +547,6 @@ mod tests {
         unique.sort();
         unique.dedup();
         assert_eq!(unique.len(), names.len());
-        assert_eq!(names.len(), 42);
+        assert_eq!(names.len(), 43);
     }
 }

@@ -88,6 +88,14 @@ export function pickOpenFile(title?: string): Promise<string | null> {
 }
 
 /** The Save dialog; the chosen path, or null if cancelled. */
+/**
+ * Renames a file in its own folder (m1-suggest-save-format): the new path. `replace` only after
+ * the user chose to replace an existing file; without it an existing name fails with `Exists`.
+ */
+export function renameFile(path: string, newName: string, replace = false): Promise<string> {
+  return call("rename_file", { path, newName, replace });
+}
+
 export function pickSaveFile(title?: string, suggestedName?: string): Promise<string | null> {
   return call("pick_save_file", { title, suggestedName });
 }

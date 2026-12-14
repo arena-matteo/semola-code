@@ -22,8 +22,14 @@ pub use palettes::{
 };
 
 /// Settings files the front end may read and write: the user's settings, and the language
-/// detection's memory of the user's corrections (m1-language-registry, THINK decision 7).
-pub const ALLOWED_FILES: &[&str] = &["settings.json", "language-learning.json"];
+/// detection's memory of the user's corrections (m1-language-registry, THINK decision 7), and
+/// the files the user asked never to get a save-format suggestion for (m1-suggest-save-format,
+/// THINK decision 5).
+pub const ALLOWED_FILES: &[&str] = &[
+    "settings.json",
+    "language-learning.json",
+    "save-format.json",
+];
 
 /// Path of an allowed settings file inside `data_dir`, or `OutOfScope`.
 pub fn settings_path(data_dir: &Path, file: &str) -> Result<PathBuf, IpcError> {
@@ -270,6 +276,20 @@ mod tests {
             "Language-Learning.json",
             "language-learning",
         ] {
+            let err = read_settings(tmp.path(), name).unwrap_err();
+            assert_eq!(err.code, IpcErrorCode::OutOfScope, "{name}");
+        }
+    }
+
+    #[test]
+    fn settings_save_format_file_is_allowed() {
+        let tmp = TempDir::new("settings-save-format");
+        let file = "save-format.json";
+        assert_eq!(read_settings(tmp.path(), file).unwrap(), json!({}));
+        let never = json!({"version": 1, "never": ["/w/data"]});
+        write_settings(tmp.path(), file, &never).unwrap();
+        assert_eq!(read_settings(tmp.path(), file).unwrap(), never);
+        for name in ["../save-format.json", "Save-Format.json", "save-format"] {
             let err = read_settings(tmp.path(), name).unwrap_err();
             assert_eq!(err.code, IpcErrorCode::OutOfScope, "{name}");
         }
