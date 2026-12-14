@@ -8,7 +8,7 @@ VS Code and Xcode: left sidebar, tabbed editor, bottom panel, status bar.
 
 Pre-alpha, milestone M1, version `0.1.0-alpha.1`. The workbench opens folders and workspace
 files in an explorer and files in tabs of a CodeMirror editor, with each file's language recognised and
-highlighted, and an integrated terminal in the bottom panel. Portable builds for Windows, macOS and Linux are produced on each version tag
+highlighted, an outline of structured files (JSON, XML, HTML, YAML, Markdown, TOML, INI) and an integrated terminal in the bottom panel. Portable builds for Windows, macOS and Linux are produced on each version tag
 (see [Portable builds](#portable-builds)).
 
 The repository is public: anyone can read, clone and download the code. For now only the owner changes it; see [CONTRIBUTING.md](CONTRIBUTING.md#public-repository).
@@ -80,7 +80,7 @@ To run CI by hand on a branch, use the Actions tab ("Run workflow"), or `gh work
 
 The window follows the VS Code layout:
 
-- **Activity bar** (far left): Explorer and Search. Clicking the active view hides or shows the side bar; clicking another view switches to it. The gear at the bottom opens the [settings editor](#settings).
+- **Activity bar** (far left): Explorer, Search and [Outline](#outline), each icon in its theme color (`semola.iconExplorer`, `semola.iconSearch`, `semola.iconOutline`). Clicking the active view hides or shows the side bar; clicking another view switches to it. The gear at the bottom opens the [settings editor](#settings).
 - **Side bar**: the content of the selected view.
 - **Editor area**: tabs; for now a Welcome tab, which shows the data directory, or the open file, plus the Settings tab while it is open.
 - **Panel** (bottom): Terminal and Output tabs (see [Terminal](#terminal)).
@@ -442,6 +442,28 @@ The **Explorer** view of the side bar (Ctrl/Cmd+Shift+E) shows the folders of th
 - `settings` is the [workspace level](#settings) of the settings. Saving the open workspace file in the editor applies it again.
 
 **Log events.** `app.args {files, folders, workspace}`, `explorer.root {action, path, source}`, `explorer.list {path, entries, skipped, ms}`, `explorer.open {preview, outcome}`, `explorer.create {path, kind, outcome, folders, warnings, code}`, `workspace.open {path, folders, missing, settings, source}`, `workspace.save {folders}`, `workspace.close`, `watch.set {roots, files, ignored, polled, exclude}`, `watch.change {created, modified, removed, rescan}`, `watch.fallback {path, error}`, `doc.reload {reason, outcome}`, `doc.externalChange {dirty, large, choice}` and `doc.deleted {dirty}`.
+
+## Outline
+
+The **Outline** view shows the structure of the file in the active tab. Open it from its icon in the activity bar, the third under Explorer and Search (a list with indented lines), or with **Focus on Outline View**. It fills the side bar: a title with **Collapse All**, the filter and the tree.
+
+| Languages | What the outline shows |
+| --- | --- |
+| JSON (also JSON5, JSON-LD, Jupyter notebooks, OpenAPI JSON…) | keys, with `{n}` for objects, `[n]` for arrays and the value for the rest; array items by index |
+| XML (also SVG, XSLT, property lists, Maven POM, Ant…) | elements, with the value of `id` or `name`; their attributes as `@name` nodes; namespaces as written |
+| HTML (also Vue, Svelte, ASP.NET, JSP, EJS, ERB…) | elements as `tag#id.class` |
+| YAML (also OpenAPI YAML, RAML, Salt…) | keys, lists and values like JSON; one node per document when a file has several (`---`) |
+| Markdown (also MDX, R Markdown) | headings, nested by level |
+| TOML | tables, arrays of tables (`[[name]]`), dotted keys and keys |
+| INI, properties (also EditorConfig, git config…) | sections and keys |
+
+- **A click** selects the node in the editor, with the cursor at its start, and scrolls to it. **Enter** does the same and moves the keyboard to the editor; **Space** keeps it in the outline. The tree has the explorer's keys: Up and Down, Right and Left, Home and End, and typing a label's first letters.
+- **Follow cursor:** the node at the cursor is highlighted, its parents are expanded and it is scrolled into view. The setting `outline.followCursor` (default on) or the command **Toggle Follow Cursor** turns it off.
+- **Filter:** the field at the top keeps the nodes whose label or value contains the text, with their parents; Escape clears it. **Collapse All** is in the header.
+- The outline is built 300 ms after the last change, only while the Outline view is shown. Large files (see [Editor](#editor)) have none; past 20000 nodes the outline is cut and says so.
+- **Commands** (category Outline in the palette): **Focus on Outline View** (shows the view, also with the side bar hidden, and moves the keyboard to the tree), **Collapse All**, **Toggle Follow Cursor**.
+
+**Log events.** `outline.build {language, family, nodes, ms, truncated}` (when the size or the file changes) and `outline.jump {kind}`; never the labels or the text.
 
 ## Terminal
 

@@ -79,6 +79,7 @@ describe("schema.json", () => {
       "languages.learning",
       "log.captureContent",
       "log.level",
+      "outline.followCursor",
       "ui.colorScheme",
       "ui.locale",
       "ui.theme",
@@ -109,6 +110,7 @@ describe("schema.json", () => {
       "languages.learning": true,
       "files.associations": {},
       "files.watcherExclude": [".git", "node_modules", "target"],
+      "outline.followCursor": true,
     });
   });
 
@@ -129,6 +131,7 @@ describe("schema.json", () => {
       "languages.learning": true,
       "files.associations": {},
       "files.watcherExclude": [".git", "node_modules", "target"],
+      "outline.followCursor": true,
     });
     expect(r.issues).toEqual([
       { layer: "user", key: "log.level", value: "loud", reason: "enum", used: "info" },

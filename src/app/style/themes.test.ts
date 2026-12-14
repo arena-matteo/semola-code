@@ -135,7 +135,7 @@ describe("parseTheme", () => {
       expect(SYNTAX_SCOPES[key as keyof typeof SYNTAX_SCOPES].length).toBeGreaterThan(0);
     expect(new Set(COLOR_IDS.map(([id]) => id)).size).toBe(COLOR_IDS.length);
     const json = themeJson("X", "x", "dark", PALETTES.dark);
-    expect(Object.keys(json.colors as object)).toHaveLength(40);
+    expect(Object.keys(json.colors as object)).toHaveLength(41);
     expect(json.tokenColors).toHaveLength(17);
   });
 });

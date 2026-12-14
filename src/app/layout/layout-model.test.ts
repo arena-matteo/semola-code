@@ -53,6 +53,7 @@ describe("layout model: defaults and toggles", () => {
       sidebarVisible: true,
     });
     expect(selectView(s, "search")).toEqual({ ...s, activeView: "search" });
+    expect(selectView(s, "outline")).toEqual({ ...s, activeView: "outline" });
   });
 
   it("a panel tab click shows the panel on that tab", () => {

@@ -1,0 +1,13 @@
+{
+  "$comment": "The outline's settings (m1-outline-json-xml); see src/app/contributions/workbench/settings.json for the fields.",
+  "settings": {
+    "outline.followCursor": {
+      "type": "boolean",
+      "default": true,
+      "scope": "window",
+      "section": "editor",
+      "title": "settings.outline.followCursor.title",
+      "description": "settings.outline.followCursor"
+    }
+  }
+}

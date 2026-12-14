@@ -155,6 +155,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - Commands Toggle Terminal (Ctrl+\`), Clear, Kill the Active Terminal, Find; English and Italian texts. The panel's "arrives with a later release" text is gone.
   - Log events `terminal.open`, `terminal.restart`, `terminal.link {host}`, `terminal.viewError`.
   - `AppInfo.e2eTerminalInput`, from `SEMOLA_E2E_TERMINAL_INPUT` in debug builds only, and `scripts/e2e/terminal.py` (`--keys` with xdotool, `--input`), run by CI on the three systems.
+- Outline (m1-outline-json-xml, OL-01, OL-02, OL-03): an **Outline** view, the third icon of the activity bar under Explorer and Search (moved there from a section under the Explorer's tree at the owner's check, plan r2), shows the structure of the active file.
+  - Families: JSON (and JSON5, JSON-LD, notebooks…), XML (SVG, XSLT, plist, POM…), HTML (Vue, Svelte, JSP…), YAML and Markdown from the editor's syntax tree; TOML and INI/properties by a line reader. No new dependency. The owner widened the task beyond JSON and XML, so OL-03 (planned as T53 for M2) is delivered too.
+  - A click selects the node in the editor; Enter does too and moves the focus there; the explorer's tree keys.
+  - Follow cursor (highlight, expand the parents, scroll), with the new setting `outline.followCursor`; a text filter; Collapse All.
+  - Built 300 ms after the last change, only while shown; none for large files; at most 20000 nodes.
+  - The icon's color is the new theme token `semola.iconOutline`, set in every bundled theme; an imported theme without it takes the base theme's.
+  - Commands Focus on Outline View (shows the view), Collapse All, Toggle Follow Cursor; English and Italian texts. Log events `outline.build` and `outline.jump`, without labels or text.
 
 ### Changed
 

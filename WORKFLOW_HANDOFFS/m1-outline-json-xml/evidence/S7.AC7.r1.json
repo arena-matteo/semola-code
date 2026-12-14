@@ -1,0 +1,21 @@
+{
+  "schema": 1,
+  "task_id": "m1-outline-json-xml",
+  "plan_path": "WORKFLOW_HANDOFFS/m1-outline-json-xml/plan.r2.approved.json",
+  "plan_sha256": "d3515f6baa119e4a496fc8bde45be72816a4b3de4e021ec3bc1a8d439f4a7196",
+  "step_id": "S7",
+  "criterion_ref": "AC7",
+  "command": "gh run list --branch feat/m1-outline-json-xml --workflow CI --limit 1 --json conclusion --jq .[0].conclusion",
+  "cwd": ".",
+  "started_at": "2026-12-14T16:52:33Z",
+  "duration_seconds": 1.452,
+  "exit_code": 0,
+  "timed_out": false,
+  "output_tail": "success\n",
+  "output_sha256": "81b2bd4ea98c8db66554fbc8d7637a1a69a130f331feb732b75caab4c4868fd5",
+  "match": {
+    "exit_code": 0,
+    "regex": "^success"
+  },
+  "match_result": true
+}

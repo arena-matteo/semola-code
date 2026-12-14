@@ -1,0 +1,177 @@
+{
+  "schema_version": "2.0",
+  "task_id": "m1-outline-json-xml",
+  "handoff_id": "m1-outline-json-xml.report.S2.r1",
+  "revision": 1,
+  "created_at": "2026-12-14T15:33:12Z",
+  "stage": "report",
+  "producer": "Executor",
+  "consumer": "User",
+  "predecessor": {
+    "path": "WORKFLOW_HANDOFFS/m1-outline-json-xml/plan.r1.approved.json",
+    "handoff_id": "m1-outline-json-xml.plan.r1.approved",
+    "revision": 1,
+    "sha256": "117778ad3e44cbc5b4bf36f9a4cc09bbc9206444797783ccb79a6f7c8e6928f0"
+  },
+  "intent": {
+    "objective": "A structure outline (OL-01, OL-02, OL-03) in a collapsible Outline section under the Explorer: built from the editor's syntax tree for JSON, XML, HTML/Vue, YAML and Markdown and by a line reader for TOML, INI and properties, refreshed 300 ms after changes, off for large files; click selects the node in the editor, the cursor's node is highlighted and revealed (setting outline.followCursor), a text filter; commands Focus, Collapse All, Toggle Follow Cursor; an end-to-end test in the workbench.",
+    "task_class": "substantial"
+  },
+  "scope": {
+    "allowed_paths": [
+      "src",
+      "README.md",
+      "CHANGELOG.md",
+      "docs/ARCHITECTURE.md",
+      "docs/FEATURES.md",
+      "docs/ROADMAP.md",
+      "docs/architecture/layers.json",
+      "WORKFLOW_HANDOFFS/m1-outline-json-xml"
+    ],
+    "exclusions": [
+      "Outlines of programming languages (symbols of JavaScript, Python, …)",
+      "Sorting the outline, breadcrumbs",
+      "Remembering the section's size and state across launches (m1-layout-persistence)",
+      "Editing the document from the outline"
+    ],
+    "constraints": [
+      "Owner: an Outline section under the Explorer; follow cursor with highlight and reveal; a text filter",
+      "Owner: the families JSON, XML, HTML/Vue, YAML, Markdown, TOML, INI/properties",
+      "No new dependency; src/lib/outline is a feature module (layers.json, owner's approval in this plan)",
+      "Refresh 300 ms after the last change; nothing for large files or while the section is hidden; at most 20000 nodes",
+      "IT and EN strings (parity test), reference catalogs updated",
+      "Verification commands are single exact commands",
+      "Every edited file must be inside the current step's paths",
+      "Merge only after green CI on the three systems and the owner's check",
+      "No-reply identity only"
+    ]
+  },
+  "context": {
+    "facts": [],
+    "assumptions": [],
+    "blocking_unknowns": []
+  },
+  "artifacts": [
+    {
+      "id": "PLAN",
+      "path": "WORKFLOW_HANDOFFS/m1-outline-json-xml/plan.r1.approved.json",
+      "purpose": "Approved plan executed by this report",
+      "sha256": "117778ad3e44cbc5b4bf36f9a4cc09bbc9206444797783ccb79a6f7c8e6928f0"
+    }
+  ],
+  "acceptance_criteria": [
+    {
+      "id": "AC1",
+      "condition": "THINK 1, 2: layers.json lib/outline as feature; src/lib/outline/model.ts with the builders for JSON, XML, HTML/Vue, YAML, Markdown (tree) and TOML, INI/properties (line readers), error nodes skipped, the 20000-node cap, the filter and the node at an offset; tests from fixtures; npm run verify passes.",
+      "verification": {
+        "kind": "command",
+        "instruction": "npm run verify",
+        "expected_result": "exit 0",
+        "match": {
+          "exit_code": 0
+        }
+      }
+    },
+    {
+      "id": "AC2",
+      "condition": "THINK 3, 4: the Outline section under the Explorer with OutlineView.svelte (tree and keyboard, click and Enter select the node, follow cursor with reveal and outline.followCursor, filter, Collapse All, messages for large files, no editor and other languages); debounced building in the shell; commands and texts in src/lib/outline/contributions and the reference catalogs; log events; tests; npm run verify passes.",
+      "verification": {
+        "kind": "command",
+        "instruction": "npm run verify",
+        "expected_result": "exit 0",
+        "match": {
+          "exit_code": 0
+        }
+      }
+    },
+    {
+      "id": "AC3",
+      "condition": "THINK 5: end-to-end tests in the workbench with the real editor: click a JSON and an XML node selects its expected range, the cursor's node is highlighted and revealed, YAML, Markdown and TOML documents give their outline, a large file shows the message; npm run verify passes.",
+      "verification": {
+        "kind": "command",
+        "instruction": "npm run verify",
+        "expected_result": "exit 0",
+        "match": {
+          "exit_code": 0
+        }
+      }
+    },
+    {
+      "id": "AC4",
+      "condition": "THINK 6: README, docs/ARCHITECTURE.md, docs/FEATURES.md, docs/ROADMAP.md, CHANGELOG.md updated; npm run verify passes.",
+      "verification": {
+        "kind": "command",
+        "instruction": "npm run verify",
+        "expected_result": "exit 0",
+        "match": {
+          "exit_code": 0
+        }
+      }
+    },
+    {
+      "id": "AC5",
+      "condition": "THINK 5: the owner's check in the debug build recorded point by point; PR into env/dev; CI green on Ubuntu, macOS and Windows; squash-merge.",
+      "verification": {
+        "kind": "command",
+        "instruction": "gh run list --branch feat/m1-outline-json-xml --workflow CI --limit 1 --json conclusion --jq .[0].conclusion",
+        "expected_result": "success",
+        "match": {
+          "exit_code": 0,
+          "regex": "^success"
+        }
+      }
+    }
+  ],
+  "approval": {
+    "status": "pending",
+    "evidence": null
+  },
+  "payload": {
+    "plan_ref": "PLAN",
+    "step_id": "S2",
+    "status": "PASS",
+    "correction_cycles": 5,
+    "changed_paths": [
+      "WORKFLOW_HANDOFFS/m1-outline-json-xml/evidence/S2.AC2.r1.json",
+      "src/App.svelte",
+      "src/app/Sidebar.svelte",
+      "src/app/Workbench.svelte",
+      "src/app/contributions.test.ts",
+      "src/app/contributions.ts",
+      "src/app/contributions/reference/commands.json",
+      "src/app/contributions/reference/en.json",
+      "src/app/contributions/reference/it.json",
+      "src/app/contributions/reference/settings.json",
+      "src/app/outline-workbench.test.ts",
+      "src/app/settings-view.test.ts",
+      "src/lib/outline/OutlineView.svelte",
+      "src/lib/outline/commands.ts",
+      "src/lib/outline/contributions/commands.json",
+      "src/lib/outline/contributions/index.ts",
+      "src/lib/outline/contributions/locales/en.json",
+      "src/lib/outline/contributions/locales/it.json",
+      "src/lib/outline/contributions/settings.json",
+      "src/lib/outline/controller.test.ts",
+      "src/lib/outline/controller.ts",
+      "src/lib/outline/options.svelte.ts",
+      "src/lib/outline/outline-view.svelte.test.ts",
+      "src/lib/outline/rows.test.ts",
+      "src/lib/outline/rows.ts",
+      "src/lib/settings/form.test.ts",
+      "src/lib/settings/settings.test.ts"
+    ],
+    "results": [
+      {
+        "criterion_ref": "AC2",
+        "status": "PASS",
+        "evidence": "exit_code=0; output_sha256=8da6b70733cccf311f5a4aa32112ad2f85930c9acdac68113b3ebdccf4842bba; src/lib/outline: controller.ts (OutlineController: builds only while enabled, 300 ms after the last change, ensureSyntaxTree 200 ms then retries with the partial tree; statuses none, large, unsupported with the language name, pending while the language loads, ready; active ids at the cursor updated at once; another document or a new tree without new text rebuilds; outline.build {language, family, nodes, ms, truncated} logged when the count or document changes; jumpTo selects the node with the cursor at its start, scrolls to it, focus on request, outline.jump {kind}), rows.ts (flatten, topLevel, outlineKey with arrows, Home/End, Right/Left, Enter jumps with focus to the editor, Space jumps keeping it; typeAhead), OutlineView.svelte (collapsible section header with aria-expanded, Collapse All, filter field with Escape and ArrowDown, windowed tree rows of 22 px, kind icons, details, follow cursor expanding parents and scrolling, top level expanded per document, messages, the cut note), options.svelte.ts and the setting outline.followCursor (default true, section editor) connected in App.svelte and Workbench, commands.ts (outline.focus, outline.collapse, outline.toggleFollowCursor saving the setting), contributions (commands, setting, EN/IT texts, category Outline/Struttura) merged in src/app/contributions.ts; reference catalogs. src/app/Sidebar.svelte: a column with the explorer and the outline section; Workbench.svelte: the controller fed by the editor's change, cursor and ready callbacks, enabled while the Explorer view and the section are shown. Tests: rows (5), controller and jumpTo and commands (7), the view (8), the section in the workbench (3); settings and contributions tests updated for the new setting and module. npm run verify exit 0 (1082 TS tests, check:layers 0 new). Cycles: settings and contributions lists, the outline root as a region div (the layout tests look up the panel as the only section), ResizeObserver optional for the tree height, test expectations, Set changes replaced (lint).",
+        "evidence_ref": {
+          "path": "WORKFLOW_HANDOFFS/m1-outline-json-xml/evidence/S2.AC2.r1.json",
+          "sha256": "3e27bce2c62b59b425170da24597a318afe47c5196e5db21fb63a2310c1c3806"
+        }
+      }
+    ],
+    "next_step": "S3"
+  },
+  "next_action": "Human reviews the report; the next step starts only on an explicit go-ahead."
+}

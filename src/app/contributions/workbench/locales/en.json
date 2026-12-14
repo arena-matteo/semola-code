@@ -2,6 +2,7 @@
   "activity.label": "Activity bar",
   "activity.explorer": "Explorer",
   "activity.search": "Search",
+  "activity.outline": "Outline",
   "sidebar.label": "Side bar",
   "sidebar.explorer.empty": "No folder opened yet.",
   "sidebar.search.empty": "Search arrives with a later release.",

@@ -27,6 +27,7 @@
   import { openStartupFiles, openStartupWorkspace } from "./app/startup";
   import { workspace } from "./lib/workspace/workspace";
   import { setShowHidden } from "./lib/explorer/options.svelte";
+  import { setFollowCursor } from "./lib/outline/options.svelte";
   import { setWatchExclude, WATCH_EXCLUDE_SETTING } from "./app/watch";
   import { associations, ASSOCIATIONS_SETTING, learning, LEARNING_SETTING } from "./lib/languages";
   import { afterNextPaint } from "./lib/ready-events";
@@ -85,6 +86,8 @@
       },
       // Hidden files in the explorer (m1-explorer-multiroot).
       "explorer.showHiddenFiles": { setSetting: setShowHidden },
+      // The Outline follows the cursor (m1-outline-json-xml).
+      "outline.followCursor": { setSetting: setFollowCursor },
       // Folders file watching skips (m1-file-watching).
       [WATCH_EXCLUDE_SETTING]: { setSetting: setWatchExclude },
       // Learning from language corrections (m1-language-registry).

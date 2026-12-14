@@ -26,7 +26,7 @@
 
   const views: {
     id: ActivityView;
-    label: "activity.explorer" | "activity.search";
+    label: "activity.explorer" | "activity.search" | "activity.outline";
     icon: string;
   }[] = [
     { id: "explorer", label: "activity.explorer", icon: "M4 3h7l3 3h6v15H4z" },
@@ -34,6 +34,12 @@
       id: "search",
       label: "activity.search",
       icon: "M10 4a6 6 0 1 1 0 12a6 6 0 0 1 0-12zM14.5 14.5L20 20",
+    },
+    // A list with indented lines: the structure of the file (m1-outline-json-xml).
+    {
+      id: "outline",
+      label: "activity.outline",
+      icon: "M4 5h2M9 5h11M7 10h2M12 10h8M7 15h2M12 15h8M4 20h2M9 20h11",
     },
   ];
 </script>
