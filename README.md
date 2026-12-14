@@ -80,7 +80,7 @@ To run CI by hand on a branch, use the Actions tab ("Run workflow"), or `gh work
 
 The window follows the VS Code layout:
 
-- **Activity bar** (far left): Explorer and Search. Clicking the active view hides or shows the side bar; clicking another view switches to it. The gear at the bottom opens the [settings editor](#settings).
+- **Activity bar** (far left): Explorer, Search and [Outline](#outline), each icon in its theme color (`semola.iconExplorer`, `semola.iconSearch`, `semola.iconOutline`). Clicking the active view hides or shows the side bar; clicking another view switches to it. The gear at the bottom opens the [settings editor](#settings).
 - **Side bar**: the content of the selected view.
 - **Editor area**: tabs; for now a Welcome tab, which shows the data directory, or the open file, plus the Settings tab while it is open.
 - **Panel** (bottom): Terminal and Output tabs (see [Terminal](#terminal)).
@@ -445,7 +445,7 @@ The **Explorer** view of the side bar (Ctrl/Cmd+Shift+E) shows the folders of th
 
 ## Outline
 
-The **Outline** section, at the bottom of the Explorer view under the file tree, shows the structure of the file in the active tab, as in VS Code:
+The **Outline** view shows the structure of the file in the active tab. Open it from its icon in the activity bar, the third under Explorer and Search (a list with indented lines), or with **Focus on Outline View**. It fills the side bar: a title with **Collapse All**, the filter and the tree.
 
 | Languages | What the outline shows |
 | --- | --- |
@@ -460,9 +460,8 @@ The **Outline** section, at the bottom of the Explorer view under the file tree,
 - **A click** selects the node in the editor, with the cursor at its start, and scrolls to it. **Enter** does the same and moves the keyboard to the editor; **Space** keeps it in the outline. The tree has the explorer's keys: Up and Down, Right and Left, Home and End, and typing a label's first letters.
 - **Follow cursor:** the node at the cursor is highlighted, its parents are expanded and it is scrolled into view. The setting `outline.followCursor` (default on) or the command **Toggle Follow Cursor** turns it off.
 - **Filter:** the field at the top keeps the nodes whose label or value contains the text, with their parents; Escape clears it. **Collapse All** is in the header.
-- The outline is built 300 ms after the last change, only while the section is open in the Explorer view. Large files (see [Editor](#editor)) have none; past 20000 nodes the outline is cut and says so.
-- Click the section's header to close it to one line. Its state lasts until the app is closed.
-- **Commands** (category Outline in the palette): **Focus on Outline View**, **Collapse All**, **Toggle Follow Cursor**.
+- The outline is built 300 ms after the last change, only while the Outline view is shown. Large files (see [Editor](#editor)) have none; past 20000 nodes the outline is cut and says so.
+- **Commands** (category Outline in the palette): **Focus on Outline View** (shows the view, also with the side bar hidden, and moves the keyboard to the tree), **Collapse All**, **Toggle Follow Cursor**.
 
 **Log events.** `outline.build {language, family, nodes, ms, truncated}` (when the size or the file changes) and `outline.jump {kind}`; never the labels or the text.
 
