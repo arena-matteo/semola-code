@@ -35,3 +35,10 @@ HIGH: terminal/PTY and process spawning; a new runtime dependency (`portable-pty
 
 - Guards: the front end cannot choose the program or its arguments, only a workspace folder as working directory; sessions die with the window and the app; flow control bounds memory; input after a password prompt is never logged, the rest is redacted and stays local (D13); ids are checked.
 - Rollback: revert the squash commit. Nothing on disk changes except new terminal log files under `<data>/logs/terminal/`, which the log retention already removes.
+
+## Revision 2 (2026-12-14, the CI of S4)
+
+Evidence: PR #69, run 49278895530. Linux and macOS passed every test, the PTY integration tests included. Windows failed in the unit test of the Unix rule (`shell::tests::unix_uses_shell_as_a_login_shell`): the rule checks `$SHELL` with `Path::is_absolute`, which on Windows is false for `/usr/bin/zsh` (no drive), so the pure function gives a different answer depending on where it runs. `cargo test` stopped there, so the PTY integration tests have not run on Windows yet (`evidence/S4.ci.partial.txt`).
+
+6. **The Unix rule does not depend on the system running it.** `default_shell(Os::Unix, ...)` accepts `$SHELL` when it starts with `/` and names an existing file; the rest of THINK 1 is unchanged. The unit tests then pass on every system.
+7. **The flow-control integration test on Windows.** ConPTY keeps its own screen and, after a pause, may send the current screen instead of every line written meanwhile. The test keeps its checks on every system (output stops near HIGH without acknowledgements and does not end; with acknowledgements it resumes and the program ends), while the counts (60000 lines, more than HIGH bytes after the pause) stay on macOS and Linux, where the PTY passes every byte. If the Windows integration tests still fail, the plan is revised again with that evidence.
