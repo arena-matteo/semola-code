@@ -66,6 +66,10 @@
   import TerminalView from "../lib/terminal/TerminalView.svelte";
   import { terminalCommands } from "../lib/terminal/commands";
   import { activeRoot } from "../lib/terminal/root";
+  import OutlineView from "../lib/outline/OutlineView.svelte";
+  import { OutlineController, jumpTo } from "../lib/outline/controller";
+  import { outlineCommands } from "../lib/outline/commands";
+  import { outlineOptions, setFollowCursor } from "../lib/outline/options.svelte";
   import Sidebar from "./Sidebar.svelte";
   import Explorer from "../lib/explorer/Explorer.svelte";
   import { explorer as appExplorer, type ExplorerTree } from "../lib/explorer/tree";
@@ -960,8 +964,49 @@
     void tick().then(() => terminalView?.focus());
   }
 
+  // The Outline section under the Explorer (m1-outline-json-xml, THINK decisions 3 and 4): built
+  // from the shown editor while the section is open in the Explorer view.
+  let outlineOpen = $state(true);
+  let outlineView: ReturnType<typeof OutlineView> | undefined = $state();
+  const outline = new OutlineController(() => {
+    const doc = documents.current();
+    if (!editor || !doc || typeof docs.active !== "number") return null;
+    return {
+      key: doc.id,
+      state: editor.view().state,
+      language: doc.language,
+      large: doc.large !== null,
+    };
+  });
+  $effect(() => {
+    outline.setEnabled(current.sidebarVisible && current.activeView === "explorer" && outlineOpen);
+  });
+
+  async function focusOutline(): Promise<void> {
+    if (current.activeView !== "explorer") actions.selectView("explorer");
+    else if (!current.sidebarVisible) actions.toggle("sidebar", "keyboard");
+    outlineOpen = true;
+    await tick();
+    await outlineView?.focus();
+  }
+
+  async function saveFollowCursor(on: boolean): Promise<void> {
+    const store = settings ?? activeSettingsStore();
+    try {
+      await store?.update("outline.followCursor", on);
+    } catch {
+      setFollowCursor(on);
+    }
+  }
+
   function registerCommands(): () => void {
     return registerHandlers(commands, [
+      outlineCommands({
+        focusOutline: () => void focusOutline(),
+        view: () => (outlineOpen ? (outlineView ?? null) : null),
+        followCursor: () => outlineOptions.followCursor,
+        setFollowCursor: (on) => void saveFollowCursor(on),
+      }),
       layoutCommands(() => actions, openPalette),
       terminalCommands({
         terminalShown: () => current.panelVisible && current.activePanelTab === "terminal",
@@ -1100,6 +1145,8 @@
     });
     // A settings store given here (tests) drives the hidden-files option directly.
     const stopHidden = settings?.onChange("explorer.showHiddenFiles", setShowHidden);
+    const stopFollow = settings?.onChange("outline.followCursor", setFollowCursor);
+    if (settings) setFollowCursor(settings.get("outline.followCursor"));
     if (settings) setShowHidden(settings.get("explorer.showHiddenFiles"));
     // File watching (m1-file-watching): Rust watches the open folders and files.
     const stopExclude = settings?.onChange(WATCH_EXCLUDE_SETTING, setWatchExclude);
@@ -1113,6 +1160,8 @@
     return () => {
       stopWorkspace();
       stopHidden?.();
+      stopFollow?.();
+      outline.dispose();
       stopExclude?.();
       stopWatch();
       observer?.disconnect();
@@ -1162,6 +1211,19 @@
             oncommand={(id, path) => void explorerCommand(id, path)}
           />
         {/snippet}
+        {#snippet outlineSection()}
+          <OutlineView
+            bind:this={outlineView}
+            snapshot={$outline}
+            open={outlineOpen}
+            followCursor={outlineOptions.followCursor}
+            ontoggle={() => (outlineOpen = !outlineOpen)}
+            onjump={(node, focus) => {
+              const view = editor?.view();
+              if (view) jumpTo(view, node, focus);
+            }}
+          />
+        {/snippet}
       </Sidebar>
       <Splitter
         orientation="vertical"
@@ -1182,9 +1244,18 @@
         openKeys={keys("workbench.action.files.openFile")}
         onopen={() => void commands.run("workbench.action.files.openFile", "button")}
         ondismiss={() => documents.dismissError()}
-        {onchange}
-        oncursor={(c) => (cursor = c)}
-        onready={(api) => (editor = api)}
+        onchange={(update) => {
+          onchange(update);
+          outline.changed();
+        }}
+        oncursor={(c) => {
+          cursor = c;
+          outline.cursor();
+        }}
+        onready={(api) => {
+          editor = api;
+          outline.changed();
+        }}
         onactivate={activate}
         onclose={(key) => void closeTab(key)}
         onpin={(id) => documents.pin(id)}
