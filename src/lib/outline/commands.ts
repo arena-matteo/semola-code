@@ -1,11 +1,11 @@
-// The outline's commands (m1-outline-json-xml, THINK decision 4), declared by the feature: the
-// shell passes a context with the section and the mounted view.
+// The outline's commands (m1-outline-json-xml, THINK decisions 4 and 7), declared by the
+// feature: the shell passes a context with the Outline view.
 import type { CommandHandlers } from "../commands/registry";
 
 export interface OutlineContext {
-  /** Shows the Explorer view with the Outline section open and moves the keyboard to its tree. */
+  /** Shows the Outline view in the side bar and moves the keyboard to its tree. */
   focusOutline(): void;
-  /** The mounted view, while the section is open. */
+  /** The mounted view, while it is shown. */
   view(): { collapseAll(): void } | null;
   followCursor(): boolean;
   /** Saves outline.followCursor. */

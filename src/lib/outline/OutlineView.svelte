@@ -1,6 +1,6 @@
 <!--
-  The Outline section under the Explorer (m1-outline-json-xml, THINK decision 4): a collapsible
-  header, a filter field and the tree of the shown document's structure. A click selects the node
+  The Outline view of the side bar (m1-outline-json-xml, THINK decisions 4 and 7): a title with
+  Collapse All, a filter field and the tree of the shown document's structure. A click selects the node
   in the editor; Enter does too and moves the focus there. The node at the cursor is highlighted,
   its parents expanded and scrolled into view while followCursor is on and the filter is empty.
   Rows are drawn only for what is visible.
@@ -15,12 +15,10 @@
 
   interface Props {
     snapshot: OutlineSnapshot;
-    open: boolean;
     followCursor: boolean;
-    ontoggle: () => void;
     onjump: (node: OutlineNode, focus: boolean) => void;
   }
-  let { snapshot, open, followCursor, ontoggle, onjump }: Props = $props();
+  let { snapshot, followCursor, onjump }: Props = $props();
 
   const ROW_HEIGHT = 22;
   const OVERSCAN = 8;
@@ -207,138 +205,108 @@
   });
 </script>
 
-<div class="outline" class:open role="region" aria-label={t("outline.title")}>
+<div class="outline" role="region" aria-label={t("outline.title")}>
   <header>
-    <button
-      type="button"
-      class="title"
-      aria-expanded={open}
-      aria-controls="outline-body"
-      onclick={ontoggle}
-    >
-      <span class="twisty" class:open aria-hidden="true">›</span>
-      <h2>{t("outline.title")}</h2>
-    </button>
-    {#if open}
-      <div class="actions">
-        <button
-          type="button"
-          title={t("outline.collapseAll")}
-          aria-label={t("outline.collapseAll")}
-          onclick={collapseAll}
-        >
-          ⊟
-        </button>
+    <h2>{t("outline.title")}</h2>
+    <div class="actions">
+      <button
+        type="button"
+        title={t("outline.collapseAll")}
+        aria-label={t("outline.collapseAll")}
+        onclick={collapseAll}
+      >
+        ⊟
+      </button>
+    </div>
+  </header>
+  <div class="body">
+    <input
+      class="filter"
+      type="search"
+      placeholder={t("outline.filter")}
+      aria-label={t("outline.filter")}
+      spellcheck="false"
+      autocomplete="off"
+      bind:value={query}
+      onkeydown={onfilterkeydown}
+    />
+    {#if message}
+      <p class="message" role="status">{message}</p>
+    {:else}
+      <div
+        class="tree"
+        role="tree"
+        tabindex="0"
+        aria-label={t("outline.treeLabel")}
+        aria-activedescendant={selected && shown.some((s) => s.row.node.id === selected)
+          ? rowId(selected)
+          : undefined}
+        bind:this={list}
+        onscroll={() => (scrollTop = list?.scrollTop ?? 0)}
+        {onkeydown}
+      >
+        <div class="rows" style:height="{rows.length * ROW_HEIGHT}px">
+          {#each shown as { row, at } (row.node.id)}
+            <!-- svelte-ignore a11y_click_events_have_key_events (the tree handles the keys) -->
+            <div
+              class="row"
+              class:selected={row.node.id === selected}
+              class:match={filtering && matches(row.node, query)}
+              id={rowId(row.node.id)}
+              role="treeitem"
+              tabindex="-1"
+              aria-level={row.depth + 1}
+              aria-expanded={row.expandable ? row.expanded : undefined}
+              aria-selected={row.node.id === selected}
+              aria-posinset={row.index}
+              aria-setsize={row.siblings}
+              data-id={row.node.id}
+              data-kind={row.node.kind}
+              style:top="{at * ROW_HEIGHT}px"
+              style:padding-left="{6 + row.depth * 12}px"
+              onclick={(event) => onrowclick(row, event)}
+            >
+              <span class="twisty" class:open={row.expanded} aria-hidden="true">
+                {row.expandable ? "›" : ""}
+              </span>
+              <span class="icon kind-{row.node.kind}" aria-hidden="true">
+                {ICONS[row.node.kind]}
+              </span>
+              <span class="label">{labelOf(row.node)}</span>
+              {#if row.node.detail}<span class="detail">{row.node.detail}</span>{/if}
+            </div>
+          {/each}
+        </div>
       </div>
     {/if}
-  </header>
-  {#if open}
-    <div class="body" id="outline-body">
-      <input
-        class="filter"
-        type="search"
-        placeholder={t("outline.filter")}
-        aria-label={t("outline.filter")}
-        spellcheck="false"
-        autocomplete="off"
-        bind:value={query}
-        onkeydown={onfilterkeydown}
-      />
-      {#if message}
-        <p class="message" role="status">{message}</p>
-      {:else}
-        <div
-          class="tree"
-          role="tree"
-          tabindex="0"
-          aria-label={t("outline.treeLabel")}
-          aria-activedescendant={selected && shown.some((s) => s.row.node.id === selected)
-            ? rowId(selected)
-            : undefined}
-          bind:this={list}
-          onscroll={() => (scrollTop = list?.scrollTop ?? 0)}
-          {onkeydown}
-        >
-          <div class="rows" style:height="{rows.length * ROW_HEIGHT}px">
-            {#each shown as { row, at } (row.node.id)}
-              <!-- svelte-ignore a11y_click_events_have_key_events (the tree handles the keys) -->
-              <div
-                class="row"
-                class:selected={row.node.id === selected}
-                class:match={filtering && matches(row.node, query)}
-                id={rowId(row.node.id)}
-                role="treeitem"
-                tabindex="-1"
-                aria-level={row.depth + 1}
-                aria-expanded={row.expandable ? row.expanded : undefined}
-                aria-selected={row.node.id === selected}
-                aria-posinset={row.index}
-                aria-setsize={row.siblings}
-                data-id={row.node.id}
-                data-kind={row.node.kind}
-                style:top="{at * ROW_HEIGHT}px"
-                style:padding-left="{6 + row.depth * 12}px"
-                onclick={(event) => onrowclick(row, event)}
-              >
-                <span class="twisty" class:open={row.expanded} aria-hidden="true">
-                  {row.expandable ? "›" : ""}
-                </span>
-                <span class="icon kind-{row.node.kind}" aria-hidden="true">
-                  {ICONS[row.node.kind]}
-                </span>
-                <span class="label">{labelOf(row.node)}</span>
-                {#if row.node.detail}<span class="detail">{row.node.detail}</span>{/if}
-              </div>
-            {/each}
-          </div>
-        </div>
-      {/if}
-      {#if snapshot.result?.truncated}
-        <p class="truncated" role="note">
-          {t("outline.truncated", { n: String(snapshot.result.count) })}
-        </p>
-      {/if}
-    </div>
-  {/if}
+    {#if snapshot.result?.truncated}
+      <p class="truncated" role="note">
+        {t("outline.truncated", { n: String(snapshot.result.count) })}
+      </p>
+    {/if}
+  </div>
 </div>
 
 <style>
   .outline {
-    flex: none;
     display: flex;
     flex-direction: column;
+    height: 100%;
     min-height: 0;
-    border-top: 1px solid rgb(128 128 128 / 0.25);
-  }
-  .outline.open {
-    flex: 0 0 40%;
-    min-height: 120px;
   }
   header {
     display: flex;
     align-items: center;
-    padding: 2px 8px 2px 4px;
+    padding: 6px 8px 2px 12px;
   }
-  .title {
-    display: flex;
-    align-items: center;
-    gap: 4px;
-    flex: 1;
-    min-width: 0;
-    padding: 4px;
-    border: none;
-    background: transparent;
-    color: inherit;
-    cursor: pointer;
-    text-align: left;
-  }
-  .title:focus-visible,
   .actions button:focus-visible,
   .filter:focus-visible {
     outline: 1px solid var(--wb-focus, #0a84ff);
     outline-offset: -1px;
   }
   h2 {
+    flex: 1;
+    min-width: 0;
     margin: 0;
     font-size: 11px;
     font-weight: 600;

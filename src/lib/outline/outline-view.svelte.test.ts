@@ -18,18 +18,14 @@ let target: HTMLElement;
 
 function render(props: {
   snapshot: OutlineSnapshot;
-  open?: boolean;
   followCursor?: boolean;
   onjump?: (node: OutlineNode, focus: boolean) => void;
-  ontoggle?: () => void;
 }) {
   target = document.createElement("div");
   target.style.height = "400px";
   document.body.append(target);
   const state = $state({
-    open: true,
     followCursor: true,
-    ontoggle: () => {},
     onjump: () => {},
     ...props,
   });
@@ -139,17 +135,11 @@ describe("outline view", () => {
     expect(labels()).toHaveLength(7);
   });
 
-  it("closes to its header and reports the toggle", () => {
-    const ontoggle = vi.fn();
-    const state = render({ snapshot: snap(), ontoggle });
-    const title = target.querySelector<HTMLButtonElement>(".title")!;
-    expect(title.getAttribute("aria-expanded")).toBe("true");
-    title.click();
-    expect(ontoggle).toHaveBeenCalled();
-    state.open = false;
-    flushSync();
-    expect(target.querySelector('[role="tree"]')).toBeNull();
-    expect(target.querySelector(".filter")).toBeNull();
+  it("has a title with Collapse All and no collapse of its own", () => {
+    render({ snapshot: snap() });
+    expect(target.querySelector("header h2")!.textContent).toBe("Outline");
+    expect(target.querySelector("[aria-expanded]:not([role='treeitem'])")).toBeNull();
+    expect(target.querySelector<HTMLButtonElement>("header button")!.title).toBe("Collapse All");
   });
 
   it("says when the outline was cut", () => {

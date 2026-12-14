@@ -259,6 +259,9 @@ describe("workbench layout", () => {
     expect(q('[data-view="search"]')!.style.getPropertyValue("--tint")).toBe(
       "var(--wb-icon-search)",
     );
+    expect(q('[data-view="outline"]')!.style.getPropertyValue("--tint")).toBe(
+      "var(--wb-icon-outline)",
+    );
     const item = q('[data-item="portability"]')!;
     expect(item.querySelector(".dot")).not.toBeNull();
     expect(item.classList.contains("not-portable")).toBe(false);

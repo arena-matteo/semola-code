@@ -964,11 +964,10 @@
     void tick().then(() => terminalView?.focus());
   }
 
-  // The Outline section under the Explorer (m1-outline-json-xml, THINK decisions 3 and 4): built
-  // from the shown editor while the section is open in the Explorer view.
-  let outlineOpen = $state(true);
+  // The Outline view of the side bar (m1-outline-json-xml, THINK decisions 3 and 7): built from
+  // the shown editor while the view is shown.
   let outlineView: ReturnType<typeof OutlineView> | undefined = $state();
-  const outline = new OutlineController(() => {
+  const outlineModel = new OutlineController(() => {
     const doc = documents.current();
     if (!editor || !doc || typeof docs.active !== "number") return null;
     return {
@@ -979,13 +978,11 @@
     };
   });
   $effect(() => {
-    outline.setEnabled(current.sidebarVisible && current.activeView === "explorer" && outlineOpen);
+    outlineModel.setEnabled(current.sidebarVisible && current.activeView === "outline");
   });
 
   async function focusOutline(): Promise<void> {
-    if (current.activeView !== "explorer") actions.selectView("explorer");
-    else if (!current.sidebarVisible) actions.toggle("sidebar", "keyboard");
-    outlineOpen = true;
+    actions.showView("outline", "keyboard");
     await tick();
     await outlineView?.focus();
   }
@@ -1003,7 +1000,8 @@
     return registerHandlers(commands, [
       outlineCommands({
         focusOutline: () => void focusOutline(),
-        view: () => (outlineOpen ? (outlineView ?? null) : null),
+        view: () =>
+          current.sidebarVisible && current.activeView === "outline" ? (outlineView ?? null) : null,
         followCursor: () => outlineOptions.followCursor,
         setFollowCursor: (on) => void saveFollowCursor(on),
       }),
@@ -1161,7 +1159,7 @@
       stopWorkspace();
       stopHidden?.();
       stopFollow?.();
-      outline.dispose();
+      outlineModel.dispose();
       stopExclude?.();
       stopWatch();
       observer?.disconnect();
@@ -1211,13 +1209,11 @@
             oncommand={(id, path) => void explorerCommand(id, path)}
           />
         {/snippet}
-        {#snippet outlineSection()}
+        {#snippet outline()}
           <OutlineView
             bind:this={outlineView}
-            snapshot={$outline}
-            open={outlineOpen}
+            snapshot={$outlineModel}
             followCursor={outlineOptions.followCursor}
-            ontoggle={() => (outlineOpen = !outlineOpen)}
             onjump={(node, focus) => {
               const view = editor?.view();
               if (view) jumpTo(view, node, focus);
@@ -1246,15 +1242,15 @@
         ondismiss={() => documents.dismissError()}
         onchange={(update) => {
           onchange(update);
-          outline.changed();
+          outlineModel.changed();
         }}
         oncursor={(c) => {
           cursor = c;
-          outline.cursor();
+          outlineModel.cursor();
         }}
         onready={(api) => {
           editor = api;
-          outline.changed();
+          outlineModel.changed();
         }}
         onactivate={activate}
         onclose={(key) => void closeTab(key)}

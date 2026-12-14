@@ -1,5 +1,5 @@
-// The Outline section in the workbench (m1-outline-json-xml, THINK decisions 4 and 5): under the
-// Explorer's tree, only in the Explorer view, collapsible, and Focus on Outline View; end to end
+// The Outline view in the workbench (m1-outline-json-xml, THINK decisions 5 and 7): a third
+// Activity Bar view under Explorer and Search, and Focus on Outline View; end to end
 // with the real editor and parsers: a click selects the node's range, the cursor's node is
 // highlighted and revealed, every family gives its outline, a large file says it has none.
 import { afterEach, beforeAll, describe, expect, it } from "vitest";
@@ -111,6 +111,12 @@ const labels = () =>
   );
 const row = (id: string) => section()!.querySelector<HTMLElement>(`[data-id="${CSS.escape(id)}"]`);
 
+/** The workbench with the Outline view shown. */
+function renderOutline(): void {
+  render().store.selectView("outline");
+  flushSync();
+}
+
 /** Opens a file of the fake disk and waits for its outline (300 ms after the last change). */
 async function open(path: string, text: string, first: string): Promise<void> {
   files[path] = text;
@@ -119,39 +125,43 @@ async function open(path: string, text: string, first: string): Promise<void> {
   await expect.poll(() => (flushSync(), labels()[0]), { timeout: 4000 }).toBe(first);
 }
 
-describe("outline section in the workbench", () => {
-  it("sits under the explorer in the Explorer view only", () => {
+describe("outline view in the workbench", () => {
+  it("is the third Activity Bar view; the Explorer view has the file tree alone", () => {
     const { store } = render();
-    expect(section()).not.toBeNull();
-    expect(q("aside .column .files + [role='region']")).toBe(section());
+    const buttons = [...target.querySelectorAll<HTMLElement>(".activity-bar [data-view]")];
+    expect(buttons.map((b) => b.dataset.view)).toEqual([
+      "explorer",
+      "search",
+      "outline",
+      "settings",
+    ]);
+    const icon = q('.activity-bar [data-view="outline"]')!;
+    expect(icon.getAttribute("aria-label")).toBe("Outline");
+    expect(icon.style.getPropertyValue("--tint")).toBe("var(--wb-icon-outline)");
+    expect(section()).toBeNull();
+    icon.click();
+    flushSync();
+    expect(store.current()).toMatchObject({ activeView: "outline", sidebarVisible: true });
+    expect(icon.getAttribute("aria-pressed")).toBe("true");
+    expect(q('aside[data-view="outline"] > [role="region"]')).toBe(section());
+    expect(section()!.querySelector("header h2")!.textContent).toBe("Outline");
     expect(section()!.querySelector(".message")!.textContent).toBe(
       "The active tab has no text to outline.",
     );
-    store.selectView("search");
+    icon.click();
     flushSync();
-    expect(section()).toBeNull();
+    expect(store.current().sidebarVisible).toBe(false);
   });
 
-  it("closes to its header and opens again", () => {
-    render();
-    q(".outline .title")!.click();
-    flushSync();
-    expect(section()!.querySelector(".filter")).toBeNull();
-    q(".outline .title")!.click();
-    flushSync();
-    expect(section()!.querySelector(".filter")).not.toBeNull();
-  });
-
-  it("Focus on Outline View shows the Explorer view and opens the section", async () => {
+  it("Focus on Outline View shows the view, also with the side bar hidden", async () => {
     const { store, commands } = render();
-    q(".outline .title")!.click();
-    store.selectView("search");
+    store.toggleSidebar();
     flushSync();
     await commands.run("outline.focus", "palette");
     await tick();
     flushSync();
-    expect(store.current()).toMatchObject({ activeView: "explorer", sidebarVisible: true });
-    expect(section()!.querySelector(".filter")).not.toBeNull();
+    expect(store.current()).toMatchObject({ activeView: "outline", sidebarVisible: true });
+    expect(section()).not.toBeNull();
   });
 });
 
@@ -160,7 +170,7 @@ describe("outline end to end, with the real editor", () => {
     '{\n  "server": {\n    "host": "a",\n    "port": 8080\n  },\n  "tags": ["x", "y"]\n}\n';
 
   it("JSON: a click selects the node's range, Enter moves the focus to the editor", async () => {
-    render();
+    renderOutline();
     await open("/w/data.json", JSON_TEXT, "server");
     expect(labels()).toEqual(["server", "host", "port", "tags", "0", "1"]);
     const tree = section()!.querySelector<HTMLElement>('[role="tree"]')!;
@@ -180,7 +190,7 @@ describe("outline end to end, with the real editor", () => {
   });
 
   it("JSON: moving the cursor highlights its node and expands the parents", async () => {
-    render();
+    renderOutline();
     await open("/w/data.json", JSON_TEXT, "server");
     section()!.querySelector<HTMLElement>(".row[data-id='/server'] .twisty")!.click();
     flushSync();
@@ -195,7 +205,7 @@ describe("outline end to end, with the real editor", () => {
   it("XML: elements with attributes; a click selects the element", async () => {
     const xml =
       '<?xml version="1.0"?>\n<ns:root xmlns:ns="urn:x">\n  <item id="i1">text</item>\n</ns:root>\n';
-    render();
+    renderOutline();
     await open("/w/data.xml", xml, "ns:root");
     expect(labels()).toEqual(["ns:root", "@xmlns:ns", "item"]);
     row("/ns:root/item")!.click();
@@ -208,7 +218,7 @@ describe("outline end to end, with the real editor", () => {
   });
 
   it("YAML, Markdown, TOML and properties give their outlines", async () => {
-    render();
+    renderOutline();
     await open("/w/conf.yaml", "server:\n  host: a\nlist:\n  - 1\n", "server");
     expect(labels()).toEqual(["server", "host", "list", "0"]);
     await open("/w/README.md", "# Title\n\n## Part\n\ntext\n", "Title");
@@ -220,7 +230,7 @@ describe("outline end to end, with the real editor", () => {
   });
 
   it("says why there is none: another language, a large file", async () => {
-    render();
+    renderOutline();
     files["/w/main.py"] = "x = 1\n";
     await docs.openPath("/w/main.py");
     await expect
