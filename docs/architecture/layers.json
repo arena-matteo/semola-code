@@ -47,6 +47,10 @@
       "semola_dialogs": {
         "root": "src-tauri/crates/dialogs/src",
         "layer": "be4fe"
+      },
+      "semola_pty": {
+        "root": "src-tauri/crates/pty/src",
+        "layer": "be4fe"
       }
     }
   },
