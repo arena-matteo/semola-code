@@ -97,7 +97,7 @@
           .sort((a, b) => a.boundingClientRect.top - b.boundingClientRect.top)[0];
         if (top) current = (top.target as HTMLElement).dataset.section as SettingSection;
       },
-      { root: body.closest(".settings"), rootMargin: "0px 0px -70% 0px" },
+      { root: body.closest(".layout"), rootMargin: "0px 0px -70% 0px" },
     );
     for (const el of body.querySelectorAll("[data-section]")) observer.observe(el);
     return () => observer.disconnect();
@@ -294,11 +294,19 @@
 </section>
 
 <style>
+  /* The header and the count stay; only the index and the sections scroll (CR-001, THINK r3 7). */
   .settings {
     flex: 1;
     min-height: 0;
-    overflow: auto;
-    padding: 16px 24px;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    padding: 16px 0 0 24px;
+  }
+  .settings > header,
+  .settings > .count {
+    flex: none;
+    padding-right: 24px;
   }
   header {
     display: flex;
@@ -366,9 +374,13 @@
     color: var(--wb-editor-muted);
   }
   .layout {
+    flex: 1;
+    min-height: 0;
+    overflow: auto;
     display: flex;
     gap: 24px;
     align-items: flex-start;
+    padding: 0 24px 16px 0;
   }
   .index {
     position: sticky;

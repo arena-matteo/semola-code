@@ -359,4 +359,16 @@ describe("sections", () => {
     expect(toggle("log").textContent).toContain("Registro attività");
     expect(target.querySelector(".index")!.getAttribute("aria-label")).toBe("Sezioni");
   });
+
+  // CR-001 r3 (THINK r3 7): the header stays while the settings scroll.
+  it("the header with the search is outside the scrolling area, which holds the index and the sections", async () => {
+    await render();
+    const header = target.querySelector(".settings > header")!;
+    const scroller = target.querySelector<HTMLElement>(".settings > .layout")!;
+    expect(header.contains(search())).toBe(true);
+    expect(scroller.contains(search())).toBe(false);
+    expect(scroller.querySelector(".index")).not.toBeNull();
+    expect(scroller.querySelector("#settings-rows")).not.toBeNull();
+    expect(target.querySelector(".settings > .count")).not.toBeNull();
+  });
 });
