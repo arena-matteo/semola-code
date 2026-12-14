@@ -1,0 +1,7 @@
+H8 owner acceptance of the reservations of CR-002 (2026-12-13), K6 of change assurance.
+Certificate change/change-certificate.r4.json: CERTIFIED_WITH_RESERVATIONS; G6 WARN with two declared removals:
+- "opening Settings, then Syntax Colors, keeps the explorer side bar" (replaced by three tests of the requested behavior);
+- "Light/Dark in the tab changes only the preview, never the app's scheme or a setting" (replaced by two tests).
+Also reported: criterion CR5 of revision 3 describes the old behavior and is superseded by CR6 and CR7 (report H6-VERIFY r2).
+Explained to the owner in plain words (the app works as requested; the reservation only records that two old automated tests that checked the wrong behavior were removed and replaced).
+Owner's written acceptance: "ok, chiudi e fai il merge".

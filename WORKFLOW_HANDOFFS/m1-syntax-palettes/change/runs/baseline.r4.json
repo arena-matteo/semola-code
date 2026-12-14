@@ -1,0 +1,261 @@
+{
+  "phase": "baseline",
+  "suite_id": "palettes-ux",
+  "command": "bash WORKFLOW_HANDOFFS/m1-syntax-palettes/change/checks/run_suite.sh",
+  "executed_at": "2026-12-13T19:01:28Z",
+  "workspace_ref": "5926e3ee1c621a8cdef01cb05f77eeadae8eacc0",
+  "tests": [
+    {
+      "id": "src/app/dropdown.test.ts > Dropdown > is a closed combobox showing the current label",
+      "status": "PASS"
+    },
+    {
+      "id": "src/app/dropdown.test.ts > Dropdown > opens on the current option and picks with the keyboard",
+      "status": "PASS"
+    },
+    {
+      "id": "src/app/dropdown.test.ts > Dropdown > jumps by letter, cycling among options with that letter",
+      "status": "PASS"
+    },
+    {
+      "id": "src/app/dropdown.test.ts > Dropdown > Esc and Tab close without picking; picking the current value changes nothing",
+      "status": "PASS"
+    },
+    {
+      "id": "src/app/dropdown.test.ts > Dropdown > works with the mouse; a click outside closes",
+      "status": "PASS"
+    },
+    {
+      "id": "src/app/dropdown.test.ts > components > use no native <select> or color input",
+      "status": "PASS"
+    },
+    {
+      "id": "src/app/layout/workbench-layout.test.ts > workbench layout > shows the five regions and two accessible splitters",
+      "status": "PASS"
+    },
+    {
+      "id": "src/app/layout/workbench-layout.test.ts > workbench layout > the activity bar toggles the side bar and switches views",
+      "status": "PASS"
+    },
+    {
+      "id": "src/app/layout/workbench-layout.test.ts > workbench layout > status-bar buttons and the panel close button toggle the regions",
+      "status": "PASS"
+    },
+    {
+      "id": "src/app/layout/workbench-layout.test.ts > workbench layout > panel tabs select their view",
+      "status": "PASS"
+    },
+    {
+      "id": "src/app/layout/workbench-layout.test.ts > workbench layout > splitters move with the keyboard within the limits and reset on double click",
+      "status": "PASS"
+    },
+    {
+      "id": "src/app/layout/workbench-layout.test.ts > workbench layout > splitters follow a pointer drag",
+      "status": "PASS"
+    },
+    {
+      "id": "src/app/layout/workbench-layout.test.ts > workbench layout > shows the data directory, its portability and warnings",
+      "status": "PASS"
+    },
+    {
+      "id": "src/app/layout/workbench-layout.test.ts > workbench layout > shows an app-info error and no portability item",
+      "status": "PASS"
+    },
+    {
+      "id": "src/app/layout/workbench-layout.test.ts > workbench layout > Ctrl+B and Ctrl+J toggle the regions from anywhere and log it",
+      "status": "PASS"
+    },
+    {
+      "id": "src/app/layout/workbench-layout.test.ts > workbench layout > uses Cmd on macOS, in shortcuts and titles",
+      "status": "PASS"
+    },
+    {
+      "id": "src/app/layout/workbench-layout.test.ts > workbench layout > logs one resize per gesture, not per pointer move",
+      "status": "PASS"
+    },
+    {
+      "id": "src/app/layout/workbench-layout.test.ts > workbench layout > stops listening to shortcuts once unmounted",
+      "status": "PASS"
+    },
+    {
+      "id": "src/app/layout/workbench-layout.test.ts > workbench layout > Xcode-like details: tinted activity icons and a colored portability dot",
+      "status": "PASS"
+    },
+    {
+      "id": "src/app/settings-workbench.test.ts > Settings tab in the workbench > opens from the gear as a tab of the strip, and closes back to Welcome",
+      "status": "PASS"
+    },
+    {
+      "id": "src/app/settings-workbench.test.ts > Settings tab in the workbench > opens with Ctrl+, (Cmd+, on macOS)",
+      "status": "PASS"
+    },
+    {
+      "id": "src/app/settings-workbench.test.ts > Settings tab in the workbench > writes settings.json when a setting changes, and the app follows",
+      "status": "PASS"
+    },
+    {
+      "id": "src/app/settings-workbench.test.ts > Settings tab in the workbench > Open settings.json creates the missing file as {} and opens it in the editor",
+      "status": "PASS"
+    },
+    {
+      "id": "src/app/settings-workbench.test.ts > Settings tab in the workbench > saving settings.json in the editor reloads the settings and the view follows",
+      "status": "PASS"
+    },
+    {
+      "id": "src/app/settings-workbench.test.ts > Settings tab in the workbench > Ctrl+S does nothing while the Settings tab is shown",
+      "status": "PASS"
+    },
+    {
+      "id": "src/app/settings-workbench.test.ts > Settings tab in the workbench > labels the gear and the tab in Italian",
+      "status": "PASS"
+    },
+    {
+      "id": "src/app/style/palette-import.test.ts > export and import > round-trips our format as a new palette (id and theme are the importer's)",
+      "status": "PASS"
+    },
+    {
+      "id": "src/app/style/palette-import.test.ts > export and import > reads a VS Code theme's tokenColors: specific scopes win, language suffixes become exceptions",
+      "status": "PASS"
+    },
+    {
+      "id": "src/app/style/palette-import.test.ts > export and import > reads semanticTokenColors with modifiers and languages",
+      "status": "PASS"
+    },
+    {
+      "id": "src/app/style/palette-import.test.ts > export and import > refuses what is neither format; the result always passes the palette parser",
+      "status": "PASS"
+    },
+    {
+      "id": "src/app/style/palette-import.test.ts > JSON with comments > drops comments and trailing commas, keeps strings",
+      "status": "PASS"
+    },
+    {
+      "id": "src/app/style/syntax-palette-controller.test.ts > syntax palette controller > reads the palettes, skipping bad or misnamed files, and logs no content",
+      "status": "PASS"
+    },
+    {
+      "id": "src/app/style/syntax-palette-controller.test.ts > syntax palette controller > applies the active palette at once and follows light and dark",
+      "status": "PASS"
+    },
+    {
+      "id": "src/app/style/syntax-palette-controller.test.ts > syntax palette controller > orders theme < the active family's adjustments < the active palette",
+      "status": "PASS"
+    },
+    {
+      "id": "src/app/style/syntax-palette-controller.test.ts > syntax palette controller > one adjustments palette per family, on disk too; delete removes the file",
+      "status": "PASS"
+    },
+    {
+      "id": "src/app/style/syntax-palette-controller.test.ts > syntax palette controller > a failed read keeps what it had; dispose removes the stylesheet",
+      "status": "PASS"
+    },
+    {
+      "id": "src/app/syntax-colors-workbench.test.ts > Syntax Colors in the workbench > opening Settings, then Syntax Colors, keeps the explorer side bar",
+      "status": "PASS"
+    },
+    {
+      "id": "src/app/syntax-colors-workbench.test.ts > Syntax Colors in the workbench > Light/Dark in the tab changes only the preview, never the app's scheme or a setting",
+      "status": "PASS"
+    },
+    {
+      "id": "src/app/syntax-colors.test.ts > Syntax Colors tab > starts empty; New makes a palette from the theme's colors, shown inherited",
+      "status": "PASS"
+    },
+    {
+      "id": "src/app/syntax-colors.test.ts > Syntax Colors tab > a color picked is saved and applied; reset goes back to the inherited one",
+      "status": "PASS"
+    },
+    {
+      "id": "src/app/syntax-colors.test.ts > Syntax Colors tab > an exception for one language stays in that language",
+      "status": "PASS"
+    },
+    {
+      "id": "src/app/syntax-colors.test.ts > Syntax Colors tab > uses, duplicates, saves as a theme's adjustments and deletes after asking",
+      "status": "PASS"
+    },
+    {
+      "id": "src/app/syntax-colors.test.ts > Syntax Colors tab > warns where the contrast with the background is low",
+      "status": "PASS"
+    },
+    {
+      "id": "src/app/syntax-colors.test.ts > Syntax Colors tab > is translated",
+      "status": "PASS"
+    },
+    {
+      "id": "src/app/syntax-colors.test.ts > click in the preview (CR-001) > names the category under the pointer and opens its color on click",
+      "status": "PASS"
+    },
+    {
+      "id": "src/app/syntax-colors.test.ts > click in the preview (CR-001) > plain text has no category; the hint comes back when the pointer leaves",
+      "status": "PASS"
+    },
+    {
+      "id": "src/app/syntax-colors.test.ts > click in the preview (CR-001) > maps every category's class back to the category",
+      "status": "PASS"
+    },
+    {
+      "id": "src/app/syntax-colors.test.ts > export and import in the tab > exports the palette to the file picked, and imports it back as a new palette",
+      "status": "PASS"
+    },
+    {
+      "id": "src/app/syntax-colors.test.ts > export and import in the tab > imports a VS Code theme with comments; refuses other files and large ones",
+      "status": "PASS"
+    },
+    {
+      "id": "src/app/syntax-colors.test.ts > color picker > moves with the keyboard, Enter picks",
+      "status": "PASS"
+    },
+    {
+      "id": "src/app/syntax-colors.test.ts > color picker > Esc gives the first color back; swatches pick at once; duplicates shown once",
+      "status": "PASS"
+    },
+    {
+      "id": "src/app/syntax-colors.test.ts > color picker > the hex field accepts #rgb and #rrggbb only",
+      "status": "PASS"
+    },
+    {
+      "id": "src/app/syntax-colors.test.ts > the command > opens the tab",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/editor/palettes.test.ts > categories > are 32, unique, each with a variable and a fallback chain to a theme token",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/editor/palettes.test.ts > categories > with no palette every tag shows the theme token it showed before",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/editor/palettes.test.ts > categories > the most specific category wins",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/editor/palettes.test.ts > palette model > parses, keeps what is valid, lists the rest",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/editor/palettes.test.ts > palette model > serializes in a fixed order and reads back the same",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/editor/palettes.test.ts > stylesheet > is empty without colors; general colors on the root, exceptions on one language",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/editor/palettes.test.ts > stylesheet > stacks layers: a higher layer's general color also beats a lower layer's exception",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/editor/palettes.test.ts > editors > carry the language they are highlighted as",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/editor/palettes.test.ts > headings and links > keep their theme color as well as bold and underline",
+      "status": "PASS"
+    },
+    {
+      "id": "verify",
+      "status": "PASS"
+    }
+  ]
+}

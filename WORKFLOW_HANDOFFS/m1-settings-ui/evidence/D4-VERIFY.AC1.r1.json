@@ -1,0 +1,20 @@
+{
+  "schema": 1,
+  "task_id": "m1-settings-ui",
+  "plan_path": "WORKFLOW_HANDOFFS/m1-settings-ui/plan.r3.approved.json",
+  "plan_sha256": "d3a92f7029101eb60cd47ad0bf4bee13735fb4566a4cc182925aa80494d612d9",
+  "step_id": "D4-VERIFY",
+  "criterion_ref": "AC1",
+  "command": "npx vitest run src/lib/settings",
+  "cwd": ".",
+  "started_at": "2026-12-14T09:25:43Z",
+  "duration_seconds": 2.673,
+  "exit_code": 0,
+  "timed_out": false,
+  "output_tail": "\n RUN  v5.1.2 <repo>\n\n\n Test Files  6 passed (6)\n      Tests  125 passed (125)\n   Start at  10:25:44\n   Duration  1.56s (environment 82%, transform 7%, import 6%, setup 3%, tests 2%, worker 1%)\n\n",
+  "output_sha256": "4fa7b32e493a91bb15c2f6dffdf07baeea7674bba12a8efd214364b6dcc80fe6",
+  "match": {
+    "exit_code": 0
+  },
+  "match_result": true
+}

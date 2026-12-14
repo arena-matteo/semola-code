@@ -6,6 +6,7 @@
       "enum": ["system", "light", "dark"],
       "default": "system",
       "scope": "window",
+      "section": "appearance",
       "title": "settings.ui.colorScheme.title",
       "description": "settings.ui.colorScheme",
       "enumLabels": {
@@ -18,6 +19,7 @@
       "type": "string",
       "default": "semola-classic",
       "scope": "application",
+      "section": "appearance",
       "title": "settings.ui.theme.title",
       "description": "settings.ui.theme"
     },
@@ -25,6 +27,7 @@
       "type": "string",
       "default": "",
       "scope": "application",
+      "section": "appearance",
       "title": "settings.editor.syntaxPalette.title",
       "description": "settings.editor.syntaxPalette"
     },
@@ -33,6 +36,7 @@
       "enum": ["custom", "native"],
       "default": "custom",
       "scope": "application",
+      "section": "appearance",
       "title": "settings.window.titleBarStyle.title",
       "description": "settings.window.titleBarStyle",
       "enumLabels": {
@@ -45,6 +49,7 @@
       "enum": ["system", "en", "it"],
       "default": "system",
       "scope": "application",
+      "section": "language",
       "title": "settings.ui.locale.title",
       "description": "settings.ui.locale",
       "enumLabels": {
@@ -57,6 +62,7 @@
       "type": "boolean",
       "default": true,
       "scope": "application",
+      "section": "log",
       "title": "settings.log.captureContent.title",
       "description": "settings.log.captureContent"
     },
@@ -65,6 +71,7 @@
       "enum": ["error", "warn", "info", "debug", "trace"],
       "default": "info",
       "scope": "application",
+      "section": "log",
       "title": "settings.log.level.title",
       "description": "settings.log.level",
       "enumLabels": {
@@ -81,6 +88,7 @@
       "minimum": 1,
       "maximum": 2048,
       "scope": "application",
+      "section": "files",
       "title": "settings.files.largeFileThresholdMB.title",
       "description": "settings.files.largeFileThresholdMB"
     },
@@ -90,6 +98,7 @@
       "minimum": 1,
       "maximum": 2048,
       "scope": "application",
+      "section": "files",
       "title": "settings.files.maxFileSizeMB.title",
       "description": "settings.files.maxFileSizeMB"
     },
@@ -98,6 +107,7 @@
       "enum": ["ask", "declined"],
       "default": "ask",
       "scope": "application",
+      "section": "advanced",
       "title": "settings.zenity.prompt.title",
       "description": "settings.zenity.prompt",
       "enumLabels": {
@@ -109,6 +119,7 @@
       "type": "boolean",
       "default": true,
       "scope": "application",
+      "section": "editor",
       "title": "settings.languages.learning.title",
       "description": "settings.languages.learning"
     },
@@ -116,6 +127,7 @@
       "type": "object",
       "default": {},
       "scope": "window",
+      "section": "editor",
       "title": "settings.files.associations.title",
       "description": "settings.files.associations"
     },
@@ -123,6 +135,7 @@
       "type": "array",
       "default": [".git", "node_modules", "target"],
       "scope": "window",
+      "section": "files",
       "title": "settings.files.watcherExclude.title",
       "description": "settings.files.watcherExclude"
     },
@@ -130,6 +143,7 @@
       "type": "boolean",
       "default": true,
       "scope": "window",
+      "section": "files",
       "title": "settings.explorer.showHiddenFiles.title",
       "description": "settings.explorer.showHiddenFiles"
     }

@@ -1,0 +1,20 @@
+{
+  "schema": 1,
+  "task_id": "m1-settings-ui",
+  "plan_path": "WORKFLOW_HANDOFFS/m1-settings-ui/plan.r2.approved.json",
+  "plan_sha256": "7791fdcf7bf8f2901e9b4522727f5a6b49beb1cdf39f6d126fc05ec4fa7958bd",
+  "step_id": "S3",
+  "criterion_ref": "AC3",
+  "command": "gh run list --branch feat/m1-settings-ui --workflow CI --limit 1",
+  "cwd": ".",
+  "started_at": "2026-12-13T19:58:45Z",
+  "duration_seconds": 0.967,
+  "exit_code": 0,
+  "timed_out": false,
+  "output_tail": "completed\tfailure\tfeat(settings): settings editor generated from the schema (T12)\tCI\tfeat/m1-settings-ui\tpull_request\t48085845609\t4s\t2026-12-08T14:48:38Z\n",
+  "output_sha256": "a1c07486ca70228f476d6b26eb35441f15b852676fadf4e5f3df63f767f2ae62",
+  "match": {
+    "exit_code": 0
+  },
+  "match_result": true
+}

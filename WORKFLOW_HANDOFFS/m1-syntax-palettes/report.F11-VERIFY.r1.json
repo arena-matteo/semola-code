@@ -1,0 +1,301 @@
+{
+  "schema_version": "2.0",
+  "task_id": "m1-syntax-palettes",
+  "handoff_id": "m1-syntax-palettes.report.F11-VERIFY.r1",
+  "revision": 1,
+  "created_at": "2026-12-13T18:10:18Z",
+  "stage": "report",
+  "producer": "Executor",
+  "consumer": "User",
+  "predecessor": {
+    "path": "WORKFLOW_HANDOFFS/m1-syntax-palettes/plan.r3.approved.json",
+    "handoff_id": "m1-syntax-palettes.plan.r3.approved",
+    "revision": 3,
+    "sha256": "acf9f51bdc496351465e414061b49602a833c64f95ae867aa2afc8f048b36191"
+  },
+  "intent": {
+    "objective": "An editor in the app for named syntax color palettes (TH-04): 32 categories with fallbacks, light and dark colors, general plus per-language exceptions, live preview with a contrast warning, an app-drawn color picker, a palette used over any color theme or saved as one theme family's adjustments, stored in the data directory, exported to and imported from a JSON file (also a VS Code theme's syntax colors).",
+    "task_class": "substantial"
+  },
+  "scope": {
+    "allowed_paths": [
+      "src",
+      "src-tauri",
+      "README.md",
+      "CHANGELOG.md",
+      "docs/ARCHITECTURE.md",
+      "docs/FEATURES.md",
+      "WORKFLOW_HANDOFFS/m1-syntax-palettes"
+    ],
+    "exclusions": [
+      "Font styles (bold, italic)",
+      "Whole-theme import (m2-theme-import)",
+      "Semantic highlighting from language servers",
+      "File icons (m1-file-icons)"
+    ],
+    "constraints": [
+      "Categories only where a Lezer tag or modifier tells them apart, each falling back to a broader one and finally to the theme's color",
+      "With no palette nothing changes on screen",
+      "A language exception never changes another language",
+      "Order: theme colors < the active family's adjustments < the active palette (owner: both uses)",
+      "Palette files only in <data>/syntax-palettes, atomic writes, validated ids and sizes; the export only to the file the user picks",
+      "Imported files validated (size cap, JSON, colors), never executed",
+      "Contrast below 4.5:1 warned about, not blocked",
+      "No native color input or select in any component",
+      "No palette content in logs beyond ids and counts",
+      "IT and EN strings (parity test)",
+      "Verification commands are single exact commands",
+      "Every edited file must be inside the current step's paths",
+      "Merge only after green CI on the three systems and the owner's check",
+      "No-reply identity only",
+      "CR-001 (revision 2): only the Syntax Colors tab, one log value, their tests, strings and docs change; palette files, the setting, the order of layers, the categories, the color picker and the export/import formats unchanged",
+      "CR-001 (revision 3): a regression test only; the r2 certificate gaps (G5 order, G8 impact) closed by a new short cycle, F8-CERT superseded"
+    ]
+  },
+  "context": {
+    "facts": [],
+    "assumptions": [],
+    "blocking_unknowns": []
+  },
+  "artifacts": [
+    {
+      "id": "PLAN",
+      "path": "WORKFLOW_HANDOFFS/m1-syntax-palettes/plan.r3.approved.json",
+      "purpose": "Approved plan executed by this report",
+      "sha256": "acf9f51bdc496351465e414061b49602a833c64f95ae867aa2afc8f048b36191"
+    }
+  ],
+  "acceptance_criteria": [
+    {
+      "id": "AC1",
+      "condition": "THINK 1, 2: 32 categories as CSS variables with fallbacks to the 17 theme tokens, syntax.ts mapping each tag to its category, editors carrying data-language, the palette model (parse, validate, serialize) and its stylesheet (general and per-language rules, light and dark); nothing changes on screen without a palette; tests; npm run verify passes.",
+      "verification": {
+        "kind": "command",
+        "instruction": "npm run verify",
+        "expected_result": "exit 0",
+        "match": {
+          "exit_code": 0
+        }
+      }
+    },
+    {
+      "id": "AC2",
+      "condition": "THINK 3, 4: Rust list/write/delete of <data>/syntax-palettes (limits, ids, atomic) through the gateway with the contract test and bindings; IPC client; setting editor.syntaxPalette; the controller applying theme < adjustments < active palette at once and logging ids; tests; npm run verify passes.",
+      "verification": {
+        "kind": "command",
+        "instruction": "npm run verify",
+        "expected_result": "exit 0",
+        "match": {
+          "exit_code": 0
+        }
+      }
+    },
+    {
+      "id": "AC3",
+      "condition": "THINK 5, 6, 8: the Syntax Colors tab (palettes list and actions, scope General or a language, 32 categories with light and dark colors, inherited colors, preview samples, contrast warnings, use, save as a family's adjustments, autosave), the command and the Settings link, the app-drawn color picker (keyboard, ARIA), IT/EN, no native color input; tests; npm run verify passes.",
+      "verification": {
+        "kind": "command",
+        "instruction": "npm run verify",
+        "expected_result": "exit 0",
+        "match": {
+          "exit_code": 0
+        }
+      }
+    },
+    {
+      "id": "AC4",
+      "condition": "THINK 7: export through pick_save_file and write_file; import through pick_open_file and read_file of our format or a VS Code theme's tokenColors and semanticTokenColors, with a report; validation and size cap; events without content; tests; npm run verify passes.",
+      "verification": {
+        "kind": "command",
+        "instruction": "npm run verify",
+        "expected_result": "exit 0",
+        "match": {
+          "exit_code": 0
+        }
+      }
+    },
+    {
+      "id": "AC5",
+      "condition": "THINK 10: README, ARCHITECTURE, CHANGELOG, FEATURES TH-04 delivered; npm run verify passes.",
+      "verification": {
+        "kind": "command",
+        "instruction": "npm run verify",
+        "expected_result": "exit 0",
+        "match": {
+          "exit_code": 0
+        }
+      }
+    },
+    {
+      "id": "AC6",
+      "condition": "THINK 11: the owner's check recorded; PR into env/dev, CI green on Ubuntu, macOS and Windows, squash-merge.",
+      "verification": {
+        "kind": "command",
+        "instruction": "gh run list --branch feat/m1-syntax-palettes --workflow CI --limit 1",
+        "expected_result": "the latest run is listed",
+        "match": {
+          "exit_code": 0
+        }
+      }
+    },
+    {
+      "id": "CR1",
+      "condition": "CR-001 THINK r2 12, 13, 15, 16: a Light/Dark switch with one preview for the chosen variant; ten essential categories shown and the other 22 under More categories; one Apply to drop-down per palette (Not applied, All themes, Only <active family>) replacing Use and Adjustments, the list showing each palette's state; palette.import source palette-file; IT/EN; tests; npm run verify passes.",
+      "verification": {
+        "kind": "command",
+        "instruction": "npm run verify",
+        "expected_result": "exit 0",
+        "match": {
+          "exit_code": 0
+        }
+      }
+    },
+    {
+      "id": "CR2",
+      "condition": "CR-001 THINK r2 14: hovering a token in the preview names its category; a click selects that category (More categories opens if needed, the row is highlighted and scrolled to) and opens its color picker; plain text does nothing; tests; npm run verify passes.",
+      "verification": {
+        "kind": "command",
+        "instruction": "npm run verify",
+        "expected_result": "exit 0",
+        "match": {
+          "exit_code": 0
+        }
+      }
+    },
+    {
+      "id": "CR3",
+      "condition": "CR-001 THINK r2 17: README Syntax colors and the CHANGELOG entry describe the simpler tab; npm run verify passes.",
+      "verification": {
+        "kind": "command",
+        "instruction": "npm run verify",
+        "expected_result": "exit 0",
+        "match": {
+          "exit_code": 0
+        }
+      }
+    },
+    {
+      "id": "CR4",
+      "condition": "CR-001: the owner's check of the simpler tab recorded; the PR into env/dev green on Ubuntu, macOS and Windows.",
+      "verification": {
+        "kind": "command",
+        "instruction": "gh run list --branch change/m1-syntax-palettes-ux --workflow CI --limit 1",
+        "expected_result": "the latest run is listed",
+        "match": {
+          "exit_code": 0
+        }
+      }
+    },
+    {
+      "id": "REG1",
+      "condition": "CR-001: the suite palettes-ux (every test of the palette test files by name and npm run verify) has no check that passed before and not after.",
+      "verification": {
+        "kind": "command",
+        "instruction": "bash WORKFLOW_HANDOFFS/m1-syntax-palettes/change/checks/run_suite.sh post WORKFLOW_HANDOFFS/m1-syntax-palettes/change/runs/post.r2.json",
+        "expected_result": "exit 0, every check PASS",
+        "match": {
+          "exit_code": 0
+        }
+      }
+    },
+    {
+      "id": "CR5",
+      "condition": "CR-001 THINK r3 19: src/app/syntax-colors-workbench.test.ts: in the mounted workbench, opening Settings and Syntax Colors keeps the side bar; Light/Dark in the tab writes no setting and leaves the app's scheme as it was; the preview takes the chosen variant; npm run verify passes.",
+      "verification": {
+        "kind": "command",
+        "instruction": "npm run verify",
+        "expected_result": "exit 0",
+        "match": {
+          "exit_code": 0
+        }
+      }
+    }
+  ],
+  "approval": {
+    "status": "pending",
+    "evidence": null
+  },
+  "payload": {
+    "plan_ref": "PLAN",
+    "step_id": "F11-VERIFY",
+    "status": "PASS",
+    "correction_cycles": 0,
+    "changed_paths": [],
+    "results": [
+      {
+        "criterion_ref": "AC1",
+        "status": "PASS",
+        "evidence": "exit_code=0; output_sha256=4102c6969aa54ca84e99762ba5c33a5c323dddd88e5b427272441988d10a89be; re-verification of the reopened S1-S5 and F2-F5 after the last change step (F10-CHANGE): npm run verify exit 0 for each criterion (988 tests, Rust tests, lint, formatting, architecture check).",
+        "evidence_ref": {
+          "path": "WORKFLOW_HANDOFFS/m1-syntax-palettes/evidence/F11-VERIFY.AC1.r1.json",
+          "sha256": "f49e5306133b2fcdb0b1f4d64ea254f486e14cb23d1f856def524f2165d02ec8"
+        }
+      },
+      {
+        "criterion_ref": "AC2",
+        "status": "PASS",
+        "evidence": "exit_code=0; output_sha256=b977a0e75e589c8f09d72fc15c09cb0f6fa220df319d8f848079ceefc1a3292b; re-verification of the reopened S1-S5 and F2-F5 after the last change step (F10-CHANGE): npm run verify exit 0 for each criterion (988 tests, Rust tests, lint, formatting, architecture check).",
+        "evidence_ref": {
+          "path": "WORKFLOW_HANDOFFS/m1-syntax-palettes/evidence/F11-VERIFY.AC2.r1.json",
+          "sha256": "ba5c70c4ddef0baf38735bb4be95f6e2f57bf06e717a6e223888078d1d01ef29"
+        }
+      },
+      {
+        "criterion_ref": "AC3",
+        "status": "PASS",
+        "evidence": "exit_code=0; output_sha256=4cc2fc95986e00698c796c31b302892d0030cbfe92c0bd02757523f49a745b39; re-verification of the reopened S1-S5 and F2-F5 after the last change step (F10-CHANGE): npm run verify exit 0 for each criterion (988 tests, Rust tests, lint, formatting, architecture check).",
+        "evidence_ref": {
+          "path": "WORKFLOW_HANDOFFS/m1-syntax-palettes/evidence/F11-VERIFY.AC3.r1.json",
+          "sha256": "d24c7abaf42be9d746b5bbab529cdf1fbea8a36334dbc026bbb66d479775a107"
+        }
+      },
+      {
+        "criterion_ref": "AC4",
+        "status": "PASS",
+        "evidence": "exit_code=0; output_sha256=66e88a428641b561a4b2a7b744cdd6ba4dddc6a79cb40db29511869577921387; re-verification of the reopened S1-S5 and F2-F5 after the last change step (F10-CHANGE): npm run verify exit 0 for each criterion (988 tests, Rust tests, lint, formatting, architecture check).",
+        "evidence_ref": {
+          "path": "WORKFLOW_HANDOFFS/m1-syntax-palettes/evidence/F11-VERIFY.AC4.r1.json",
+          "sha256": "bcd1a38fb4f53c6d686087f32227b135d9f40e5d7dd17d17ef2ec79bd5e5cf86"
+        }
+      },
+      {
+        "criterion_ref": "AC5",
+        "status": "PASS",
+        "evidence": "exit_code=0; output_sha256=a3e972581fa5b1a0d1fd7608b1c30147ac9cd39d04a14e6f4afacdd5a96dc35d; re-verification of the reopened S1-S5 and F2-F5 after the last change step (F10-CHANGE): npm run verify exit 0 for each criterion (988 tests, Rust tests, lint, formatting, architecture check).",
+        "evidence_ref": {
+          "path": "WORKFLOW_HANDOFFS/m1-syntax-palettes/evidence/F11-VERIFY.AC5.r1.json",
+          "sha256": "1939f51b12f97554d58daa76a15aade799857120c31a1df8a9236bdef8db0fee"
+        }
+      },
+      {
+        "criterion_ref": "CR1",
+        "status": "PASS",
+        "evidence": "exit_code=0; output_sha256=c38f9aa0f8495b6d11f62cd82c0ec184dfc5ec70ca77d1624ffb8d939a13fe19; re-verification of the reopened S1-S5 and F2-F5 after the last change step (F10-CHANGE): npm run verify exit 0 for each criterion (988 tests, Rust tests, lint, formatting, architecture check).",
+        "evidence_ref": {
+          "path": "WORKFLOW_HANDOFFS/m1-syntax-palettes/evidence/F11-VERIFY.CR1.r1.json",
+          "sha256": "2d125a09a3804b95d99304cb8077c26346b2eaff9fe29cbf0b9d853e647da7d2"
+        }
+      },
+      {
+        "criterion_ref": "CR2",
+        "status": "PASS",
+        "evidence": "exit_code=0; output_sha256=77f0f6df971c4c4da1b9a0f6e96bd3e052e053ae237919722ee6ca3caf8108da; re-verification of the reopened S1-S5 and F2-F5 after the last change step (F10-CHANGE): npm run verify exit 0 for each criterion (988 tests, Rust tests, lint, formatting, architecture check).",
+        "evidence_ref": {
+          "path": "WORKFLOW_HANDOFFS/m1-syntax-palettes/evidence/F11-VERIFY.CR2.r1.json",
+          "sha256": "85a464c8fa3e052f03347045ecdf99d5a698c611deee37e1f07b632fa1f39c70"
+        }
+      },
+      {
+        "criterion_ref": "CR3",
+        "status": "PASS",
+        "evidence": "exit_code=0; output_sha256=b2b82ca997a66b97b84a432cbec8d3a5dd606636c00c73e5a66462d1dfaadf15; re-verification of the reopened S1-S5 and F2-F5 after the last change step (F10-CHANGE): npm run verify exit 0 for each criterion (988 tests, Rust tests, lint, formatting, architecture check).",
+        "evidence_ref": {
+          "path": "WORKFLOW_HANDOFFS/m1-syntax-palettes/evidence/F11-VERIFY.CR3.r1.json",
+          "sha256": "2b61c03fa2507f5c356a29db8170e3cd182fe5f51d38c3d758e7b4dac6e29940"
+        }
+      }
+    ],
+    "next_step": "F12-POST"
+  },
+  "next_action": "Human reviews the report; the next step starts only on an explicit go-ahead."
+}

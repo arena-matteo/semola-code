@@ -6,7 +6,13 @@
 import { t } from "../i18n";
 import { CATALOGS } from "../i18n/locales";
 import type { SettingsIssue } from "./resolve";
-import { SCHEMA, type SettingSpec, type SettingsSchema } from "./schema";
+import {
+  SCHEMA,
+  SECTIONS,
+  type SettingSection,
+  type SettingSpec,
+  type SettingsSchema,
+} from "./schema";
 import { isPlainObject, validate, type InvalidReason } from "./validate";
 
 /** select: enum; checkbox: boolean; number: integer or number; text: string; json: edit in settings.json. */
@@ -124,4 +130,20 @@ export function parseInput(spec: SettingSpec, raw: string): Parsed {
   }
   const reason = validate(value, spec);
   return reason ? { ok: false, reason } : { ok: true, value };
+}
+
+export interface SettingGroup {
+  section: SettingSection;
+  rows: SettingRow[];
+}
+
+/**
+ * The rows by section, in the sections' order (rows keep their order inside); sections without
+ * rows are left out. A row without a section goes to "advanced".
+ */
+export function groupRows(rows: readonly SettingRow[]): SettingGroup[] {
+  return SECTIONS.map((section) => ({
+    section,
+    rows: rows.filter((row) => (row.spec.section ?? "advanced") === section),
+  })).filter((group) => group.rows.length > 0);
 }
