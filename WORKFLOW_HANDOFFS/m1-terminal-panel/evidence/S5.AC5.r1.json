@@ -1,0 +1,21 @@
+{
+  "schema": 1,
+  "task_id": "m1-terminal-panel",
+  "plan_path": "WORKFLOW_HANDOFFS/m1-terminal-panel/plan.r2.approved.json",
+  "plan_sha256": "e18d3f880e2abb882452dad8fd4bc7d688e528e359438e1b2c705c06bfe84e2f",
+  "step_id": "S5",
+  "criterion_ref": "AC5",
+  "command": "gh run list --branch feat/m1-terminal-panel --workflow CI --limit 1 --json conclusion --jq .[0].conclusion",
+  "cwd": ".",
+  "started_at": "2026-12-14T14:38:11Z",
+  "duration_seconds": 1.342,
+  "exit_code": 0,
+  "timed_out": false,
+  "output_tail": "success\n",
+  "output_sha256": "81b2bd4ea98c8db66554fbc8d7637a1a69a130f331feb732b75caab4c4868fd5",
+  "match": {
+    "exit_code": 0,
+    "regex": "^success"
+  },
+  "match_result": true
+}

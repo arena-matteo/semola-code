@@ -64,6 +64,7 @@
       "lib/explorer": "feature",
       "lib/workspace": "feature",
       "lib/statusbar": "feature",
+      "lib/terminal": "feature",
       "lib/commands": "platform",
       "lib/contributions": "platform",
       "lib/settings": "platform",

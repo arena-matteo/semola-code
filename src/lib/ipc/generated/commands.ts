@@ -45,6 +45,7 @@ export interface Commands {
   terminal_resize: { args: { id: string; cols: number; rows: number }; result: void };
   terminal_ack: { args: { id: string; bytes: number }; result: void };
   terminal_kill: { args: { id: string }; result: void };
+  open_url: { args: { url: string }; result: void };
 }
 
 export type CommandName = keyof Commands;

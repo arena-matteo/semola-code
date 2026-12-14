@@ -257,6 +257,7 @@ pub fn commands() -> Vec<Command> {
             VOID,
         ),
         cmd("terminal_kill", vec![arg("id", s())], VOID),
+        cmd("open_url", vec![arg("url", s())], VOID),
     ]
 }
 
@@ -537,6 +538,6 @@ mod tests {
         unique.sort();
         unique.dedup();
         assert_eq!(unique.len(), names.len());
-        assert_eq!(names.len(), 41);
+        assert_eq!(names.len(), 42);
     }
 }

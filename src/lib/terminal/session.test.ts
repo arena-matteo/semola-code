@@ -1,0 +1,164 @@
+import { describe, expect, it, vi } from "vitest";
+import type { SpawnOptions, TerminalEvent, TerminalHandle } from "../ipc/terminal";
+import { TerminalSession, type Screen, type Spawn } from "./session";
+
+class FakeScreen implements Screen {
+  cols = 80;
+  rows = 24;
+  text = "";
+  write(data: string, done?: () => void): void {
+    this.text += data;
+    done?.();
+  }
+}
+
+interface Started {
+  options: SpawnOptions;
+  emit: (e: TerminalEvent) => void;
+  handle: TerminalHandle & {
+    writes: string[];
+    acks: string[];
+    sizes: [number, number][];
+    kills: number;
+  };
+}
+
+function fakeSpawn(beforeReturn?: (emit: (e: TerminalEvent) => void) => void) {
+  const started: Started[] = [];
+  const spawn: Spawn = async (options, onEvent) => {
+    const n = started.length + 1;
+    const handle = {
+      id: `t${n}`,
+      writes: [] as string[],
+      acks: [] as string[],
+      sizes: [] as [number, number][],
+      kills: 0,
+      write: async (d: string) => void handle.writes.push(d),
+      resize: async (c: number, r: number) => void handle.sizes.push([c, r]),
+      ack: async (d: string) => void handle.acks.push(d),
+      kill: async () => {
+        handle.kills += 1;
+      },
+    };
+    beforeReturn?.(onEvent);
+    started.push({ options, emit: onEvent, handle });
+    return handle;
+  };
+  return { spawn, started };
+}
+
+const exited = (code: number) => `ended ${code}`;
+
+describe("terminal session", () => {
+  it("starts in the working folder at the screen's size and logs the open", async () => {
+    const { spawn, started } = fakeSpawn();
+    const log = vi.fn(async () => undefined);
+    const s = new TerminalSession(new FakeScreen(), { cwd: "/w/root", exited, spawn, log });
+    await s.start();
+    expect(started[0].options).toEqual({ cwd: "/w/root", cols: 80, rows: 24 });
+    expect(s.state).toBe("running");
+    expect(log).toHaveBeenCalledWith("terminal.open", { id: "t1", cwd: "root" });
+
+    const home = fakeSpawn();
+    await new TerminalSession(new FakeScreen(), { exited, spawn: home.spawn, log }).start();
+    expect("cwd" in home.started[0].options).toBe(false);
+  });
+
+  it("writes output and acknowledges it once written; sends input and sizes", async () => {
+    const { spawn, started } = fakeSpawn();
+    const screen = new FakeScreen();
+    const s = new TerminalSession(screen, { exited, spawn, log: async () => undefined });
+    await s.start();
+    const t = started[0];
+    t.emit({ kind: "data", data: "$ " });
+    expect(screen.text).toBe("$ ");
+    expect(t.handle.acks).toEqual(["$ "]);
+    s.input("ls\r");
+    s.resize(100, 30);
+    expect(t.handle.writes).toEqual(["ls\r"]);
+    expect(t.handle.sizes).toEqual([[100, 30]]);
+  });
+
+  it("acknowledges output that came before the spawn returned", async () => {
+    const { spawn, started } = fakeSpawn((emit) => emit({ kind: "data", data: "early" }));
+    const screen = new FakeScreen();
+    await new TerminalSession(screen, { exited, spawn, log: async () => undefined }).start();
+    expect(screen.text).toBe("early");
+    expect(started[0].handle.acks).toEqual(["early"]);
+  });
+
+  it("after the end shows the line, and the next key starts a new shell (owner's decision)", async () => {
+    const { spawn, started } = fakeSpawn();
+    const screen = new FakeScreen();
+    const log = vi.fn(async () => undefined);
+    const s = new TerminalSession(screen, { cwd: "/w", exited, spawn, log });
+    await s.start();
+    started[0].emit({ kind: "exit", code: 3 });
+    expect(s.state).toBe("exited");
+    expect(screen.text).toContain("ended 3");
+    s.input("x");
+    await vi.waitFor(() => expect(s.state).toBe("running"));
+    expect(started).toHaveLength(2);
+    expect(started[1].options.cwd).toBe("/w");
+    expect(started[0].handle.writes).toEqual([]);
+    expect(started[1].handle.writes).toEqual([]);
+    expect(log).toHaveBeenLastCalledWith("terminal.restart", { id: "t2", cwd: "root" });
+  });
+
+  it("kill ends the shell through Rust; dispose kills and writes nothing more", async () => {
+    const { spawn, started } = fakeSpawn();
+    const screen = new FakeScreen();
+    const s = new TerminalSession(screen, { exited, spawn, log: async () => undefined });
+    await s.start();
+    await s.kill();
+    expect(started[0].handle.kills).toBe(1);
+    s.dispose();
+    expect(started[0].handle.kills).toBe(2);
+    started[0].emit({ kind: "data", data: "late" });
+    expect(screen.text).toBe("");
+    expect(s.state).toBe("disposed");
+  });
+
+  it("shows why the shell could not start, and a key tries again", async () => {
+    let fail = true;
+    const { spawn: ok } = fakeSpawn();
+    const spawn: Spawn = async (o, e) => {
+      if (fail) throw { code: "pty", message: "no pty" };
+      return ok(o, e);
+    };
+    const screen = new FakeScreen();
+    const s = new TerminalSession(screen, { exited, spawn, log: async () => undefined });
+    await s.start();
+    expect(screen.text).toContain("no pty");
+    expect(s.state).toBe("exited");
+    fail = false;
+    s.input("a");
+    await vi.waitFor(() => expect(s.state).toBe("running"));
+  });
+
+  it("is ready once per shell, after it runs and has shown output, in either order", async () => {
+    const early = fakeSpawn((emit) => emit({ kind: "data", data: "$ " }));
+    const ready = vi.fn();
+    const log = vi.fn(async () => undefined);
+    const a = new TerminalSession(new FakeScreen(), { exited, spawn: early.spawn, log, ready });
+    await a.start();
+    expect(ready).toHaveBeenCalledTimes(1);
+    early.started[0].emit({ kind: "data", data: "more" });
+    expect(ready).toHaveBeenCalledTimes(1);
+
+    const late = fakeSpawn();
+    const ready2 = vi.fn();
+    const b = new TerminalSession(new FakeScreen(), {
+      exited,
+      spawn: late.spawn,
+      log,
+      ready: ready2,
+    });
+    await b.start();
+    expect(ready2).not.toHaveBeenCalled();
+    late.started[0].emit({ kind: "data", data: "$ " });
+    expect(ready2).toHaveBeenCalledTimes(1);
+    b.input("echo hi\r");
+    expect(late.started[0].handle.writes).toEqual(["echo hi\r"]);
+  });
+});

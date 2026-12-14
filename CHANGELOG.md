@@ -147,6 +147,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - New commands `question_support` and `discard_and_close`; `AppInfo.nativeQuestions`.
 - Module architecture (ADR-0002, `docs/ARCHITECTURE.md`): layers FE → gateway → lib-BE4FE → core, decided by the owner, and `npm run check:layers` in `npm run verify`, with a baseline of today's violations that may only shrink; refactor tasks A1–A4 in the roadmap.
 - Terminal back end (m1-terminal-backend, TM-01; the panel comes with m1-terminal-panel): the new crate `semola-pty` (`portable-pty` 0.9.0) starts this system's default shell on a pseudo-terminal (`$SHELL -l` or `/bin/sh -l` on macOS and Linux; `pwsh`, `powershell` or `cmd` on Windows 10 1809+) in a workspace folder or the home folder, writes, resizes and kills, with watermark flow control. New commands `terminal_spawn` (output on a Tauri channel), `terminal_write`, `terminal_resize`, `terminal_ack`, `terminal_kill`; the front end never chooses the program. Every terminal ends when the main window closes or the app exits. Each terminal's input and output are logged locally in `<data>/logs/terminal/`, redacted, with input after a password prompt hidden. Log events `terminal.spawn`, `terminal.exit`, `terminal.kill`, `terminal.killAll`, `terminal.cwdRefused`, `terminal.logError`. TypeScript client `src/lib/ipc/terminal.ts`.
+- Integrated terminal (m1-terminal-panel, TM-01): the panel's Terminal tab runs the shell with xterm.js (`@xterm/xterm` 6.0.0 and the addons fit, search, web-links and unicode11, MIT), loaded only on first use.
+  - Starts the first time the tab is shown, after the window is drawn and the command line's folders and files are open, in the workspace folder holding the active file (else the first folder, else home); it keeps running while the panel is hidden or shows Output.
+  - When the shell ends, a line gives the exit code and any key starts a new one.
+  - Keys as in VS Code: copy Ctrl+Shift+C, paste Ctrl+Shift+V, find Ctrl+F (Cmd+C, Cmd+V, Cmd+F on macOS); the palette, Quick Open, Toggle Panel and Ctrl+\` stay the app's; the rest goes to the shell.
+  - Find bar (next, previous, Escape), clickable http/https links opened in the browser through the new Rust command `open_url` (other schemes refused), colors from the theme and VS Code's ANSI palettes.
+  - Commands Toggle Terminal (Ctrl+\`), Clear, Kill the Active Terminal, Find; English and Italian texts. The panel's "arrives with a later release" text is gone.
+  - Log events `terminal.open`, `terminal.restart`, `terminal.link {host}`, `terminal.viewError`.
+  - `AppInfo.e2eTerminalInput`, from `SEMOLA_E2E_TERMINAL_INPUT` in debug builds only, and `scripts/e2e/terminal.py` (`--keys` with xdotool, `--input`), run by CI on the three systems.
 
 ### Changed
 

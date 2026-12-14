@@ -41,6 +41,31 @@ pub struct AppInfo {
     /// Whether the OS shows the save and close questions; false on Linux without zenity, where
     /// the front end asks them itself (xdg-portal-dialogs).
     pub native_questions: bool,
+    /// Debug builds only (m1-terminal-panel, THINK decision 4): a line the front end types once
+    /// into the terminal it shows at start, from `SEMOLA_E2E_TERMINAL_INPUT`, for the end-to-end
+    /// check. Release builds never set it: the code reading the variable is not compiled there.
+    #[cfg_attr(test, ts(optional))]
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub e2e_terminal_input: Option<String>,
+}
+
+/// The variable naming the e2e line (debug builds only).
+pub const E2E_TERMINAL_INPUT: &str = "SEMOLA_E2E_TERMINAL_INPUT";
+
+/// The e2e line from the variable's value: an empty value is none.
+pub fn e2e_input_from(value: Option<String>) -> Option<String> {
+    value.filter(|v| !v.is_empty())
+}
+
+#[cfg(debug_assertions)]
+fn e2e_terminal_input() -> Option<String> {
+    e2e_input_from(std::env::var(E2E_TERMINAL_INPUT).ok())
+}
+
+/// Release builds: the variable is never read.
+#[cfg(not(debug_assertions))]
+fn e2e_terminal_input() -> Option<String> {
+    None
 }
 
 /// Builds the `get_app_info` payload.
@@ -52,6 +77,7 @@ pub fn app_info(version: &str, os: &str, data_dir: &Resolved, native_questions: 
         data_dir_is_portable: data_dir.is_portable(),
         data_dir_warnings: data_dir.warnings.clone(),
         native_questions,
+        e2e_terminal_input: None,
     }
 }
 
@@ -60,12 +86,16 @@ pub fn get_app_info<R: tauri::Runtime>(
     app: tauri::AppHandle<R>,
     state: State<'_, Session>,
 ) -> AppInfo {
-    app_info(
+    let info = app_info(
         &app.package_info().version.to_string(),
         std::env::consts::OS,
         &state.data_dir,
         semola_dialogs::questions::native_questions(),
-    )
+    );
+    AppInfo {
+        e2e_terminal_input: e2e_terminal_input(),
+        ..info
+    }
 }
 
 /// The files named on the command line, once (later calls get none).
@@ -219,5 +249,31 @@ mod tests {
                 "nativeQuestions": false
             })
         );
+    }
+
+    #[test]
+    fn the_e2e_terminal_line_is_read_only_in_debug_builds_and_never_empty() {
+        assert_eq!(e2e_input_from(None), None);
+        assert_eq!(e2e_input_from(Some(String::new())), None);
+        assert_eq!(
+            e2e_input_from(Some("echo x\r".into())),
+            Some("echo x\r".into())
+        );
+        let info = AppInfo {
+            e2e_terminal_input: Some("ls\r".into()),
+            ..app_info("0.0.0", "linux", &fallback(), false)
+        };
+        let value = serde_json::to_value(info).unwrap();
+        assert_eq!(value["e2eTerminalInput"], "ls\r");
+        // Only this test touches the variable. Debug builds read it; release builds compile the
+        // variant that never does.
+        std::env::set_var(E2E_TERMINAL_INPUT, "pwd\r");
+        let read = e2e_terminal_input();
+        std::env::remove_var(E2E_TERMINAL_INPUT);
+        if cfg!(debug_assertions) {
+            assert_eq!(read, Some("pwd\r".into()));
+        } else {
+            assert_eq!(read, None);
+        }
     }
 }

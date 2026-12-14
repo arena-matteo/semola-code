@@ -1,7 +1,7 @@
 <script lang="ts">
   // The workbench shell: activity bar, side bar, editor area, panel and status bar,
   // with two splitters. Layout state lives in the layout store (single source of truth).
-  import { onMount, untrack } from "svelte";
+  import { onMount, tick, untrack } from "svelte";
   import { t } from "../lib/i18n";
   import type { AppInfo } from "../lib/ipc/types";
   import ActivityBar from "./ActivityBar.svelte";
@@ -63,6 +63,9 @@
   import { getLogInfo, openLogsFolder } from "../lib/ipc/log";
   import type { LogInfo } from "../lib/ipc/types";
   import Panel from "./Panel.svelte";
+  import TerminalView from "../lib/terminal/TerminalView.svelte";
+  import { terminalCommands } from "../lib/terminal/commands";
+  import { activeRoot } from "../lib/terminal/root";
   import Sidebar from "./Sidebar.svelte";
   import Explorer from "../lib/explorer/Explorer.svelte";
   import { explorer as appExplorer, type ExplorerTree } from "../lib/explorer/tree";
@@ -117,6 +120,9 @@
   interface Props {
     info: AppInfo | null;
     error: string | null;
+    /** Settles once the command line's folders and files are open (App); the terminal waits for
+     * it, so it starts in their folder. */
+    startup?: Promise<unknown>;
     /** Injected in tests; the app uses its single layout store, the activity log and the real platform. */
     store?: LayoutStore;
     log?: LogFn;
@@ -174,6 +180,7 @@
     windowControls = tauriWindow,
     titleBarStyle = appTitleBarStyle,
     titleBarNext = appTitleBarNext,
+    startup = Promise.resolve(),
   }: Props = $props();
   const customTitleBar = $derived($titleBarStyle === "custom");
   // A changed title bar applies at the next start: said once per change.
@@ -926,9 +933,44 @@
 
   // The handlers live in src/app/commands, one module per area (A4, THINK decision 5); the
   // workbench gives them its context, and keeps the state its views are bound to.
+  // The terminal (m1-terminal-panel, THINK decision 3): started the first time the panel shows
+  // the Terminal tab, in the active root, and kept mounted (its shell running) while the panel is
+  // hidden or shows Output.
+  let terminalOpened = $state(false);
+  let terminalCwd: string | undefined = $state();
+  let terminalFocus = $state(false);
+  let terminalView: ReturnType<typeof TerminalView> | undefined = $state();
+  // Not before the first paint (xterm and the shell stay out of the start: startup budget) and the
+  // command line's folders and files (the working folder is theirs), even when the panel opens on
+  // the Terminal tab.
+  let painted = $state(false);
+
+  $effect(() => {
+    if (!painted || terminalOpened) return;
+    if (!current.panelVisible || current.activePanelTab !== "terminal") return;
+    untrack(() => {
+      terminalCwd = activeRoot(workspace.state().folders, documents.current()?.path);
+      terminalOpened = true;
+    });
+  });
+
+  function showTerminal(): void {
+    terminalFocus = true;
+    actions.selectPanelTab("terminal");
+    void tick().then(() => terminalView?.focus());
+  }
+
   function registerCommands(): () => void {
     return registerHandlers(commands, [
       layoutCommands(() => actions, openPalette),
+      terminalCommands({
+        terminalShown: () => current.panelVisible && current.activePanelTab === "terminal",
+        showTerminal,
+        hidePanel: () => {
+          if (current.panelVisible) actions.toggle("panel", "keyboard");
+        },
+        terminal: () => terminalView ?? null,
+      }),
       fileCommands(files),
       preferenceCommands(ctx, openSettings, files, runSwitchLanguage, openSyntaxColors),
       languageCommands(
@@ -1037,7 +1079,17 @@
       .then((result) => (logInfo = result))
       .catch(() => (logInfo = null));
     window.addEventListener("keydown", onkeydown);
-    afterNextPaint(() => reportReady("workbench.ready"));
+    const paint = new Promise<void>((resolve) =>
+      afterNextPaint(() => {
+        reportReady("workbench.ready");
+        resolve();
+      }),
+    );
+    void Promise.all([paint, startup.catch(() => undefined)]).then(() => {
+      painted = true;
+      // Debug builds' e2e check (THINK decision 4): the terminal is shown at start.
+      if (info?.e2eTerminalInput) showTerminal();
+    });
     // The tree follows the workspace's folders; a single folder opens expanded, as in VS Code.
     const stopWorkspace = workspace.subscribe((state) => {
       tree.setRoots(state.folders, workspace.folderName);
@@ -1193,6 +1245,16 @@
           {/if}
         {/snippet}
       </EditorArea>
+      {#snippet terminalSnippet()}
+        <TerminalView
+          bind:this={terminalView}
+          cwd={terminalCwd}
+          {mac}
+          {bindings}
+          autofocus={terminalFocus}
+          e2eInput={info?.e2eTerminalInput}
+        />
+      {/snippet}
       {#if current.panelVisible}
         <Splitter
           orientation="horizontal"
@@ -1205,10 +1267,14 @@
           oncommit={() => actions.commitResize("panel")}
           onreset={() => store.resetPanel()}
         />
+      {/if}
+      {#if current.panelVisible || terminalOpened}
         <Panel
           tab={current.activePanelTab}
           height={current.panelHeight}
           toggleTitle={panelTitle}
+          hidden={!current.panelVisible}
+          terminal={terminalOpened ? terminalSnippet : undefined}
           onselect={(tab) => actions.selectPanelTab(tab)}
           onclose={() => actions.toggle("panel", "button")}
         />

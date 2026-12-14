@@ -6,6 +6,7 @@ import { editor } from "../lib/editor/contributions";
 import { workspace } from "../lib/workspace/contributions";
 import { explorer } from "../lib/explorer/contributions";
 import { statusbar } from "../lib/statusbar/contributions";
+import { terminal } from "../lib/terminal/contributions";
 import { workbench } from "./contributions/workbench";
 
 /**
@@ -19,6 +20,7 @@ export const CONTRIBUTIONS: readonly Contribution[] = [
   workspace,
   explorer,
   statusbar,
+  terminal,
 ];
 
 export const MERGED = installContributions(CONTRIBUTIONS);

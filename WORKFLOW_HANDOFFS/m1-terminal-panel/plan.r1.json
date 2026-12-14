@@ -1,0 +1,300 @@
+{
+  "schema_version": "2.0",
+  "task_id": "m1-terminal-panel",
+  "revision": 1,
+  "intent": {
+    "objective": "The integrated terminal in the bottom panel (TM-01): xterm.js 6 with fit, search, web-links and unicode11 (no WebGL), loaded lazily on first show, connected to the PTY back end with flow control; the active root as working folder; theme colors; copy, paste and app shortcuts as in VS Code; an exit message after which a key opens a new shell; commands toggle, clear, kill, find; links opened in the browser through a new open_url command; an end-to-end test with real keys on Linux and, through a debug-only start option, on the three CI systems.",
+    "task_class": "substantial"
+  },
+  "scope": {
+    "allowed_paths": [
+      "src",
+      "src-tauri",
+      "scripts/e2e",
+      ".github/workflows/ci.yml",
+      "package.json",
+      "package-lock.json",
+      "README.md",
+      "CHANGELOG.md",
+      "docs/ARCHITECTURE.md",
+      "docs/DEPENDENCIES.md",
+      "docs/FEATURES.md",
+      "WORKFLOW_HANDOFFS/m1-terminal-panel"
+    ],
+    "exclusions": [
+      "Multiple terminals, tabs and profiles (m2-terminal-profiles)",
+      "The WebGL renderer",
+      "ANSI colors per theme (themes have no ANSI tokens yet)",
+      "Shell integration (command decorations, cwd tracking)"
+    ],
+    "constraints": [
+      "xterm and its addons loaded only on the first show of the terminal (startup budget)",
+      "The front end never chooses the program; only the working folder (the active root)",
+      "Owner: exit message, then any key opens a new shell",
+      "Owner: keys as VS Code (Ctrl+Shift+C/V, Cmd+C/V on macOS; Ctrl+C to the shell; only the listed app commands bypass the shell)",
+      "Owner: e2e with xdotool on Linux and the debug-only start option on the three CI systems",
+      "SEMOLA_E2E_TERMINAL_INPUT read only under cfg(debug_assertions); release builds cannot type into the terminal",
+      "open_url accepts only http and https and logs the host only; the web page keeps no opener permission",
+      "@xterm packages pinned, listed in docs/DEPENDENCIES.md",
+      "IT and EN strings (parity test), reference catalogs updated",
+      "Verification commands are single exact commands",
+      "Every edited file must be inside the current step's paths",
+      "Merge only after green CI on the three systems and the owner's check",
+      "No-reply identity only"
+    ]
+  },
+  "context": {
+    "facts": [
+      {
+        "id": "F1",
+        "statement": "src/lib/ipc/terminal.ts spawnTerminal returns write, resize, ack(data) and kill; Rust accepts the working folder only when it is a workspace folder.",
+        "source_ref": "A2",
+        "locator": "Evidence"
+      },
+      {
+        "id": "F2",
+        "statement": "@xterm/xterm 6.0.0 and addons fit 0.11.0, search 0.16.0, web-links 0.12.0, unicode11 0.9.0 are current, MIT, released together on 2025-12-22.",
+        "source_ref": "A2",
+        "locator": "Evidence"
+      },
+      {
+        "id": "F3",
+        "statement": "The owner decided the exit behavior, the keys and both end-to-end approaches.",
+        "source_ref": "A1",
+        "locator": "Owner's decisions"
+      },
+      {
+        "id": "F4",
+        "statement": "The panel already has a Terminal tab with a placeholder; themes have no ANSI color tokens; the web page has no opener permission.",
+        "source_ref": "A2",
+        "locator": "Evidence"
+      }
+    ],
+    "assumptions": [
+      "U1: GitHub's macOS and Windows runners can show the app window, so the --input e2e runs there as on Linux under Xvfb.",
+      "U2: xdotool's key events reach the WebKitGTK window under Xvfb."
+    ],
+    "blocking_unknowns": []
+  },
+  "artifacts": [
+    {
+      "id": "A1",
+      "path": "WORKFLOW_HANDOFFS/m1-terminal-panel/REQUEST.md",
+      "purpose": "Owner request and decisions"
+    },
+    {
+      "id": "A2",
+      "path": "WORKFLOW_HANDOFFS/m1-terminal-panel/THINK.md",
+      "purpose": "Decision record"
+    }
+  ],
+  "acceptance_criteria": [
+    {
+      "id": "AC1",
+      "condition": "THINK 1, 2: the five @xterm packages pinned and in docs/DEPENDENCIES.md; src/lib/terminal with session.ts (start, write and ack, input, resize, exit message and restart by a key, kill), keys.ts (owner's key policy per OS), theme.ts, TerminalView.svelte with fit, unicode11, web-links, search and the find bar, loaded by dynamic import; gateway open_url (http/https, opener from Rust) with contract test and bindings; tests; npm run verify passes.",
+      "verification": {
+        "kind": "command",
+        "instruction": "npm run verify",
+        "expected_result": "exit 0",
+        "match": {
+          "exit_code": 0
+        }
+      }
+    },
+    {
+      "id": "AC2",
+      "condition": "THINK 3: the Terminal tab shows the terminal, started on its first show in the active root and kept while hidden; commands toggleTerminal (Ctrl+`), clear, kill, focusFind with EN/IT texts in src/lib/terminal/contributions and the reference catalogs; log events; tests (panel, commands, keys without clashes); npm run verify passes.",
+      "verification": {
+        "kind": "command",
+        "instruction": "npm run verify",
+        "expected_result": "exit 0",
+        "match": {
+          "exit_code": 0
+        }
+      }
+    },
+    {
+      "id": "AC3",
+      "condition": "THINK 4: SEMOLA_E2E_TERMINAL_INPUT read only in debug builds into AppInfo.e2eTerminalInput and typed once by the front end; scripts/e2e/terminal.py (--keys with xdotool, --input) with unit tests; CI runs --keys and --input on Linux and --input on macOS and Windows; the script passes locally on Linux in both modes; npm run verify passes.",
+      "verification": {
+        "kind": "command",
+        "instruction": "npm run verify",
+        "expected_result": "exit 0",
+        "match": {
+          "exit_code": 0
+        }
+      }
+    },
+    {
+      "id": "AC4",
+      "condition": "THINK 6: README, docs/ARCHITECTURE.md, docs/FEATURES.md, CHANGELOG.md updated; npm run verify passes.",
+      "verification": {
+        "kind": "command",
+        "instruction": "npm run verify",
+        "expected_result": "exit 0",
+        "match": {
+          "exit_code": 0
+        }
+      }
+    },
+    {
+      "id": "AC5",
+      "condition": "THINK 5: the owner's check in the debug build recorded point by point; PR into env/dev; CI green on Ubuntu, macOS and Windows with the terminal e2e; squash-merge.",
+      "verification": {
+        "kind": "command",
+        "instruction": "gh run list --branch feat/m1-terminal-panel --workflow CI --limit 1 --json conclusion --jq .[0].conclusion",
+        "expected_result": "success",
+        "match": {
+          "exit_code": 0,
+          "regex": "^success"
+        }
+      }
+    }
+  ],
+  "approval": {
+    "status": "pending",
+    "evidence": null
+  },
+  "created_at": "2026-12-14T13:02:56Z",
+  "predecessor": {
+    "path": "WORKFLOW_HANDOFFS/m1-terminal-panel/prompt.r1.json",
+    "handoff_id": "m1-terminal-panel.prompt.r1",
+    "revision": 1
+  },
+  "handoff_id": "m1-terminal-panel.plan.r1",
+  "stage": "plan",
+  "producer": "Planner",
+  "consumer": "Executor",
+  "payload": {
+    "summary": "5 steps: xterm and the terminal module with open_url (S1), the panel, lazy start and commands (S2), the end-to-end test with xdotool on Linux and the debug-only start option on the three systems (S3), docs (S4), the owner's check, CI and merge (S5). Risk HIGH: new dependencies (@xterm/*, five packages); terminal/PTY; also open_url (links in the browser), a debug-only start option that types into the terminal, a CI workflow change. Rollback: revert the squash commit.",
+    "decision_record": "A2",
+    "risk": {
+      "level": "HIGH",
+      "triggers": [
+        "new dependencies (@xterm/*)",
+        "terminal/PTY"
+      ]
+    },
+    "steps": [
+      {
+        "id": "S1",
+        "action": "THINK 1, 2: package.json and package-lock.json (@xterm/xterm 6.0.0, addon-fit 0.11.0, addon-search 0.16.0, addon-web-links 0.12.0, addon-unicode11 0.9.0, pinned); docs/DEPENDENCIES.md; src/lib/terminal (session.ts, keys.ts, theme.ts, TerminalView.svelte with the find bar; dynamic import) and its tests; src-tauri gateway open_url (scheme check, opener, terminal.link log), handler list, bindings, contract test, src/lib/ipc wrapper.",
+        "paths": [
+          "package.json",
+          "package-lock.json",
+          "docs/DEPENDENCIES.md",
+          "src",
+          "src-tauri",
+          "WORKFLOW_HANDOFFS/m1-terminal-panel/evidence"
+        ],
+        "depends_on": [],
+        "acceptance_refs": [
+          "AC1"
+        ],
+        "verification": {
+          "kind": "command",
+          "instruction": "npm run verify",
+          "expected_result": "exit 0",
+          "match": {
+            "exit_code": 0
+          }
+        }
+      },
+      {
+        "id": "S2",
+        "action": "THINK 3: src/app/Panel.svelte and Workbench.svelte (the Terminal tab mounts TerminalView lazily, the active root, focus), src/lib/terminal/contributions (commands, keymap, locales EN/IT) merged in src/app/contributions.ts, reference catalogs, command handlers, log events; tests.",
+        "paths": [
+          "src",
+          "WORKFLOW_HANDOFFS/m1-terminal-panel/evidence"
+        ],
+        "depends_on": [
+          "S1"
+        ],
+        "acceptance_refs": [
+          "AC2"
+        ],
+        "verification": {
+          "kind": "command",
+          "instruction": "npm run verify",
+          "expected_result": "exit 0",
+          "match": {
+            "exit_code": 0
+          }
+        }
+      },
+      {
+        "id": "S3",
+        "action": "THINK 4: src-tauri (AppInfo.e2eTerminalInput from SEMOLA_E2E_TERMINAL_INPUT under cfg(debug_assertions), bindings), the front end typing it once and logging e2e.terminalInput; scripts/e2e/terminal.py and test_terminal.py; .github/workflows/ci.yml (xdotool and both modes on Linux, --input on macOS and Windows); both modes run locally on Linux, output in evidence.",
+        "paths": [
+          "src",
+          "src-tauri",
+          "scripts/e2e",
+          ".github/workflows/ci.yml",
+          "WORKFLOW_HANDOFFS/m1-terminal-panel/evidence"
+        ],
+        "depends_on": [
+          "S2"
+        ],
+        "acceptance_refs": [
+          "AC3"
+        ],
+        "verification": {
+          "kind": "command",
+          "instruction": "npm run verify",
+          "expected_result": "exit 0",
+          "match": {
+            "exit_code": 0
+          }
+        }
+      },
+      {
+        "id": "S4",
+        "action": "THINK 6: README.md (Terminal), docs/ARCHITECTURE.md (the terminal feature, open_url, the e2e start option), docs/FEATURES.md TM-01, CHANGELOG.md.",
+        "paths": [
+          "README.md",
+          "CHANGELOG.md",
+          "docs/ARCHITECTURE.md",
+          "docs/FEATURES.md",
+          "WORKFLOW_HANDOFFS/m1-terminal-panel/evidence"
+        ],
+        "depends_on": [
+          "S3"
+        ],
+        "acceptance_refs": [
+          "AC4"
+        ],
+        "verification": {
+          "kind": "command",
+          "instruction": "npm run verify",
+          "expected_result": "exit 0",
+          "match": {
+            "exit_code": 0
+          }
+        }
+      },
+      {
+        "id": "S5",
+        "action": "THINK 5: the owner's check in the debug build, each point answered by the owner, recorded in evidence/S5.owner-check.txt; PR into env/dev; CI green on the three systems recorded; squash-merge (record committed and pushed first, PR head checked); branch deleted.",
+        "paths": [
+          "WORKFLOW_HANDOFFS/m1-terminal-panel"
+        ],
+        "depends_on": [
+          "S4"
+        ],
+        "acceptance_refs": [
+          "AC5"
+        ],
+        "verification": {
+          "kind": "command",
+          "instruction": "gh run list --branch feat/m1-terminal-panel --workflow CI --limit 1 --json conclusion --jq .[0].conclusion",
+          "expected_result": "success",
+          "match": {
+            "exit_code": 0,
+            "regex": "^success"
+          }
+        }
+      }
+    ]
+  },
+  "next_action": "Owner reviews and approves the exact plan revision with wf approve."
+}

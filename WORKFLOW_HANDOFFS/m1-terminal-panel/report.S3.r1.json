@@ -1,0 +1,173 @@
+{
+  "schema_version": "2.0",
+  "task_id": "m1-terminal-panel",
+  "handoff_id": "m1-terminal-panel.report.S3.r1",
+  "revision": 1,
+  "created_at": "2026-12-14T14:07:25Z",
+  "stage": "report",
+  "producer": "Executor",
+  "consumer": "User",
+  "predecessor": {
+    "path": "WORKFLOW_HANDOFFS/m1-terminal-panel/plan.r2.approved.json",
+    "handoff_id": "m1-terminal-panel.plan.r2.approved",
+    "revision": 2,
+    "sha256": "e18d3f880e2abb882452dad8fd4bc7d688e528e359438e1b2c705c06bfe84e2f"
+  },
+  "intent": {
+    "objective": "The integrated terminal in the bottom panel (TM-01): xterm.js 6 with fit, search, web-links and unicode11 (no WebGL), loaded lazily on first show, connected to the PTY back end with flow control; the active root as working folder; theme colors; copy, paste and app shortcuts as in VS Code; an exit message after which a key opens a new shell; commands toggle, clear, kill, find; links opened in the browser through a new open_url command; an end-to-end test with real keys on Linux and, through a debug-only start option, on the three CI systems.",
+    "task_class": "substantial"
+  },
+  "scope": {
+    "allowed_paths": [
+      "src",
+      "src-tauri",
+      "scripts/e2e",
+      ".github/workflows/ci.yml",
+      "package.json",
+      "docs/architecture/layers.json",
+      "package-lock.json",
+      "README.md",
+      "CHANGELOG.md",
+      "docs/ARCHITECTURE.md",
+      "docs/DEPENDENCIES.md",
+      "docs/FEATURES.md",
+      "WORKFLOW_HANDOFFS/m1-terminal-panel"
+    ],
+    "exclusions": [
+      "Multiple terminals, tabs and profiles (m2-terminal-profiles)",
+      "The WebGL renderer",
+      "ANSI colors per theme (themes have no ANSI tokens yet)",
+      "Shell integration (command decorations, cwd tracking)"
+    ],
+    "constraints": [
+      "xterm and its addons loaded only on the first show of the terminal (startup budget)",
+      "The front end never chooses the program; only the working folder (the active root)",
+      "Owner: exit message, then any key opens a new shell",
+      "Owner: keys as VS Code (Ctrl+Shift+C/V, Cmd+C/V on macOS; Ctrl+C to the shell; only the listed app commands bypass the shell)",
+      "Owner: e2e with xdotool on Linux and the debug-only start option on the three CI systems",
+      "SEMOLA_E2E_TERMINAL_INPUT read only under cfg(debug_assertions); release builds cannot type into the terminal",
+      "open_url accepts only http and https and logs the host only; the web page keeps no opener permission",
+      "@xterm packages pinned, listed in docs/DEPENDENCIES.md",
+      "IT and EN strings (parity test), reference catalogs updated",
+      "src/lib/terminal added to docs/architecture/layers.json as a feature module (owner's approval through this plan)",
+      "Verification commands are single exact commands",
+      "Every edited file must be inside the current step's paths",
+      "Merge only after green CI on the three systems and the owner's check",
+      "No-reply identity only"
+    ]
+  },
+  "context": {
+    "facts": [],
+    "assumptions": [],
+    "blocking_unknowns": []
+  },
+  "artifacts": [
+    {
+      "id": "PLAN",
+      "path": "WORKFLOW_HANDOFFS/m1-terminal-panel/plan.r2.approved.json",
+      "purpose": "Approved plan executed by this report",
+      "sha256": "e18d3f880e2abb882452dad8fd4bc7d688e528e359438e1b2c705c06bfe84e2f"
+    }
+  ],
+  "acceptance_criteria": [
+    {
+      "id": "AC1",
+      "condition": "THINK 1, 2, 7: lib/terminal in docs/architecture/layers.json as feature; the five @xterm packages pinned and in docs/DEPENDENCIES.md; src/lib/terminal with session.ts (start, write and ack, input, resize, exit message and restart by a key, kill), keys.ts (owner's key policy per OS), theme.ts, TerminalView.svelte with fit, unicode11, web-links, search and the find bar, loaded by dynamic import; gateway open_url (http/https, opener from Rust) with contract test and bindings; tests; npm run verify passes.",
+      "verification": {
+        "kind": "command",
+        "instruction": "npm run verify",
+        "expected_result": "exit 0",
+        "match": {
+          "exit_code": 0
+        }
+      }
+    },
+    {
+      "id": "AC2",
+      "condition": "THINK 3: the Terminal tab shows the terminal, started on its first show in the active root and kept while hidden; commands toggleTerminal (Ctrl+`), clear, kill, focusFind with EN/IT texts in src/lib/terminal/contributions and the reference catalogs; log events; tests (panel, commands, keys without clashes); npm run verify passes.",
+      "verification": {
+        "kind": "command",
+        "instruction": "npm run verify",
+        "expected_result": "exit 0",
+        "match": {
+          "exit_code": 0
+        }
+      }
+    },
+    {
+      "id": "AC3",
+      "condition": "THINK 4: SEMOLA_E2E_TERMINAL_INPUT read only in debug builds into AppInfo.e2eTerminalInput and typed once by the front end; scripts/e2e/terminal.py (--keys with xdotool, --input) with unit tests; CI runs --keys and --input on Linux and --input on macOS and Windows; the script passes locally on Linux in both modes; npm run verify passes.",
+      "verification": {
+        "kind": "command",
+        "instruction": "npm run verify",
+        "expected_result": "exit 0",
+        "match": {
+          "exit_code": 0
+        }
+      }
+    },
+    {
+      "id": "AC4",
+      "condition": "THINK 6: README, docs/ARCHITECTURE.md, docs/FEATURES.md, CHANGELOG.md updated; npm run verify passes.",
+      "verification": {
+        "kind": "command",
+        "instruction": "npm run verify",
+        "expected_result": "exit 0",
+        "match": {
+          "exit_code": 0
+        }
+      }
+    },
+    {
+      "id": "AC5",
+      "condition": "THINK 5: the owner's check in the debug build recorded point by point; PR into env/dev; CI green on Ubuntu, macOS and Windows with the terminal e2e; squash-merge.",
+      "verification": {
+        "kind": "command",
+        "instruction": "gh run list --branch feat/m1-terminal-panel --workflow CI --limit 1 --json conclusion --jq .[0].conclusion",
+        "expected_result": "success",
+        "match": {
+          "exit_code": 0,
+          "regex": "^success"
+        }
+      }
+    }
+  ],
+  "approval": {
+    "status": "pending",
+    "evidence": null
+  },
+  "payload": {
+    "plan_ref": "PLAN",
+    "step_id": "S3",
+    "status": "PASS",
+    "correction_cycles": 5,
+    "changed_paths": [
+      ".github/workflows/ci.yml",
+      "WORKFLOW_HANDOFFS/m1-terminal-panel/evidence/S3.AC3.r1.json",
+      "WORKFLOW_HANDOFFS/m1-terminal-panel/evidence/S3.e2e-local.txt",
+      "scripts/e2e/terminal.py",
+      "scripts/e2e/test_terminal.py",
+      "src-tauri/src/gateway/app.rs",
+      "src/App.svelte",
+      "src/app/Workbench.svelte",
+      "src/lib/ipc/generated/types.ts",
+      "src/lib/terminal/TerminalView.svelte",
+      "src/lib/terminal/session.test.ts",
+      "src/lib/terminal/session.ts",
+      "src/lib/terminal/terminal-view.test.ts"
+    ],
+    "results": [
+      {
+        "criterion_ref": "AC3",
+        "status": "PASS",
+        "evidence": "exit_code=0; output_sha256=bbf2007d8f0147cc65dc11008ffc36d7f48f368fab7ffb9d1c8dc2585db71aef; Rust app.rs: AppInfo.e2eTerminalInput (optional, skipped when none) from SEMOLA_E2E_TERMINAL_INPUT, read only under cfg(debug_assertions) (release compiles a variant returning None), empty value is none; unit test (debug reads it, release does not); bindings regenerated. Front end: TerminalSession option ready (once per shell, after it runs and has shown output, either order), TerminalView e2eInput typed once and logged terminal.testInput {bytes}; Workbench shows the terminal at start in that mode. Defect found by the e2e and fixed: the terminal started at the first paint, before the command line's folders were open, so with the panel on the Terminal tab (the default) it started at home: App now passes a startup promise (settled after openStartupWorkspace and openStartupFiles) and the terminal waits for paint and startup. Deviation from THINK 4: the event is terminal.testInput, not e2e.terminalInput, because the log readers' event pattern takes letters only before the dot; the marker is e2e-term-ok (line echo e2e\"-term-\"ok) without the word semola, which the log may redact as the user name. scripts/e2e/terminal.py (--keys with xdotool: focus the window, Ctrl+`, then type the line once the shell has printed; --input with the variable; checks terminal.spawn cwd root, the shell's answer in logs/terminal OUT lines with escapes removed, terminal.testInput once or command.run Toggle Terminal from the keyboard) and test_terminal.py (8 tests, fake app); .github/workflows/ci.yml installs xdotool on Linux and runs --keys and --input under Xvfb, --input on macOS and Windows. Local run (evidence/S3.e2e-local.txt): --input 3 passed 0 failed on the owner's Linux (KDE Wayland), e2e script tests 20 OK. --keys was not run locally: xdotool and Xvfb are not installed on the owner's machine; owner's decision (\"procedi, in locale testo io scrivendo a mano\"): --keys runs in CI only, and the owner types by hand in the app in S5. npm run verify exit 0 (1036 TS tests). Cycles: e2e cwd home (startup wait), event name with a digit (twice), cargo fmt, the Rust test reading the variable.",
+        "evidence_ref": {
+          "path": "WORKFLOW_HANDOFFS/m1-terminal-panel/evidence/S3.AC3.r1.json",
+          "sha256": "ca8a4f0bd1006a6cb0f6e3670dc162bfaf5a5775f094bcd6205642c4b4d0dbde"
+        }
+      }
+    ],
+    "next_step": "S4"
+  },
+  "next_action": "Human reviews the report; the next step starts only on an explicit go-ahead."
+}

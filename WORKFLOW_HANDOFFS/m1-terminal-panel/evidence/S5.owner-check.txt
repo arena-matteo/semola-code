@@ -1,0 +1,23 @@
+m1-terminal-panel S5: owner's check in the app (debug build of 53d5c1b's code, Linux KDE Wayland),
+started as `src-tauri/target/debug/semola-code <repo>` (the project folder as workspace), 2026-12-14.
+The owner answered "tutto ok" to the ten points below, all at once.
+
+1. Open: the terminal starts by itself on the panel's Terminal tab; pwd is the project folder;
+   Ctrl+` focuses it; Ctrl+` again with the terminal focused hides the panel.          ok
+2. Typing: ls, git status with colors; a long command (sleep 30) stopped by Ctrl+C.     ok
+3. Theme colors: a light and a dark theme (Color Theme...): background, text, cursor and
+   selection follow at once.                                                            ok
+4. Copy and paste: selection, Ctrl+Shift+C, then Ctrl+Shift+V in the terminal or Ctrl+V
+   in the editor.                                                                       ok
+5. Link: echo https://example.com, click: the browser opens.                            ok
+6. Find: Ctrl+F in the terminal opens the find bar; Enter next, Shift+Enter previous,
+   Escape closes.                                                                       ok
+7. Resize: the panel's border and the window; the text reflows (ls -la, htop).          ok
+8. End of the shell: exit shows "Processo terminato (codice 0)..."; a key starts a new
+   shell in the same folder.                                                            ok
+9. Panel hidden: sleep 100, Ctrl+J or the Output tab, back: the same terminal, the
+   command still running.                                                               ok
+10. Palette commands (category Terminale): Pulisci, Chiudi il terminale attivo, Cerca.   ok
+
+Owner's words: "tutto ok". The keys e2e mode (--keys) was not run locally (no xdotool/Xvfb on
+this machine); owner: "procedi, in locale testo io scrivendo a mano". It runs in CI on Linux.

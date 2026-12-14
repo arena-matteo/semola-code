@@ -304,6 +304,12 @@ fn contract_every_command_answers_with_its_declared_type() {
         json!({ "id": "t99", "data": "x" }),
         IpcErrorCode::NotFound,
     );
+    // Only http and https links open (a valid one would start the browser).
+    h.err(
+        "open_url",
+        json!({ "url": "file:///etc/passwd" }),
+        IpcErrorCode::PermissionDenied,
+    );
     let removed: bool = h.ok("remove_root", json!({ "path": root }));
     assert!(removed);
     h.err(

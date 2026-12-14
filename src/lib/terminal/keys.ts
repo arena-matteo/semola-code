@@ -1,0 +1,60 @@
+// What a key pressed in the terminal does (m1-terminal-panel, THINK decision 2; owner's decision
+// "as VS Code"): copy and paste have their own keys, a few app commands work from the terminal,
+// and every other key goes to the shell (Ctrl+C is the interrupt, Ctrl+B and Ctrl+R work as in
+// the shell).
+import { commandForEvent, type Binding } from "../commands/keymap";
+
+/**
+ * - `copy`: copy the selection;
+ * - `find`: open the terminal's find bar (Ctrl+F, Cmd+F on macOS: the terminal's own key, like
+ *   CodeMirror's, since the keymap gives Ctrl+F to the editor's find);
+ * - `paste`: let the browser paste (xterm reads the paste event);
+ * - `app`: not for the shell, the app's key handler runs the command;
+ * - `none`: nothing (copy with no selection);
+ * - `shell`: xterm sends the key to the shell.
+ */
+export type KeyAction = "copy" | "find" | "paste" | "app" | "none" | "shell";
+
+/** The app commands whose keys work while the terminal has the focus. */
+export const APP_COMMANDS_IN_TERMINAL: readonly string[] = [
+  "workbench.action.showCommands",
+  "workbench.action.quickOpen",
+  "workbench.action.togglePanel",
+  "workbench.action.terminal.toggleTerminal",
+];
+
+export type KeyInfo = Pick<
+  KeyboardEvent,
+  "key" | "code" | "ctrlKey" | "metaKey" | "altKey" | "shiftKey" | "repeat" | "defaultPrevented"
+>;
+
+export interface KeyContext {
+  mac: boolean;
+  hasSelection: boolean;
+  /** The app's key bindings (only those of APP_COMMANDS_IN_TERMINAL are looked at). */
+  bindings: readonly Binding[];
+}
+
+function isLetter(e: KeyInfo, letter: string): boolean {
+  return e.code === `Key${letter.toUpperCase()}` || e.key.toLowerCase() === letter;
+}
+
+export function keyAction(e: KeyInfo, ctx: KeyContext): KeyAction {
+  const copyKey = ctx.mac
+    ? e.metaKey && !e.ctrlKey && !e.altKey && !e.shiftKey && isLetter(e, "c")
+    : e.ctrlKey && e.shiftKey && !e.altKey && !e.metaKey && isLetter(e, "c");
+  if (copyKey) return ctx.hasSelection ? "copy" : "none";
+  const pasteKey = ctx.mac
+    ? e.metaKey && !e.ctrlKey && !e.altKey && !e.shiftKey && isLetter(e, "v")
+    : e.ctrlKey && e.shiftKey && !e.altKey && !e.metaKey && isLetter(e, "v");
+  if (pasteKey) return "paste";
+  const findKey = ctx.mac
+    ? e.metaKey && !e.ctrlKey && !e.altKey && !e.shiftKey && isLetter(e, "f")
+    : e.ctrlKey && !e.shiftKey && !e.altKey && !e.metaKey && isLetter(e, "f");
+  if (findKey) return "find";
+  const command = commandForEvent(e, ctx.bindings);
+  if (command && APP_COMMANDS_IN_TERMINAL.includes(command)) return "app";
+  // On macOS the Cmd shortcuts belong to the app, as in the system's terminals.
+  if (ctx.mac && e.metaKey) return "app";
+  return "shell";
+}

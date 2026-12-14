@@ -1,0 +1,12 @@
+{
+  "command.category.terminal": "Terminale",
+  "command.workbench.action.terminal.toggleTerminal": "Mostra/nascondi terminale",
+  "command.workbench.action.terminal.clear": "Pulisci",
+  "command.workbench.action.terminal.kill": "Chiudi il terminale attivo",
+  "command.workbench.action.terminal.focusFind": "Cerca",
+  "terminal.exited": "Processo terminato (codice {code}). Premi un tasto per riaprirlo.",
+  "terminal.find.label": "Cerca nel terminale",
+  "terminal.find.previous": "Risultato precedente (Maiusc+Invio)",
+  "terminal.find.next": "Risultato successivo (Invio)",
+  "terminal.find.close": "Chiudi (Esc)"
+}
