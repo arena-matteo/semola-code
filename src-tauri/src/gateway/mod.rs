@@ -48,6 +48,7 @@ macro_rules! invoke_handler {
             crate::gateway::terminal::terminal_resize,
             crate::gateway::terminal::terminal_ack,
             crate::gateway::terminal::terminal_kill,
+            crate::gateway::terminal::open_url,
         ]
     };
 }

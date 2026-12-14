@@ -19,7 +19,8 @@ use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex, MutexGuard};
 use tauri::ipc::Channel;
-use tauri::{Manager, Runtime, State};
+use tauri::{AppHandle, Manager, Runtime, State};
+use tauri_plugin_opener::OpenerExt;
 
 type Log = Arc<Mutex<Option<TerminalLog>>>;
 
@@ -232,6 +233,43 @@ pub fn terminal_kill(state: State<'_, TerminalState>, id: String) -> Result<(), 
     Ok(())
 }
 
+/// The host of an `http` or `https` link, for the log; `None` for any other link (m1-terminal-panel,
+/// THINK decision 2): at most 2048 characters, no spaces or control characters, a host.
+fn link_host(url: &str) -> Option<String> {
+    if url.len() > 2048 || url.chars().any(|c| c.is_control() || c.is_whitespace()) {
+        return None;
+    }
+    let lower = url.to_ascii_lowercase();
+    let rest = lower
+        .strip_prefix("https://")
+        .or_else(|| lower.strip_prefix("http://"))?;
+    let authority = rest.split(['/', '?', '#']).next().unwrap_or("");
+    let host_port = authority.rsplit('@').next().unwrap_or("");
+    let host = if let Some(v6) = host_port.strip_prefix('[') {
+        v6.split(']').next().unwrap_or("")
+    } else {
+        host_port.split(':').next().unwrap_or("")
+    };
+    (!host.is_empty()).then(|| host.to_string())
+}
+
+/// Opens a link the terminal shows in the system browser: `http` and `https` only; the log
+/// keeps the host, not the whole link.
+#[tauri::command]
+pub fn open_url<R: Runtime>(app: AppHandle<R>, url: String) -> Result<(), IpcError> {
+    let Some(host) = link_host(&url) else {
+        logging::log_event("terminal.link", serde_json::json!({ "refused": true }));
+        return Err(IpcError::new(
+            IpcErrorCode::PermissionDenied,
+            "only http and https links open",
+        ));
+    };
+    logging::log_event("terminal.link", serde_json::json!({ "host": host }));
+    app.opener()
+        .open_url(&url, None::<&str>)
+        .map_err(|e| IpcError::new(IpcErrorCode::Io, e.to_string()))
+}
+
 /// The main window's events (the app passes only those): when it is gone, every terminal ends.
 pub fn on_main_window_event<R: Runtime>(window: &tauri::Window<R>, event: &tauri::WindowEvent) {
     if matches!(event, tauri::WindowEvent::Destroyed) {
@@ -245,6 +283,33 @@ pub fn on_main_window_event<R: Runtime>(window: &tauri::Window<R>, event: &tauri
 mod tests {
     use super::*;
     use semola_core::data_dir::test_support::TempDir;
+
+    #[test]
+    fn only_http_and_https_links_open_and_the_log_keeps_the_host() {
+        for (url, host) in [
+            ("https://example.com/a?b#c", "example.com"),
+            ("HTTP://Example.COM:8080", "example.com"),
+            ("https://user:secret@host.test/x", "host.test"),
+            ("http://[::1]:3000/", "::1"),
+        ] {
+            assert_eq!(link_host(url).as_deref(), Some(host), "{url}");
+        }
+        for url in [
+            "file:///etc/passwd",
+            "javascript:alert(1)",
+            "ftp://example.com",
+            "https://",
+            "https://exa mple.com",
+            "https://example.com/\n",
+            "mailto:a@b.c",
+        ] {
+            assert_eq!(link_host(url), None, "{url}");
+        }
+        assert_eq!(
+            link_host(&format!("https://a.b/{}", "x".repeat(2048))),
+            None
+        );
+    }
 
     #[test]
     fn a_terminal_starts_only_in_a_workspace_folder() {

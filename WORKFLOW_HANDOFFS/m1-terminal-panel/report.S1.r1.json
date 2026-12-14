@@ -1,0 +1,179 @@
+{
+  "schema_version": "2.0",
+  "task_id": "m1-terminal-panel",
+  "handoff_id": "m1-terminal-panel.report.S1.r1",
+  "revision": 1,
+  "created_at": "2026-12-14T13:15:38Z",
+  "stage": "report",
+  "producer": "Executor",
+  "consumer": "User",
+  "predecessor": {
+    "path": "WORKFLOW_HANDOFFS/m1-terminal-panel/plan.r2.approved.json",
+    "handoff_id": "m1-terminal-panel.plan.r2.approved",
+    "revision": 2,
+    "sha256": "e18d3f880e2abb882452dad8fd4bc7d688e528e359438e1b2c705c06bfe84e2f"
+  },
+  "intent": {
+    "objective": "The integrated terminal in the bottom panel (TM-01): xterm.js 6 with fit, search, web-links and unicode11 (no WebGL), loaded lazily on first show, connected to the PTY back end with flow control; the active root as working folder; theme colors; copy, paste and app shortcuts as in VS Code; an exit message after which a key opens a new shell; commands toggle, clear, kill, find; links opened in the browser through a new open_url command; an end-to-end test with real keys on Linux and, through a debug-only start option, on the three CI systems.",
+    "task_class": "substantial"
+  },
+  "scope": {
+    "allowed_paths": [
+      "src",
+      "src-tauri",
+      "scripts/e2e",
+      ".github/workflows/ci.yml",
+      "package.json",
+      "docs/architecture/layers.json",
+      "package-lock.json",
+      "README.md",
+      "CHANGELOG.md",
+      "docs/ARCHITECTURE.md",
+      "docs/DEPENDENCIES.md",
+      "docs/FEATURES.md",
+      "WORKFLOW_HANDOFFS/m1-terminal-panel"
+    ],
+    "exclusions": [
+      "Multiple terminals, tabs and profiles (m2-terminal-profiles)",
+      "The WebGL renderer",
+      "ANSI colors per theme (themes have no ANSI tokens yet)",
+      "Shell integration (command decorations, cwd tracking)"
+    ],
+    "constraints": [
+      "xterm and its addons loaded only on the first show of the terminal (startup budget)",
+      "The front end never chooses the program; only the working folder (the active root)",
+      "Owner: exit message, then any key opens a new shell",
+      "Owner: keys as VS Code (Ctrl+Shift+C/V, Cmd+C/V on macOS; Ctrl+C to the shell; only the listed app commands bypass the shell)",
+      "Owner: e2e with xdotool on Linux and the debug-only start option on the three CI systems",
+      "SEMOLA_E2E_TERMINAL_INPUT read only under cfg(debug_assertions); release builds cannot type into the terminal",
+      "open_url accepts only http and https and logs the host only; the web page keeps no opener permission",
+      "@xterm packages pinned, listed in docs/DEPENDENCIES.md",
+      "IT and EN strings (parity test), reference catalogs updated",
+      "src/lib/terminal added to docs/architecture/layers.json as a feature module (owner's approval through this plan)",
+      "Verification commands are single exact commands",
+      "Every edited file must be inside the current step's paths",
+      "Merge only after green CI on the three systems and the owner's check",
+      "No-reply identity only"
+    ]
+  },
+  "context": {
+    "facts": [],
+    "assumptions": [],
+    "blocking_unknowns": []
+  },
+  "artifacts": [
+    {
+      "id": "PLAN",
+      "path": "WORKFLOW_HANDOFFS/m1-terminal-panel/plan.r2.approved.json",
+      "purpose": "Approved plan executed by this report",
+      "sha256": "e18d3f880e2abb882452dad8fd4bc7d688e528e359438e1b2c705c06bfe84e2f"
+    }
+  ],
+  "acceptance_criteria": [
+    {
+      "id": "AC1",
+      "condition": "THINK 1, 2, 7: lib/terminal in docs/architecture/layers.json as feature; the five @xterm packages pinned and in docs/DEPENDENCIES.md; src/lib/terminal with session.ts (start, write and ack, input, resize, exit message and restart by a key, kill), keys.ts (owner's key policy per OS), theme.ts, TerminalView.svelte with fit, unicode11, web-links, search and the find bar, loaded by dynamic import; gateway open_url (http/https, opener from Rust) with contract test and bindings; tests; npm run verify passes.",
+      "verification": {
+        "kind": "command",
+        "instruction": "npm run verify",
+        "expected_result": "exit 0",
+        "match": {
+          "exit_code": 0
+        }
+      }
+    },
+    {
+      "id": "AC2",
+      "condition": "THINK 3: the Terminal tab shows the terminal, started on its first show in the active root and kept while hidden; commands toggleTerminal (Ctrl+`), clear, kill, focusFind with EN/IT texts in src/lib/terminal/contributions and the reference catalogs; log events; tests (panel, commands, keys without clashes); npm run verify passes.",
+      "verification": {
+        "kind": "command",
+        "instruction": "npm run verify",
+        "expected_result": "exit 0",
+        "match": {
+          "exit_code": 0
+        }
+      }
+    },
+    {
+      "id": "AC3",
+      "condition": "THINK 4: SEMOLA_E2E_TERMINAL_INPUT read only in debug builds into AppInfo.e2eTerminalInput and typed once by the front end; scripts/e2e/terminal.py (--keys with xdotool, --input) with unit tests; CI runs --keys and --input on Linux and --input on macOS and Windows; the script passes locally on Linux in both modes; npm run verify passes.",
+      "verification": {
+        "kind": "command",
+        "instruction": "npm run verify",
+        "expected_result": "exit 0",
+        "match": {
+          "exit_code": 0
+        }
+      }
+    },
+    {
+      "id": "AC4",
+      "condition": "THINK 6: README, docs/ARCHITECTURE.md, docs/FEATURES.md, CHANGELOG.md updated; npm run verify passes.",
+      "verification": {
+        "kind": "command",
+        "instruction": "npm run verify",
+        "expected_result": "exit 0",
+        "match": {
+          "exit_code": 0
+        }
+      }
+    },
+    {
+      "id": "AC5",
+      "condition": "THINK 5: the owner's check in the debug build recorded point by point; PR into env/dev; CI green on Ubuntu, macOS and Windows with the terminal e2e; squash-merge.",
+      "verification": {
+        "kind": "command",
+        "instruction": "gh run list --branch feat/m1-terminal-panel --workflow CI --limit 1 --json conclusion --jq .[0].conclusion",
+        "expected_result": "success",
+        "match": {
+          "exit_code": 0,
+          "regex": "^success"
+        }
+      }
+    }
+  ],
+  "approval": {
+    "status": "pending",
+    "evidence": null
+  },
+  "payload": {
+    "plan_ref": "PLAN",
+    "step_id": "S1",
+    "status": "PASS",
+    "correction_cycles": 2,
+    "changed_paths": [
+      "WORKFLOW_HANDOFFS/m1-terminal-panel/evidence/S1.AC1.r1.json",
+      "docs/DEPENDENCIES.md",
+      "docs/architecture/layers.json",
+      "package-lock.json",
+      "package.json",
+      "src-tauri/src/gateway/bindings.rs",
+      "src-tauri/src/gateway/contract.rs",
+      "src-tauri/src/gateway/mod.rs",
+      "src-tauri/src/gateway/terminal.rs",
+      "src/lib/ipc/generated/commands.ts",
+      "src/lib/ipc/terminal.ts",
+      "src/lib/terminal/TerminalView.svelte",
+      "src/lib/terminal/keys.test.ts",
+      "src/lib/terminal/keys.ts",
+      "src/lib/terminal/session.test.ts",
+      "src/lib/terminal/session.ts",
+      "src/lib/terminal/terminal-view.test.ts",
+      "src/lib/terminal/theme.test.ts",
+      "src/lib/terminal/theme.ts"
+    ],
+    "results": [
+      {
+        "criterion_ref": "AC1",
+        "status": "PASS",
+        "evidence": "exit_code=0; output_sha256=9d503e55d68c9fcb57ad5da0d1227cbd0195c7d96b70564706c7d48206b2343f; docs/architecture/layers.json lib/terminal as feature (THINK 7); package.json and package-lock.json: @xterm/xterm 6.0.0, addon-fit 0.11.0, addon-search 0.16.0, addon-web-links 0.12.0, addon-unicode11 0.9.0, exact versions (no webgl); docs/DEPENDENCIES.md five rows. src/lib/terminal: keys.ts (keyAction: copy Ctrl+Shift+C / Cmd+C with a selection, paste Ctrl+Shift+V / Cmd+V left to the browser's paste event, APP_COMMANDS_IN_TERMINAL through the keymap, every Cmd shortcut to the app on macOS, the rest to the shell), theme.ts (panel bg/text, accent cursor, selection from --wb-* variables with fallbacks; VS Code's 16 ANSI colors for light and dark), session.ts (TerminalSession: spawn in the working folder at the screen's size, output written then acknowledged, output and the end arriving before the spawn returns handled, input, resize, the exit line and restart by any key, kill, dispose, terminal.open / terminal.restart logs), TerminalView.svelte (xterm and the four addons loaded with dynamic import() plus its CSS, unicode 11, web-links through openUrl, the key handler, ResizeObserver fit, a MutationObserver on the root for theme changes, the find bar with next/previous/Escape; focus, clear, kill, hasFocus, layout, openFind exported). Tests: keys (5), theme (3), session (6), TerminalView with a fake xterm (6). Rust gateway open_url (http/https only, at most 2048 chars, no spaces or control chars; terminal.link logs the host or refused; tauri-plugin-opener from Rust; PermissionDenied otherwise) with a unit test, handler list, bindings (42 commands), contract test (a file: URL refused), src/lib/ipc/terminal.ts openUrl. npm run verify exit 0 (1023 TS tests, Rust green, check:layers 0 new). The texts terminal.exited and terminal.find.* come with the contribution in S2. Two cycles: an unused type in a test (lint); TypeScript narrowed the state after an await (a disposed() method).",
+        "evidence_ref": {
+          "path": "WORKFLOW_HANDOFFS/m1-terminal-panel/evidence/S1.AC1.r1.json",
+          "sha256": "a2cf65315018a73e50180eb03b2856378f9a23c53ec99f064d67277d2ea6d285"
+        }
+      }
+    ],
+    "next_step": "S2"
+  },
+  "next_action": "Human reviews the report; the next step starts only on an explicit go-ahead."
+}

@@ -60,3 +60,8 @@ export async function spawnTerminal(
     kill: () => call("terminal_kill", { id }),
   };
 }
+
+/** Opens an `http` or `https` link in the system browser (Rust refuses any other). */
+export function openUrl(url: string): Promise<void> {
+  return call("open_url", { url });
+}
