@@ -1,0 +1,18 @@
+{
+  "schema": 1,
+  "task_id": "m0-editor-core",
+  "plan_path": "WORKFLOW_HANDOFFS/m0-editor-core/plan.r3.approved.json",
+  "plan_sha256": "79c647f2a2052cfcca46a21d200e1629569b13145927c2a8a74c6e9d7254c2da",
+  "step_id": "E8-CERT",
+  "criterion_ref": "CR4",
+  "command": "gh pr checks change/m0-editor-core-atomic-save",
+  "cwd": ".",
+  "started_at": "2026-12-15T13:45:39Z",
+  "duration_seconds": 1.128,
+  "exit_code": 0,
+  "timed_out": false,
+  "output_tail": "verify (macos-latest)\tpass\t5m22s\thttps://github.com/arena-matteo/semola-code/actions/runs/49551700810/job/152571166465\t\nperf (linux)\tskipping\t0\thttps://github.com/arena-matteo/semola-code/actions/runs/49551700810/job/152571169732\t\nactionlint\tpass\t8s\thttps://github.com/arena-matteo/semola-code/actions/runs/49551700810/job/152571230733\t\nchanges\tpass\t5s\thttps://github.com/arena-matteo/semola-code/actions/runs/49551700810/job/152571283264\t\nhandoffs\tpass\t30s\thttps://github.com/arena-matteo/semola-code/actions/runs/49551700810/job/152571169063\t\nmsrv\tpass\t44s\thttps://github.com/arena-matteo/semola-code/actions/runs/49551700810/job/152571269806\t\nverify (ubuntu-22.04)\tpass\t3m49s\thttps://github.com/arena-matteo/semola-code/actions/runs/49551700810/job/152571254539\t\nverify (windows-latest)\tpass\t3m32s\thttps://github.com/arena-matteo/semola-code/actions/runs/49551700810/job/152571170812\t\n",
+  "output_sha256": "0ba367a176456c33113e56b48d3a8833941b74106764cc7b56dba1fce9db20a2",
+  "match": null,
+  "match_result": null
+}

@@ -407,6 +407,21 @@ export function toLf(text: string): string {
   return text.replace(/\r\n?/g, "\n");
 }
 
+/** Where and how a save writes: the document's own path and format when left out. */
+interface SaveTarget {
+  path?: string;
+  as?: Pick<Format, "encoding" | "bom">;
+}
+
+/** A save waiting for its turn. */
+interface QueuedSave {
+  doc: OpenDocument;
+  text: DocText;
+  target: SaveTarget;
+  outcome: Promise<SaveOutcome>;
+  settled: (outcome: SaveOutcome) => void;
+}
+
 const documentOf = (tab: Tab | undefined) => (tab?.kind === "document" ? tab.doc : null);
 
 export function createDocumentsStore(): DocumentsStore {
@@ -426,8 +441,11 @@ export function createDocumentsStore(): DocumentsStore {
   let limits: Limits = { ...DEFAULT_LIMITS };
   /** Last dirty flag and message sent to Rust. */
   let reported = { dirty: false, message: "" };
-  /** Documents being saved, and when each was last saved: their own changes on disk. */
-  const writing = new Set<number>();
+  /**
+   * Documents being saved, each with the saves that wait for the one in progress, and when each
+   * was last saved: their own changes on disk.
+   */
+  const saves = new Map<number, QueuedSave[]>();
   const lastWrite = new Map<number, number>();
 
   /** Applies a change and keeps `current` in step with `tabs` and `active`. */
@@ -508,14 +526,52 @@ export function createDocumentsStore(): DocumentsStore {
     return files.writeCommit(id);
   }
 
+  /**
+   * Saves `text` after the saves of the same document already asked for: one write at a time, so
+   * the newest text is always the last written. A plain save joins a plain save still waiting:
+   * both get the outcome of its one write.
+   */
+  function save(doc: OpenDocument, text: DocText, target: SaveTarget = {}): Promise<SaveOutcome> {
+    const queue = saves.get(doc.id);
+    const last = queue?.at(-1);
+    const plain = !target.path && !target.as;
+    if (last && plain && !last.target.path && !last.target.as) {
+      last.doc = doc;
+      last.text = text;
+      return last.outcome;
+    }
+    let settled!: (outcome: SaveOutcome) => void;
+    const outcome = new Promise<SaveOutcome>((resolve) => (settled = resolve));
+    const next: QueuedSave = { doc, text, target, outcome, settled };
+    if (queue) {
+      queue.push(next);
+    } else {
+      saves.set(doc.id, [next]);
+      void runSaves(doc.id);
+    }
+    return outcome;
+  }
+
+  /** Runs document `id`'s saves in order until none waits. */
+  async function runSaves(id: number): Promise<void> {
+    const queue = saves.get(id)!;
+    for (let next = queue.shift(); next; next = queue.shift()) {
+      // The document as it is at its turn; as it was when asked if its tab closed meanwhile.
+      const doc = document(id) ?? next.doc;
+      const text = texts.get(id)?.latest ?? next.text;
+      next.settled(await writeTo(doc, next.target.path ?? doc.path, text, next.target.as));
+    }
+    saves.delete(id);
+  }
+
   /** Writes `text` in the document's format, or in `as` (Save with Encoding). */
   async function writeTo(
-    id: number,
+    doc: OpenDocument,
     path: string,
     text: DocText,
-    as?: Pick<Format, "encoding" | "bom">,
+    as: SaveTarget["as"],
   ): Promise<SaveOutcome> {
-    const doc = document(id)!;
+    const { id } = doc;
     const name = baseName(path);
     if (doc.readOnly) return "nothing";
     const format: Format = {
@@ -523,7 +579,6 @@ export function createDocumentsStore(): DocumentsStore {
       bom: as?.bom ?? doc.bom,
       eol: doc.eol,
     };
-    writing.add(id);
     try {
       const result =
         typeof text === "string"
@@ -556,8 +611,6 @@ export function createDocumentsStore(): DocumentsStore {
     } catch (reason) {
       patch({ error: toError("save", name, reason) });
       return "failed";
-    } finally {
-      writing.delete(id);
     }
   }
 
@@ -851,7 +904,7 @@ export function createDocumentsStore(): DocumentsStore {
   /** One change on disk to document `id`'s file (THINK decision 4). */
   async function diskChange(id: number, removed: boolean): Promise<void> {
     const doc = document(id);
-    if (!doc || writing.has(id) || doc.large?.loading) return;
+    if (!doc || saves.has(id) || doc.large?.loading) return;
     if (removed) {
       markDisk(id, "deleted", {});
       return;
@@ -872,7 +925,7 @@ export function createDocumentsStore(): DocumentsStore {
     const current = document(id);
     const entry = texts.get(id);
     if (files.isLarge(result)) void files.closeLargeRead(result.id).catch(() => undefined);
-    if (!current || !entry || writing.has(id)) return;
+    if (!current || !entry || saves.has(id)) return;
     if (files.isLarge(result) || files.isTooLarge(result)) {
       markDisk(id, "changed", { large: true });
       return;
@@ -903,7 +956,7 @@ export function createDocumentsStore(): DocumentsStore {
     if (choice === "cancel") return false;
     if (choice === "save") {
       const latest = texts.get(doc.id)?.latest ?? doc.text;
-      if ((await writeTo(doc.id, doc.path, latest)) !== "saved") return false;
+      if ((await save(doc, latest)) !== "saved") return false;
     }
     return true;
   }
@@ -980,7 +1033,7 @@ export function createDocumentsStore(): DocumentsStore {
       const doc = get(state).current;
       if (!doc || doc.readOnly || doc.large?.loading) return "nothing";
       texts.get(doc.id)!.latest = text;
-      return writeTo(doc.id, doc.path, text);
+      return save(doc, text);
     },
 
     async saveAs(text, suggestedName) {
@@ -998,7 +1051,7 @@ export function createDocumentsStore(): DocumentsStore {
       const entry = texts.get(doc.id);
       if (!entry) return "nothing";
       entry.latest = text;
-      return writeTo(doc.id, path, text);
+      return save(doc, text, { path });
     },
 
     edited(text) {
@@ -1023,7 +1076,7 @@ export function createDocumentsStore(): DocumentsStore {
       const doc = document(id);
       const entry = texts.get(id);
       if (!doc || !entry || doc.readOnly || doc.large?.loading) return "nothing";
-      return writeTo(id, doc.path, entry.latest, { encoding, bom });
+      return save(doc, entry.latest, { as: { encoding, bom } });
     },
 
     setEol(id, eol) {

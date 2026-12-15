@@ -3,6 +3,11 @@
 use std::fs::{self, File};
 use std::io::{self, BufWriter, Write};
 use std::path::{Path, PathBuf};
+use std::sync::atomic::{AtomicU64, Ordering};
+
+/// Numbers the temporary files of this process, so that two writes of one target at the same
+/// time never share one (m0-editor-core CR-001).
+static NEXT_TMP: AtomicU64 = AtomicU64::new(0);
 
 /// A file written beside its target and renamed over it on commit (m1-large-file-mode: the
 /// chunked save writes it piece by piece). Readers see either the old or the new content, never
@@ -16,7 +21,8 @@ pub struct AtomicFile {
 }
 
 impl AtomicFile {
-    /// Creates the temporary file `.<name>.tmp-<pid>[-<tag>]` beside `path`.
+    /// Creates the temporary file `.<name>.tmp-<pid>-<n>[-<tag>]` beside `path`; `<n>` is new at
+    /// each call.
     pub fn create(path: &Path, tag: &str) -> io::Result<Self> {
         let name = path
             .file_name()
@@ -27,9 +33,10 @@ impl AtomicFile {
             format!("-{tag}")
         };
         let tmp = path.with_file_name(format!(
-            ".{}.tmp-{}{suffix}",
+            ".{}.tmp-{}-{}{suffix}",
             name.to_string_lossy(),
-            std::process::id()
+            std::process::id(),
+            NEXT_TMP.fetch_add(1, Ordering::Relaxed)
         ));
         let permissions = fs::metadata(path).ok().map(|m| m.permissions());
         let file = BufWriter::with_capacity(1 << 20, File::create(&tmp)?);
@@ -121,6 +128,43 @@ mod tests {
         file.write_all(b"lost").unwrap();
         drop(file);
         assert_eq!(fs::read(&path).unwrap(), b"one two");
+        assert_eq!(fs::read_dir(tmp.path()).unwrap().count(), 1);
+    }
+
+    #[test]
+    fn fsutil_atomic_write_overlapping_writes_of_one_file() {
+        const THREADS: usize = 8;
+        const WRITES: usize = 50;
+        let tmp = TempDir::new("fsutil-overlap");
+        let path = tmp.path().join("a.txt");
+        // Each thread writes its own letter, with its own length: a mix of two writes shows.
+        let text = |thread: usize| vec![b'a' + thread as u8; 1000 + thread];
+        let start = std::sync::Barrier::new(THREADS);
+        let errors: Vec<io::Error> = std::thread::scope(|scope| {
+            let threads: Vec<_> = (0..THREADS)
+                .map(|thread| {
+                    let (path, start) = (&path, &start);
+                    scope.spawn(move || {
+                        start.wait();
+                        (0..WRITES)
+                            .filter_map(|_| atomic_write(path, &text(thread)).err())
+                            .collect::<Vec<_>>()
+                    })
+                })
+                .collect();
+            threads
+                .into_iter()
+                .flat_map(|thread| thread.join().unwrap())
+                .collect()
+        });
+        assert!(
+            errors.is_empty(),
+            "{} failed: {:?}",
+            errors.len(),
+            errors[0]
+        );
+        let written = fs::read(&path).unwrap();
+        assert!((0..THREADS).any(|thread| written == text(thread)));
         assert_eq!(fs::read_dir(tmp.path()).unwrap().count(), 1);
     }
 

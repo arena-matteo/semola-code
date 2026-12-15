@@ -1,0 +1,18 @@
+{
+  "schema": 1,
+  "task_id": "m0-editor-core",
+  "plan_path": "WORKFLOW_HANDOFFS/m0-editor-core/plan.r3.approved.json",
+  "plan_sha256": "79c647f2a2052cfcca46a21d200e1629569b13145927c2a8a74c6e9d7254c2da",
+  "step_id": "E6-VERIFY",
+  "criterion_ref": "AC4",
+  "command": "npm run test -- --run editor && npm run test -- --run style",
+  "cwd": ".",
+  "started_at": "2026-12-15T13:23:34Z",
+  "duration_seconds": 9.57,
+  "exit_code": 0,
+  "timed_out": false,
+  "output_tail": "\n> semola-code@0.1.0-alpha.1 test\n> vitest --run editor\n\n\n RUN  v5.1.2 <repo>\n\nNot implemented: HTMLCanvasElement's getContext() method: without installing the @napi-rs/canvas npm package\n\n Test Files  16 passed (16)\n      Tests  226 passed (226)\n   Start at  14:23:35\n   Duration  5.67s (environment 56%, tests 18%, import 13%, transform 9%, setup 3%)\n\nEnvironment  jsdom was created 16 times · 16.48s total, 56% of tracked time\n             create it once per worker with pool: 'vmThreads' (keeps per-file isolation) or isolate: false (shares it across files)\n             learn more: https://vitest.dev/guide/improving-performance#test-environments\n\n\n> semola-code@0.1.0-alpha.1 test\n> vitest --run style\n\n\n RUN  v5.1.2 <repo>\n\n\n Test Files  7 passed (7)\n      Tests  54 passed (54)\n   Start at  14:23:42\n   Duration  1.92s (environment 81%, transform 6%, import 4%, tests 4%, setup 4%, worker 1%)\n\n",
+  "output_sha256": "fe4cfb36558705b8b5b1b14727500b1d5253307ce47364e9f5202ee70a319755",
+  "match": null,
+  "match_result": null
+}
