@@ -1,0 +1,19 @@
+Owner check of m1-terminal-backend CR-001 (plan r3, K4-CHECK), 2026-12-15, debug build (npm run tauri dev), Linux KDE.
+
+Points put to the owner, with what the session logs and the process list showed:
+1. A normal shell ended with "Kill the Active Terminal", opened again with a key: exit 6 ms after the
+   kill, a new shell started.
+2. A shell with trap '' HUP ended the same way: exit 0.7 s after the kill (by force), a new shell started.
+3. nohup sleep 300 started in the shell, terminal ended: the program still running afterwards, also
+   after the app was closed.
+4. The app closed while its shell ignores the hang-up: not covered by the owner's two attempts (the trap
+   was mistyped in the first and not typed in the second, so the shell ended at the hang-up).
+   Done by the executor: a second copy of the same build with its own data folder, the line
+   trap '' HUP typed through SEMOLA_E2E_TERMINAL_INPUT, the shell seen ignoring SIGHUP in
+   /proc/<pid>/status, the window closed with a normal close request (wmctrl): the app closed after
+   818 ms with exit code 0 and the shell was gone.
+5. No shell left after the app was closed: the shells of both sessions and of the executor's run are gone.
+   The owner's ps had still listed the shell 86077; the log has its exit at the moment the app closed,
+   so that ps most likely ran before the close. Looked at again later: gone.
+
+The owner was told all of this, point 4 as done by the executor, and answered: "confermo, procedi".

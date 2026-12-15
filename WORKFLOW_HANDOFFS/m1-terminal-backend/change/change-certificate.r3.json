@@ -1,0 +1,149 @@
+{
+  "certificate_version": "1.0",
+  "change_id": "CR-001",
+  "task_id": "m1-terminal-backend",
+  "generated_at": "2026-12-15T15:55:01+00:00",
+  "tool": "certify_change.py/1.3",
+  "inputs": [
+    {
+      "role": "change_record",
+      "path": "WORKFLOW_HANDOFFS/m1-terminal-backend/change/change-record.r3.json",
+      "sha256": "d8ccf4f072dd95adfe23092cf30e498c284e02b9a3bf836eead9fde55dce7a79"
+    },
+    {
+      "role": "baseline_plan",
+      "path": "WORKFLOW_HANDOFFS/m1-terminal-backend/plan.r2.approved.json",
+      "sha256": "0efe79f19ba4a00fc66eefe06e5d4d990d702589e7cfa7d0d45936a039c9e963"
+    },
+    {
+      "role": "new_plan",
+      "path": "WORKFLOW_HANDOFFS/m1-terminal-backend/plan.r3.approved.json",
+      "sha256": "5ad2782249662178a3197059c2046c4b81ff629ea3c9da7e104c8cfc977a413b"
+    },
+    {
+      "role": "report",
+      "path": "WORKFLOW_HANDOFFS/m1-terminal-backend/report.K1-BASE.r1.json",
+      "sha256": "c5b91bb248989b686bacc87295e35c878b69968fb8b2b842b1b0c7954076c593"
+    },
+    {
+      "role": "report",
+      "path": "WORKFLOW_HANDOFFS/m1-terminal-backend/report.K2-CHANGE.r1.json",
+      "sha256": "b4f85551e4667dbfaaefaefc41c4f0ba1fe88818ffa383c844319ea68387a427"
+    },
+    {
+      "role": "report",
+      "path": "WORKFLOW_HANDOFFS/m1-terminal-backend/report.K3-CHANGE.r1.json",
+      "sha256": "8bb421e5dddd582738d28040a7693bb0532f59c31c7809db2bd3624d94e44a22"
+    },
+    {
+      "role": "report",
+      "path": "WORKFLOW_HANDOFFS/m1-terminal-backend/report.K4-CHECK.r1.json",
+      "sha256": "16e32fe14de61bfa0882d7bb158f1690ed88ea38b09fe227b64ec24c793c72f7"
+    },
+    {
+      "role": "report",
+      "path": "WORKFLOW_HANDOFFS/m1-terminal-backend/report.K5-VERIFY.r1.json",
+      "sha256": "4717960067876de16b2e8aebb5a54b6e84a64c72ff2fa6397e81af388034850b"
+    },
+    {
+      "role": "report",
+      "path": "WORKFLOW_HANDOFFS/m1-terminal-backend/report.K6-POST.r1.json",
+      "sha256": "345366e8a300c1309d61528ca8a93ac749c1fdccaa44ef0ff5cfc80fb099e28e"
+    },
+    {
+      "role": "report",
+      "path": "WORKFLOW_HANDOFFS/m1-terminal-backend/report.S1.r1.json",
+      "sha256": "61701994bc601ddc39bfd2d695fbf4e9dc73589118bddac6462cd389894a4d66"
+    },
+    {
+      "role": "report",
+      "path": "WORKFLOW_HANDOFFS/m1-terminal-backend/report.S2.r1.json",
+      "sha256": "a6d48e3a57315be0c4eb2588195c1c2833573cf94d530eb4e3074fdb1de4f041"
+    },
+    {
+      "role": "report",
+      "path": "WORKFLOW_HANDOFFS/m1-terminal-backend/report.S3.r1.json",
+      "sha256": "831c4e1758dd2aa2a1d3366431f1526a6c4cd53e9d8882f2fd5a095266b120c1"
+    },
+    {
+      "role": "report",
+      "path": "WORKFLOW_HANDOFFS/m1-terminal-backend/report.S4.r1.json",
+      "sha256": "584174aa054670183177665f2fd1f1969ed41789a4ac63bba9b06c00d193d96a"
+    },
+    {
+      "role": "report",
+      "path": "WORKFLOW_HANDOFFS/m1-terminal-backend/report.S5.r1.json",
+      "sha256": "03f92e868b3bdfda1b1b38964a7e2f6575b42c64f32d8ae6ae1edbdd064a0a66"
+    },
+    {
+      "role": "earlier_plan",
+      "path": "WORKFLOW_HANDOFFS/m1-terminal-backend/plan.r1.approved.json",
+      "sha256": "ae7c4b5c1164dfcdfb98cfed0171362a5caad06a7a18ca474514f6c4d982c4bb"
+    },
+    {
+      "role": "baseline_run",
+      "path": "WORKFLOW_HANDOFFS/m1-terminal-backend/change/runs/baseline.r3.json",
+      "sha256": "d8a8a14513d48287ae66b23f7370dd416ba23d141961e9efa80f975d3151e459"
+    },
+    {
+      "role": "post_run",
+      "path": "WORKFLOW_HANDOFFS/m1-terminal-backend/change/runs/post.r3.json",
+      "sha256": "e2304975a7851adb4bbc2e3e6983c17d049d7c721f4ca089884a0813a87a921a"
+    }
+  ],
+  "metrics": {
+    "baseline_checks": 17,
+    "post_checks": 22
+  },
+  "gates": [
+    {
+      "id": "G1",
+      "title": "Change record integrity",
+      "status": "PASS",
+      "details": []
+    },
+    {
+      "id": "G2",
+      "title": "Plan lineage and approval",
+      "status": "PASS",
+      "details": []
+    },
+    {
+      "id": "G3",
+      "title": "Replan integrity and insertion point",
+      "status": "PASS",
+      "details": []
+    },
+    {
+      "id": "G4",
+      "title": "Execution completeness and ordering",
+      "status": "PASS",
+      "details": []
+    },
+    {
+      "id": "G5",
+      "title": "Re-verification of impacted completed work",
+      "status": "PASS",
+      "details": []
+    },
+    {
+      "id": "G6",
+      "title": "Non-regression against the frozen baseline",
+      "status": "PASS",
+      "details": []
+    },
+    {
+      "id": "G7",
+      "title": "Coverage of the impacted scope",
+      "status": "PASS",
+      "details": []
+    },
+    {
+      "id": "G8",
+      "title": "Blast-radius conformance",
+      "status": "PASS",
+      "details": []
+    }
+  ],
+  "verdict": "CERTIFIED"
+}

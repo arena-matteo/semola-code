@@ -1,0 +1,20 @@
+{
+  "schema": 1,
+  "task_id": "m1-terminal-backend",
+  "plan_path": "WORKFLOW_HANDOFFS/m1-terminal-backend/plan.r3.approved.json",
+  "plan_sha256": "5ad2782249662178a3197059c2046c4b81ff629ea3c9da7e104c8cfc977a413b",
+  "step_id": "K1-BASE",
+  "criterion_ref": "REG1",
+  "command": "bash WORKFLOW_HANDOFFS/m1-terminal-backend/change/checks/run_suite.sh post WORKFLOW_HANDOFFS/m1-terminal-backend/change/runs/post.r3.json",
+  "cwd": ".",
+  "started_at": "2026-12-15T14:40:59Z",
+  "duration_seconds": 68.626,
+  "exit_code": 0,
+  "timed_out": false,
+  "output_tail": "semola-pty > chunk::tests::a_character_split_between_reads_waits_for_its_end PASS\nsemola-pty > chunk::tests::invalid_bytes_become_replacement_characters PASS\nsemola-pty > flow::tests::more_acks_than_sent_never_underflow PASS\nsemola-pty > flow::tests::pauses_above_high_and_resumes_at_low PASS\nsemola-pty > shell::tests::unix_falls_back_to_bin_sh_when_shell_is_missing_relative_or_nowhere PASS\nsemola-pty > shell::tests::unix_uses_shell_as_a_login_shell PASS\nsemola-pty > tests::output_serializes_with_a_kind PASS\nsemola-pty > shell::tests::windows_prefers_pwsh_then_powershell_then_comspec_then_cmd PASS\nsemola-pty > tests::sizes_are_clamped PASS\nsemola-pty > tests::unknown_ids_are_not_found PASS\nsemola-pty > flow::tests::a_paused_reader_waits_for_acks_and_close_releases_it PASS\nsemola-pty > pty_kill_all_ends_every_terminal PASS\nsemola-pty > pty_kill_ends_the_program_with_an_exit PASS\nsemola-pty > pty_resize_reaches_the_program PASS\nsemola-pty > pty_default_shell_runs_echo PASS\nsemola-pty > pty_flow_control_pauses_without_acks_and_resumes_with_them PASS\nverify PASS\n",
+  "output_sha256": "218b702dece8d30ea4fe8146108554cbc032c130f4393bef4a92a8139a5a7e7e",
+  "match": {
+    "exit_code": 0
+  },
+  "match_result": true
+}

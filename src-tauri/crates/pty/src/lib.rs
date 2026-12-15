@@ -5,7 +5,9 @@
 //! thread per session hands the output to a callback as [`Output::Data`] text (at most
 //! [`chunk::READ_SIZE`] bytes read at a time, never splitting a character) under watermark flow
 //! control ([`flow`]), then [`Output::Exit`] once the program has ended and its output is read.
-//! Dropping [`Terminals`] kills every session. The program is the caller's: the gateway passes
+//! Dropping [`Terminals`] kills every session. A killed program gets a hang-up and, on macOS and
+//! Linux, [`GRACE`] to end by itself before it is ended by force; the programs it started are left
+//! to the system (CR-001). The program is the caller's: the gateway passes
 //! only [`shell::system_shell`].
 
 pub mod chunk;
@@ -14,18 +16,29 @@ pub mod shell;
 
 use chunk::{Utf8Chunker, READ_SIZE};
 use flow::FlowGate;
-use portable_pty::{native_pty_system, ChildKiller, CommandBuilder, MasterPty, PtySize};
+use portable_pty::{native_pty_system, Child, ChildKiller, CommandBuilder, MasterPty, PtySize};
 use serde::Serialize;
 use shell::Shell;
 use std::collections::HashMap;
 use std::io::{Read, Write};
 use std::path::PathBuf;
 use std::sync::atomic::{AtomicU64, Ordering};
-use std::sync::{mpsc, Arc, Mutex, MutexGuard, Weak};
+use std::sync::{mpsc, Arc, Condvar, Mutex, MutexGuard, Weak};
+use std::time::{Duration, Instant};
 
 /// The widest and tallest terminal accepted; smaller or larger sizes are clamped.
 pub const MAX_COLS: u16 = 1000;
 pub const MAX_ROWS: u16 = 500;
+
+/// How long a killed program has to end by itself before it is ended by force (macOS, Linux).
+pub const GRACE: Duration = Duration::from_millis(500);
+
+/// How long [`Terminals::kill_all`] waits for all the programs together: more than [`GRACE`] and
+/// the forced end.
+const KILL_ALL_WAIT: Duration = Duration::from_secs(1);
+
+/// How often a program being ended is looked at.
+const POLL: Duration = Duration::from_millis(5);
 
 /// A terminal's id: `t1`, `t2`, ... in the order they were started, never reused.
 pub type TerminalId = String;
@@ -94,13 +107,69 @@ struct Session {
     writer: Mutex<Option<Box<dyn Write + Send>>>,
     killer: Mutex<Box<dyn ChildKiller + Send + Sync>>,
     gate: FlowGate,
+    /// Tells the waiter thread that the program is to end.
+    end: mpsc::Sender<()>,
+    /// Whether the program has been collected. The waiter collects it while holding this lock, so
+    /// a signal sent under it never reaches another process that got the same number.
+    ended: Mutex<bool>,
+    ended_changed: Condvar,
 }
 
 impl Session {
+    /// Asks the program to end and returns at once; the waiter thread makes sure that it does.
     fn kill(&self) {
-        // Already ended: nothing to kill.
-        let _ = lock(&self.killer).kill();
+        {
+            let ended = lock(&self.ended);
+            if !*ended {
+                let _ = lock(&self.killer).kill();
+            }
+        }
+        let _ = self.end.send(());
         self.gate.close();
+    }
+
+    /// Waits for the program's end and returns its code (the waiter thread's work).
+    fn collect(&self, child: &mut (dyn Child + Send + Sync), end: &mpsc::Receiver<()>) -> u32 {
+        let status = if cfg!(unix) {
+            // Told by kill, or by the reader once the output is over.
+            let _ = end.recv();
+            let start = Instant::now();
+            loop {
+                let mut ended = lock(&self.ended);
+                let status = match child.try_wait() {
+                    Ok(None) if start.elapsed() < GRACE => {
+                        drop(ended);
+                        std::thread::sleep(POLL);
+                        continue;
+                    }
+                    // A second hang-up, a short wait, then SIGKILL.
+                    Ok(None) => {
+                        let _ = child.kill();
+                        child.wait()
+                    }
+                    Ok(Some(status)) => Ok(status),
+                    Err(e) => Err(e),
+                };
+                *ended = true;
+                break status;
+            }
+        } else {
+            // Windows ends a killed program by force by itself, and the pseudo console closes only
+            // after its program: wait for it from the start.
+            let status = child.wait();
+            *lock(&self.ended) = true;
+            status
+        };
+        self.ended_changed.notify_all();
+        status.map(|s| s.exit_code()).unwrap_or(1)
+    }
+
+    /// Waits until the program has been collected, at most until `limit`.
+    fn wait_ended(&self, limit: Instant) {
+        let left = limit.saturating_duration_since(Instant::now());
+        let _ = self
+            .ended_changed
+            .wait_timeout_while(lock(&self.ended), left, |ended| !*ended);
     }
 }
 
@@ -111,6 +180,8 @@ type Sessions = Arc<Mutex<HashMap<TerminalId, Arc<Session>>>>;
 pub struct Terminals {
     next: AtomicU64,
     sessions: Sessions,
+    /// Killed terminals whose program may not have ended yet.
+    ending: Mutex<Vec<Weak<Session>>>,
 }
 
 impl Terminals {
@@ -136,11 +207,15 @@ impl Terminals {
         drop(pair.slave);
         let reader = pair.master.try_clone_reader().map_err(pty_error)?;
         let writer = pair.master.take_writer().map_err(pty_error)?;
+        let (end_tx, end_rx) = mpsc::channel();
         let session = Arc::new(Session {
             master: Mutex::new(Some(pair.master)),
             writer: Mutex::new(Some(writer)),
             killer: Mutex::new(child.clone_killer()),
             gate: FlowGate::default(),
+            end: end_tx,
+            ended: Mutex::new(false),
+            ended_changed: Condvar::new(),
         });
         lock(&self.sessions).insert(id.clone(), Arc::clone(&session));
 
@@ -151,7 +226,7 @@ impl Terminals {
             std::thread::Builder::new()
                 .name(format!("pty-wait-{id}"))
                 .spawn(move || {
-                    let code = child.wait().map(|s| s.exit_code()).unwrap_or(1);
+                    let code = session.collect(&mut *child, &end_rx);
                     lock(&session.writer).take();
                     lock(&session.master).take();
                     let _ = code_tx.send(code);
@@ -194,18 +269,31 @@ impl Terminals {
         Ok(())
     }
 
-    /// Ends the terminal's program; its [`Output::Exit`] still follows.
+    /// Ends the terminal's program, without waiting for it; its [`Output::Exit`] still follows.
     pub fn kill(&self, id: &str) -> Result<(), Error> {
         let session = lock(&self.sessions).remove(id).ok_or(Error::NotFound)?;
+        {
+            let mut ending = lock(&self.ending);
+            ending.retain(|s| s.strong_count() > 0);
+            ending.push(Arc::downgrade(&session));
+        }
         session.kill();
         Ok(())
     }
 
-    /// Ends every terminal; returns how many were running.
+    /// Ends every terminal; returns how many were running. On macOS and Linux it waits for their
+    /// programs, and for those of terminals already killed, so that the app can exit after it.
     pub fn kill_all(&self) -> usize {
         let all: Vec<Arc<Session>> = lock(&self.sessions).drain().map(|(_, s)| s).collect();
         for session in &all {
             session.kill();
+        }
+        if cfg!(unix) {
+            let limit = Instant::now() + KILL_ALL_WAIT;
+            let ending: Vec<Weak<Session>> = lock(&self.ending).drain(..).collect();
+            for session in ending.iter().filter_map(Weak::upgrade).chain(all.clone()) {
+                session.wait_ended(limit);
+            }
         }
         all.len()
     }

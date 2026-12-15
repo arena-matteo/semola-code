@@ -23,3 +23,7 @@ HIGH-risk triggers: terminal/PTY and process spawning; new dependencies (portabl
 
 - Logging (2026-12-05, D13): terminal input and output are logged, locally only, never uploaded; no passwords, usernames or session tokens ("no, password username e token di sessione no. Il resto pero` si"). The core already has `TerminalLog` (`<data>/logs/terminal/<launch>-<terminal>.log`) with the password-prompt filter and redaction.
 - Architecture (ADR-0002): the PTY is a new BE4FE crate (`pty`, named in docs/ARCHITECTURE.md as a later module); a new crate in `docs/architecture/layers.json` needs the owner's approval in a plan.
+
+## Owner's request after the CI of PR #78 (2026-12-15): CR-001
+
+On macOS a killed shell was still alive after 60 s: the app sends only a hang-up, which a program may ignore. Asked whether to plan a forced end, the owner answered "si, ma cosa comporterebbe in fase di utilizzo app?" and, between ending only the shell and ending also the programs it started, "ok, solo la shell, prepara il piano dopo il merge".
