@@ -1,0 +1,173 @@
+{
+  "schema_version": "2.0",
+  "task_id": "m1-untitled-files",
+  "revision": 1,
+  "intent": {
+    "objective": "New Untitled File (Ctrl+N, Cmd+N on macOS, a + after the tabs, a button in Welcome) opens a tab without a file; its language is detected while typing or chosen by hand; every save asks for the file with Save As pre-filled with the suggested name (Untitled-1.json); closing it with text asks Save / Don't Save / Cancel, and the app's close question includes it; nothing is written to a file before the user saves.",
+    "task_class": "substantial"
+  },
+  "scope": {
+    "allowed_paths": [
+      "src",
+      "README.md",
+      "CHANGELOG.md",
+      "docs/ARCHITECTURE.md",
+      "docs/FEATURES.md",
+      "docs/ROADMAP.md",
+      "WORKFLOW_HANDOFFS/m1-untitled-files"
+    ],
+    "exclusions": [
+      "Restoring untitled tabs after a restart (hot exit)",
+      "Any back-end, IPC contract or dependency change",
+      "New File… of the explorer, unchanged",
+      "Detection while typing for files with a path",
+      "The existing saveAs of files with a path (THINK, Found while reading)",
+      "Promotion to main (owner, 2026-12-15)"
+    ],
+    "constraints": [
+      "Untitled text is never written to a file until the user saves; the local activity log works as for every document",
+      "A language chosen by the user is never replaced by detection",
+      "A cancelled dialog or a failed write never closes the tab or drops the text",
+      "While untitled: not watched, not reloaded, not renamed, not in the Keep or Never lists",
+      "Existing tests of the store, tabs, save, watcher and save format stay unchanged, except the reference catalogs",
+      "IT and EN strings (parity test), reference catalogs updated",
+      "No new dependency; logs without text",
+      "Verification commands are single exact commands",
+      "Every edited file must be inside the current step's paths",
+      "Merge only after green CI on the three systems and the owner's check",
+      "No-reply identity only"
+    ]
+  },
+  "context": {
+    "facts": [
+      {
+        "id": "F1",
+        "statement": "Every document has a path today; detection, learning, the terminal folder and Change Language Mode already accept an empty path as an untitled document.",
+        "source_ref": "A2",
+        "locator": "Evidence"
+      },
+      {
+        "id": "F2",
+        "statement": "The watcher, rescans, plain saves, the close question's Save, Save and Reopen with Encoding, the Keep and Never lists and the activity batch would treat an empty path as a real one.",
+        "source_ref": "A2",
+        "locator": "Evidence"
+      },
+      {
+        "id": "F3",
+        "statement": "JSON is recognised only when the whole text parses, so detection alone would alternate between JSON and plain text while typing.",
+        "source_ref": "A2",
+        "locator": "Evidence"
+      },
+      {
+        "id": "F4",
+        "statement": "suggestName and the Save As dialog's suggested name exist (T30); no back-end change is needed.",
+        "source_ref": "A2",
+        "locator": "Evidence"
+      },
+      {
+        "id": "F5",
+        "statement": "The owner did not find a new file button during T30's check.",
+        "source_ref": "A1",
+        "locator": "Earlier words of the owner about it"
+      }
+    ],
+    "assumptions": [
+      "U1: Ctrl+N reaches the app's key handler in the three webviews, like Ctrl+O and Ctrl+S; checked by the owner on Linux only."
+    ],
+    "blocking_unknowns": []
+  },
+  "artifacts": [
+    {
+      "id": "A1",
+      "path": "WORKFLOW_HANDOFFS/m1-untitled-files/REQUEST.md",
+      "purpose": "Owner request"
+    },
+    {
+      "id": "A2",
+      "path": "WORKFLOW_HANDOFFS/m1-untitled-files/THINK.md",
+      "purpose": "Decision record"
+    }
+  ],
+  "acceptance_criteria": [
+    {
+      "id": "AC1",
+      "condition": "THINK 1, 3, 4: the documents store with untitled documents (numbering, dirty, close, every save through one dialog, cancelled dialog, failed write, text typed while the dialog is open, sticky detection, session choice); not watched or rescanned; tests; npm run verify passes.",
+      "verification": {
+        "kind": "command",
+        "instruction": "npm run verify",
+        "expected_result": "exit 0",
+        "match": {
+          "exit_code": 0
+        }
+      }
+    },
+    {
+      "id": "AC2",
+      "condition": "THINK 2, 4, 5, 6: the command with Ctrl+N and Cmd+N, the + after the tabs, the Welcome button; Change File Encoding, save-format and the activity batch with untitled documents; EN/IT texts and reference catalogs; log events; tests; npm run verify passes.",
+      "verification": {
+        "kind": "command",
+        "instruction": "npm run verify",
+        "expected_result": "exit 0",
+        "match": {
+          "exit_code": 0
+        }
+      }
+    },
+    {
+      "id": "AC3",
+      "condition": "THINK 7: end to end in the workbench: Ctrl+N, JSON typed, Ctrl+S, the dialog pre-filled with Untitled-1.json, the tab becomes the file; closing with Save, Don't Save and Cancel; npm run verify passes.",
+      "verification": {
+        "kind": "command",
+        "instruction": "npm run verify",
+        "expected_result": "exit 0",
+        "match": {
+          "exit_code": 0
+        }
+      }
+    },
+    {
+      "id": "AC4",
+      "condition": "THINK 8: README, CHANGELOG.md, docs/ARCHITECTURE.md where it applies, docs/FEATURES.md (SF-01, SX-04) and docs/ROADMAP.md (T72, T54) updated; npm run verify passes.",
+      "verification": {
+        "kind": "command",
+        "instruction": "npm run verify",
+        "expected_result": "exit 0",
+        "match": {
+          "exit_code": 0
+        }
+      }
+    },
+    {
+      "id": "AC5",
+      "condition": "THINK 7: the owner's check in the debug build recorded point by point; PR into env/dev; CI green on Ubuntu, macOS and Windows; squash-merge.",
+      "verification": {
+        "kind": "command",
+        "instruction": "gh run list --branch feat/m1-untitled-files --workflow CI --limit 1 --json conclusion --jq .[0].conclusion",
+        "expected_result": "success",
+        "match": {
+          "exit_code": 0,
+          "regex": "^success"
+        }
+      }
+    }
+  ],
+  "approval": {
+    "status": "pending",
+    "evidence": null
+  },
+  "created_at": "2026-12-15T16:08:28Z",
+  "predecessor": {
+    "path": "WORKFLOW_HANDOFFS/m1-untitled-files/brief.r1.json",
+    "handoff_id": "m1-untitled-files.brief.r1",
+    "revision": 1
+  },
+  "handoff_id": "m1-untitled-files.prompt.r1",
+  "stage": "prompt",
+  "producer": "Prompter",
+  "consumer": "Planner",
+  "payload": {
+    "implementation_prompt": "Apply THINK decisions 1-8 in five steps: the documents store, the command and the interface, the end-to-end tests, docs, the owner's check with CI and merge.",
+    "done_when": "AC1-AC5 PASS."
+  },
+  "next_action": "Planner writes the plan."
+}
