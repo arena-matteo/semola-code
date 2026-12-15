@@ -12,6 +12,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Suggested extension on save (m1-suggest-save-format, SF-01): after Ctrl+S, a file without an extension, or with one that is not its language's, gets a bar offering the language's extension (data → data.json), only when the language is known for sure (a session choice, past corrections, `#!`, the first characters, Linguist's rules; never an association or plain text).
   - **Rename** renames the file in its folder through the new back-end command `rename_file` (same folder, the name rules of New File, the workspace scope; a taken name only after the user answers Replace); the tab, name and language follow.
   - **Keep** until the app closes; **Never for this file** kept in `save-format.json` (new allowed data file), with **Undo** in the bar and the commands Suggest Save Format: Turn On Again for This File / for All Files.
+  - The language is recognised again at each save (CR-001), so a file created empty and then filled gets its language, colors and suggestion without reopening it; a language the user chose stays, and large files keep theirs.
   - Save As starts with the suggested name; new setting `files.suggestSaveFormat` (default true); English and Italian texts.
   - Log events `saveFormat.suggest`, `saveFormat.choice`, `saveFormat.rename` and `file.rename`.
 - Knowledge base, feature specification and stack decision (`docs/`).

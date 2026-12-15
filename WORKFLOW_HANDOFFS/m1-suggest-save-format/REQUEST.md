@@ -26,3 +26,7 @@ The app has no untitled buffers today (no New Untitled File command): every docu
 - When: "Al salvataggio" — on Ctrl+S of such a file a non-blocking bar appears above the editor (the file is saved anyway); Save As also pre-fills the name with the right extension.
 - Accept: "Rinomina il file" — renames the file on disk adding or changing the extension (data → data.json); the tab follows the new name; if the name exists, the app asks.
 - Never: remembered for that file after restarts, in the app's data (not settings.json), "ma con possibilita di revertare la decisione in seguito. studia tu una strada per poter integrare la cosa che sia facile per l'utente" — the way back is THINK decision 5.
+
+## Owner's request at the S5 check (2026-12-14): CR-001
+
+At the check the owner created `dati` with New File (empty), typed `{"a": 1}` and pressed Ctrl+S: no bar ("1 e 2 non mi risulta abbia funzionato, controlla"). The log showed `doc.language {"id":"text","by":"plain"}` when the empty file opened and no detection after; the language is detected on open, reload and Save As only. Proposed: detect the language again on each Ctrl+S when the user did not choose it. Owner: "ok, prepara la r2 e poi la change request … terminare il task … Per il resto che sia una revisione o una CR da pianificare, pianifichiamo il tutto ma la implementiamo domani". T30 was merged (PR #74) with this limit recorded; this change request is planned on 2026-12-14 and implemented the next day.

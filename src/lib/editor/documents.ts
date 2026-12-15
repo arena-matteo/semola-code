@@ -107,22 +107,57 @@ const LANGUAGE_SAMPLE = 1024 * 1024;
 const sampleOf = (text: DocText) =>
   typeof text === "string" ? text.slice(0, LANGUAGE_SAMPLE) : text.sliceString(0, LANGUAGE_SAMPLE);
 
+type DocumentLanguage = Pick<OpenDocument, "language" | "languageBy" | "languageOverride">;
+
 /**
  * The language of `path` with `text`: the session choice, else files.associations, else
  * detection after the learned step (the user's past corrections) (m1-language-picker, THINK
- * decision 5); logs `doc.language {id, by}` (no path, no text).
+ * decision 5). Nothing is logged.
  */
-export function detectDocumentLanguage(
+function languageOf(
   path: string,
   text: DocText,
-  languageOverride: string | null = null,
-): Pick<OpenDocument, "language" | "languageBy" | "languageOverride"> {
+  languageOverride: string | null,
+): DocumentLanguage {
   const sample = sampleOf(text);
   const override = languageOverride ?? associations.lookup(path);
   const base = detectLanguage({ path, text: sample, override });
   const found = learning.apply(learningKey(path, sample), sample, base);
-  void logEvent("doc.language", { id: found.language.id, by: found.by });
   return { language: found.language.id, languageBy: found.by, languageOverride };
+}
+
+function logLanguage(found: DocumentLanguage): void {
+  void logEvent("doc.language", { id: found.language, by: found.languageBy });
+}
+
+/** `languageOf`, logging `doc.language {id, by}` (no path, no text). */
+export function detectDocumentLanguage(
+  path: string,
+  text: DocText,
+  languageOverride: string | null = null,
+): DocumentLanguage {
+  const found = languageOf(path, text, languageOverride);
+  logLanguage(found);
+  return found;
+}
+
+/**
+ * What a save of `doc` to `path` changes in its language (m1-suggest-save-format CR-001, THINK r2
+ * 8, 9). Save As to another name detects without the session choice. A save in place detects again
+ * with it, so a file created empty and then filled gets its language; updated and logged only when
+ * the language or the step changes. Large files keep theirs.
+ */
+function languageAfterSave(
+  doc: OpenDocument,
+  path: string,
+  text: DocText,
+): Partial<DocumentLanguage> {
+  if (path !== doc.path) return detectDocumentLanguage(path, text);
+  if (doc.large) return {};
+  const found = languageOf(path, text, doc.languageOverride);
+  if (found.language === doc.language && found.languageBy === doc.languageBy) return {};
+  logLanguage(found);
+  return found;
 }
 
 /** What detection alone says for `path` with `text`: no session choice, no association. */
@@ -500,8 +535,8 @@ export function createDocumentsStore(): DocumentsStore {
       entry.saved = text;
       entry.format = format;
       updateDocument(id, {
-        // Save As to another name: the language may change with it.
-        ...(path !== doc.path ? detectDocumentLanguage(path, text) : {}),
+        // The document as it is now: its language may have been chosen during the write.
+        ...languageAfterSave(document(id) ?? doc, path, text),
         path,
         name,
         size: result.size,

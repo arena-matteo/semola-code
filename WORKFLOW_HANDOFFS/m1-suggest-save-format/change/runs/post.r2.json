@@ -1,0 +1,337 @@
+{
+  "phase": "post",
+  "suite_id": "save-format",
+  "command": "bash WORKFLOW_HANDOFFS/m1-suggest-save-format/change/checks/run_suite.sh",
+  "executed_at": "2026-12-15T10:43:52Z",
+  "workspace_ref": "a0c5ed05d824ada48c175747285926ae382b7080",
+  "tests": [
+    {
+      "id": "src/app/save-format-workbench.test.ts > suggest save format in the workbench > a file without extension with JSON: the bar after Ctrl+S, Rename renames it",
+      "status": "PASS"
+    },
+    {
+      "id": "src/app/save-format-workbench.test.ts > suggest save format in the workbench > a file created empty, filled by typing and saved: the bar without reopening it",
+      "status": "PASS"
+    },
+    {
+      "id": "src/app/save-format-workbench.test.ts > suggest save format in the workbench > a taken name asks to replace: Cancel keeps both files, Replace renames over it",
+      "status": "PASS"
+    },
+    {
+      "id": "src/app/save-format-workbench.test.ts > suggest save format in the workbench > a .txt set to JSON for this session: Keep hides it until the app closes",
+      "status": "PASS"
+    },
+    {
+      "id": "src/app/save-format-workbench.test.ts > suggest save format in the workbench > Never is kept in save-format.json; Undo, and the commands turn it on again",
+      "status": "PASS"
+    },
+    {
+      "id": "src/app/save-format-workbench.test.ts > suggest save format in the workbench > Turn On Again for All Files asks with the number of files, from a list kept from before",
+      "status": "PASS"
+    },
+    {
+      "id": "src/app/save-format-workbench.test.ts > suggest save format in the workbench > Save As starts with the suggested name; not with Never",
+      "status": "PASS"
+    },
+    {
+      "id": "src/app/save-format-workbench.test.ts > suggest save format in the workbench > no bar for a .json, plain text, a shell script named by its extension, or with the setting off",
+      "status": "PASS"
+    },
+    {
+      "id": "src/app/save-format-workbench.test.ts > suggest save format in the workbench > the bar belongs to its document: another tab hides it",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/editor/documents.test.ts > documents store > opens a picked file with LF text and keeps its BOM and EOL",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/editor/documents.test.ts > documents store > is dirty while the text differs from the saved text, and tells Rust",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/editor/documents.test.ts > documents store > a cancelled Open dialog changes nothing",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/editor/documents.test.ts > documents store > opens another file in a new tab and keeps the dirty one",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/editor/documents.test.ts > documents store > saves with the document's encoding, BOM and EOL",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/editor/documents.test.ts > documents store > stays dirty when typing continued during the save",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/editor/documents.test.ts > documents store > Save As writes to the chosen path and renames the document",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/editor/documents.test.ts > documents store > keeps errors by code with a translated message",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/editor/documents.test.ts > documents store > a failed save keeps the document dirty and reports PermissionDenied",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/editor/documents.test.ts > documents store > binary files open read-only with a notice; large files are not shown",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/editor/documents.test.ts > documents store > detects the indentation on open; changing it never marks the document modified",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/editor/documents.test.ts > documents store > encoding and line breaks > keeps any encoding and normalizes CR and CRLF to LF for the editor",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/editor/documents.test.ts > documents store > encoding and line breaks > changing the line breaks makes the document modified until saved or changed back",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/editor/documents.test.ts > documents store > encoding and line breaks > Save with Encoding writes the new encoding and BOM and keeps them",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/editor/documents.test.ts > documents store > encoding and line breaks > an unrepresentable character stops Save with Encoding and changes nothing",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/editor/documents.test.ts > documents store > encoding and line breaks > Reopen with Encoding reads the file again in a fresh document, same tab place",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/editor/documents.test.ts > documents store > encoding and line breaks > Reopen with Encoding asks first for a dirty document: Cancel, Don't Save, Save",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/editor/documents.test.ts > documents store > encoding and line breaks > a failed reopen keeps the document and shows the error",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/editor/documents.test.ts > documents store > without a document, save does nothing; unknown rejections are Internal",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/editor/documents.test.ts > documents store > every IPC error code has a translated reason (documents)",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/editor/documents.test.ts > documents store > openPath > reads the path without the dialog",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/editor/documents.test.ts > documents store > openPath > creates a missing file once, then reads it",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/editor/documents.test.ts > documents store > openPath > reports a missing file when there is no create, or other errors without creating",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/editor/documents.test.ts > documents store > openPath > activates a path that is already open instead of reading it again",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/editor/documents.test.ts > the language after a save in place (m1-suggest-save-format CR-001) > a file opened empty and filled with JSON becomes JSON; logged only when it changes",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/editor/documents.test.ts > the language after a save in place (m1-suggest-save-format CR-001) > a session choice stays, also one made while the file is being written",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/editor/documents.test.ts > the language after a save in place (m1-suggest-save-format CR-001) > an association and a known extension stay",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/editor/language.test.ts > document language > /d/main.py -> print(1)  by python, logged without path or text",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/editor/language.test.ts > document language > /d/Dockerfile -> FROM alpine  by dockerfile, logged without path or text",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/editor/language.test.ts > document language > /d/run -> #!/usr/bin/env python3 print(1)  by python, logged without path or text",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/editor/language.test.ts > document language > /d/shapes.h -> #include <vector> class Shape { public:   int sides; };  by cpp, logged without path or text",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/editor/language.test.ts > document language > /d/plain.h -> int add(int a, int b);  by c, logged without path or text",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/editor/language.test.ts > document language > /d/notes -> just some words  by text, logged without path or text",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/editor/language.test.ts > document language > /d/data -> {\"a\": 1}  by json, logged without path or text",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/editor/language.test.ts > document language > detects again on reload and reopen, with the new text",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/editor/language.test.ts > document language > Save As to another name detects from the new name; Save keeps the language",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/editor/language.test.ts > document language > a large file: from the name at once, from the text once read",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/editor/language.test.ts > document language > uses the user's past corrections (the learned step), not when learning is off",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/editor/language.test.ts > document language > files.associations: the file's own entry, else its extension; by override",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/editor/language.test.ts > document language > a changed setting decides the open documents' languages again",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/editor/language.test.ts > document language > the session choice wins over associations, survives a reload, is dropped by Save As",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/editor/language.test.ts > document language > clearing the session choice falls back to detection; unknown ids are ignored",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/editor/save-format.test.ts > suggestName: the decision table > data as json by sniff \u2192 {}",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/editor/save-format.test.ts > suggestName: the decision table > build as python by shebang \u2192 {}",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/editor/save-format.test.ts > suggestName: the decision table > notes as markdown by learned \u2192 {}",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/editor/save-format.test.ts > suggestName: the decision table > page as html by sniff \u2192 {}",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/editor/save-format.test.ts > suggestName: the decision table > notes.txt as json by override \u2192 {}",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/editor/save-format.test.ts > suggestName: the decision table > config.conf as yaml by override \u2192 {}",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/editor/save-format.test.ts > suggestName: the decision table > archive.tar.txt as json by override \u2192 {}",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/editor/save-format.test.ts > suggestName: the decision table > conf.yaml as yaml by override \u2192 {}",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/editor/save-format.test.ts > suggestName: the decision table > data.JSON as json by override \u2192 {}",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/editor/save-format.test.ts > suggestName: the decision table > data.json as json by extension \u2192 {}",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/editor/save-format.test.ts > suggestName: the decision table > Dockerfile as dockerfile by filename \u2192 {}",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/editor/save-format.test.ts > suggestName: the decision table > x.h as c by fallback \u2192 {}",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/editor/save-format.test.ts > suggestName: the decision table > notes as text by plain \u2192 {}",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/editor/save-format.test.ts > suggestName: the decision table > app.conf as ini by override \u2192 { languageOverride: null }",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/editor/save-format.test.ts > suggestName: the decision table > Makefile as makefile by override \u2192 {}",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/editor/save-format.test.ts > suggestName: the decision table > .env as shell by override \u2192 {}",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/editor/save-format.test.ts > suggestName: the decision table > big as json by sniff \u2192 { large: true }",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/editor/save-format.test.ts > suggestName: the decision table > bin as json by sniff \u2192 { readOnly: true }",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/editor/save-format.test.ts > suggestName: the decision table > says why: no extension or another one",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/editor/save-format.test.ts > suggestName: the decision table > extensionOf ignores dot files and a final dot",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/editor/save-format.test.ts > the Never list > loads, adds, removes and clears, writing save-format.json each time",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/editor/save-format.test.ts > the Never list > keeps the newest 500 and starts empty from a broken file",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/editor/save-format.test.ts > the Never list > reports a failed write without throwing",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/editor/save-format.test.ts > the save-format bar > asks after a save, then Keep hides it for the session",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/editor/save-format.test.ts > the save-format bar > Never turns it off for the file (kept), Undo turns it on again",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/editor/save-format.test.ts > the save-format bar > Rename renames; a taken name asks to replace and renames again only on Replace",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/editor/save-format.test.ts > the save-format bar > follows the shown document and goes away when it no longer fits or is turned off",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/editor/save-format.test.ts > the save-format bar > the commands turn suggestions on again for the file or for all files",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/editor/save-format.test.ts > documents.renameDocument > follows the new name: path, name, language; the session choice goes when not needed",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/editor/save-format.test.ts > documents.renameDocument > says exists without replace, shows other errors, and Save As starts with a given name",
+      "status": "PASS"
+    },
+    {
+      "id": "verify",
+      "status": "PASS"
+    }
+  ]
+}

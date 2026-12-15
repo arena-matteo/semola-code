@@ -1,0 +1,206 @@
+{
+  "schema_version": "2.0",
+  "task_id": "m1-suggest-save-format",
+  "handoff_id": "m1-suggest-save-format.report.C2-CHANGE.r1",
+  "revision": 1,
+  "created_at": "2026-12-15T08:18:49Z",
+  "stage": "report",
+  "producer": "Executor",
+  "consumer": "User",
+  "predecessor": {
+    "path": "WORKFLOW_HANDOFFS/m1-suggest-save-format/plan.r2.approved.json",
+    "handoff_id": "m1-suggest-save-format.plan.r2.approved",
+    "revision": 2,
+    "sha256": "d7bb9196052721a364a8d98647f8fad87ea2849910e3261f6f05521d6bfac456"
+  },
+  "intent": {
+    "objective": "Suggest the detected language's extension (SF-01) for files without an extension or whose language the user changed: after Ctrl+S a non-blocking bar offers Rename (renames the file on disk through a new rename_file command, asking before replacing), Keep (until the app closes) and Never for this file (kept in save-format.json, with Undo and two palette commands to turn it on again); Save As pre-filled with the suggested name; only for confident detection; setting files.suggestSaveFormat; never automatic.",
+    "task_class": "substantial"
+  },
+  "scope": {
+    "allowed_paths": [
+      "src",
+      "src-tauri",
+      "README.md",
+      "CHANGELOG.md",
+      "docs/ARCHITECTURE.md",
+      "docs/FEATURES.md",
+      "docs/ROADMAP.md",
+      "WORKFLOW_HANDOFFS/m1-suggest-save-format"
+    ],
+    "exclusions": [
+      "Untitled documents and New Untitled File (Ctrl+N): a new task T72 m1-untitled-files (owner)",
+      "Renaming from the explorer (F2) or moving files to another folder",
+      "Changing a file's encoding or line endings on save",
+      "Suggestions for large files"
+    ],
+    "constraints": [
+      "Owner: the bar after Ctrl+S, the file saved anyway; Save As pre-filled with the suggested name",
+      "Owner: Rename renames the file on disk in the same folder; asks before replacing an existing file; never automatic",
+      "Owner: Never kept after restarts in the app's data (save-format.json, not settings.json), easy to undo: Undo in the bar, two palette commands, the setting",
+      "Only for confident detection (session choice, learned, shebang, sniff, heuristics); never for an association, plain text or a language without a save extension",
+      "IPC contract change: the new command rename_file and save-format.json among the allowed data files (owner's approval in this plan); handler list, bindings and contract test updated",
+      "No new dependency; logs without file names or text except the path of file events as today",
+      "IT and EN strings (parity test), reference catalogs updated",
+      "Verification commands are single exact commands",
+      "Every edited file must be inside the current step's paths",
+      "Merge only after green CI on the three systems and the owner's check",
+      "No-reply identity only",
+      "CR-001 (revision 2): the language is detected again after each save of a document that is not large, with the same detection and session choice; only documents.ts, its tests, the save-format workbench tests, README and CHANGELOG change; the IPC contract, save-format.ts, the Never list and the setting unchanged; a language the user chose (session, association, learned) never changes on save"
+    ]
+  },
+  "context": {
+    "facts": [],
+    "assumptions": [],
+    "blocking_unknowns": []
+  },
+  "artifacts": [
+    {
+      "id": "PLAN",
+      "path": "WORKFLOW_HANDOFFS/m1-suggest-save-format/plan.r2.approved.json",
+      "purpose": "Approved plan executed by this report",
+      "sha256": "d7bb9196052721a364a8d98647f8fad87ea2849910e3261f6f05521d6bfac456"
+    }
+  ],
+  "acceptance_criteria": [
+    {
+      "id": "AC1",
+      "condition": "THINK 3, 5: semola_workspace::rename_file (same folder, name rules, scope, picked file, AlreadyExists without replace) with Rust tests; gateway command rename_file in the handler list, bindings and contract test; save-format.json in semola_settings::ALLOWED_FILES; src/lib/ipc renameFile and the file type; npm run verify passes.",
+      "verification": {
+        "kind": "command",
+        "instruction": "npm run verify",
+        "expected_result": "exit 0",
+        "match": {
+          "exit_code": 0
+        }
+      }
+    },
+    {
+      "id": "AC2",
+      "condition": "THINK 1, 2, 3, 4, 5: src/lib/editor/save-format.ts decision with its table test; the Never list (save-format.json, cap 500, undo, reset); documents.renameDocument (path, tab, watched files, language) with the replace question; the bar with Rename, Keep, Never and Undo; Save As pre-filled; setting files.suggestSaveFormat; the two palette commands; EN/IT texts and reference catalogs; log events; tests; npm run verify passes.",
+      "verification": {
+        "kind": "command",
+        "instruction": "npm run verify",
+        "expected_result": "exit 0",
+        "match": {
+          "exit_code": 0
+        }
+      }
+    },
+    {
+      "id": "AC3",
+      "condition": "THINK 6: end-to-end tests in the workbench: a file without extension with JSON saved shows the bar and Rename renames it to .json; a .txt set to JSON for the session: Keep; Never, Undo and the reset commands; Save As pre-filled; no bar for a .json, plain text or an association; npm run verify passes.",
+      "verification": {
+        "kind": "command",
+        "instruction": "npm run verify",
+        "expected_result": "exit 0",
+        "match": {
+          "exit_code": 0
+        }
+      }
+    },
+    {
+      "id": "AC4",
+      "condition": "THINK 7: README, CHANGELOG.md, docs/ARCHITECTURE.md, docs/FEATURES.md SF-01 and docs/ROADMAP.md (T30 note, new T72 m1-untitled-files) updated; npm run verify passes.",
+      "verification": {
+        "kind": "command",
+        "instruction": "npm run verify",
+        "expected_result": "exit 0",
+        "match": {
+          "exit_code": 0
+        }
+      }
+    },
+    {
+      "id": "AC5",
+      "condition": "THINK 6: the owner's check in the debug build recorded point by point; PR into env/dev; CI green on Ubuntu, macOS and Windows; squash-merge.",
+      "verification": {
+        "kind": "command",
+        "instruction": "gh run list --branch feat/m1-suggest-save-format --workflow CI --limit 1 --json conclusion --jq .[0].conclusion",
+        "expected_result": "success",
+        "match": {
+          "exit_code": 0,
+          "regex": "^success"
+        }
+      }
+    },
+    {
+      "id": "CR1",
+      "condition": "CR-001 THINK r2 8, 9, 10, 11: after a successful save of a document that is not large the language is detected again with its session choice (updated and logged only when it changes; Save As unchanged); a session choice, an association and a learned correction stay; tests in documents.test.ts and save-format-workbench.test.ts (an empty file filled with JSON and saved shows the bar); npm run verify passes.",
+      "verification": {
+        "kind": "command",
+        "instruction": "npm run verify",
+        "expected_result": "exit 0",
+        "match": {
+          "exit_code": 0
+        }
+      }
+    },
+    {
+      "id": "CR2",
+      "condition": "CR-001 THINK r2 12: README (Languages, the suggestion) and CHANGELOG describe it; npm run verify passes.",
+      "verification": {
+        "kind": "command",
+        "instruction": "npm run verify",
+        "expected_result": "exit 0",
+        "match": {
+          "exit_code": 0
+        }
+      }
+    },
+    {
+      "id": "CR3",
+      "condition": "CR-001: the owner's explicit answer on every point of the check recorded in evidence/C4.owner-check.txt; the PR into env/dev green on Ubuntu, macOS and Windows.",
+      "verification": {
+        "kind": "command",
+        "instruction": "gh run list --branch change/m1-suggest-save-format-redetect --workflow CI --limit 1 --json conclusion --jq .[0].conclusion",
+        "expected_result": "success",
+        "match": {
+          "exit_code": 0,
+          "regex": "^success"
+        }
+      }
+    },
+    {
+      "id": "REG1",
+      "condition": "CR-001: the suite save-format (save-format, documents and language tests by name, npm run verify) has no check that passed before and not after.",
+      "verification": {
+        "kind": "command",
+        "instruction": "bash WORKFLOW_HANDOFFS/m1-suggest-save-format/change/checks/run_suite.sh post WORKFLOW_HANDOFFS/m1-suggest-save-format/change/runs/post.r2.json",
+        "expected_result": "exit 0, every check PASS",
+        "match": {
+          "exit_code": 0
+        }
+      }
+    }
+  ],
+  "approval": {
+    "status": "pending",
+    "evidence": null
+  },
+  "payload": {
+    "plan_ref": "PLAN",
+    "step_id": "C2-CHANGE",
+    "status": "PASS",
+    "correction_cycles": 0,
+    "changed_paths": [
+      "WORKFLOW_HANDOFFS/m1-suggest-save-format/evidence/C2-CHANGE.CR1.r1.json",
+      "src/app/save-format-workbench.test.ts",
+      "src/lib/editor/documents.test.ts",
+      "src/lib/editor/documents.ts"
+    ],
+    "results": [
+      {
+        "criterion_ref": "CR1",
+        "status": "PASS",
+        "evidence": "exit_code=0; output_sha256=816ecd88645920cbd4e756bb57c58d96207aa4cbfb793a9ec4ab4610a1332b72; src/lib/editor/documents.ts: languageOf (the detection without a log), detectDocumentLanguage (the same plus doc.language), languageAfterSave used by writeTo: Save As to another name as before; a save in place detects again with the document's session choice read after the write, updates and logs only when the language or the step changes; large files keep theirs. Tests: documents.test.ts (an empty file filled with JSON becomes json by sniff, one log, none on the next save; a session choice stays, also one made during the write; an association and a known extension stay), save-format-workbench.test.ts (empty file, JSON typed in the real editor, Ctrl+S: the bar, Rename to data.json). With documents.ts as before the change the first and the workbench test fail. npm run verify exit 0 (1128 passed).",
+        "evidence_ref": {
+          "path": "WORKFLOW_HANDOFFS/m1-suggest-save-format/evidence/C2-CHANGE.CR1.r1.json",
+          "sha256": "ea1f661ab81e66adcb1c83f73016e26f54fcf0604c3fef54869608e5601e9e17"
+        }
+      }
+    ],
+    "next_step": "C3-CHANGE"
+  },
+  "next_action": "Human reviews the report; the next step starts only on an explicit go-ahead."
+}
