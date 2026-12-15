@@ -285,7 +285,7 @@ The editor has:
 | Line breaks | `LF`, `CRLF`, `CR` | Change End of Line Sequence (not for read-only files) |
 | Language | `Python`, `C++`, `Plain Text` | Change Language Mode; the tooltip says how the language was found |
 
-**Languages.** Each file's language is recognised when it is opened, reopened or reloaded, and again after Save As to another name. The 869 languages (programming, markup, data and prose) come from [GitHub Linguist](https://github.com/github-linguist/linguist) v9.8.2, MIT licensed. The first step that decides wins (your own choice, below, comes before them all):
+**Languages.** Each file's language is recognised when it is opened, reopened or reloaded, after Save As to another name, and again at each save from the text just saved (so a new empty file gets its language the first time you save it with text; large files keep theirs). A language you chose, for this session or in `files.associations`, never changes on save. The 869 languages (programming, markup, data and prose) come from [GitHub Linguist](https://github.com/github-linguist/linguist) v9.8.2, MIT licensed. The first step that decides wins (your own choice, below, comes before them all):
 1. the exact file name (`Dockerfile`, `Makefile`), then the name ignoring case;
 2. the extension, the longest first (`.d.ts` before `.ts`);
 3. the `#!` line (`#!/usr/bin/env python3`), alone or to choose among the extension's languages;
@@ -322,7 +322,7 @@ All of Linguist's rules (450 Ruby patterns) are translated to JavaScript, none d
 - Colors come from the color theme (see [Look](#look)); each theme has its own syntax colors.
 - After Save As to another extension the colors follow the new language.
 
-**Log events.** `highlight.load {language, mode, ms, outcome}` the first time a CodeMirror mode is loaded (`loaded` or `failed`; no path or text), `doc.language {id, by}` for every detection (the language and the step that decided, no path or text) `language.learning {action, language, corrections}` and `language.pick {id, scope, by}` (the language chosen, `now`, `file`, `extension` or `auto`, and how it was found before; no path or text).
+**Log events.** `highlight.load {language, mode, ms, outcome}` the first time a CodeMirror mode is loaded (`loaded` or `failed`; no path or text), `doc.language {id, by}` for every detection, at a save only when the language or the step changes (the language and the step that decided, no path or text), `language.learning {action, language, corrections}` and `language.pick {id, scope, by}` (the language chosen, `now`, `file`, `extension` or `auto`, and how it was found before; no path or text).
 
 - The selected count is in characters, over every selection, with a line break counting as one.
 - Each click is logged as `command.run {id, source: "statusBar"}`.

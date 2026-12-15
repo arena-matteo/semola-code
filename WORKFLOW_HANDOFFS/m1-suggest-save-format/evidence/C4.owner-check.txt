@@ -1,0 +1,15 @@
+Owner check of m1-suggest-save-format CR-001 (plan r2, C4-CHECK), 2026-12-15, debug build (npm run tauri dev), Linux KDE.
+
+Points put to the owner:
+1. New empty file prova1, {"a": 1} typed, Ctrl+S without reopening: JSON, bar offers prova1.json.
+2. Rename to prova1.json, another Ctrl+S: no bar.
+3. prova2 with #!/bin/bash: bar offers prova2.sh.
+4. prova3 with a plain sentence: plain text, no bar.
+5. prova4 set to Python for the session, {"a": 1}: stays Python, bar offers prova4.py.
+6. prova5.conf with Python for all .conf files, {"a": 1}: stays Python, no bar.
+
+Owner's words, for all six points: "tutto ok, procedi".
+
+Seen in the session log, after the fact (not reported by the owner): highlight.load of Python failed
+8 times (points 5 and 6), so the Python text stayed without colors; JSON, shell, YAML, Markdown and
+TypeScript loaded. The language itself was right. This change does not touch highlight.ts.
