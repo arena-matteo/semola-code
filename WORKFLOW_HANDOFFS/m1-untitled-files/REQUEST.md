@@ -28,3 +28,7 @@ HIGH-risk triggers: none expected
 ## Proposed by the Planner, decided by approving the plan
 
 Not in the roadmap text: the visible buttons (THINK 2), the same name in both languages (THINK 1), the language that stays while the text is momentarily not valid (THINK 3), and T54 `m2-untitled-detection` delivered here (THINK 3).
+
+## Owner's decision on text typed while the Save As dialog is open (2026-12-15)
+
+> non e` un bug, e` un comportamento voluto il fatto che mentre c'e` la finestra di salvataggio aperta non salva ulteriore testo. Percio` dovesse verificarsi e` ok

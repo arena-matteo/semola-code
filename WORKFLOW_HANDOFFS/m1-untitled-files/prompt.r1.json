@@ -21,13 +21,14 @@
       "Any back-end, IPC contract or dependency change",
       "New File… of the explorer, unchanged",
       "Detection while typing for files with a path",
-      "The existing saveAs of files with a path (THINK, Found while reading)",
+      "Any change to saveAs of files with a path: text typed while its dialog is open is not saved, by the owner's decision (2026-12-15)",
       "Promotion to main (owner, 2026-12-15)"
     ],
     "constraints": [
       "Untitled text is never written to a file until the user saves; the local activity log works as for every document",
       "A language chosen by the user is never replaced by detection",
       "A cancelled dialog or a failed write never closes the tab or drops the text",
+      "A save writes the text as it was when the dialog opened (owner); text typed meanwhile stays in the editor, the tab still modified",
       "While untitled: not watched, not reloaded, not renamed, not in the Keep or Never lists",
       "Existing tests of the store, tabs, save, watcher and save format stay unchanged, except the reference catalogs",
       "IT and EN strings (parity test), reference catalogs updated",
@@ -155,7 +156,7 @@
     "status": "pending",
     "evidence": null
   },
-  "created_at": "2026-12-15T16:08:28Z",
+  "created_at": "2026-12-15T16:33:15Z",
   "predecessor": {
     "path": "WORKFLOW_HANDOFFS/m1-untitled-files/brief.r1.json",
     "handoff_id": "m1-untitled-files.brief.r1",
