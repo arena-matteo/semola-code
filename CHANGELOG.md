@@ -190,6 +190,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- Saving a file again while a save was still in progress (holding Ctrl+S) no longer fails with "not found" (m0-editor-core CR-001): each write has its own temporary file, and the editor runs one save at a time per document, the newest text always last; saves that wait together become one.
 - `pre-push` hook no longer rejects commits that are already published on the remote.
 - Rust tests that only passed on the author's Linux account now pass on Windows, macOS and CI runners: Unix-only helper, running account name in the redaction test, host-formatted paths in the data-dir test.
 - Agent-workflow certifier (template 1.5.1 and 1.5.2): reads the Contingencies statement from the decision record, and recognises steps completed under earlier plan revisions.
