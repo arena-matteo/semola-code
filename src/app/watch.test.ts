@@ -138,6 +138,25 @@ describe("startWatchSync", () => {
     error: null,
   });
 
+  it("does not watch untitled documents: they have no path (m1-untitled-files)", () => {
+    const sent: string[][] = [];
+    const stop = startWatchSync(
+      {
+        workspace: writable(wsState([])),
+        documents: writable(docsState(["", "/w/a.txt", ""])),
+        tree: createExplorerTree(() => Promise.resolve({ path: "", entries: [], skipped: 0 })),
+      },
+      (_roots, files) => {
+        sent.push(files);
+        return Promise.resolve({ roots: 0, files: 0, ignored: 0, polled: 0, aliases: [] });
+      },
+      () => Promise.resolve(() => undefined),
+    );
+    stop();
+    expect(sent.at(-1)).toEqual(["/w/a.txt"]);
+    expect(sent.flat()).not.toContain("");
+  });
+
   it("sends the open folders and files when they change, and hands the batches on", async () => {
     const workspace = writable(wsState([]));
     const documents = writable(docsState([]));
