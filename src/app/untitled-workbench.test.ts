@@ -35,19 +35,28 @@ let calls: [string, Record<string, unknown>][];
 let logged: [string, unknown][];
 let typed: [string, string][];
 /** The Save As dialog's answer. */
-let picked: string | null;
+let picked: string | null | Promise<string | null>;
+/** The answer to Save / Don't Save / Cancel. */
+let choice: "save" | "discard" | "cancel";
+/** Set: every write fails with this code. */
+let writeError: string | null;
 
 function render(mac = false) {
   calls = [];
   logged = [];
   typed = [];
   picked = null;
+  choice = "cancel";
+  writeError = null;
   mockIPC((cmd, payload) => {
     const args = (payload ?? {}) as Record<string, unknown>;
     if (cmd === "plugin:log|log" || cmd.startsWith("plugin:event|")) return null;
     calls.push([cmd, args]);
     switch (cmd) {
+      case "confirm_save":
+        return choice;
       case "write_file":
+        if (writeError) throw { code: writeError, message: "refused" };
         return { size: String(args.text).length, mtime: 1 };
       case "read_settings":
         return {};
@@ -201,5 +210,139 @@ describe("an untitled document in the workbench", () => {
     await press({ key: "s", ctrlKey: true });
     expect(docs.current()).toMatchObject({ path: "/w/data", dirty: false });
     expect(q('[data-notice="save-format"]')).toBeNull();
+  });
+});
+
+describe("an untitled document from start to end", () => {
+  const names = () => sent("pick_save_file").map((args) => args.suggestedName);
+  const written = () => sent("write_file").map((args) => [args.path, args.text]);
+  const tabs = () =>
+    [...target.querySelectorAll('.editor-area [role="tab"]')].map((tab) =>
+      tab.querySelector(".name")?.textContent?.trim(),
+    );
+  const modified = () => activeTab().dataset.dirty === "true";
+  const language = () => q('[data-item="language"]')!.textContent!.trim();
+  const pause = () => new Promise((r) => setTimeout(r, 350)).then(settle);
+  const startTyping = async (text: string) => {
+    await press({ key: "n", ctrlKey: true });
+    await type(text);
+  };
+
+  it("Ctrl+N, JSON, Ctrl+S: the dialog proposes Untitled-1.json and the tab becomes the file", async () => {
+    render();
+    await press({ key: "n", ctrlKey: true });
+    expect(language()).toBe("Plain Text");
+    expect(modified()).toBe(false);
+    await type('{"a": 1');
+    await pause();
+    expect(language()).toBe("Plain Text");
+    await type("}");
+    await pause();
+    expect(language()).toBe("JSON");
+    expect(modified()).toBe(true);
+    const before = { view: view(), id: docs.current()!.id };
+    picked = "/w/config.json";
+    await press({ key: "s", ctrlKey: true });
+    expect(names()).toEqual(["Untitled-1.json"]);
+    expect(written()).toEqual([["/w/config.json", '{"a": 1}']]);
+    expect(tabs()).toEqual(["config.json"]);
+    expect(activeTab().title).toBe("/w/config.json");
+    expect(modified()).toBe(false);
+    // The same editor and document: the cursor and the undo history stay.
+    expect(view()).toBe(before.view);
+    expect(docs.current()!.id).toBe(before.id);
+    // Now a file like the others: watched, and saved without asking.
+    expect(sent("set_watched").at(-1)!.files).toEqual(["/w/config.json"]);
+    await type("\n");
+    await press({ key: "s", ctrlKey: true });
+    expect(names()).toHaveLength(1);
+    expect(written().at(-1)).toEqual(["/w/config.json", '{"a": 1}\n']);
+  });
+
+  it("text typed while the dialog is open is saved too", async () => {
+    render();
+    await startTyping("one");
+    let answer!: (path: string | null) => void;
+    picked = new Promise((resolve) => (answer = resolve));
+    await press({ key: "s", ctrlKey: true });
+    await press({ key: "s", ctrlKey: true });
+    expect(names()).toHaveLength(1);
+    await type(" two");
+    answer("/w/a.txt");
+    await settle();
+    expect(written()).toEqual([["/w/a.txt", "one two"]]);
+    expect(modified()).toBe(false);
+  });
+
+  it("a cancelled dialog and a failed write leave the tab and its text", async () => {
+    render();
+    await startTyping("keep me");
+    await press({ key: "s", ctrlKey: true });
+    expect(written()).toEqual([]);
+    picked = "/w/a.txt";
+    writeError = "PermissionDenied";
+    await press({ key: "s", ctrlKey: true });
+    expect(q('.banner[role="alert"]')!.textContent).toContain("Could not save a.txt");
+    expect(tabs()).toEqual(["Untitled-1"]);
+    expect(modified()).toBe(true);
+    expect(view().state.doc.toString()).toBe("keep me");
+    writeError = null;
+    await press({ key: "s", ctrlKey: true });
+    expect(tabs()).toEqual(["a.txt"]);
+    expect(q('.banner[role="alert"]')).toBeNull();
+  });
+
+  it("closing with text: Cancel, Save with the dialog cancelled, Save, Don't Save", async () => {
+    render();
+    const close = () => press({ key: "w", ctrlKey: true });
+    await startTyping("text");
+    await close();
+    choice = "save";
+    await close();
+    expect(sent("confirm_save")).toHaveLength(2);
+    expect(tabs()).toEqual(["Untitled-1"]);
+    expect(view().state.doc.toString()).toBe("text");
+    picked = "/w/a.txt";
+    await close();
+    expect(written()).toEqual([["/w/a.txt", "text"]]);
+    expect(q(".new-file")).not.toBeNull(); // Welcome again
+    await startTyping("drop");
+    choice = "discard";
+    await close();
+    expect(written()).toHaveLength(1);
+    expect(q(".new-file")).not.toBeNull();
+    // An empty one closes without a question.
+    await press({ key: "n", ctrlKey: true });
+    await close();
+    expect(sent("confirm_save")).toHaveLength(4);
+  });
+
+  it("Close All stops at Cancel; the app's close question names the untitled document", async () => {
+    render();
+    await startTyping("one");
+    expect(sent("set_dirty").at(-1)).toMatchObject({
+      dirty: true,
+      prompt: { message: "Untitled-1 has unsaved changes. Discard them?" },
+    });
+    await startTyping("two");
+    expect(sent("set_dirty").at(-1)).toMatchObject({
+      prompt: { message: "2 files have unsaved changes. Discard them?" },
+    });
+    await commands.run("workbench.action.closeAllEditors", "palette");
+    await settle();
+    expect(tabs()).toEqual(["Untitled-1", "Untitled-2"]);
+  });
+
+  it("each untitled tab keeps its own text", async () => {
+    render();
+    await startTyping("one");
+    await startTyping("two");
+    (target.querySelector('.editor-area [role="tab"]') as HTMLElement).click();
+    await settle();
+    expect(view().state.doc.toString()).toBe("one");
+    picked = "/w/one.txt";
+    await press({ key: "s", ctrlKey: true });
+    expect(written()).toEqual([["/w/one.txt", "one"]]);
+    expect(tabs()).toEqual(["one.txt", "Untitled-2"]);
   });
 });
