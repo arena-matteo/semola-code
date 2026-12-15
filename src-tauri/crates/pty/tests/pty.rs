@@ -189,3 +189,135 @@ fn pty_flow_control_pauses_without_acks_and_resumes_with_them() {
         );
     }
 }
+
+/// The end of a shell (m1-terminal-backend CR-001): a hang-up first, then by force, the shell only.
+#[cfg(unix)]
+mod end {
+    use super::*;
+    use std::process::Command;
+
+    /// A shell that ignores the hang-up; it prints its process number.
+    const STUBBORN: &str = "trap '' HUP; echo \"pid=$$=\"; while :; do sleep 1; done";
+
+    fn script(t: &Terminals, text: &str) -> (String, Screen) {
+        spawn(
+            t,
+            Shell {
+                program: "/bin/sh".into(),
+                args: vec!["-c".into(), text.into()],
+            },
+        )
+    }
+
+    /// The number the script prints as `<name>=<number>=`, once it is on the screen.
+    fn number(t: &Terminals, id: &str, screen: &mut Screen, name: &str) -> String {
+        let find = |text: &str| {
+            let (_, rest) = text.split_once(&format!("{name}="))?;
+            let (number, _) = rest.split_once('=')?;
+            Some(number.to_string())
+        };
+        screen.until(t, id, name, |s| find(&s.text).is_some());
+        find(&screen.text).unwrap()
+    }
+
+    fn signal(pid: &str, signal: &str) -> bool {
+        Command::new("/bin/sh")
+            .args(["-c", &format!("kill -{signal} {pid} 2>/dev/null")])
+            .status()
+            .unwrap()
+            .success()
+    }
+
+    fn alive(pid: &str) -> bool {
+        signal(pid, "0")
+    }
+
+    /// Reads until `done` holds or `limit` has passed.
+    fn within(screen: &mut Screen, limit: Duration, done: impl Fn(&Screen) -> bool) -> bool {
+        let start = Instant::now();
+        while !done(screen) && start.elapsed() < limit {
+            screen.pump(Duration::from_millis(20));
+        }
+        done(screen)
+    }
+
+    #[test]
+    fn pty_kill_ends_a_shell_that_ignores_the_hang_up() {
+        let t = Terminals::default();
+        let (id, mut screen) = script(&t, STUBBORN);
+        let pid = number(&t, &id, &mut screen, "pid");
+        let start = Instant::now();
+        t.kill(&id).unwrap();
+        assert!(
+            start.elapsed() < Duration::from_millis(200),
+            "kill returns at once"
+        );
+        let ended = within(&mut screen, Duration::from_secs(5), |s| s.exit.is_some());
+        let left = alive(&pid);
+        signal(&pid, "9");
+        assert!(ended, "the exit follows");
+        assert!(!left, "the shell is gone");
+    }
+
+    #[test]
+    fn pty_kill_all_waits_for_shells_that_ignore_the_hang_up() {
+        let t = Terminals::default();
+        let mut shells: Vec<_> = (0..3).map(|_| script(&t, STUBBORN)).collect();
+        let pids: Vec<_> = shells
+            .iter_mut()
+            .map(|(id, screen)| number(&t, id, screen, "pid"))
+            .collect();
+        let start = Instant::now();
+        assert_eq!(t.kill_all(), 3);
+        let took = start.elapsed();
+        let left: Vec<_> = pids.iter().filter(|pid| alive(pid)).collect();
+        left.iter().for_each(|pid| {
+            signal(pid, "9");
+        });
+        assert!(left.is_empty(), "still alive: {left:?}");
+        assert!(took < Duration::from_secs(2), "one limit for all: {took:?}");
+    }
+
+    #[test]
+    fn pty_kill_all_waits_for_a_terminal_already_being_ended() {
+        let t = Terminals::default();
+        let (id, mut screen) = script(&t, STUBBORN);
+        let pid = number(&t, &id, &mut screen, "pid");
+        t.kill(&id).unwrap();
+        assert_eq!(t.kill_all(), 0, "it is no longer a running terminal");
+        let left = alive(&pid);
+        signal(&pid, "9");
+        assert!(!left, "the shell is gone");
+    }
+
+    #[test]
+    fn pty_kill_leaves_a_shell_the_time_to_end_by_itself() {
+        let t = Terminals::default();
+        let (id, mut screen) = script(
+            &t,
+            "trap 'sleep 0.1; exit 7' HUP; echo ready; while :; do sleep 0.02; done",
+        );
+        screen.until(&t, &id, "ready", |s| s.text.contains("ready"));
+        t.kill(&id).unwrap();
+        screen.until(&t, &id, "the exit", |s| s.exit.is_some());
+        assert_eq!(screen.exit, Some(7), "the code of the shell's own handler");
+    }
+
+    #[test]
+    fn pty_kill_leaves_a_program_that_ignores_the_hang_up() {
+        let t = Terminals::default();
+        let (id, mut screen) = script(
+            &t,
+            "(trap '' HUP; echo up; exec sleep 60) & echo \"pid=$$=\"; echo \"child=$!=\"; wait",
+        );
+        let pid = number(&t, &id, &mut screen, "pid");
+        let child = number(&t, &id, &mut screen, "child");
+        screen.until(&t, &id, "up", |s| s.text.contains("up"));
+        t.kill(&id).unwrap();
+        t.kill_all();
+        let (shell_left, child_left) = (alive(&pid), alive(&child));
+        signal(&child, "9");
+        assert!(!shell_left, "the shell is gone");
+        assert!(child_left, "its program is still there");
+    }
+}
