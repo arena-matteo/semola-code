@@ -199,6 +199,7 @@
   "command.workbench.action.togglePanel": "Toggle Panel",
   "command.workbench.view.explorer": "Show Explorer",
   "command.workbench.view.search": "Show Search",
+  "command.workbench.action.files.newUntitledFile": "New Untitled File",
   "command.workbench.action.files.openFile": "Open File…",
   "command.workbench.action.files.save": "Save",
   "command.workbench.action.files.saveAs": "Save As…",

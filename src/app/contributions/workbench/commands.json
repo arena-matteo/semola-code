@@ -19,6 +19,10 @@
     "title": "command.workbench.view.search",
     "category": "command.category.view"
   },
+  "workbench.action.files.newUntitledFile": {
+    "title": "command.workbench.action.files.newUntitledFile",
+    "category": "command.category.file"
+  },
   "workbench.action.files.openFile": {
     "title": "command.workbench.action.files.openFile",
     "category": "command.category.file"
