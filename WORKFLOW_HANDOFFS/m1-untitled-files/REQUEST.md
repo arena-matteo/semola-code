@@ -32,3 +32,7 @@ Not in the roadmap text: the visible buttons (THINK 2), the same name in both la
 ## Owner's decision on text typed while the Save As dialog is open (2026-12-15)
 
 > non e` un bug, e` un comportamento voluto il fatto che mentre c'e` la finestra di salvataggio aperta non salva ulteriore testo. Percio` dovesse verificarsi e` ok
+
+For untitled documents, asked which text the first save takes, A (also what was typed while the dialog was open) or B (only the text when Ctrl+S was pressed):
+
+> A : ok, approvo

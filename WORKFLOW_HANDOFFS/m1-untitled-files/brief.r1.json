@@ -28,7 +28,7 @@
       "Untitled text is never written to a file until the user saves; the local activity log works as for every document",
       "A language chosen by the user is never replaced by detection",
       "A cancelled dialog or a failed write never closes the tab or drops the text",
-      "A save writes the text as it was when the dialog opened (owner); text typed meanwhile stays in the editor, the tab still modified",
+      "The first save of an untitled document writes its latest text, also what was typed while the dialog was open (owner)",
       "While untitled: not watched, not reloaded, not renamed, not in the Keep or Never lists",
       "Existing tests of the store, tabs, save, watcher and save format stay unchanged, except the reference catalogs",
       "IT and EN strings (parity test), reference catalogs updated",
@@ -156,7 +156,7 @@
     "status": "pending",
     "evidence": null
   },
-  "created_at": "2026-12-15T16:33:15Z",
+  "created_at": "2026-12-15T16:34:23Z",
   "predecessor": null,
   "handoff_id": "m1-untitled-files.brief.r1",
   "stage": "brief",
