@@ -197,7 +197,7 @@
         }
       }
     ],
-    "next_step": "C5-VERIFY: verify the reopened criteria AC1-AC4."
+    "next_step": "C5-VERIFY"
   },
   "next_action": "Human reviews the report; the next step starts only on an explicit go-ahead."
 }
