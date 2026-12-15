@@ -1,0 +1,77 @@
+{
+  "phase": "baseline",
+  "suite_id": "terminal-end",
+  "command": "bash WORKFLOW_HANDOFFS/m1-terminal-backend/change/checks/run_suite.sh",
+  "executed_at": "2026-12-15T14:43:16Z",
+  "workspace_ref": "c34d8853ae005d4ac6d1f50c1bbd4ca4362afc6d",
+  "tests": [
+    {
+      "id": "semola-pty > chunk::tests::a_character_split_between_reads_waits_for_its_end",
+      "status": "PASS"
+    },
+    {
+      "id": "semola-pty > chunk::tests::invalid_bytes_become_replacement_characters",
+      "status": "PASS"
+    },
+    {
+      "id": "semola-pty > flow::tests::more_acks_than_sent_never_underflow",
+      "status": "PASS"
+    },
+    {
+      "id": "semola-pty > shell::tests::unix_falls_back_to_bin_sh_when_shell_is_missing_relative_or_nowhere",
+      "status": "PASS"
+    },
+    {
+      "id": "semola-pty > shell::tests::unix_uses_shell_as_a_login_shell",
+      "status": "PASS"
+    },
+    {
+      "id": "semola-pty > flow::tests::pauses_above_high_and_resumes_at_low",
+      "status": "PASS"
+    },
+    {
+      "id": "semola-pty > tests::unknown_ids_are_not_found",
+      "status": "PASS"
+    },
+    {
+      "id": "semola-pty > tests::sizes_are_clamped",
+      "status": "PASS"
+    },
+    {
+      "id": "semola-pty > tests::output_serializes_with_a_kind",
+      "status": "PASS"
+    },
+    {
+      "id": "semola-pty > shell::tests::windows_prefers_pwsh_then_powershell_then_comspec_then_cmd",
+      "status": "PASS"
+    },
+    {
+      "id": "semola-pty > flow::tests::a_paused_reader_waits_for_acks_and_close_releases_it",
+      "status": "PASS"
+    },
+    {
+      "id": "semola-pty > pty_kill_all_ends_every_terminal",
+      "status": "PASS"
+    },
+    {
+      "id": "semola-pty > pty_kill_ends_the_program_with_an_exit",
+      "status": "PASS"
+    },
+    {
+      "id": "semola-pty > pty_resize_reaches_the_program",
+      "status": "PASS"
+    },
+    {
+      "id": "semola-pty > pty_default_shell_runs_echo",
+      "status": "PASS"
+    },
+    {
+      "id": "semola-pty > pty_flow_control_pauses_without_acks_and_resumes_with_them",
+      "status": "PASS"
+    },
+    {
+      "id": "verify",
+      "status": "PASS"
+    }
+  ]
+}
