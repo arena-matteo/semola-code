@@ -1,0 +1,369 @@
+{
+  "phase": "baseline",
+  "suite_id": "atomic-save",
+  "command": "bash WORKFLOW_HANDOFFS/m0-editor-core/change/checks/run_suite.sh",
+  "executed_at": "2026-12-15T11:42:13Z",
+  "workspace_ref": "05d6a1539aa8bedcbaf0dd9dba96bc4203f3183c",
+  "tests": [
+    {
+      "id": "semola-core > content::tests::content_kinds_deserialize_from_the_front_end",
+      "status": "PASS"
+    },
+    {
+      "id": "semola-core > content::tests::content_config_precedence_and_invalid_values",
+      "status": "PASS"
+    },
+    {
+      "id": "semola-core > content::tests::content_cli_option_forms",
+      "status": "PASS"
+    },
+    {
+      "id": "semola-core > content::tests::log_settings_match_the_schema",
+      "status": "PASS"
+    },
+    {
+      "id": "semola-core > data_dir::tests::data_dir_appimage_uses_the_directory_of_the_appimage_file",
+      "status": "PASS"
+    },
+    {
+      "id": "semola-core > data_dir::tests::data_dir_cli_value_parsing",
+      "status": "PASS"
+    },
+    {
+      "id": "semola-core > data_dir::tests::data_dir_cli_wins_over_everything",
+      "status": "PASS"
+    },
+    {
+      "id": "semola-core > data_dir::tests::data_dir_env_is_used_without_cli",
+      "status": "PASS"
+    },
+    {
+      "id": "semola-core > data_dir::tests::data_dir_macos_outside_a_bundle_uses_data_beside_the_executable",
+      "status": "PASS"
+    },
+    {
+      "id": "semola-core > data_dir::tests::data_dir_macos_uses_semola_code_data_beside_the_app_bundle",
+      "status": "PASS"
+    },
+    {
+      "id": "semola-core > data_dir::tests::data_dir_nothing_usable_is_an_error",
+      "status": "PASS"
+    },
+    {
+      "id": "semola-core > data_dir::tests::data_dir_portable_beside_executable_on_linux_and_windows",
+      "status": "PASS"
+    },
+    {
+      "id": "semola-core > data_dir::tests::data_dir_read_only_portable_dir_falls_back_to_os_config_with_warning",
+      "status": "PASS"
+    },
+    {
+      "id": "semola-core > data_dir::tests::data_dir_real_probe_picks_the_portable_dir_beside_the_executable",
+      "status": "PASS"
+    },
+    {
+      "id": "semola-core > data_dir::tests::data_dir_relative_cli_is_resolved_against_cwd",
+      "status": "PASS"
+    },
+    {
+      "id": "semola-core > data_dir::tests::data_dir_unusable_cli_warns_and_falls_through_to_env",
+      "status": "PASS"
+    },
+    {
+      "id": "semola-core > data_dir::tests::data_dir_unusable_env_warns_and_uses_portable",
+      "status": "PASS"
+    },
+    {
+      "id": "semola-core > data_dir::tests::data_dir_usable_dir_creates_nested_dirs_and_leaves_no_probe",
+      "status": "PASS"
+    },
+    {
+      "id": "semola-core > data_dir::tests::data_dir_usable_dir_rejects_a_path_below_a_file",
+      "status": "PASS"
+    },
+    {
+      "id": "semola-core > encoding::tests::encoding_eol_majority_mixed_and_ties",
+      "status": "PASS"
+    },
+    {
+      "id": "semola-core > encoding::tests::encoding_list_has_unique_names_without_pseudo_encodings",
+      "status": "PASS"
+    },
+    {
+      "id": "semola-core > encoding::tests::encoding_unmappable_character_reports_line_and_column",
+      "status": "PASS"
+    },
+    {
+      "id": "semola-core > fsutil::tests::fsutil_atomic_file_in_pieces_and_dropped_without_commit",
+      "status": "PASS"
+    },
+    {
+      "id": "semola-core > fsutil::tests::fsutil_atomic_write_creates_and_replaces",
+      "status": "PASS"
+    },
+    {
+      "id": "semola-core > fsutil::tests::fsutil_atomic_write_keeps_permission_bits",
+      "status": "PASS"
+    },
+    {
+      "id": "semola-core > ipc_error::tests::ipc_error_maps_io_kinds",
+      "status": "PASS"
+    },
+    {
+      "id": "semola-core > ipc_error::tests::ipc_error_serializes_in_camel_case_and_omits_missing_path",
+      "status": "PASS"
+    },
+    {
+      "id": "semola-core > jsonc::tests::jsonc_comments_and_trailing_commas",
+      "status": "PASS"
+    },
+    {
+      "id": "semola-core > content::tests::content_terminal_log_off_and_unsafe_names",
+      "status": "PASS"
+    },
+    {
+      "id": "semola-core > logging::tests::logging_events_are_a_name_and_a_json_object",
+      "status": "PASS"
+    },
+    {
+      "id": "semola-core > logging::tests::logging_line_format",
+      "status": "PASS"
+    },
+    {
+      "id": "semola-core > logging::tests::logging_panic_message_reads_str_and_string_payloads",
+      "status": "PASS"
+    },
+    {
+      "id": "semola-core > logging::tests::logging_session_has_one_file_per_launch_inside_the_data_dir",
+      "status": "PASS"
+    },
+    {
+      "id": "semola-core > logging::tests::logging_utc_stamp_formats_known_instants",
+      "status": "PASS"
+    },
+    {
+      "id": "semola-core > content::tests::content_small_text_is_logged_whole_and_redacted",
+      "status": "PASS"
+    },
+    {
+      "id": "semola-core > content::tests::content_terminal_log_hides_passwords_and_redacts",
+      "status": "PASS"
+    },
+    {
+      "id": "semola-core > logging::tests::logging_every_record_is_redacted_but_not_its_target",
+      "status": "PASS"
+    },
+    {
+      "id": "semola-core > redact::tests::redact_env_values",
+      "status": "PASS"
+    },
+    {
+      "id": "semola-core > redact::tests::redact_sensitive_names",
+      "status": "PASS"
+    },
+    {
+      "id": "semola-core > content::tests::content_environment_is_sorted_and_redacted",
+      "status": "PASS"
+    },
+    {
+      "id": "semola-core > redact::tests::redact_terminal_ordinary_output_does_not_hide_input",
+      "status": "PASS"
+    },
+    {
+      "id": "semola-core > redact::tests::redact_terminal_input_after_password_prompts",
+      "status": "PASS"
+    },
+    {
+      "id": "semola-core > scope::tests::removing_a_root_keeps_the_files_opened_from_it",
+      "status": "PASS"
+    },
+    {
+      "id": "semola-core > scope::tests::roots_widen_the_scope_and_dot_dot_cannot_leave_them",
+      "status": "PASS"
+    },
+    {
+      "id": "semola-core > startup::tests::large_file_args_skip_options_and_values",
+      "status": "PASS"
+    },
+    {
+      "id": "semola-core > startup::tests::startup_paths_are_sorted_into_workspace_folders_and_files",
+      "status": "PASS"
+    },
+    {
+      "id": "semola-core > content::tests::content_capture_off_logs_only_kind_source_and_size",
+      "status": "PASS"
+    },
+    {
+      "id": "semola-core > redact::tests::redact_leaves_ordinary_text_alone",
+      "status": "PASS"
+    },
+    {
+      "id": "semola-core > redact::tests::redact_is_idempotent",
+      "status": "PASS"
+    },
+    {
+      "id": "semola-core > redact::tests::redact_masks_every_sample_shape",
+      "status": "PASS"
+    },
+    {
+      "id": "semola-core > content::tests::content_truncation_respects_character_boundaries",
+      "status": "PASS"
+    },
+    {
+      "id": "semola-core > redact::tests::redact_user_name_case_rules",
+      "status": "PASS"
+    },
+    {
+      "id": "semola-core > content::tests::content_over_the_cap_keeps_1_mb_with_size_and_sha256",
+      "status": "PASS"
+    },
+    {
+      "id": "src/app/save-format-workbench.test.ts > suggest save format in the workbench > a file without extension with JSON: the bar after Ctrl+S, Rename renames it",
+      "status": "PASS"
+    },
+    {
+      "id": "src/app/save-format-workbench.test.ts > suggest save format in the workbench > a file created empty, filled by typing and saved: the bar without reopening it",
+      "status": "PASS"
+    },
+    {
+      "id": "src/app/save-format-workbench.test.ts > suggest save format in the workbench > a taken name asks to replace: Cancel keeps both files, Replace renames over it",
+      "status": "PASS"
+    },
+    {
+      "id": "src/app/save-format-workbench.test.ts > suggest save format in the workbench > a .txt set to JSON for this session: Keep hides it until the app closes",
+      "status": "PASS"
+    },
+    {
+      "id": "src/app/save-format-workbench.test.ts > suggest save format in the workbench > Never is kept in save-format.json; Undo, and the commands turn it on again",
+      "status": "PASS"
+    },
+    {
+      "id": "src/app/save-format-workbench.test.ts > suggest save format in the workbench > Turn On Again for All Files asks with the number of files, from a list kept from before",
+      "status": "PASS"
+    },
+    {
+      "id": "src/app/save-format-workbench.test.ts > suggest save format in the workbench > Save As starts with the suggested name; not with Never",
+      "status": "PASS"
+    },
+    {
+      "id": "src/app/save-format-workbench.test.ts > suggest save format in the workbench > no bar for a .json, plain text, a shell script named by its extension, or with the setting off",
+      "status": "PASS"
+    },
+    {
+      "id": "src/app/save-format-workbench.test.ts > suggest save format in the workbench > the bar belongs to its document: another tab hides it",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/editor/documents.test.ts > documents store > opens a picked file with LF text and keeps its BOM and EOL",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/editor/documents.test.ts > documents store > is dirty while the text differs from the saved text, and tells Rust",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/editor/documents.test.ts > documents store > a cancelled Open dialog changes nothing",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/editor/documents.test.ts > documents store > opens another file in a new tab and keeps the dirty one",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/editor/documents.test.ts > documents store > saves with the document's encoding, BOM and EOL",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/editor/documents.test.ts > documents store > stays dirty when typing continued during the save",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/editor/documents.test.ts > documents store > Save As writes to the chosen path and renames the document",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/editor/documents.test.ts > documents store > keeps errors by code with a translated message",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/editor/documents.test.ts > documents store > a failed save keeps the document dirty and reports PermissionDenied",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/editor/documents.test.ts > documents store > binary files open read-only with a notice; large files are not shown",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/editor/documents.test.ts > documents store > detects the indentation on open; changing it never marks the document modified",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/editor/documents.test.ts > documents store > encoding and line breaks > keeps any encoding and normalizes CR and CRLF to LF for the editor",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/editor/documents.test.ts > documents store > encoding and line breaks > changing the line breaks makes the document modified until saved or changed back",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/editor/documents.test.ts > documents store > encoding and line breaks > Save with Encoding writes the new encoding and BOM and keeps them",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/editor/documents.test.ts > documents store > encoding and line breaks > an unrepresentable character stops Save with Encoding and changes nothing",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/editor/documents.test.ts > documents store > encoding and line breaks > Reopen with Encoding reads the file again in a fresh document, same tab place",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/editor/documents.test.ts > documents store > encoding and line breaks > Reopen with Encoding asks first for a dirty document: Cancel, Don't Save, Save",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/editor/documents.test.ts > documents store > encoding and line breaks > a failed reopen keeps the document and shows the error",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/editor/documents.test.ts > documents store > without a document, save does nothing; unknown rejections are Internal",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/editor/documents.test.ts > documents store > every IPC error code has a translated reason (documents)",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/editor/documents.test.ts > documents store > openPath > reads the path without the dialog",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/editor/documents.test.ts > documents store > openPath > creates a missing file once, then reads it",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/editor/documents.test.ts > documents store > openPath > reports a missing file when there is no create, or other errors without creating",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/editor/documents.test.ts > documents store > openPath > activates a path that is already open instead of reading it again",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/editor/documents.test.ts > the language after a save in place (m1-suggest-save-format CR-001) > a file opened empty and filled with JSON becomes JSON; logged only when it changes",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/editor/documents.test.ts > the language after a save in place (m1-suggest-save-format CR-001) > a session choice stays, also one made while the file is being written",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/editor/documents.test.ts > the language after a save in place (m1-suggest-save-format CR-001) > an association and a known extension stay",
+      "status": "PASS"
+    },
+    {
+      "id": "verify",
+      "status": "PASS"
+    }
+  ]
+}
