@@ -10,6 +10,7 @@ import {
 } from "./documents";
 import type { IpcErrorCode, ReadResult } from "../ipc/types";
 import { t } from "../i18n";
+import { associations } from "../languages";
 
 type Args = Record<string, unknown>;
 
@@ -557,5 +558,63 @@ describe("documents store", () => {
       expect(io.names().filter((c) => c === "read_file")).toHaveLength(2);
       expect(docs.current()).toMatchObject({ id: a, dirty: true });
     });
+  });
+});
+
+describe("the language after a save in place (m1-suggest-save-format CR-001)", () => {
+  afterEach(() => associations.set({}));
+
+  const empty: ReadResult = { ...crlfBom, text: "", hadBom: false, eol: "lf", size: 0 };
+  const languageEvents = (io: ReturnType<typeof backend>) =>
+    io.events.filter((e) => e.startsWith("doc.language"));
+
+  async function opened(path: string) {
+    const io = backend({
+      read_file: () => empty,
+      write_file: (args) => ({ size: String(args.text).length }),
+      set_dirty: () => null,
+    });
+    const docs = createDocumentsStore();
+    await docs.openPath(path);
+    await tick();
+    return { io, docs };
+  }
+
+  it("a file opened empty and filled with JSON becomes JSON; logged only when it changes", async () => {
+    const { io, docs } = await opened("/w/data");
+    expect(docs.current()).toMatchObject({ language: "text", languageBy: "plain" });
+    docs.edited('{"a": 1}');
+    expect(docs.current()!.language).toBe("text");
+    await expect(docs.save('{"a": 1}')).resolves.toBe("saved");
+    expect(docs.current()).toMatchObject({ language: "json", languageBy: "sniff", dirty: false });
+    await docs.save('{"a": 2}');
+    await tick();
+    expect(languageEvents(io)).toEqual([
+      'doc.language {"id":"text","by":"plain"}',
+      'doc.language {"id":"json","by":"sniff"}',
+    ]);
+  });
+
+  it("a session choice stays, also one made while the file is being written", async () => {
+    const { docs } = await opened("/w/data");
+    const id = docs.current()!.id;
+    docs.setLanguageOverride(id, "python");
+    await docs.save('{"a": 1}');
+    expect(docs.current()).toMatchObject({ language: "python", languageOverride: "python" });
+    docs.setLanguageOverride(id, null);
+    const saving = docs.save('{"a": 2}');
+    docs.setLanguageOverride(id, "ruby");
+    await saving;
+    expect(docs.current()).toMatchObject({ language: "ruby", languageOverride: "ruby" });
+  });
+
+  it("an association and a known extension stay", async () => {
+    associations.set({ "*.conf": "python" });
+    const mapped = await opened("/w/app.conf");
+    await mapped.docs.save('{"a": 1}');
+    expect(mapped.docs.current()).toMatchObject({ language: "python", languageOverride: null });
+    const named = await opened("/w/main.py");
+    await named.docs.save('{"a": 1}');
+    expect(named.docs.current()).toMatchObject({ language: "python", languageBy: "extension" });
   });
 });

@@ -5,6 +5,7 @@
 import { afterEach, beforeAll, describe, expect, it } from "vitest";
 import { flushSync, mount, unmount } from "svelte";
 import { clearMocks, mockIPC } from "@tauri-apps/api/mocks";
+import { EditorView } from "@codemirror/view";
 import Workbench from "./Workbench.svelte";
 import { createLayoutStore } from "./layout/store";
 import { createDocumentsStore, type DocumentsStore } from "../lib/editor/documents";
@@ -162,6 +163,18 @@ describe("suggest save format in the workbench", () => {
     // Saved again under the new name: nothing to suggest.
     await save();
     expect(bar()).toBeNull();
+  });
+
+  it("a file created empty, filled by typing and saved: the bar without reopening it", async () => {
+    render();
+    await open("/w/data", "");
+    const view = EditorView.findFromDOM(q(".cm-editor")!)!;
+    view.dispatch({ changes: { from: 0, insert: '{"a": 1}' } });
+    await save();
+    expect(disk.get("/w/data")).toBe('{"a": 1}');
+    expect(bar()!.textContent).toContain("Looks like JSON. Rename data to data.json?");
+    await click('[data-notice="save-format"] .rename');
+    expect([...disk.keys()]).toEqual(["/w/data.json"]);
   });
 
   it("a taken name asks to replace: Cancel keeps both files, Replace renames over it", async () => {
