@@ -1,0 +1,173 @@
+{
+  "record_version": "1.0",
+  "change_id": "CR-001",
+  "task_id": "m1-terminal-backend",
+  "kind": "fix",
+  "trigger": {
+    "source": "CI of PR #78 (run 49551700810, first attempt, macOS) and a local reproduction, 2026-12-15",
+    "description": "A killed shell that ignores or delays SIGHUP stays alive and its Exit never comes: kill sends only SIGHUP on macOS and Linux."
+  },
+  "baseline_plan": {
+    "path": "WORKFLOW_HANDOFFS/m1-terminal-backend/plan.r2.approved.json",
+    "revision": 2,
+    "sha256": "0efe79f19ba4a00fc66eefe06e5d4d990d702589e7cfa7d0d45936a039c9e963"
+  },
+  "new_plan": {
+    "path": "WORKFLOW_HANDOFFS/m1-terminal-backend/plan.r3.approved.json",
+    "revision": 3
+  },
+  "impact": {
+    "affected_paths": [
+      "src-tauri/crates/pty/src/lib.rs",
+      "src-tauri/crates/pty/tests/pty.rs",
+      "docs/ARCHITECTURE.md",
+      "CHANGELOG.md"
+    ],
+    "expected_collateral": [
+      "WORKFLOW_HANDOFFS/m1-terminal-backend/evidence",
+      "WORKFLOW_HANDOFFS/m1-terminal-backend/REQUEST.md"
+    ],
+    "invariants": [
+      "IPC contract, gateway and front end unchanged",
+      "Public functions of semola-pty unchanged (signatures and errors)",
+      "Exit once, after the last Data, with the code of a program that ends by itself",
+      "kill returns at once",
+      "Flow control and UTF-8 chunks unchanged",
+      "Windows behavior unchanged",
+      "No new dependency, no unsafe code"
+    ]
+  },
+  "insertion": {
+    "policy": "new_milestone",
+    "anchor_step": null,
+    "rationale": "Every step of revision 2 is complete and merged; K1-K7 follow S5."
+  },
+  "replan": [
+    {
+      "step_id": "K1-BASE",
+      "disposition": "added",
+      "role": "baseline",
+      "reason": "Freeze the baseline before CR-001."
+    },
+    {
+      "step_id": "K2-CHANGE",
+      "disposition": "added",
+      "role": "change",
+      "reason": "End by force a shell that ignores the hang-up."
+    },
+    {
+      "step_id": "K3-CHANGE",
+      "disposition": "added",
+      "role": "change",
+      "reason": "Docs."
+    },
+    {
+      "step_id": "K4-CHECK",
+      "disposition": "added",
+      "role": "change",
+      "reason": "The owner's check point by point and CI."
+    },
+    {
+      "step_id": "K5-VERIFY",
+      "disposition": "added",
+      "role": "verify",
+      "reason": "Re-verify the reopened steps after the last change step."
+    },
+    {
+      "step_id": "K6-POST",
+      "disposition": "added",
+      "role": "post",
+      "reason": "Re-run the same suite."
+    },
+    {
+      "step_id": "K7-CERT",
+      "disposition": "added",
+      "role": "certify",
+      "reason": "Certify CR-001."
+    },
+    {
+      "step_id": "S1",
+      "disposition": "reopened",
+      "reason": "Its paths include an affected path."
+    },
+    {
+      "step_id": "S2",
+      "disposition": "reopened",
+      "reason": "Its paths include an affected path."
+    },
+    {
+      "step_id": "S3",
+      "disposition": "reopened",
+      "reason": "Its paths include an affected path."
+    },
+    {
+      "step_id": "S4",
+      "disposition": "reopened",
+      "reason": "Its paths include an affected path."
+    }
+  ],
+  "reverification": [
+    {
+      "step_id": "S1",
+      "by_step": "K5-VERIFY"
+    },
+    {
+      "step_id": "S2",
+      "by_step": "K5-VERIFY"
+    },
+    {
+      "step_id": "S3",
+      "by_step": "K5-VERIFY"
+    },
+    {
+      "step_id": "S4",
+      "by_step": "K5-VERIFY"
+    }
+  ],
+  "regression": {
+    "suite_id": "terminal-end",
+    "command": "bash WORKFLOW_HANDOFFS/m1-terminal-backend/change/checks/run_suite.sh",
+    "baseline_run": "WORKFLOW_HANDOFFS/m1-terminal-backend/change/runs/baseline.r3.json",
+    "post_run": "WORKFLOW_HANDOFFS/m1-terminal-backend/change/runs/post.r3.json",
+    "coverage_map": [
+      {
+        "path": "src-tauri/crates/pty/src/lib.rs",
+        "checks": [
+          "semola-pty > pty_kill_ends_the_program_with_an_exit",
+          "semola-pty > pty_kill_all_ends_every_terminal",
+          "semola-pty > pty_default_shell_runs_echo",
+          "semola-pty > pty_flow_control_pauses_without_acks_and_resumes_with_them",
+          "semola-pty > tests::unknown_ids_are_not_found",
+          "verify"
+        ]
+      },
+      {
+        "path": "src-tauri/crates/pty/tests/pty.rs",
+        "checks": [
+          "semola-pty > pty_kill_ends_the_program_with_an_exit",
+          "semola-pty > pty_kill_all_ends_every_terminal",
+          "verify"
+        ]
+      },
+      {
+        "path": "docs/ARCHITECTURE.md",
+        "checks": [
+          "verify"
+        ]
+      },
+      {
+        "path": "CHANGELOG.md",
+        "checks": [
+          "verify"
+        ]
+      }
+    ]
+  },
+  "change_criteria": [
+    "CR1",
+    "CR2",
+    "CR3",
+    "REG1"
+  ],
+  "rollback": "Revert the squash commit of the CR-001 pull request in env/dev (git revert), push through a PR with green CI; the revision 2 behavior returns."
+}
