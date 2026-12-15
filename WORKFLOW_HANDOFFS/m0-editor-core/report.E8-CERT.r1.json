@@ -1,0 +1,229 @@
+{
+  "schema_version": "2.0",
+  "task_id": "m0-editor-core",
+  "handoff_id": "m0-editor-core.report.E8-CERT.r1",
+  "revision": 1,
+  "created_at": "2026-12-15T13:46:52Z",
+  "stage": "report",
+  "producer": "Executor",
+  "consumer": "User",
+  "predecessor": {
+    "path": "WORKFLOW_HANDOFFS/m0-editor-core/plan.r3.approved.json",
+    "handoff_id": "m0-editor-core.plan.r3.approved",
+    "revision": 3,
+    "sha256": "79c647f2a2052cfcca46a21d200e1629569b13145927c2a8a74c6e9d7254c2da"
+  },
+  "intent": {
+    "objective": "Mount a CodeMirror 6 editor in the editor area; open a file through a native dialog and save it back through Rust read_file/write_file commands (UTF-8, BOM and EOL kept, atomic, scoped to dialog-picked paths); undo/redo, line numbers, folding, bracket matching; unsaved changes protected on open and on window close.",
+    "task_class": "substantial"
+  },
+  "scope": {
+    "allowed_paths": [
+      "src-tauri/Cargo.toml",
+      "src-tauri/Cargo.lock",
+      "src-tauri/src",
+      "src-tauri/capabilities",
+      "package.json",
+      "package-lock.json",
+      "docs/DEPENDENCIES.md",
+      "src",
+      "README.md",
+      "CHANGELOG.md",
+      "WORKFLOW_HANDOFFS/m0-editor-core",
+      "src-tauri/crates/core/src/fsutil.rs"
+    ],
+    "exclusions": [
+      "Tabs and multiple documents (m1-tabs-documents)",
+      "Syntax highlighting and languages (m1-syntax-highlighting)",
+      "Encodings other than UTF-8 and EOL conversion (m1-encoding-eol)",
+      "Large files above 10 MB (only reported)",
+      "Search, autocomplete, lint",
+      "Registered workspace roots (m1-explorer-multiroot)",
+      "E2E WebDriver toolchain (not installed; declared deviation, THINK decision 9)"
+    ],
+    "constraints": [
+      "Exact dependency versions: @codemirror/state 6.7.6, view 6.44.2, commands 6.11.2, language 6.13.1, tauri-plugin-dialog =2.9.0; recorded in docs/DEPENDENCIES.md",
+      "Project rust-version raised to 1.94 (required by tauri-plugin-dialog 2.9.0)",
+      "Dialogs opened from Rust; no dialog or fs permission for the web view (capability unchanged)",
+      "read_file/write_file only on dialog-picked paths of this session or inside the data dir, else OutOfScope",
+      "UTF-8 only; BOM and EOL preserved; atomic save keeping Unix permission bits",
+      "Document model in src/lib/editor/documents.ts per §State management",
+      "Strings through t(); colors through style tokens with contrast tested",
+      "Events file.dialog, file.open, file.save, app.closeGuard; file text and edits through the content API",
+      "Plan ≤ 6 atomic steps, one Conventional Commit per step on branch feat/m0-editor-core, no-reply identity only, manual handoffs",
+      "Human approval of the exact plan revision before any edit (HIGH-risk candidate: new dependencies, file-system writes, tauri-plugin-dialog)",
+      "CR-001 (revision 3): scope extended to src-tauri/crates/core/src/fsutil.rs (the atomic write moved to semola-core by A1); a semola-core change, authorized by the owner's approval of this revision. Only the temporary file's name and the order of saves of one document change; the IPC contract, the AtomicFile and atomic_write signatures, permissions and failure cleanup unchanged"
+    ]
+  },
+  "context": {
+    "facts": [],
+    "assumptions": [],
+    "blocking_unknowns": []
+  },
+  "artifacts": [
+    {
+      "id": "PLAN",
+      "path": "WORKFLOW_HANDOFFS/m0-editor-core/plan.r3.approved.json",
+      "purpose": "Approved plan executed by this report",
+      "sha256": "79c647f2a2052cfcca46a21d200e1629569b13145927c2a8a74c6e9d7254c2da"
+    }
+  ],
+  "acceptance_criteria": [
+    {
+      "id": "AC1",
+      "condition": "read_file/write_file per THINK decisions 2-4: scope (picked paths + data dir, else OutOfScope), BOM/CRLF byte round trip, binary, invalid UTF-8 -> Encoding, > 10 MB -> largeFile, atomic write leaving the old file on failure, Unix permission bits kept, NotFound/PermissionDenied mapping; file.open/file.save events and file content through the content API.",
+      "verification": {
+        "kind": "command",
+        "instruction": "cargo test --manifest-path src-tauri/Cargo.toml files",
+        "expected_result": "all pass"
+      }
+    },
+    {
+      "id": "AC2",
+      "condition": "tauri-plugin-dialog =2.9.0 registered, rust-version 1.94; pick_open_file/pick_save_file add the picked path to the scope; confirm_discard; set_dirty + close guard logging app.closeGuard; capability file unchanged (no dialog/fs permission for the web view); DEPENDENCIES.md updated with the dependency tree.",
+      "verification": {
+        "kind": "command",
+        "instruction": "cargo test --manifest-path src-tauri/Cargo.toml dialog && cargo test --manifest-path src-tauri/Cargo.toml files",
+        "expected_result": "all pass"
+      }
+    },
+    {
+      "id": "AC3",
+      "condition": "src/lib/ipc/files.ts typed wrappers and src/lib/editor/documents.ts: open (discard prompt when dirty), save, save as, dirty against the saved text (undo back is clean), errors kept per IpcError code, file.dialog events; tested with mocked IPC.",
+      "verification": {
+        "kind": "command",
+        "instruction": "npm run test -- --run documents",
+        "expected_result": "exit 0"
+      }
+    },
+    {
+      "id": "AC4",
+      "condition": "CodeMirror 6 editor mounted in the editor area with line numbers, history, bracket matching, indentation folding, phrases through t(), token theme (new editor tokens, gutter text in the contrast test); Ctrl/Cmd+O, Ctrl/Cmd+S, Ctrl/Cmd+Shift+S; dirty dot on the tab; Ln/Col, UTF-8, LF/CRLF in the status bar; error alert; edits batched to the content API; DEPENDENCIES.md lists the npm packages.",
+      "verification": {
+        "kind": "command",
+        "instruction": "npm run test -- --run editor && npm run test -- --run style",
+        "expected_result": "exit 0"
+      }
+    },
+    {
+      "id": "AC5",
+      "condition": "npm run verify green; README and CHANGELOG updated; launch smoke: the owner opens a fixture (UTF-8 BOM, CRLF, accented text) through the dialog, types and saves; the re-read bytes keep BOM and CRLF and contain the typed text; the close guard asks on unsaved changes; screenshot with the path hidden and a log excerpt in evidence/.",
+      "verification": {
+        "kind": "command",
+        "instruction": "npm run verify; launch smoke recorded in evidence/",
+        "expected_result": "exit 0; owner confirms"
+      }
+    },
+    {
+      "id": "CR1",
+      "condition": "CR-001 THINK r3 1, 3: AtomicFile names each temporary file with a process-wide counter (.<name>.tmp-<pid>-<n>[-<tag>]); a Rust test of eight threads writing one file 50 times each: no error, one written text, no temporary file left; npm run verify passes.",
+      "verification": {
+        "kind": "command",
+        "instruction": "npm run verify",
+        "expected_result": "exit 0"
+      }
+    },
+    {
+      "id": "CR2",
+      "condition": "CR-001 THINK r3 2, 3: documents.ts runs one save at a time per document, saves waiting together collapse into one writing the latest text, each caller gets its outcome; Vitest tests (sequential writes with the newest text last, five quick saves make at most two writes, a failed save does not stop the next); npm run verify passes.",
+      "verification": {
+        "kind": "command",
+        "instruction": "npm run verify",
+        "expected_result": "exit 0"
+      }
+    },
+    {
+      "id": "CR3",
+      "condition": "CR-001 THINK r3 4: CHANGELOG (Fixed); npm run verify passes.",
+      "verification": {
+        "kind": "command",
+        "instruction": "npm run verify",
+        "expected_result": "exit 0"
+      }
+    },
+    {
+      "id": "CR4",
+      "condition": "CR-001: the owner's explicit answer on every point of the check (Ctrl+S held on a file: no error, the last text on disk) recorded in evidence/E5.owner-check.txt; the PR into env/dev green on Ubuntu, macOS and Windows.",
+      "verification": {
+        "kind": "command",
+        "instruction": "gh pr checks change/m0-editor-core-atomic-save",
+        "expected_result": "exit 0, every check passed"
+      }
+    },
+    {
+      "id": "REG1",
+      "condition": "CR-001: the suite atomic-save (semola-core tests, documents and save-format workbench tests by name, npm run verify) has no check that passed before and not after.",
+      "verification": {
+        "kind": "command",
+        "instruction": "bash WORKFLOW_HANDOFFS/m0-editor-core/change/checks/run_suite.sh post WORKFLOW_HANDOFFS/m0-editor-core/change/runs/post.r3.json",
+        "expected_result": "exit 0, every check PASS"
+      }
+    }
+  ],
+  "approval": {
+    "status": "pending",
+    "evidence": null
+  },
+  "payload": {
+    "plan_ref": "PLAN",
+    "step_id": "E8-CERT",
+    "status": "PASS",
+    "correction_cycles": 0,
+    "changed_paths": [
+      "WORKFLOW_HANDOFFS/m0-editor-core/evidence/E8-CERT.CR1.r1.json",
+      "WORKFLOW_HANDOFFS/m0-editor-core/evidence/E8-CERT.CR2.r1.json",
+      "WORKFLOW_HANDOFFS/m0-editor-core/evidence/E8-CERT.CR3.r1.json",
+      "WORKFLOW_HANDOFFS/m0-editor-core/evidence/E8-CERT.CR4.r1.json",
+      "WORKFLOW_HANDOFFS/m0-editor-core/evidence/E8-CERT.REG1.r1.json"
+    ],
+    "results": [
+      {
+        "criterion_ref": "CR1",
+        "status": "PASS",
+        "evidence": "exit_code=0; output_sha256=6116a799059f15035cfc50e911c239aecf6f401236059acd912425f5ed1d04dc certify_change.py on change/change-record.r3.json: dry run, then --write: change/change-certificate.r3.json CERTIFIED (G1-G8 PASS). CI on the certificate commit a7ccaba (run 49551700810): Linux and Windows green; macOS failed at the first attempt on pty_kill_ends_the_program_with_an_exit (semola-pty, not touched by this change: the shell was still alive 60 s after SIGHUP) and passed when that job was run again on the same commit; the terminal finding goes to the owner as a separate change; this report is committed before its own CI run, and PR #78 is merged only if that run is green too. wf check of REG1 rewrote post.r3.json; restored from git.",
+        "evidence_ref": {
+          "path": "WORKFLOW_HANDOFFS/m0-editor-core/evidence/E8-CERT.CR1.r1.json",
+          "sha256": "5ef35a968111f4a91607094bf87af6550aa1103b9f1734a33dbfe953cafa33f4"
+        }
+      },
+      {
+        "criterion_ref": "CR2",
+        "status": "PASS",
+        "evidence": "exit_code=0; output_sha256=f6310179fc3797ee2a00db4efad73e64491d99f98c1d028426288f5e157b7058",
+        "evidence_ref": {
+          "path": "WORKFLOW_HANDOFFS/m0-editor-core/evidence/E8-CERT.CR2.r1.json",
+          "sha256": "fe4c77e4eeadb1a12038d01819ebb3f66df38dfcaad5eb49a351138fa2047504"
+        }
+      },
+      {
+        "criterion_ref": "CR3",
+        "status": "PASS",
+        "evidence": "exit_code=0; output_sha256=53394ee7eab48f0ac6b77b55471badc5854a762860ed6b0aaca95f050642eece",
+        "evidence_ref": {
+          "path": "WORKFLOW_HANDOFFS/m0-editor-core/evidence/E8-CERT.CR3.r1.json",
+          "sha256": "a5263e8b325650dead065b78bd97d03913f377a0365203911373ecce601545a8"
+        }
+      },
+      {
+        "criterion_ref": "CR4",
+        "status": "PASS",
+        "evidence": "exit_code=0; output_sha256=0ba367a176456c33113e56b48d3a8833941b74106764cc7b56dba1fce9db20a2",
+        "evidence_ref": {
+          "path": "WORKFLOW_HANDOFFS/m0-editor-core/evidence/E8-CERT.CR4.r1.json",
+          "sha256": "91f5c0f7d201f061544e3ac4e8881f6df07b5bb006ed2011f78ba0479d12be92"
+        }
+      },
+      {
+        "criterion_ref": "REG1",
+        "status": "PASS",
+        "evidence": "exit_code=0; output_sha256=9b3ceed32ae997b78ae469ffc755f29132d9c275d6707c8306ea0ee9ac6b4563",
+        "evidence_ref": {
+          "path": "WORKFLOW_HANDOFFS/m0-editor-core/evidence/E8-CERT.REG1.r1.json",
+          "sha256": "c928b10bdd78b723285863a4cd50cef5e2dfc65e5e4f59b5565d031f4354caee"
+        }
+      }
+    ],
+    "next_step": null
+  },
+  "next_action": "Human reviews the report; the next step starts only on an explicit go-ahead."
+}
