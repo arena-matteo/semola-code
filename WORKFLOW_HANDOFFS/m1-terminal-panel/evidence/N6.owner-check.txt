@@ -1,0 +1,20 @@
+Owner check of m1-terminal-panel CR-001 (plan r4, P5), 2026-12-16, debug build at 6c0497d (npm run tauri dev),
+Linux KDE Wayland, bash, Italian keyboard, separate data directory, a workspace with two folders, interface
+in Italian. Asked eleven points; the owner's answer: "tutto ok". (log) = also seen in the app's log.
+
+1. + asks for the folder; "servizio" chosen, pwd typed there: ok (log).
+2. + then Escape opens nothing: ok (log: the command ran twice with no new terminal).
+3. Rename with a double click: ok (log). 4. The menu's Rename…, Escape keeps the name: ok.
+5. Ctrl+PageDown, Ctrl+PageUp and Ctrl+Tab inside the terminal change terminal: ok.
+6. The same keys in the editor change file: ok.
+7. ping in a hidden terminal goes on: ok (log: ping typed in the first one).
+8. exit keeps the tab, a key opens a new shell: ok (log, twice).
+9. The × closes a tab; the last one hides the panel, showing it again opens a new terminal: ok (log).
+10. The side bar hidden and shown with the terminal on screen, no jump: ok (log: no ResizeObserver error; in
+    the same use on 2026-12-16 before N2 each time gave about 15).
+11. Dark theme, the tabs and the column's icons readable: ok (log).
+
+Earlier the same day: the tabs of N3 tried (up to 9 terminals; Ctrl+Shift+` works on the owner's keyboard):
+"il resto tutto ok"; the column of P2: "tutto ok, procedi".
+After the check, by the executor: no error in the log, no ping and no app process left.
+Not checked by hand: macOS and Windows.

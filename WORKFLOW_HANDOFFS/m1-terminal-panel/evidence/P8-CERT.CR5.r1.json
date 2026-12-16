@@ -1,0 +1,21 @@
+{
+  "schema": 1,
+  "task_id": "m1-terminal-panel",
+  "plan_path": "WORKFLOW_HANDOFFS/m1-terminal-panel/plan.r4.approved.json",
+  "plan_sha256": "062bb964e1f25a0c2f5f0619e7b1c9d21b861f44857120a4b50eee813cd1fc5b",
+  "step_id": "P8-CERT",
+  "criterion_ref": "CR5",
+  "command": "gh run list --branch change/m1-terminal-tabs --workflow CI --limit 1 --json conclusion --jq .[0].conclusion",
+  "cwd": ".",
+  "started_at": "2026-12-16T14:55:52Z",
+  "duration_seconds": 1.132,
+  "exit_code": 0,
+  "timed_out": false,
+  "output_tail": "success\n",
+  "output_sha256": "81b2bd4ea98c8db66554fbc8d7637a1a69a130f331feb732b75caab4c4868fd5",
+  "match": {
+    "exit_code": 0,
+    "regex": "^success"
+  },
+  "match_result": true
+}

@@ -1290,6 +1290,8 @@ HIGH-risk triggers: none expected
 
 #### T50 `m2-terminal-profiles` — Terminal tabs and shell profiles
 
+> **Partly delivered by `m1-terminal-panel` CR-001 (2026-12-16, owner's request):** several terminals in tabs, with the folder choice, names and keys. The owner does not want terminals side by side. What remains here: the shell profiles (path, args, env, default per system) and the Claude Code profile.
+
 Risk: **HIGH-risk candidate — terminal/PTY and process spawning**. Features: TM-02, AI-02. Expected plan size: 4 steps. Branch: `feat/m2-terminal-profiles`.
 
 ```text

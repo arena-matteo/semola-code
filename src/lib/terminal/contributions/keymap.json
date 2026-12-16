@@ -3,5 +3,10 @@
     "key": "ctrl+`",
     "mac": "ctrl+`",
     "command": "workbench.action.terminal.toggleTerminal"
+  },
+  {
+    "key": "ctrl+shift+`",
+    "mac": "ctrl+shift+`",
+    "command": "workbench.action.terminal.new"
   }
 ]

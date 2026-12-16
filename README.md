@@ -83,7 +83,7 @@ The window follows the VS Code layout:
 - **Activity bar** (far left): Explorer, Search and [Outline](#outline), each icon in its theme color (`semola.iconExplorer`, `semola.iconSearch`, `semola.iconOutline`). Clicking the active view hides or shows the side bar; clicking another view switches to it. The gear at the bottom opens the [settings editor](#settings).
 - **Side bar**: the content of the selected view.
 - **Editor area**: tabs; for now a Welcome tab, which shows the data directory, or the open file, plus the Settings tab while it is open.
-- **Panel** (bottom): Terminal and Output tabs (see [Terminal](#terminal)).
+- **Panel** (bottom): Terminal and Output, chosen with the two icons in the column at its left (see [Terminal](#terminal)). Up and Down move between the icons, Enter selects.
 - **Status bar**: whether the data directory is portable, the items of the file in the active tab (see [Editor](#editor)), plus buttons to show or hide the side bar and the panel.
 
 The side bar and the panel are resized by dragging the bar between regions. With the keyboard, focus the bar with Tab, then:
@@ -485,24 +485,36 @@ The **Outline** view shows the structure of the file in the active tab. Open it 
 
 ## Terminal
 
-The **Terminal** tab of the bottom panel runs this system's default shell, as in VS Code:
+The **Terminal** view of the bottom panel runs this system's default shell, as in VS Code. Several terminals can be open, each in its tab ([below](#several-terminals)).
 
 - **Shell.** On macOS and Linux, `$SHELL` as a login shell (`/bin/sh` when it is not set); on Windows, PowerShell 7 (`pwsh`), else Windows PowerShell, else `cmd`. It starts in the workspace folder that holds the active file, else the first workspace folder, else your home folder.
-- **When it starts.** The first time the panel shows the Terminal tab, after the window is drawn and the files and folders named on the command line are open; nothing about it is loaded before. Hiding the panel or switching to Output keeps it running.
+- **When it starts.** The first time the panel shows the Terminal view, after the window is drawn and the files and folders named on the command line are open; nothing about it is loaded before. Hiding the panel or switching to Output keeps it running.
 - **When the shell ends** (`exit`, or **Kill the Active Terminal**), a line says so with its exit code; the next key starts a new shell in the same folder.
 - **Keys.** Everything goes to the shell (Ctrl+C stops the running command), except:
   - copy: Ctrl+Shift+C (Cmd+C on macOS) with a selection;
   - paste: Ctrl+Shift+V (Cmd+V on macOS);
   - find in the terminal: Ctrl+F (Cmd+F on macOS);
-  - the command palette, Quick Open, Show or hide the panel, and Ctrl+\` stay the app's; on macOS every Cmd shortcut does.
+  - the command palette, Quick Open, Show or hide the panel, Ctrl+\` and Ctrl+Shift+\` stay the app's; on macOS every Cmd shortcut does;
+  - Ctrl+PageDown and Ctrl+PageUp, Ctrl+Tab and Ctrl+Shift+Tab (Cmd+Alt+Right and Cmd+Alt+Left on macOS), the keys that change file in the editor, go to the next and previous terminal.
 - **Find bar:** Enter for the next match, Shift+Enter for the previous, Escape to close.
 - **Links** (`http://` and `https://` only) open in the browser on click.
 - **Colors** follow the theme: the panel's background and text, the accent for the cursor, the selection color, and VS Code's ANSI colors for light or dark themes. Text and emoji widths follow Unicode 11.
-- **Commands** (category Terminal in the palette): **Toggle Terminal** (Ctrl+\`), **Clear**, **Kill the Active Terminal**, **Find**.
+- **Commands** (category Terminal in the palette): **Toggle Terminal** (Ctrl+\`), **New Terminal** (Ctrl+Shift+\`), **Close Terminal Tab**, **Rename Terminal…**, **Focus Next Terminal**, **Focus Previous Terminal**, **Clear**, **Kill the Active Terminal**, **Find**.
 
-One terminal for now; several terminals and shell profiles are planned (TM-02, M2).
+### Several terminals
 
-**Log events.** `terminal.spawn {id, shell, args, cwd: root|home, cols, rows}`, `terminal.open` and `terminal.restart {id, cwd}`, `terminal.exit {id, code}`, `terminal.kill`, `terminal.link {host}` (or `{refused: true}`), `terminal.viewError`. What is typed and shown goes to `logs/terminal/` (see [Activity log](#activity-log)).
+The tabs are in the panel's header and work like the file tabs, except that they cannot be dragged.
+
+- **Open:** the **+** after the last tab, or Ctrl+Shift+\` (also from inside a terminal). When the workspace has several folders it asks in which one, the active file's first; Escape opens nothing.
+- **Change:** click a tab. The others keep running, with their text and scroll position. With many tabs, the mouse wheel scrolls them.
+- **Close:** the **×**, a middle click, Delete on the focused tab, or the tab's menu (right click, Shift+F10 or the Menu key). It ends that shell **without asking, also when a command is running**. Closing the last terminal hides the panel; showing it again opens a new one.
+- **Rename:** F2 on the focused tab, a double click, or the menu. Enter confirms, Escape keeps the old name, an empty name goes back to "Terminal 1". A name lasts while the terminal is open.
+- A terminal whose shell has ended keeps its tab, dimmed, until a key starts a new shell or you close it. **Kill the Active Terminal** ends the shell and keeps the tab.
+- Terminals are not side by side, and are not restored after a restart. Shell profiles are planned (TM-02, M2).
+
+### Terminal log events
+
+`terminal.spawn {id, shell, args, cwd: root|home, cols, rows}`, `terminal.open` and `terminal.restart {id, cwd}`, `terminal.exit {id, code}`, `terminal.kill`, `terminal.link {host}` (or `{refused: true}`), `terminal.viewError`, `terminal.new {source, count}`, `terminal.close {count}` and `terminal.rename` (never a name or a folder). What is typed and shown goes to `logs/terminal/` (see [Activity log](#activity-log)).
 
 ## Portable builds
 

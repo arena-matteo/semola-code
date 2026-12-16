@@ -1,0 +1,230 @@
+{
+  "record_version": "1.0",
+  "change_id": "CR-001",
+  "task_id": "m1-terminal-panel",
+  "kind": "change_request",
+  "trigger": {
+    "source": "The app's log during the owner's check of T72, then the owner's request, 2026-12-16",
+    "description": "The terminal takes a quarter of a second to resize and logs errors; the owner also wants several terminals, as tabs like the file tabs."
+  },
+  "baseline_plan": {
+    "path": "WORKFLOW_HANDOFFS/m1-terminal-panel/plan.r2.approved.json",
+    "revision": 2,
+    "sha256": "e18d3f880e2abb882452dad8fd4bc7d688e528e359438e1b2c705c06bfe84e2f"
+  },
+  "new_plan": {
+    "path": "WORKFLOW_HANDOFFS/m1-terminal-panel/plan.r3.approved.json",
+    "revision": 3
+  },
+  "impact": {
+    "affected_paths": [
+      "src/lib/terminal",
+      "src/app/Panel.svelte",
+      "src/app/Workbench.svelte",
+      "src/app/contributions",
+      "src/app/terminal-workbench.test.ts",
+      "README.md",
+      "CHANGELOG.md",
+      "docs/ARCHITECTURE.md",
+      "docs/FEATURES.md",
+      "docs/ROADMAP.md"
+    ],
+    "expected_collateral": [
+      "WORKFLOW_HANDOFFS/m1-terminal-panel/evidence",
+      "WORKFLOW_HANDOFFS/m1-terminal-panel/REQUEST.md"
+    ],
+    "invariants": [
+      "The back end, the IPC contract, the dependencies and layers.json unchanged",
+      "The first terminal starts as today: first show of the tab, active root, after the first paint",
+      "A terminal keeps running while hidden",
+      "Exit message, then a key opens a new shell (owner)",
+      "Keys that go to the shell today still do, except the two that move between terminals",
+      "IT and EN parity"
+    ]
+  },
+  "insertion": {
+    "policy": "new_milestone",
+    "anchor_step": null,
+    "rationale": "Every revision 2 step is complete and merged; N1-N9 follow S5."
+  },
+  "replan": [
+    {
+      "step_id": "N1-BASE",
+      "disposition": "added",
+      "role": "baseline",
+      "reason": "Freeze the baseline before CR-001."
+    },
+    {
+      "step_id": "N2-CHANGE",
+      "disposition": "added",
+      "role": "change",
+      "reason": "The terminal resizes at once."
+    },
+    {
+      "step_id": "N3-CHANGE",
+      "disposition": "added",
+      "role": "change",
+      "reason": "Several terminals as tabs."
+    },
+    {
+      "step_id": "N4-CHANGE",
+      "disposition": "added",
+      "role": "change",
+      "reason": "Folder, rename, keyboard."
+    },
+    {
+      "step_id": "N5-CHANGE",
+      "disposition": "added",
+      "role": "change",
+      "reason": "Docs."
+    },
+    {
+      "step_id": "N6-CHECK",
+      "disposition": "added",
+      "role": "change",
+      "reason": "The owner's check point by point and CI."
+    },
+    {
+      "step_id": "N7-VERIFY",
+      "disposition": "added",
+      "role": "verify",
+      "reason": "Re-verify the reopened steps after the last change step."
+    },
+    {
+      "step_id": "N8-POST",
+      "disposition": "added",
+      "role": "post",
+      "reason": "Re-run the same suite."
+    },
+    {
+      "step_id": "N9-CERT",
+      "disposition": "added",
+      "role": "certify",
+      "reason": "Certify CR-001."
+    },
+    {
+      "step_id": "S1",
+      "disposition": "reopened",
+      "reason": "Its paths include an affected path."
+    },
+    {
+      "step_id": "S2",
+      "disposition": "reopened",
+      "reason": "Its paths include an affected path."
+    },
+    {
+      "step_id": "S3",
+      "disposition": "reopened",
+      "reason": "Its paths include an affected path."
+    },
+    {
+      "step_id": "S4",
+      "disposition": "reopened",
+      "reason": "Its paths include an affected path."
+    }
+  ],
+  "reverification": [
+    {
+      "step_id": "S1",
+      "by_step": "N7-VERIFY"
+    },
+    {
+      "step_id": "S2",
+      "by_step": "N7-VERIFY"
+    },
+    {
+      "step_id": "S3",
+      "by_step": "N7-VERIFY"
+    },
+    {
+      "step_id": "S4",
+      "by_step": "N7-VERIFY"
+    }
+  ],
+  "regression": {
+    "suite_id": "terminal-panel",
+    "command": "bash WORKFLOW_HANDOFFS/m1-terminal-panel/change/checks/run_suite.sh",
+    "baseline_run": "WORKFLOW_HANDOFFS/m1-terminal-panel/change/runs/baseline.r3.json",
+    "post_run": "WORKFLOW_HANDOFFS/m1-terminal-panel/change/runs/post.r3.json",
+    "coverage_map": [
+      {
+        "path": "src/lib/terminal",
+        "checks": [
+          "src/lib/terminal/terminal-view.test.ts > TerminalView > loads xterm with its addons on mount and starts the shell in the folder",
+          "src/lib/terminal/session.test.ts > terminal session > after the end shows the line, and the next key starts a new shell (owner's decision)",
+          "src/lib/terminal/commands.test.ts > terminal commands > Toggle Terminal shows and focuses it, or hides the panel when the terminal has the keyboard",
+          "verify"
+        ]
+      },
+      {
+        "path": "src/app/Panel.svelte",
+        "checks": [
+          "src/app/layout/workbench-layout.test.ts > workbench layout > panel tabs select their view",
+          "src/app/terminal-workbench.test.ts > terminal in the workbench > waits for the first paint, then stays mounted, hidden, when the panel is hidden",
+          "verify"
+        ]
+      },
+      {
+        "path": "src/app/Workbench.svelte",
+        "checks": [
+          "src/app/terminal-workbench.test.ts > terminal in the workbench > waits for the first paint, then stays mounted, hidden, when the panel is hidden",
+          "src/app/terminal-workbench.test.ts > terminal in the workbench > is not started while the panel shows Output",
+          "src/app/layout/workbench-layout.test.ts > workbench layout > panel tabs select their view",
+          "verify"
+        ]
+      },
+      {
+        "path": "src/app/contributions",
+        "checks": [
+          "verify"
+        ]
+      },
+      {
+        "path": "src/app/terminal-workbench.test.ts",
+        "checks": [
+          "src/app/terminal-workbench.test.ts > terminal in the workbench > waits for the first paint, then stays mounted, hidden, when the panel is hidden",
+          "verify"
+        ]
+      },
+      {
+        "path": "README.md",
+        "checks": [
+          "verify"
+        ]
+      },
+      {
+        "path": "CHANGELOG.md",
+        "checks": [
+          "verify"
+        ]
+      },
+      {
+        "path": "docs/ARCHITECTURE.md",
+        "checks": [
+          "verify"
+        ]
+      },
+      {
+        "path": "docs/FEATURES.md",
+        "checks": [
+          "verify"
+        ]
+      },
+      {
+        "path": "docs/ROADMAP.md",
+        "checks": [
+          "verify"
+        ]
+      }
+    ]
+  },
+  "change_criteria": [
+    "CR1",
+    "CR2",
+    "CR3",
+    "CR4",
+    "CR5",
+    "REG1"
+  ],
+  "rollback": "Revert the squash commit of the CR-001 pull request in env/dev (git revert), push through a PR with green CI; the single terminal of revision 2 returns."
+}

@@ -20,10 +20,14 @@
     autofocus?: boolean;
     /** Debug builds' e2e line (SEMOLA_E2E_TERMINAL_INPUT): typed once the shell has spoken. */
     e2eInput?: string;
+    /** Its shell has ended, or a new one is starting (CR-001). */
+    onended?: (ended: boolean) => void;
+    /** The next (+1) or previous (-1) terminal was asked for with its keys (CR-001). */
+    onstep?: (delta: 1 | -1) => void;
     /** Replaces the IPC client (tests). */
     spawn?: Spawn;
   }
-  let { cwd, mac, bindings, autofocus = false, e2eInput, spawn }: Props = $props();
+  let { cwd, mac, bindings, autofocus = false, e2eInput, onended, onstep, spawn }: Props = $props();
 
   type XTerm = import("@xterm/xterm").Terminal;
   type Fit = import("@xterm/addon-fit").FitAddon;
@@ -116,6 +120,11 @@
         case "none":
           e.preventDefault();
           return false;
+        case "next":
+        case "previous":
+          e.preventDefault();
+          onstep?.(action === "next" ? 1 : -1);
+          return false;
         case "paste":
           // The browser pastes into xterm's text area, which sends the text as input.
           return false;
@@ -134,6 +143,7 @@
         void logEvent("terminal.testInput", { bytes: e2eInput.length });
         session?.input(e2eInput);
       },
+      ended: (ended) => onended?.(ended),
       ...(spawn ? { spawn } : {}),
     });
     term.onData((data) => session?.input(data));
@@ -246,6 +256,8 @@
     position: relative;
     flex: 1;
     min-height: 0;
+    /* Narrower than its text at once when the panel shrinks (CR-001). */
+    min-width: 0;
     display: flex;
     flex-direction: column;
     background: var(--wb-panel-bg);
