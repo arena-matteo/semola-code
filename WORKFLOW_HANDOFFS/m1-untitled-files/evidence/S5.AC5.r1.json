@@ -1,0 +1,21 @@
+{
+  "schema": 1,
+  "task_id": "m1-untitled-files",
+  "plan_path": "WORKFLOW_HANDOFFS/m1-untitled-files/plan.r1.approved.json",
+  "plan_sha256": "5d0efbdf86f87a7375b68d30aaae6620c10845f2bde8d0c6e84b825bfae73079",
+  "step_id": "S5",
+  "criterion_ref": "AC5",
+  "command": "gh run list --branch feat/m1-untitled-files --workflow CI --limit 1 --json conclusion --jq .[0].conclusion",
+  "cwd": ".",
+  "started_at": "2026-12-16T09:13:23Z",
+  "duration_seconds": 1.011,
+  "exit_code": 0,
+  "timed_out": false,
+  "output_tail": "success\n",
+  "output_sha256": "81b2bd4ea98c8db66554fbc8d7637a1a69a130f331feb732b75caab4c4868fd5",
+  "match": {
+    "exit_code": 0,
+    "regex": "^success"
+  },
+  "match_result": true
+}

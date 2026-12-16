@@ -29,6 +29,11 @@
     "command": "workbench.view.search"
   },
   {
+    "key": "ctrl+n",
+    "mac": "cmd+n",
+    "command": "workbench.action.files.newUntitledFile"
+  },
+  {
     "key": "ctrl+o",
     "mac": "cmd+o",
     "command": "workbench.action.files.openFile"

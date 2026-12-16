@@ -1,5 +1,8 @@
 // File commands: open, save, save as (m1-editor-core); a saved settings.json or workspace file
 // applies at once.
+import { tick } from "svelte";
+import { isUntitled } from "../../lib/editor/documents";
+import type { CommandSource } from "../../lib/commands/registry";
 import { activeSettingsStore } from "../../lib/settings/app";
 import { isSettingsFile, settingsFilePath } from "../../lib/settings/file";
 import { writeSettings } from "../../lib/ipc/app";
@@ -28,6 +31,14 @@ export function createFileActions(ctx: WorkbenchContext, saveFormat?: SaveFormat
     }
   }
 
+  /** New Untitled File (m1-untitled-files): a tab without a file, ready to type in. */
+  async function newUntitledFile(source: CommandSource) {
+    ctx.documents.newUntitled();
+    ctx.log("file.new", { source });
+    await tick(); // the editor shows the new document
+    ctx.editor()?.focus();
+  }
+
   async function openFile() {
     if ((await ctx.documents.open()) === "opened") ctx.editor()?.focus();
   }
@@ -42,10 +53,13 @@ export function createFileActions(ctx: WorkbenchContext, saveFormat?: SaveFormat
     if (!editor || !documents.current()) return;
     const text = documents.current()?.large ? editor.getDoc() : editor.getText();
     const id = documents.current()!.id;
+    // The store proposes an untitled document's name, and the user has just typed the one it got:
+    // no suggestion before or after its first save.
+    const untitled = isUntitled(documents.current()!);
     const outcome = await (action === "save"
       ? documents.save(text)
-      : documents.saveAs(text, saveFormat?.suggestionFor(id)?.name));
-    if (outcome === "saved" && action === "save") saveFormat?.saved(id);
+      : documents.saveAs(text, untitled ? null : saveFormat?.suggestionFor(id)?.name));
+    if (outcome === "saved" && action === "save" && !untitled) saveFormat?.saved(id);
     // A hand edit of settings.json applies at once (and updates the warning).
     const path = documents.current()?.path ?? "";
     if (outcome === "saved" && isSettingsPath(path)) {
@@ -56,13 +70,14 @@ export function createFileActions(ctx: WorkbenchContext, saveFormat?: SaveFormat
     ctx.editor()?.focus();
   }
 
-  return { openSettingsFile, openFile, canSave, saveFile };
+  return { openSettingsFile, newUntitledFile, openFile, canSave, saveFile };
 }
 
 export type FileActions = ReturnType<typeof createFileActions>;
 
 export function fileCommands(files: FileActions): Handlers {
   return {
+    "workbench.action.files.newUntitledFile": { run: (source) => files.newUntitledFile(source) },
     "workbench.action.files.openFile": { run: () => files.openFile() },
     "workbench.action.files.save": { run: () => files.saveFile("save"), when: files.canSave },
     "workbench.action.files.saveAs": { run: () => files.saveFile("saveAs"), when: files.canSave },

@@ -4,7 +4,7 @@
 // again and goes to the other listeners (the documents, S4).
 import { onFilesChanged as ipcOnFilesChanged, setWatched as ipcSetWatched } from "../lib/ipc/watch";
 import type { Batch } from "../lib/ipc/types";
-import type { DocumentsState } from "../lib/editor/documents";
+import { isUntitled, type DocumentsState } from "../lib/editor/documents";
 import type { WorkspaceState } from "../lib/workspace/workspace";
 import type { ExplorerTree } from "../lib/explorer/tree";
 import type { Readable } from "svelte/store";
@@ -120,7 +120,10 @@ export function startWatchSync(
     sync();
   });
   const stopDocuments = ctx.documents.subscribe((state) => {
-    const paths = state.tabs.flatMap((tab) => (tab.kind === "document" ? [tab.doc.path] : []));
+    // An untitled document has no file to watch (m1-untitled-files).
+    const paths = state.tabs.flatMap((tab) =>
+      tab.kind === "document" && !isUntitled(tab.doc) ? [tab.doc.path] : [],
+    );
     files = [...new Set(paths)].sort();
     sync();
   });

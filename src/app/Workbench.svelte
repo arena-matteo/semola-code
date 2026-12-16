@@ -88,7 +88,11 @@
   import type { SettingsStore } from "../lib/settings/store";
   import { layout as appLayout, type LayoutStore } from "./layout/store";
   import { logContent, logEvent, type ContentKind } from "../lib/log";
-  import { documents as appDocuments, type DocumentsStore } from "../lib/editor/documents";
+  import {
+    documents as appDocuments,
+    isUntitled,
+    type DocumentsStore,
+  } from "../lib/editor/documents";
   import { createEditBatcher, type Cursor } from "../lib/editor/editor";
   import type { EditorApi } from "../lib/editor/CodeEditor.svelte";
   import type { ViewUpdate } from "@codemirror/view";
@@ -257,17 +261,19 @@
   });
   let editor: EditorApi | null = null;
   let cursor = $state<Cursor | null>(null);
-  // The batch belongs to one file: a change in another document hands the batch over first.
-  let editsPath = "";
+  // The batch belongs to one file: a change in another document hands the batch over first. An
+  // untitled document, which has no path, goes by its name (m1-untitled-files).
+  let editsSource = "";
   const edits = createEditBatcher((changes) => {
-    void content("edit", editsPath, JSON.stringify(changes));
+    void content("edit", editsSource, JSON.stringify(changes));
   });
 
   function onchange(update: ViewUpdate) {
-    const path = documents.current()?.path ?? "";
-    if (path !== editsPath) {
+    const doc = documents.current();
+    const source = doc?.path || doc?.name || "";
+    if (source !== editsSource) {
       edits.flush();
-      editsPath = path;
+      editsSource = source;
     }
     edits.add(update);
     // A large document reports its Text: no copy of the whole text per keystroke.
@@ -1077,7 +1083,7 @@
         never: neverList,
         active: () => {
           const doc = documents.current();
-          return doc ? { path: doc.path, name: doc.name } : null;
+          return doc && !isUntitled(doc) ? { path: doc.path, name: doc.name } : null;
         },
         confirmResetAll: async (count) =>
           (await askInApp(
@@ -1327,6 +1333,8 @@
         {error}
         {docs}
         openKeys={keys("workbench.action.files.openFile")}
+        newKeys={keys("workbench.action.files.newUntitledFile")}
+        onnew={() => void commands.run("workbench.action.files.newUntitledFile", "button")}
         onopen={() => void commands.run("workbench.action.files.openFile", "button")}
         ondismiss={() => documents.dismissError()}
         onchange={(update) => {

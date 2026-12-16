@@ -100,6 +100,8 @@
   "editor.tabs": "Open editors",
   "editor.welcome": "Welcome",
   "editor.welcome.body": "Open a file with {keys}.",
+  "editor.newFile": "New File ({keys})",
+  "editor.newUntitled": "New Untitled File ({keys})",
   "editor.open": "Open File… ({keys})",
   "editor.content": "Text of {name}",
   "editor.dirty": "unsaved changes",

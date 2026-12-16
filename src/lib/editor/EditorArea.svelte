@@ -24,6 +24,9 @@
     error: string | null;
     docs: DocumentsState;
     openKeys: string;
+    /** The shortcut of New Untitled File (m1-untitled-files). */
+    newKeys: string;
+    onnew: () => void;
     onopen: () => void;
     ondismiss: () => void;
     onchange: (update: ViewUpdate) => void;
@@ -53,6 +56,8 @@
     error,
     docs,
     openKeys,
+    newKeys,
+    onnew,
     onopen,
     ondismiss,
     onchange,
@@ -107,6 +112,8 @@
       {oncloseothers}
       {oncloseall}
       {onmove}
+      {onnew}
+      {newKeys}
     />
   {:else}
     <div class="tabs" role="tablist" aria-label={t("editor.tabs")}>
@@ -259,7 +266,10 @@
     >
       <h1>{t("app.title")}</h1>
       <p>{t("editor.welcome.body", { keys: openKeys })}</p>
-      <p>
+      <p class="start">
+        <button type="button" class="new-file" onclick={onnew}>
+          {t("editor.newFile", { keys: newKeys })}
+        </button>
         <button type="button" class="open" onclick={onopen}>
           {t("editor.open", { keys: openKeys })}
         </button>
@@ -365,6 +375,7 @@
     font-variant-numeric: tabular-nums;
   }
   .banner button,
+  .new-file,
   .open {
     padding: 3px 12px;
     border: 1px solid var(--wb-border);
@@ -374,6 +385,7 @@
     font: inherit;
     cursor: pointer;
   }
+  .new-file:focus-visible,
   .open:focus-visible,
   .banner button:focus-visible {
     outline: 2px solid var(--wb-accent);
@@ -390,6 +402,12 @@
     margin: 0 0 0.5rem;
     font-size: 26px;
     font-weight: 600;
+  }
+  .start {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 8px;
   }
   .data-dir {
     color: var(--wb-editor-muted);

@@ -126,6 +126,7 @@ Every action of the workbench is a command with an id, as in VS Code (for exampl
 | View: Toggle Panel | Ctrl+J | Cmd+J |
 | View: Show Explorer | Ctrl+Shift+E | Cmd+Shift+E |
 | View: Show Search | Ctrl+Shift+F | Cmd+Shift+F |
+| File: New Untitled File | Ctrl+N | Cmd+N |
 | File: Open File… | Ctrl+O | Cmd+O |
 | File: Save | Ctrl+S | Cmd+S |
 | File: Save As… | Ctrl+Shift+S | Cmd+Shift+S |
@@ -259,6 +260,7 @@ The editor area hosts a [CodeMirror 6](https://codemirror.net/) editor with one 
 
 | Action | Windows / Linux | macOS |
 | --- | --- | --- |
+| New untitled file | Ctrl+N | Cmd+N |
 | Open a file | Ctrl+O | Cmd+O |
 | Save | Ctrl+S | Cmd+S |
 | Save as | Ctrl+Shift+S | Cmd+Shift+S |
@@ -285,7 +287,7 @@ The editor has:
 | Line breaks | `LF`, `CRLF`, `CR` | Change End of Line Sequence (not for read-only files) |
 | Language | `Python`, `C++`, `Plain Text` | Change Language Mode; the tooltip says how the language was found |
 
-**Languages.** Each file's language is recognised when it is opened, reopened or reloaded, after Save As to another name, and again at each save from the text just saved (so a new empty file gets its language the first time you save it with text; large files keep theirs). A language you chose, for this session or in `files.associations`, never changes on save. The 869 languages (programming, markup, data and prose) come from [GitHub Linguist](https://github.com/github-linguist/linguist) v9.8.2, MIT licensed. The first step that decides wins (your own choice, below, comes before them all):
+**Languages.** Each file's language is recognised when it is opened, reopened or reloaded, after Save As to another name, and again at each save from the text just saved (so a new empty file gets its language the first time you save it with text; large files keep theirs). In an untitled file it is recognised while you type. A language you chose, for this session or in `files.associations`, never changes on save. The 869 languages (programming, markup, data and prose) come from [GitHub Linguist](https://github.com/github-linguist/linguist) v9.8.2, MIT licensed. The first step that decides wins (your own choice, below, comes before them all):
 1. the exact file name (`Dockerfile`, `Makefile`), then the name ignoring case;
 2. the extension, the longest first (`.d.ts` before `.ts`);
 3. the `#!` line (`#!/usr/bin/env python3`), alone or to choose among the extension's languages;
@@ -298,7 +300,7 @@ The editor has:
 All of Linguist's rules (450 Ruby patterns) are translated to JavaScript, none dropped. On Linguist's own 3,518 sample files the result is Linguist's for 97.8% of them; most of the rest are files Linguist settles with a statistical classifier the app does not have.
 
 **Choosing the language.** **Change Language Mode…** (command palette, or a click on the language in the status bar) lists **Auto Detect** and every language by name, searchable by name or extension. After a language, it asks how long to remember it:
-- **Only now**: this file while it is open (also after it is reloaded from disk; Save As to another name detects again);
+- **Only now**: this file while it is open (also after it is reloaded from disk; Save As to another name detects again, except for an untitled file's first save);
 - **Always for this file**, or **All .txt files** (the file's extension): saved in the setting `files.associations`, in the workspace file when one is open, otherwise in your `settings.json`. A file's own entry wins over its extension; keys are a full path or a pattern like `*.txt`, values a language id (`"*.txt": "json"`), and you can also edit them by hand.
 - **Auto Detect** forgets the choice for this file (the session choice and the file's own entry); if a rule for its extension still applies, the status bar says which.
 - Your choice wins over detection everywhere the language is used (highlighting, the outline, the save-format suggestion; completion later). The tooltip says *by your choice*.
@@ -369,6 +371,13 @@ All of Linguist's rules (450 Ruby patterns) are translated to JavaScript, none d
 - A **preview tab** (name in italics) is replaced by the next preview instead of adding a tab, until you edit it, save it, double-click it or choose Keep Open. A single click in the [explorer](#explorer-and-workspaces) opens one.
 - Settings is a tab like the others. Welcome shows when no tab is open.
 
+**Untitled files.** **New Untitled File** (Ctrl+N, Cmd+N on macOS; also the **+** after the last tab and **New File** in Welcome) opens a tab named `Untitled-1`, `Untitled-2` and so on, to type in before choosing a file. In the terminal Ctrl+N stays with the shell.
+- **Language:** detected from the text shortly after you stop typing (the `#!` line, or JSON, XML, HTML and YAML by the first characters). It stays while the text is incomplete, changes when the text clearly is another language, and goes back to plain text when you empty the tab. A language you choose is never changed.
+- **Saving** (Ctrl+S, Save As or Save with Encoding) always asks for the file, and proposes the language's extension: `Untitled-1.json`. What you type while the dialog is open is saved too. If you cancel, or the file cannot be written, the tab stays as it was. After that it is a file like the others, with its undo history.
+- **Closing** a tab with text asks Save / Don't Save / Cancel; an empty one closes at once. The question on closing the window counts untitled files too.
+- Until you save, the text is in no file, and untitled tabs do not come back after a restart. As for every file, what you type is in the local [activity log](#activity-log), under the tab's name.
+- New files are UTF-8 with LF line breaks; both can be changed in the status bar.
+
 **Files.**
 - Every [WHATWG encoding](https://encoding.spec.whatwg.org/) except `replacement` and `x-user-defined` (38 in all), through [`encoding_rs`](https://crates.io/crates/encoding_rs).
 - **Detection on open**, in this order:
@@ -405,7 +414,7 @@ All of Linguist's rules (450 Ruby patterns) are translated to JavaScript, none d
 Windows and macOS always show their own questions, so nothing is offered there.
 
 **Log events.**
-- `file.dialog`, `file.open`, `file.save`, `file.reopen`, `editor.indentation`, `tab.close {choice}` (when the save question was asked) and `app.closeGuard` (`{question: "inApp"}` when the question is asked inside the app).
+- `file.new {source}` (New Untitled File: `keyboard`, `palette` or `button`), `file.dialog`, `file.open`, `file.save`, `file.reopen`, `editor.indentation`, `tab.close {choice}` (when the save question was asked) and `app.closeGuard` (`{question: "inApp"}` when the question is asked inside the app).
 - At start `dialog.backend {fileChooser, questions}` (`questions`: `native`, `zenity` or `inApp`), and a warning `dialog.zenityMissing` on Linux without zenity; `dialog.zenityPrompt {choice}` for each answer to the install offer (`copied`, `checked`, `installed`, `declined`, `later`).
 - Large files: `file.open {mode: "large"}` or `{tooLarge: true, size, limit}`, `file.load {ms, bytes, chunks, lines, maxStallMs, encoding}` when the last chunk is in, `file.save {mode: "large", chunks}`, and every 5 s with typing `editor.inputLatency {samples, maxMs, p95Ms}` (key press to the next painted frame). Only the first 1 MB of a large file's text goes to the log.
 - `find.search {length, caseSensitive, wholeWord, regexp, inSelection, count, capped}` after a pause in typing (the length, not the text) and `find.replace {all, count}`. The text typed in Find and Replace goes through the content API, like any typed text.

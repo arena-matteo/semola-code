@@ -5,6 +5,8 @@
   // middle click closes, a double click keeps a preview tab. The strip scrolls sideways.
   // A right click, Shift+F10 or the Menu key opens the tab's menu; dragging a tab with the
   // pointer (past 4 px) moves it, Esc cancels the drag (THINK decision 5: no HTML drag-and-drop).
+  // The + after the last tab opens an untitled document (m1-untitled-files); it is beside the
+  // tab list, not in it, and stays in view when the tabs scroll.
   import { tick } from "svelte";
   import ContextMenu, { type MenuItem } from "../ui/ContextMenu.svelte";
   import type { Tab, TabKey } from "./documents";
@@ -20,9 +22,22 @@
     oncloseall: () => void;
     /** Moves a tab to an index of the strip. */
     onmove: (key: TabKey, index: number) => void;
+    onnew: () => void;
+    /** The shortcut of New Untitled File, for the + button's tooltip. */
+    newKeys: string;
   }
-  let { tabs, active, onactivate, onclose, onpin, oncloseothers, oncloseall, onmove }: Props =
-    $props();
+  let {
+    tabs,
+    active,
+    onactivate,
+    onclose,
+    onpin,
+    oncloseothers,
+    oncloseall,
+    onmove,
+    onnew,
+    newKeys,
+  }: Props = $props();
 
   let strip: HTMLDivElement;
 
@@ -205,64 +220,75 @@
   });
 </script>
 
-<!-- svelte-ignore a11y_interactive_supports_focus -->
-<div class="tabs" role="tablist" aria-label={t("editor.tabs")} bind:this={strip} {onkeydown}>
-  {#each tabs as tab (tab.key)}
-    {@const selected = tab.key === active}
-    {@const dirty = tab.kind === "document" && tab.doc.dirty}
-    {@const deleted = tab.kind === "document" && tab.doc.disk === "deleted"}
-    <div
-      class="tab"
-      class:selected
-      class:dirty
-      class:deleted
-      class:preview={tab.kind === "document" && tab.doc.preview}
-      class:dragging={drag?.moving && drag.key === tab.key}
-      class:drop-before={dropBefore === tab.key}
-      class:drop-end={dropBefore === "end" && tab === tabs[tabs.length - 1]}
-      data-tab={tab.key}
-    >
-      <button
-        type="button"
-        role="tab"
-        id={tabId(tab.key)}
-        aria-selected={selected}
-        aria-controls={tab.kind === "document" ? "editor-panel-doc" : `editor-panel-${tab.key}`}
-        tabindex={selected ? 0 : -1}
-        title={tab.kind === "document"
-          ? deleted
-            ? `${tab.doc.path} (${t("editor.deleted")})`
-            : tab.doc.path
-          : undefined}
-        data-dirty={dirty}
-        onclick={() => onclick(tab.key)}
-        oncontextmenu={(event) => oncontextmenu(event, tab.key)}
-        onpointerdown={(event) => onpointerdown(event, tab.key)}
-        {onpointermove}
-        {onpointerup}
-        onpointercancel={() => (drag = null)}
-        ondblclick={() => tab.kind === "document" && onpin(tab.doc.id)}
-        onauxclick={(event) => onauxclick(event, tab.key)}
-        onmousedown={(event) => event.button === 1 && event.preventDefault()}
+<div class="strip">
+  <!-- svelte-ignore a11y_interactive_supports_focus -->
+  <div class="tabs" role="tablist" aria-label={t("editor.tabs")} bind:this={strip} {onkeydown}>
+    {#each tabs as tab (tab.key)}
+      {@const selected = tab.key === active}
+      {@const dirty = tab.kind === "document" && tab.doc.dirty}
+      {@const deleted = tab.kind === "document" && tab.doc.disk === "deleted"}
+      <div
+        class="tab"
+        class:selected
+        class:dirty
+        class:deleted
+        class:preview={tab.kind === "document" && tab.doc.preview}
+        class:dragging={drag?.moving && drag.key === tab.key}
+        class:drop-before={dropBefore === tab.key}
+        class:drop-end={dropBefore === "end" && tab === tabs[tabs.length - 1]}
+        data-tab={tab.key}
       >
-        <span class="name">{nameOf(tab)}</span>{#if deleted}<span class="visually-hidden">
-            ({t("editor.deleted")})
-          </span>{/if}{#if dirty}<span class="visually-hidden">
-            ({t("editor.dirty")})
-          </span>{/if}
-      </button>
-      <button
-        type="button"
-        class="close"
-        tabindex="-1"
-        aria-label={closeLabel(tab)}
-        title={closeLabel(tab)}
-        onclick={() => onclose(tab.key)}
-      >
-        <span class="dot" aria-hidden="true">●</span><span class="x" aria-hidden="true">×</span>
-      </button>
-    </div>
-  {/each}
+        <button
+          type="button"
+          role="tab"
+          id={tabId(tab.key)}
+          aria-selected={selected}
+          aria-controls={tab.kind === "document" ? "editor-panel-doc" : `editor-panel-${tab.key}`}
+          tabindex={selected ? 0 : -1}
+          title={tab.kind === "document"
+            ? deleted
+              ? `${tab.doc.path} (${t("editor.deleted")})`
+              : tab.doc.path || tab.doc.name
+            : undefined}
+          data-dirty={dirty}
+          onclick={() => onclick(tab.key)}
+          oncontextmenu={(event) => oncontextmenu(event, tab.key)}
+          onpointerdown={(event) => onpointerdown(event, tab.key)}
+          {onpointermove}
+          {onpointerup}
+          onpointercancel={() => (drag = null)}
+          ondblclick={() => tab.kind === "document" && onpin(tab.doc.id)}
+          onauxclick={(event) => onauxclick(event, tab.key)}
+          onmousedown={(event) => event.button === 1 && event.preventDefault()}
+        >
+          <span class="name">{nameOf(tab)}</span>{#if deleted}<span class="visually-hidden">
+              ({t("editor.deleted")})
+            </span>{/if}{#if dirty}<span class="visually-hidden">
+              ({t("editor.dirty")})
+            </span>{/if}
+        </button>
+        <button
+          type="button"
+          class="close"
+          tabindex="-1"
+          aria-label={closeLabel(tab)}
+          title={closeLabel(tab)}
+          onclick={() => onclose(tab.key)}
+        >
+          <span class="dot" aria-hidden="true">●</span><span class="x" aria-hidden="true">×</span>
+        </button>
+      </div>
+    {/each}
+  </div>
+  <button
+    type="button"
+    class="new"
+    aria-label={t("editor.newUntitled", { keys: newKeys })}
+    title={t("editor.newUntitled", { keys: newKeys })}
+    onclick={onnew}
+  >
+    <span aria-hidden="true">+</span>
+  </button>
 </div>
 {#if menu && menuTab}
   <ContextMenu
@@ -275,15 +301,43 @@
 {/if}
 
 <style>
-  .tabs {
+  .strip {
     flex: none;
     display: flex;
-    gap: 4px;
-    padding: 5px 8px;
-    overflow-x: auto;
-    scrollbar-width: thin;
+    align-items: center;
     background: var(--wb-tabs-bg);
     border-bottom: 1px solid var(--wb-border);
+  }
+  .tabs {
+    flex: 0 1 auto;
+    min-width: 0;
+    display: flex;
+    gap: 4px;
+    padding: 5px 4px 5px 8px;
+    overflow-x: auto;
+    scrollbar-width: thin;
+  }
+  .new {
+    flex: none;
+    width: 26px;
+    height: 26px;
+    margin-right: 8px;
+    padding: 0;
+    border: none;
+    border-radius: 6px;
+    background: none;
+    color: var(--wb-tab-text);
+    font: inherit;
+    font-size: 18px;
+    line-height: 1;
+    cursor: pointer;
+  }
+  .new:hover {
+    background: var(--wb-active-line-bg);
+  }
+  .new:focus-visible {
+    outline: 2px solid var(--wb-accent);
+    outline-offset: 1px;
   }
   .tab {
     flex: none;

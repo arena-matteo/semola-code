@@ -9,6 +9,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- Untitled files (m1-untitled-files, SF-01 and SX-04): **New Untitled File** (Ctrl+N, Cmd+N on macOS, a **+** after the tabs, **New File** in Welcome) opens a tab to type in before choosing a file.
+  - The language is detected while typing, stays while the text is incomplete, and never replaces the user's choice.
+  - Every save asks for the file and proposes the language's extension (`Untitled-1.json`); a cancelled dialog or a failed write leaves the tab and its text.
+  - Closing with text asks Save / Don't Save / Cancel, and the question on closing the window includes untitled files; nothing is written to a file before the user saves, and untitled tabs are not restored after a restart.
+  - Log event `file.new {source}`.
 - Suggested extension on save (m1-suggest-save-format, SF-01): after Ctrl+S, a file without an extension, or with one that is not its language's, gets a bar offering the language's extension (data → data.json), only when the language is known for sure (a session choice, past corrections, `#!`, the first characters, Linguist's rules; never an association or plain text).
   - **Rename** renames the file in its folder through the new back-end command `rename_file` (same folder, the name rules of New File, the workspace scope; a taken name only after the user answers Replace); the tab, name and language follow.
   - **Keep** until the app closes; **Never for this file** kept in `save-format.json` (new allowed data file), with **Undo** in the bar and the commands Suggest Save Format: Turn On Again for This File / for All Files.

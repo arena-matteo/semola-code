@@ -1,6 +1,7 @@
 // Encoding and line breaks (m1-encoding-eol, THINK decision 6): reopen or save with an encoding,
 // and the line breaks of the next save.
 import { t } from "../../lib/i18n";
+import { isUntitled } from "../../lib/editor/documents";
 import {
   EOLS,
   encodingChoices,
@@ -21,13 +22,15 @@ export function createEncodingActions(ctx: WorkbenchContext) {
   async function changeEncoding() {
     const doc = documents.current();
     if (!doc) return;
-    const actions: QuickPickItem[] = [
-      {
+    const actions: QuickPickItem[] = [];
+    // An untitled document has no file to read again (m1-untitled-files).
+    if (!isUntitled(doc)) {
+      actions.push({
         id: "reopen",
         label: t("encoding.pick.reopen"),
         description: t("encoding.pick.reopenDetail"),
-      },
-    ];
+      });
+    }
     if (!doc.readOnly) {
       actions.push({
         id: "save",
@@ -35,7 +38,7 @@ export function createEncodingActions(ctx: WorkbenchContext) {
         description: t("encoding.pick.saveDetail"),
       });
     }
-    const action = await ctx.quickPick(t("encoding.pick.action"), actions, "reopen");
+    const action = await ctx.quickPick(t("encoding.pick.action"), actions, actions[0]?.id);
     if (action !== "reopen" && action !== "save") return ctx.closePick();
     let names: Encoding[];
     try {

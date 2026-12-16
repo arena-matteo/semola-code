@@ -980,6 +980,8 @@ HIGH-risk triggers: file-system writes
 
 #### T72 `m1-untitled-files` — Untitled documents (New Untitled File)
 
+> **Delivered (2026-12-15)**, with the owner's additions: a + after the tabs and New File in Welcome; a detected language stays while the text is incomplete; the first save takes also what was typed while the dialog was open. It also delivers T54.
+
 Risk: **not a HIGH-risk candidate (Planner computes LOW/MEDIUM)**. Features: SF-01 (untitled part). Expected plan size: 5 steps. Branch: `feat/m1-untitled-files`. Added on 2026-12-14 (D19, owner's decision while planning T30).
 
 ```text
@@ -1361,6 +1363,8 @@ HIGH-risk triggers: new dependencies (yaml)
 ```
 
 #### T54 `m2-untitled-detection` — Content-based detection for untitled buffers
+
+> **Delivered by T72 `m1-untitled-files` (2026-12-15).** The owner approved detection while typing there, with the steps of m1-language-registry (`#!`, JSON, XML, HTML, YAML). This task is closed; nothing is left to do here.
 
 Risk: **not a HIGH-risk candidate (Planner computes LOW/MEDIUM)**. Features: SX-04. Expected plan size: 3 steps. Branch: `feat/m2-untitled-detection`.
 

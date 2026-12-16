@@ -17,6 +17,10 @@
 // chunk is in, the document gets a new id so the editor starts from the full text. Such a
 // document reports its `Text`, not a string, and is saved in chunks. Above `files.maxFileSizeMB`
 // the file is not opened.
+//
+// Untitled documents (m1-untitled-files): a document with no file yet has the path "". It is not
+// watched, read again or renamed; its language is detected while typing; every save asks for the
+// file first, and its text is never written anywhere before that.
 import { get, writable, type Readable } from "svelte/store";
 import { Text } from "@codemirror/state";
 import { t } from "../i18n";
@@ -36,7 +40,14 @@ import type {
 } from "../ipc/types";
 import { logEvent } from "../log";
 import { askSave } from "../ipc/questions";
-import { associations, detectLanguage, learning, learningKey, type DetectedBy } from "../languages";
+import {
+  associations,
+  detectLanguage,
+  languageById,
+  learning,
+  learningKey,
+  type DetectedBy,
+} from "../languages";
 import {
   DEFAULT_INDENTATION,
   detectIndentation,
@@ -51,10 +62,12 @@ import {
   textChunks,
   yieldToUi,
 } from "./large";
+import { suggestName, suggestSaveFormat } from "./save-format";
 
 export interface OpenDocument {
   /** Unique per open document; the editor keeps one state per id. */
   id: number;
+  /** The file's path; "" for an untitled document (`isUntitled`). */
   path: string;
   name: string;
   encoding: Encoding;
@@ -101,6 +114,12 @@ export interface OpenDocument {
   languageOverride: string | null;
 }
 
+/** A document with no file yet (m1-untitled-files, THINK decision 1). */
+export const isUntitled = (doc: Pick<OpenDocument, "path">): boolean => doc.path === "";
+
+/** An untitled document's language is detected this long after the last change. */
+const UNTITLED_DETECT_MS = 300;
+
 /** Text read for language detection, at most (detect.ts reads less for its heuristics). */
 const LANGUAGE_SAMPLE = 1024 * 1024;
 
@@ -142,8 +161,20 @@ export function detectDocumentLanguage(
 }
 
 /**
+ * The language of `doc` under a new name: the session choice stays, and is dropped when the new
+ * name gives that language by itself.
+ */
+function languageUnderName(doc: OpenDocument, path: string, text: DocText): DocumentLanguage {
+  const byName = detectDocumentLanguage(path, text, null);
+  return doc.languageOverride === null || byName.language === doc.languageOverride
+    ? byName
+    : detectDocumentLanguage(path, text, doc.languageOverride);
+}
+
+/**
  * What a save of `doc` to `path` changes in its language (m1-suggest-save-format CR-001, THINK r2
- * 8, 9). Save As to another name detects without the session choice. A save in place detects again
+ * 8, 9). Save As to another name detects without the session choice; the first save of an untitled
+ * document keeps it (m1-untitled-files, THINK decision 4). A save in place detects again
  * with it, so a file created empty and then filled gets its language; updated and logged only when
  * the language or the step changes. Large files keep theirs.
  */
@@ -152,6 +183,7 @@ function languageAfterSave(
   path: string,
   text: DocText,
 ): Partial<DocumentLanguage> {
+  if (isUntitled(doc)) return languageUnderName(doc, path, text);
   if (path !== doc.path) return detectDocumentLanguage(path, text);
   if (doc.large) return {};
   const found = languageOf(path, text, doc.languageOverride);
@@ -218,6 +250,8 @@ export interface DocumentsStore extends Readable<DocumentsState> {
   current(): OpenDocument | null;
   /** The document with this id, if open. */
   document(id: number): OpenDocument | null;
+  /** Opens an untitled document ("Untitled-1") in a new active tab; returns its id. */
+  newUntitled(): number;
   /** Shows the Open dialog and opens the file in a tab (or activates its tab). */
   open(options?: OpenOptions): Promise<OpenOutcome>;
   /**
@@ -228,7 +262,10 @@ export interface DocumentsStore extends Readable<DocumentsState> {
     path: string,
     options?: OpenOptions & { create?: () => Promise<void> },
   ): Promise<OpenOutcome>;
-  /** Saves `text` to the active document's file (a `Text` for a large document). */
+  /**
+   * Saves `text` to the active document's file (a `Text` for a large document). An untitled
+   * document asks for the file first, as in Save As.
+   */
   save(text: DocText): Promise<SaveOutcome>;
   /**
    * Asks for a new path, then saves the active document there. The dialog starts with
@@ -447,6 +484,10 @@ export function createDocumentsStore(): DocumentsStore {
    */
   const saves = new Map<number, QueuedSave[]>();
   const lastWrite = new Map<number, number>();
+  /** Untitled documents whose first save is asking for the file or writing it. */
+  const firstSaves = new Map<number, Promise<SaveOutcome>>();
+  /** Untitled documents whose language is about to be detected. */
+  const detecting = new Map<number, ReturnType<typeof setTimeout>>();
 
   /** Applies a change and keeps `current` in step with `tabs` and `active`. */
   function patch(change: Partial<Omit<DocumentsState, "current">>) {
@@ -499,11 +540,11 @@ export function createDocumentsStore(): DocumentsStore {
     const text = texts.get(id);
     if (!doc || !text) return;
     const { format } = text;
+    // An untitled document has no file to differ from: only its text counts.
     const dirty =
       !sameText(text.latest, text.saved) ||
-      doc.encoding !== format.encoding ||
-      doc.bom !== format.bom ||
-      doc.eol !== format.eol;
+      (!isUntitled(doc) &&
+        (doc.encoding !== format.encoding || doc.bom !== format.bom || doc.eol !== format.eol));
     // Editing a preview keeps it.
     if (doc.dirty !== dirty || (dirty && doc.preview)) {
       updateDocument(id, { dirty, preview: dirty ? false : doc.preview });
@@ -612,6 +653,93 @@ export function createDocumentsStore(): DocumentsStore {
       patch({ error: toError("save", name, reason) });
       return "failed";
     }
+  }
+
+  /** `save`, asking for the file first when the document is untitled. */
+  function saveOrAsk(doc: OpenDocument, as?: SaveTarget["as"]): Promise<SaveOutcome> {
+    return isUntitled(doc) ? saveUntitled(doc.id, as) : save(doc, latest(doc), as ? { as } : {});
+  }
+
+  /**
+   * The first save of an untitled document (m1-untitled-files, THINK decision 4): the Save As
+   * dialog, then the latest text, what was typed meanwhile included. One dialog per document:
+   * a save asked in the meantime waits for it, then writes what is still unsaved.
+   */
+  async function saveUntitled(
+    id: number,
+    as?: SaveTarget["as"],
+    suggestedName?: string | null,
+  ): Promise<SaveOutcome> {
+    const first = firstSaves.get(id);
+    if (first) {
+      const outcome = await first;
+      const doc = document(id);
+      if (outcome !== "saved" || !doc || !(doc.dirty || as)) return outcome;
+      return saveOrAsk(doc, as);
+    }
+    const saving = askAndSave(id, as, suggestedName);
+    firstSaves.set(id, saving);
+    try {
+      return await saving;
+    } finally {
+      firstSaves.delete(id);
+    }
+  }
+
+  async function askAndSave(
+    id: number,
+    as: SaveTarget["as"],
+    suggestedName?: string | null,
+  ): Promise<SaveOutcome> {
+    detectUntitled(id); // the name follows what was just typed or pasted
+    const doc = document(id);
+    if (!doc) return "nothing";
+    const path = await pickTarget(doc, suggestedName ?? untitledFileName(doc));
+    if (typeof path !== "string") return path.outcome;
+    const now = document(id);
+    return now ? save(now, latest(now), { path, as }) : "nothing";
+  }
+
+  /** The name proposed for an untitled document: with its language's extension when known. */
+  function untitledFileName(doc: OpenDocument): string {
+    const suggestion = get(suggestSaveFormat)
+      ? suggestName({ ...doc, language: languageById(doc.language), large: doc.large !== null })
+      : null;
+    return suggestion?.name ?? doc.name;
+  }
+
+  /** Shows the Save As dialog; the picked path, or the outcome when there is none. */
+  async function pickTarget(
+    doc: OpenDocument,
+    name: string,
+  ): Promise<string | { outcome: "failed" | "cancelled" }> {
+    let path: string | null;
+    try {
+      path = await files.pickSaveFile(t("file.saveAs.title"), name);
+    } catch (reason) {
+      patch({ error: toError("save", doc.name, reason) });
+      return { outcome: "failed" };
+    }
+    void logEvent("file.dialog", { kind: "save", outcome: path ? "picked" : "cancelled" });
+    return path || { outcome: "cancelled" };
+  }
+
+  /**
+   * Detects an untitled document's language from its text (THINK decision 3). It sticks: text
+   * that gives no language (JSON half typed) keeps the one detected before, unless the document
+   * is empty. The session choice is never replaced.
+   */
+  function detectUntitled(id: number) {
+    clearTimeout(detecting.get(id));
+    detecting.delete(id);
+    const doc = document(id);
+    if (!doc || !isUntitled(doc) || doc.languageOverride !== null) return;
+    const text = latest(doc);
+    const found = languageOf("", text, null);
+    if (found.languageBy === "plain" && sampleOf(text).trim() !== "") return;
+    if (found.language === doc.language && found.languageBy === doc.languageBy) return;
+    logLanguage(found);
+    updateDocument(id, found);
   }
 
   /** Where a new tab goes: right of the active tab, or at the end. */
@@ -826,6 +954,45 @@ export function createDocumentsStore(): DocumentsStore {
     return doc;
   }
 
+  /** An empty untitled document, named with the lowest number free among the open ones. */
+  function untitledDocument(): OpenDocument {
+    const used = new Set(
+      documents()
+        .filter(isUntitled)
+        .map((doc) => doc.name),
+    );
+    let n = 1;
+    while (used.has(`Untitled-${n}`)) n++;
+    const doc: OpenDocument = {
+      id: nextId++,
+      path: "",
+      name: `Untitled-${n}`,
+      encoding: "UTF-8",
+      bom: false,
+      eol: "lf",
+      mixedEol: false,
+      hadErrors: false,
+      readOnly: false,
+      indentation: { ...DEFAULT_INDENTATION },
+      size: 0,
+      text: "",
+      large: null,
+      content: null,
+      dirty: false,
+      preview: false,
+      disk: null,
+      diskBar: false,
+      replaces: null,
+      ...detectDocumentLanguage("", ""),
+    };
+    texts.set(doc.id, {
+      saved: "",
+      latest: "",
+      format: { encoding: doc.encoding, bom: doc.bom, eol: doc.eol },
+    });
+    return doc;
+  }
+
   /** Puts `fresh` in the place of document `id` (active if it was), as one patch. */
   /** A document read again keeps its session language. */
   function keepOverride(old: OpenDocument, fresh: OpenDocument) {
@@ -862,7 +1029,7 @@ export function createDocumentsStore(): DocumentsStore {
     keepCursor: boolean,
   ): Promise<{ outcome: ReopenOutcome; fresh?: OpenDocument }> {
     const doc = document(id);
-    if (!doc) return { outcome: "failed" };
+    if (!doc || isUntitled(doc)) return { outcome: "failed" };
     let result: Awaited<ReturnType<typeof files.readFile>>;
     try {
       result = await files.readFile(doc.path, encoding, limits);
@@ -904,7 +1071,7 @@ export function createDocumentsStore(): DocumentsStore {
   /** One change on disk to document `id`'s file (THINK decision 4). */
   async function diskChange(id: number, removed: boolean): Promise<void> {
     const doc = document(id);
-    if (!doc || saves.has(id) || doc.large?.loading) return;
+    if (!doc || isUntitled(doc) || saves.has(id) || doc.large?.loading) return;
     if (removed) {
       markDisk(id, "deleted", {});
       return;
@@ -955,8 +1122,7 @@ export function createDocumentsStore(): DocumentsStore {
     void logEvent(event, { choice });
     if (choice === "cancel") return false;
     if (choice === "save") {
-      const latest = texts.get(doc.id)?.latest ?? doc.text;
-      if ((await save(doc, latest)) !== "saved") return false;
+      if ((await saveOrAsk(document(doc.id) ?? doc)) !== "saved") return false;
     }
     return true;
   }
@@ -969,7 +1135,11 @@ export function createDocumentsStore(): DocumentsStore {
     const rest = list.filter((tab) => tab.key !== key);
     let active = get(state).active;
     if (active === key) active = (rest[index] ?? rest[index - 1])?.key ?? null;
-    if (typeof key === "number") texts.delete(key);
+    if (typeof key === "number") {
+      texts.delete(key);
+      clearTimeout(detecting.get(key));
+      detecting.delete(key);
+    }
     patch({ tabs: rest, active });
   }
 
@@ -1012,6 +1182,14 @@ export function createDocumentsStore(): DocumentsStore {
     current: () => get(state).current,
     document,
 
+    newUntitled() {
+      const doc = untitledDocument();
+      const list = [...tabs()];
+      list.splice(insertIndex(), 0, { kind: "document", key: doc.id, doc });
+      patch({ tabs: list, active: doc.id, notice: null, error: null });
+      return doc.id;
+    },
+
     async open(options) {
       let path: string | null;
       try {
@@ -1033,21 +1211,18 @@ export function createDocumentsStore(): DocumentsStore {
       const doc = get(state).current;
       if (!doc || doc.readOnly || doc.large?.loading) return "nothing";
       texts.get(doc.id)!.latest = text;
-      return save(doc, text);
+      return saveOrAsk(doc);
     },
 
     async saveAs(text, suggestedName) {
       const doc = get(state).current;
       if (!doc || doc.readOnly || doc.large?.loading) return "nothing";
-      let path: string | null;
-      try {
-        path = await files.pickSaveFile(t("file.saveAs.title"), suggestedName ?? doc.name);
-      } catch (reason) {
-        patch({ error: toError("save", doc.name, reason) });
-        return "failed";
+      if (isUntitled(doc)) {
+        texts.get(doc.id)!.latest = text;
+        return saveUntitled(doc.id, undefined, suggestedName);
       }
-      void logEvent("file.dialog", { kind: "save", outcome: path ? "picked" : "cancelled" });
-      if (!path) return "cancelled";
+      const path = await pickTarget(doc, suggestedName ?? doc.name);
+      if (typeof path !== "string") return path.outcome;
       const entry = texts.get(doc.id);
       if (!entry) return "nothing";
       entry.latest = text;
@@ -1059,11 +1234,18 @@ export function createDocumentsStore(): DocumentsStore {
       if (!doc || doc.readOnly || doc.large?.loading) return;
       texts.get(doc.id)!.latest = text;
       setDirty(doc.id);
+      if (isUntitled(doc)) {
+        clearTimeout(detecting.get(doc.id));
+        detecting.set(
+          doc.id,
+          setTimeout(() => detectUntitled(doc.id), UNTITLED_DETECT_MS),
+        );
+      }
     },
 
     async reopenWithEncoding(id, encoding) {
       const doc = document(id);
-      if (!doc) return "failed";
+      if (!doc || isUntitled(doc)) return "failed";
       if (!(await settle(doc, "file.reopen"))) return "cancelled";
       const { outcome, fresh } = await readAgain(id, encoding, false);
       if (fresh) {
@@ -1076,7 +1258,7 @@ export function createDocumentsStore(): DocumentsStore {
       const doc = document(id);
       const entry = texts.get(id);
       if (!doc || !entry || doc.readOnly || doc.large?.loading) return "nothing";
-      return save(doc, entry.latest, { as: { encoding, bom } });
+      return saveOrAsk(doc, { encoding, bom });
     },
 
     setEol(id, eol) {
@@ -1095,7 +1277,7 @@ export function createDocumentsStore(): DocumentsStore {
 
     async renameDocument(id, newName, replace = false) {
       const doc = document(id);
-      if (!doc || doc.readOnly || doc.large?.loading) return "nothing";
+      if (!doc || isUntitled(doc) || doc.readOnly || doc.large?.loading) return "nothing";
       let path: string;
       try {
         path = await files.renameFile(doc.path, newName, replace);
@@ -1109,13 +1291,7 @@ export function createDocumentsStore(): DocumentsStore {
       if (!current) return "renamed";
       // The watcher reports the new name as created: that is this rename, not an outside change.
       lastWrite.set(id, Date.now());
-      const text = latest(current);
-      // The session choice is dropped when the new name gives that language by itself.
-      const byName = detectDocumentLanguage(path, text, null);
-      const language =
-        current.languageOverride !== null && byName.language === current.languageOverride
-          ? byName
-          : detectDocumentLanguage(path, text, current.languageOverride);
+      const language = languageUnderName(current, path, latest(current));
       updateDocument(id, { ...language, path, name: baseName(path), disk: null, diskBar: false });
       patch({ error: null });
       void logEvent("saveFormat.rename", { outcome: "renamed", replace });
@@ -1131,6 +1307,10 @@ export function createDocumentsStore(): DocumentsStore {
     redetectLanguages() {
       for (const doc of documents()) {
         if (doc.large?.loading) continue;
+        if (isUntitled(doc)) {
+          detectUntitled(doc.id);
+          continue;
+        }
         const next = detectDocumentLanguage(doc.path, latest(doc), doc.languageOverride);
         if (next.language !== doc.language || next.languageBy !== doc.languageBy)
           updateDocument(doc.id, next);
@@ -1202,7 +1382,7 @@ export function createDocumentsStore(): DocumentsStore {
       const last = new Map<string, boolean>();
       for (const change of changes) last.set(change.path, change.kind === "removed");
       for (const tab of tabs()) {
-        if (tab.kind !== "document") continue;
+        if (tab.kind !== "document" || isUntitled(tab.doc)) continue;
         const removed = last.get(tab.doc.path);
         if (removed !== undefined) await diskChange(tab.doc.id, removed);
         else if (all) await diskChange(tab.doc.id, false);
@@ -1211,7 +1391,7 @@ export function createDocumentsStore(): DocumentsStore {
 
     async reload(id) {
       const doc = document(id);
-      if (!doc) return "failed";
+      if (!doc || isUntitled(doc)) return "failed";
       const { outcome } = await readAgain(id, doc.encoding, true);
       void logEvent("doc.reload", { reason: "user", outcome, dirty: doc.dirty });
       return outcome;
