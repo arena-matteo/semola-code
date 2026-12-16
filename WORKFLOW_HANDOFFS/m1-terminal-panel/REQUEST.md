@@ -48,3 +48,9 @@ Asked where and what the buttons show: "A sinistra", "Icone".
 Asked while revision 4 of CR-001 was being written; to be planned after CR-001 is closed:
 
 > riusciamo ad aggiungere una specie di prettier al testo scritto e mostrato dal terminale? Che prenda i colori della palette scelta e il tema
+
+## CR-002 (2026-12-16): colors of the terminal's text
+
+After the merge of CR-001 (PR #83). Asked what to color where programs give no color (A: the typed command and the output, B: the output, C: nothing) and whether it starts on (A) or off (B):
+
+> 1A e 2A(disattivabile da config)
