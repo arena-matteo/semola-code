@@ -1,0 +1,203 @@
+{
+  "record_version": "1.0",
+  "change_id": "CR-002",
+  "task_id": "m1-terminal-backend",
+  "kind": "fix",
+  "trigger": {
+    "source": "CI of PR #80 (run 49756060067, first attempt, macOS), 2026-12-16; read in the code",
+    "description": "A killed terminal can wait without end for its program: the test pty_kill_ends_the_program_with_an_exit hung, and kill_all, called when the app closes, would hang with it."
+  },
+  "baseline_plan": {
+    "path": "WORKFLOW_HANDOFFS/m1-terminal-backend/plan.r3.approved.json",
+    "revision": 3,
+    "sha256": "5ad2782249662178a3197059c2046c4b81ff629ea3c9da7e104c8cfc977a413b"
+  },
+  "new_plan": {
+    "path": "WORKFLOW_HANDOFFS/m1-terminal-backend/plan.r4.approved.json",
+    "revision": 4
+  },
+  "impact": {
+    "affected_paths": [
+      "src-tauri/crates/pty/src/lib.rs",
+      "src-tauri/crates/pty/tests/pty.rs",
+      "docs/ARCHITECTURE.md",
+      "CHANGELOG.md"
+    ],
+    "expected_collateral": [
+      "WORKFLOW_HANDOFFS/m1-terminal-backend/evidence",
+      "WORKFLOW_HANDOFFS/m1-terminal-backend/REQUEST.md"
+    ],
+    "invariants": [
+      "IPC contract, gateway and front end unchanged",
+      "Public functions of semola-pty unchanged (signatures and errors)",
+      "Exit once, after the last Data, with the code of a program that ends by itself",
+      "kill returns at once; a shell gets the hang-up and 500 ms before the forced end, the shell only (CR-001)",
+      "Flow control and UTF-8 chunks unchanged for a running terminal",
+      "No new dependency, no unsafe code"
+    ]
+  },
+  "insertion": {
+    "policy": "new_milestone",
+    "anchor_step": null,
+    "rationale": "Every step of revision 3 is complete and merged; L1-L7 follow K7."
+  },
+  "replan": [
+    {
+      "step_id": "L1-BASE",
+      "disposition": "added",
+      "role": "baseline",
+      "reason": "Freeze the baseline before CR-002."
+    },
+    {
+      "step_id": "L2-CHANGE",
+      "disposition": "added",
+      "role": "change",
+      "reason": "The end of a killed terminal never blocks."
+    },
+    {
+      "step_id": "L3-CHANGE",
+      "disposition": "added",
+      "role": "change",
+      "reason": "Docs."
+    },
+    {
+      "step_id": "L4-CHECK",
+      "disposition": "added",
+      "role": "change",
+      "reason": "The owner's check point by point and CI."
+    },
+    {
+      "step_id": "L5-VERIFY",
+      "disposition": "added",
+      "role": "verify",
+      "reason": "Re-verify the reopened steps after the last change step."
+    },
+    {
+      "step_id": "L6-POST",
+      "disposition": "added",
+      "role": "post",
+      "reason": "Re-run the same suite."
+    },
+    {
+      "step_id": "L7-CERT",
+      "disposition": "added",
+      "role": "certify",
+      "reason": "Certify CR-002."
+    },
+    {
+      "step_id": "S1",
+      "disposition": "reopened",
+      "reason": "Its paths include an affected path."
+    },
+    {
+      "step_id": "S2",
+      "disposition": "reopened",
+      "reason": "Its paths include an affected path."
+    },
+    {
+      "step_id": "S3",
+      "disposition": "reopened",
+      "reason": "Its paths include an affected path."
+    },
+    {
+      "step_id": "S4",
+      "disposition": "reopened",
+      "reason": "Its paths include an affected path."
+    },
+    {
+      "step_id": "K2-CHANGE",
+      "disposition": "reopened",
+      "reason": "Its paths include an affected path."
+    },
+    {
+      "step_id": "K3-CHANGE",
+      "disposition": "reopened",
+      "reason": "Its paths include an affected path."
+    },
+    {
+      "step_id": "K5-VERIFY",
+      "disposition": "reopened",
+      "reason": "Its paths include an affected path."
+    }
+  ],
+  "reverification": [
+    {
+      "step_id": "S1",
+      "by_step": "L5-VERIFY"
+    },
+    {
+      "step_id": "S2",
+      "by_step": "L5-VERIFY"
+    },
+    {
+      "step_id": "S3",
+      "by_step": "L5-VERIFY"
+    },
+    {
+      "step_id": "S4",
+      "by_step": "L5-VERIFY"
+    },
+    {
+      "step_id": "K2-CHANGE",
+      "by_step": "L5-VERIFY"
+    },
+    {
+      "step_id": "K3-CHANGE",
+      "by_step": "L5-VERIFY"
+    },
+    {
+      "step_id": "K5-VERIFY",
+      "by_step": "L5-VERIFY"
+    }
+  ],
+  "regression": {
+    "suite_id": "terminal-end",
+    "command": "bash WORKFLOW_HANDOFFS/m1-terminal-backend/change/checks/run_suite.sh",
+    "baseline_run": "WORKFLOW_HANDOFFS/m1-terminal-backend/change/runs/baseline.r4.json",
+    "post_run": "WORKFLOW_HANDOFFS/m1-terminal-backend/change/runs/post.r4.json",
+    "coverage_map": [
+      {
+        "path": "src-tauri/crates/pty/src/lib.rs",
+        "checks": [
+          "semola-pty > end::pty_kill_ends_a_shell_that_ignores_the_hang_up",
+          "semola-pty > end::pty_kill_all_waits_for_shells_that_ignore_the_hang_up",
+          "semola-pty > pty_kill_ends_the_program_with_an_exit",
+          "semola-pty > pty_kill_all_ends_every_terminal",
+          "semola-pty > pty_default_shell_runs_echo",
+          "semola-pty > pty_flow_control_pauses_without_acks_and_resumes_with_them",
+          "semola-pty > tests::unknown_ids_are_not_found",
+          "verify"
+        ]
+      },
+      {
+        "path": "src-tauri/crates/pty/tests/pty.rs",
+        "checks": [
+          "semola-pty > end::pty_kill_ends_a_shell_that_ignores_the_hang_up",
+          "semola-pty > end::pty_kill_all_waits_for_shells_that_ignore_the_hang_up",
+          "semola-pty > pty_kill_ends_the_program_with_an_exit",
+          "semola-pty > pty_kill_all_ends_every_terminal",
+          "verify"
+        ]
+      },
+      {
+        "path": "docs/ARCHITECTURE.md",
+        "checks": [
+          "verify"
+        ]
+      },
+      {
+        "path": "CHANGELOG.md",
+        "checks": [
+          "verify"
+        ]
+      }
+    ]
+  },
+  "change_criteria": [
+    "CR4",
+    "CR5",
+    "CR6",
+    "REG2"
+  ],
+  "rollback": "Revert the squash commit of the CR-002 pull request in env/dev (git revert), push through a PR with green CI; the revision 3 behavior returns."
+}

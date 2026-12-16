@@ -190,6 +190,34 @@ fn pty_flow_control_pauses_without_acks_and_resumes_with_them() {
     }
 }
 
+/// Kills `id` and tells whether its exit came within 5 s. When it did not, the terminals are given up
+/// instead of dropped, so a program that never ends fails the test and does not hang it (CR-002).
+fn exits_after_kill(t: Terminals, id: &str, screen: &mut Screen) -> bool {
+    t.kill(id).unwrap();
+    let start = Instant::now();
+    while screen.exit.is_none() && start.elapsed() < Duration::from_secs(5) {
+        screen.pump(Duration::from_millis(20));
+    }
+    if screen.exit.is_none() {
+        std::mem::forget(t);
+    }
+    screen.exit.is_some()
+}
+
+#[test]
+fn pty_kill_ends_a_program_with_unread_output() {
+    let t = Terminals::default();
+    let (id, mut screen) = spawn(&t, flood());
+    // Not acknowledged: the reader pauses and the program waits with its output in the terminal.
+    screen.until(&t, &id, "HIGH bytes", |s| s.text.len() > HIGH);
+    while screen.pump(Duration::from_millis(500)) {}
+    assert!(screen.exit.is_none(), "paused before the end");
+    assert!(
+        exits_after_kill(t, &id, &mut screen),
+        "the exit follows the kill"
+    );
+}
+
 /// The end of a shell (m1-terminal-backend CR-001): a hang-up first, then by force, the shell only.
 #[cfg(unix)]
 mod end {
@@ -259,6 +287,20 @@ mod end {
         assert!(!left, "the shell is gone");
     }
 
+    /// The rare hang of CI on macOS (CR-002): more output on its way when the shell is killed.
+    #[test]
+    fn pty_kill_ends_shells_killed_at_their_first_output() {
+        for n in 1..=20 {
+            let t = Terminals::default();
+            let (id, mut screen) = spawn(&t, system_shell());
+            screen.until(&t, &id, "some output", |s| !s.text.is_empty());
+            assert!(
+                exits_after_kill(t, &id, &mut screen),
+                "the exit of shell {n} follows the kill"
+            );
+        }
+    }
+
     #[test]
     fn pty_kill_all_waits_for_shells_that_ignore_the_hang_up() {
         let t = Terminals::default();
@@ -301,6 +343,23 @@ mod end {
         t.kill(&id).unwrap();
         screen.until(&t, &id, "the exit", |s| s.exit.is_some());
         assert_eq!(screen.exit, Some(7), "the code of the shell's own handler");
+    }
+
+    /// Reading on until the output is over must not wait for the programs left behind (CR-002).
+    #[test]
+    fn pty_kill_gives_the_exit_while_a_program_keeps_the_terminal() {
+        let t = Terminals::default();
+        let (id, mut screen) = script(
+            &t,
+            "(trap '' HUP; while sleep 0.05; do echo tick || sleep 1; done) & echo \"child=$!=\"; wait",
+        );
+        let child = number(&t, &id, &mut screen, "child");
+        screen.until(&t, &id, "a tick", |s| s.text.contains("tick"));
+        let ended = exits_after_kill(t, &id, &mut screen);
+        let left = alive(&child);
+        signal(&child, "9");
+        assert!(ended, "the exit follows");
+        assert!(left, "the program is still there");
     }
 
     #[test]
