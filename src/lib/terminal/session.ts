@@ -31,6 +31,8 @@ export interface SessionOptions {
   log?: typeof logEvent;
   /** Once per shell, when it runs and has shown its first output (the e2e line waits for it). */
   ready?: () => void;
+  /** The shell has ended (or could not start), or a new one is starting (CR-001). */
+  ended?: (ended: boolean) => void;
 }
 
 export type SessionState = "idle" | "starting" | "running" | "exited" | "disposed";
@@ -70,6 +72,7 @@ export class TerminalSession {
     const restart = this.starts > 0;
     const run = ++this.starts;
     this.current = "starting";
+    this.options.ended?.(false);
     // Rust may send output (even the end) before the spawn call returns: what is written
     // meanwhile is acknowledged once the handle is known.
     const early: string[] = [];
@@ -97,6 +100,7 @@ export class TerminalSession {
       ended = true;
       this.handle = null;
       this.current = "exited";
+      this.options.ended?.(true);
       this.screen.write(`\r\n\x1b[2m${this.options.exited(event.code)}\x1b[0m\r\n`);
     };
     try {
@@ -107,6 +111,7 @@ export class TerminalSession {
     } catch (e) {
       if (this.disposed()) return;
       this.current = "exited";
+      this.options.ended?.(true);
       const message = (e as { message?: string } | null)?.message ?? String(e);
       this.screen.write(`\r\n${message}\r\n`);
       return;

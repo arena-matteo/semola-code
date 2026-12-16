@@ -21,6 +21,7 @@ export const APP_COMMANDS_IN_TERMINAL: readonly string[] = [
   "workbench.action.quickOpen",
   "workbench.action.togglePanel",
   "workbench.action.terminal.toggleTerminal",
+  "workbench.action.terminal.new",
 ];
 
 export type KeyInfo = Pick<

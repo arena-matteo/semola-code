@@ -63,8 +63,10 @@
   import { getLogInfo, openLogsFolder } from "../lib/ipc/log";
   import type { LogInfo } from "../lib/ipc/types";
   import Panel from "./Panel.svelte";
-  import TerminalView from "../lib/terminal/TerminalView.svelte";
-  import { terminalCommands } from "../lib/terminal/commands";
+  import TerminalsView from "../lib/terminal/TerminalsView.svelte";
+  import TerminalTabs from "../lib/terminal/TerminalTabs.svelte";
+  import { terminalCommands, terminalTabCommands } from "../lib/terminal/commands";
+  import { createTerminals } from "../lib/terminal/terminals";
   import { activeRoot } from "../lib/terminal/root";
   import OutlineView from "../lib/outline/OutlineView.svelte";
   import { OutlineController, jumpTo } from "../lib/outline/controller";
@@ -82,7 +84,11 @@
   import { createLayoutActions, type LogFn } from "./layout/actions";
   import type { CommandId } from "../lib/commands/catalog";
   import { bindingsFor, commandForEvent, commandLabel } from "../lib/commands/keymap";
-  import { createCommandRegistry, type CommandRegistry } from "../lib/commands/registry";
+  import {
+    createCommandRegistry,
+    type CommandRegistry,
+    type CommandSource,
+  } from "../lib/commands/registry";
   import { switchLocale } from "../lib/i18n/switch";
   import { activeSettingsStore } from "../lib/settings/app";
   import type { SettingsStore } from "../lib/settings/store";
@@ -1002,11 +1008,11 @@
   // workbench gives them its context, and keeps the state its views are bound to.
   // The terminal (m1-terminal-panel, THINK decision 3): started the first time the panel shows
   // the Terminal tab, in the active root, and kept mounted (its shell running) while the panel is
-  // hidden or shows Output.
-  let terminalOpened = $state(false);
-  let terminalCwd: string | undefined = $state();
+  // hidden or shows Output. More can be opened, each in its tab (CR-001, THINK r3 2-4).
+  const terminals = createTerminals();
+  const terminalOpened = $derived($terminals.list.length > 0);
   let terminalFocus = $state(false);
-  let terminalView: ReturnType<typeof TerminalView> | undefined = $state();
+  let terminalsView: ReturnType<typeof TerminalsView> | undefined = $state();
   // Not before the first paint (xterm and the shell stay out of the start: startup budget) and the
   // command line's folders and files (the working folder is theirs), even when the panel opens on
   // the Terminal tab.
@@ -1015,16 +1021,38 @@
   $effect(() => {
     if (!painted || terminalOpened) return;
     if (!current.panelVisible || current.activePanelTab !== "terminal") return;
-    untrack(() => {
-      terminalCwd = activeRoot(workspace.state().folders, documents.current()?.path);
-      terminalOpened = true;
-    });
+    untrack(() => terminals.open(terminalFolder()));
   });
+
+  const terminalFolder = () => activeRoot(workspace.state().folders, documents.current()?.path);
 
   function showTerminal(): void {
     terminalFocus = true;
     actions.selectPanelTab("terminal");
-    void tick().then(() => terminalView?.focus());
+    void tick().then(() => terminalsView?.active()?.focus());
+  }
+
+  function newTerminal(source: CommandSource): void {
+    terminals.open(terminalFolder());
+    void log("terminal.new", { source, count: terminals.state().list.length });
+    showTerminal();
+  }
+
+  function selectTerminal(key: number): void {
+    terminals.activate(key);
+    showTerminal();
+  }
+
+  /** Ends a terminal's shell and removes its tab; without terminals the panel hides. */
+  function closeTerminal(key: number): void {
+    const last = terminals.state().list.length === 1;
+    const shown = current.panelVisible && current.activePanelTab === "terminal";
+    // Hidden first: an empty Terminal tab on screen opens a new terminal.
+    if (last && shown) actions.toggle("panel", "button");
+    terminals.close(key);
+    void log("terminal.close", { count: terminals.state().list.length });
+    if (last) editor?.focus();
+    else if (shown) void tick().then(() => terminalsView?.active()?.focus());
   }
 
   // The Outline view of the side bar (m1-outline-json-xml, THINK decisions 3 and 7): built from
@@ -1075,7 +1103,15 @@
         hidePanel: () => {
           if (current.panelVisible) actions.toggle("panel", "keyboard");
         },
-        terminal: () => terminalView ?? null,
+        terminal: () => terminalsView?.active() ?? null,
+      }),
+      terminalTabCommands({
+        any: () => terminalOpened,
+        openNew: newTerminal,
+        closeActive: () => {
+          const key = terminals.state().active;
+          if (key !== null) closeTerminal(key);
+        },
       }),
       fileCommands(files),
       saveFormatCommands({
@@ -1417,13 +1453,22 @@
         {/snippet}
       </EditorArea>
       {#snippet terminalSnippet()}
-        <TerminalView
-          bind:this={terminalView}
-          cwd={terminalCwd}
+        <TerminalsView
+          bind:this={terminalsView}
+          {terminals}
           {mac}
           {bindings}
           autofocus={terminalFocus}
           e2eInput={info?.e2eTerminalInput}
+        />
+      {/snippet}
+      {#snippet terminalTabsSnippet()}
+        <TerminalTabs
+          terminals={$terminals}
+          newKeys={keys("workbench.action.terminal.new")}
+          onselect={selectTerminal}
+          onclose={closeTerminal}
+          onnew={() => void commands.run("workbench.action.terminal.new", "button")}
         />
       {/snippet}
       {#if current.panelVisible}
@@ -1446,6 +1491,7 @@
           toggleTitle={panelTitle}
           hidden={!current.panelVisible}
           terminal={terminalOpened ? terminalSnippet : undefined}
+          terminalTabs={terminalOpened ? terminalTabsSnippet : undefined}
           onselect={(tab) => actions.selectPanelTab(tab)}
           onclose={() => actions.toggle("panel", "button")}
         />

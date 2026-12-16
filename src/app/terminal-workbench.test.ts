@@ -1,11 +1,87 @@
 // The terminal in the workbench (m1-terminal-panel, THINK decision 3): started on the first show
 // of the Terminal tab, kept mounted while the panel is hidden or shows Output, Ctrl+` bound.
-import { afterEach, describe, expect, it } from "vitest";
+// Several terminals in their tabs (CR-001), with a fake xterm and a fake back end.
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { flushSync, mount, unmount } from "svelte";
+import type { TerminalEvent } from "../lib/ipc/types";
+
+/** A shell started by the workbench, as the back end sees it. */
+interface Shell {
+  cwd: string | undefined;
+  typed: string;
+  killed: boolean;
+  emit: (event: TerminalEvent) => void;
+}
+
+const fakes = vi.hoisted(() => {
+  const shells: unknown[] = [];
+  /** xterm: the text written, and what is typed in it. */
+  class Terminal {
+    cols = 80;
+    rows = 24;
+    text = "";
+    input: (data: string) => void = () => undefined;
+    element: HTMLElement | null = null;
+    unicode = { activeVersion: "6" };
+    options = {};
+    loadAddon() {}
+    open(host: HTMLElement) {
+      this.element = document.createElement("textarea");
+      host.appendChild(this.element);
+      Object.assign(host, { screen: this });
+    }
+    write(data: string, done?: () => void) {
+      this.text += data;
+      done?.();
+    }
+    attachCustomKeyEventHandler() {}
+    onData(handler: (data: string) => void) {
+      this.input = handler;
+    }
+    onResize() {}
+    hasSelection = () => false;
+    getSelection = () => "";
+    focus() {
+      this.element?.focus();
+    }
+    clear() {
+      this.text = "";
+    }
+    dispose() {}
+  }
+  return { shells, Terminal };
+});
+
+vi.mock("@xterm/xterm", () => ({ Terminal: fakes.Terminal }));
+vi.mock("@xterm/addon-fit", () => ({
+  FitAddon: class {
+    fit() {}
+  },
+}));
+vi.mock("@xterm/addon-search", () => ({ SearchAddon: class {} }));
+vi.mock("@xterm/addon-web-links", () => ({ WebLinksAddon: class {} }));
+vi.mock("@xterm/addon-unicode11", () => ({ Unicode11Addon: class {} }));
+vi.mock("@xterm/xterm/css/xterm.css", () => ({}));
+vi.mock("../lib/ipc/terminal", async (original) => ({
+  ...(await original<object>()),
+  spawnTerminal: async (options: { cwd?: string }, onEvent: (event: TerminalEvent) => void) => {
+    const shell: Shell = { cwd: options.cwd, typed: "", killed: false, emit: onEvent };
+    fakes.shells.push(shell);
+    return {
+      id: `t${fakes.shells.length}`,
+      write: async (data: string) => void (shell.typed += data),
+      resize: async () => undefined,
+      ack: async () => undefined,
+      kill: async () => void (shell.killed = true),
+    };
+  },
+}));
+
 import Workbench from "./Workbench.svelte";
 import type { AppInfo } from "../lib/ipc/types";
 import { createLayoutStore, type LayoutStore } from "./layout/store";
 import { bindingsFor, commandForEvent } from "../lib/commands/keymap";
+import { createCommandRegistry, type CommandRegistry } from "../lib/commands/registry";
 
 const info: AppInfo = {
   version: "0.0.0",
@@ -86,5 +162,155 @@ describe("terminal in the workbench", () => {
       "workbench.action.terminal.toggleTerminal",
     );
     expect(commandForEvent(ev, bindingsFor(true))).toBe("workbench.action.terminal.toggleTerminal");
+  });
+});
+
+describe("several terminals in the workbench (CR-001)", () => {
+  const shells = fakes.shells as Shell[];
+  let commands: CommandRegistry;
+  let store: LayoutStore;
+  let logged: [string, unknown][];
+
+  beforeEach(() => void (shells.length = 0));
+
+  const settle = async () => {
+    for (let i = 0; i < 6; i++) await new Promise((r) => setTimeout(r, 0));
+    flushSync();
+  };
+  async function open() {
+    store = createLayoutStore();
+    commands = createCommandRegistry(() => undefined);
+    logged = [];
+    target = document.createElement("div");
+    document.body.appendChild(target);
+    const log = (name: string, fields: unknown) => void logged.push([name, fields]);
+    app = mount(Workbench, {
+      target,
+      props: { info, error: null, store, log, mac: false, commands },
+    });
+    await painted();
+    await settle();
+  }
+  const run = async (id: string) => {
+    await commands.run(id, "palette");
+    await settle();
+  };
+  const tabs = () => [...target.querySelectorAll<HTMLElement>('.terminal-tabs [role="tab"]')];
+  const names = () => tabs().map((tab) => tab.querySelector(".name")!.textContent);
+  const selected = () =>
+    tabs()
+      .find((tab) => tab.getAttribute("aria-selected") === "true")
+      ?.querySelector(".name")!.textContent;
+  const hosts = () => [...target.querySelectorAll<HTMLElement>('[data-testid="terminal-host"]')];
+  /** The terminal on screen: the only one whose panel is not hidden. */
+  const shown = () => {
+    const visible = hosts().filter((host) => !host.closest(".item")!.classList.contains("hidden"));
+    expect(visible).toHaveLength(1);
+    return visible[0] as HTMLElement & { screen: InstanceType<typeof fakes.Terminal> };
+  };
+  const click = async (element: HTMLElement) => {
+    element.click();
+    await settle();
+  };
+
+  it("starts with one tab; Ctrl+Shift+` and + open others, with the keyboard", async () => {
+    await open();
+    expect(names()).toEqual(["Terminal 1"]);
+    expect(shells).toHaveLength(1);
+    window.dispatchEvent(
+      new KeyboardEvent("keydown", {
+        key: "~",
+        code: "Backquote",
+        ctrlKey: true,
+        shiftKey: true,
+        bubbles: true,
+        cancelable: true,
+      }),
+    );
+    await settle();
+    await click(q(".terminal-tabs .new")!);
+    expect(names()).toEqual(["Terminal 1", "Terminal 2", "Terminal 3"]);
+    expect(selected()).toBe("Terminal 3");
+    expect(shells).toHaveLength(3);
+    expect(shown().contains(document.activeElement)).toBe(true);
+    expect(logged.filter(([name]) => name === "terminal.new")).toEqual([
+      ["terminal.new", { source: "keyboard", count: 2 }],
+      ["terminal.new", { source: "button", count: 3 }],
+    ]);
+  });
+
+  it("each keeps its own shell and text; a hidden one goes on working", async () => {
+    await open();
+    await run("workbench.action.terminal.new");
+    shown().screen.input("two");
+    await click(tabs()[0]!);
+    expect(selected()).toBe("Terminal 1");
+    shown().screen.input("one");
+    expect(shells.map((shell) => shell.typed)).toEqual(["one", "two"]);
+    shells[1]!.emit({ kind: "data", data: "still here" });
+    expect(shown().screen.text).toBe("");
+    await click(tabs()[1]!);
+    expect(shown().screen.text).toBe("still here");
+    expect(shells.some((shell) => shell.killed)).toBe(false);
+  });
+
+  it("closing a tab ends its shell only; the neighbor is shown", async () => {
+    await open();
+    await run("workbench.action.terminal.new");
+    await run("workbench.action.terminal.new");
+    await click(tabs()[1]!);
+    await click(target.querySelectorAll<HTMLElement>(".terminal-tabs .close")[1]!);
+    expect(names()).toEqual(["Terminal 1", "Terminal 3"]);
+    expect(selected()).toBe("Terminal 3");
+    expect(shells.map((shell) => shell.killed)).toEqual([false, true, false]);
+    expect(hosts()).toHaveLength(2);
+    await run("workbench.action.terminal.new");
+    expect(names()).toEqual(["Terminal 1", "Terminal 3", "Terminal 2"]);
+  });
+
+  it("closing the last one hides the panel; showing it again opens a new one", async () => {
+    await open();
+    await run("workbench.action.terminal.closeTab");
+    expect(store.current().panelVisible).toBe(false);
+    expect(shells.map((shell) => shell.killed)).toEqual([true]);
+    expect(hosts()).toHaveLength(0);
+    expect(commands.enabled("workbench.action.terminal.closeTab")).toBe(false);
+    await run("workbench.action.terminal.toggleTerminal");
+    expect(store.current().panelVisible).toBe(true);
+    expect(names()).toEqual(["Terminal 1"]);
+    expect(shells).toHaveLength(2);
+    expect(logged).toContainEqual(["terminal.close", { count: 0 }]);
+  });
+
+  it("a shell that ends keeps its tab; a key starts a new one there (owner's decision)", async () => {
+    await open();
+    await run("workbench.action.terminal.new");
+    shells[1]!.emit({ kind: "exit", code: 0 });
+    await settle();
+    expect(names()).toEqual(["Terminal 1", "Terminal 2"]);
+    expect(tabs()[1]!.textContent).toContain("(ended)");
+    expect(shown().screen.text).toContain("Process ended (code 0)");
+    shown().screen.input("x");
+    await settle();
+    expect(shells).toHaveLength(3);
+    expect(tabs()[1]!.textContent).not.toContain("(ended)");
+  });
+
+  it("shows the tabs with the Terminal tab only, and Clear and Kill act on the active one", async () => {
+    await open();
+    await run("workbench.action.terminal.new");
+    shells.forEach((shell) => shell.emit({ kind: "data", data: "text" }));
+    await run("workbench.action.terminal.clear");
+    expect(shown().screen.text).toBe("");
+    await run("workbench.action.terminal.kill");
+    expect(shells.map((shell) => shell.killed)).toEqual([false, true]);
+    expect(names()).toHaveLength(2);
+    store.selectPanelTab("output");
+    await settle();
+    expect(q(".terminal-tabs")).toBeNull();
+    store.selectPanelTab("terminal");
+    await settle();
+    expect(selected()).toBe("Terminal 2");
+    expect(shells).toHaveLength(2);
   });
 });

@@ -11,10 +11,21 @@
     hidden?: boolean;
     /** The terminal, once it was opened; kept mounted while the Output tab is shown. */
     terminal?: Snippet;
+    /** The terminals' tabs, in the header while the Terminal tab is shown (CR-001). */
+    terminalTabs?: Snippet;
     onselect: (tab: PanelTab) => void;
     onclose: () => void;
   }
-  let { tab, height, toggleTitle, hidden = false, terminal, onselect, onclose }: Props = $props();
+  let {
+    tab,
+    height,
+    toggleTitle,
+    hidden = false,
+    terminal,
+    terminalTabs,
+    onselect,
+    onclose,
+  }: Props = $props();
 
   const tabs: { id: PanelTab; label: "panel.terminal" | "panel.output" }[] = [
     { id: "terminal", label: "panel.terminal" },
@@ -45,6 +56,7 @@
         </button>
       {/each}
     </div>
+    {#if current.id === "terminal"}{@render terminalTabs?.()}{/if}
     <button
       type="button"
       class="close"
@@ -84,9 +96,11 @@
     display: flex;
     justify-content: space-between;
     align-items: center;
+    gap: 8px;
     padding: 6px 8px;
   }
   .tabs {
+    flex: none;
     display: flex;
     gap: 2px;
     padding: 2px;
@@ -114,6 +128,7 @@
     outline-offset: 1px;
   }
   .close {
+    flex: none;
     width: 22px;
     height: 22px;
     border: 0;

@@ -239,6 +239,14 @@
     "title": "command.workbench.action.terminal.toggleTerminal",
     "category": "command.category.terminal"
   },
+  "workbench.action.terminal.new": {
+    "title": "command.workbench.action.terminal.new",
+    "category": "command.category.terminal"
+  },
+  "workbench.action.terminal.closeTab": {
+    "title": "command.workbench.action.terminal.closeTab",
+    "category": "command.category.terminal"
+  },
   "workbench.action.terminal.clear": {
     "title": "command.workbench.action.terminal.clear",
     "category": "command.category.terminal"

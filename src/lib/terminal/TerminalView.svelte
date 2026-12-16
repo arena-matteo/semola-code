@@ -20,10 +20,12 @@
     autofocus?: boolean;
     /** Debug builds' e2e line (SEMOLA_E2E_TERMINAL_INPUT): typed once the shell has spoken. */
     e2eInput?: string;
+    /** Its shell has ended, or a new one is starting (CR-001). */
+    onended?: (ended: boolean) => void;
     /** Replaces the IPC client (tests). */
     spawn?: Spawn;
   }
-  let { cwd, mac, bindings, autofocus = false, e2eInput, spawn }: Props = $props();
+  let { cwd, mac, bindings, autofocus = false, e2eInput, onended, spawn }: Props = $props();
 
   type XTerm = import("@xterm/xterm").Terminal;
   type Fit = import("@xterm/addon-fit").FitAddon;
@@ -134,6 +136,7 @@
         void logEvent("terminal.testInput", { bytes: e2eInput.length });
         session?.input(e2eInput);
       },
+      ended: (ended) => onended?.(ended),
       ...(spawn ? { spawn } : {}),
     });
     term.onData((data) => session?.input(data));
