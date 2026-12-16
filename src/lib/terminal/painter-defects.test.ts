@@ -1,10 +1,11 @@
-// The defects that the review of PR #84 found in the coloring (m1-terminal-panel CR-002, THINK r6):
+// The defects that the two reviews of PR #84 found in the coloring (m1-terminal-panel CR-002, THINK r6):
 // one test or more each, on the real xterm. The clock is simulated: nothing depends on how fast the
 // computer is.
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { Terminal, type IDecoration, type IDecorationOptions } from "@xterm/xterm";
 import { commandParts, outputParts, type TextPart } from "./highlight";
 import { BUSY_PAINT_MS, createPainter, PAINT_MS, type Painter, type TextColors } from "./painter";
+import { terminalColors } from "./theme";
 
 /** Every kind is its own "color", to tell them apart. */
 const colors = new Proxy({}, { get: (_, kind) => kind }) as TextColors;
@@ -112,6 +113,45 @@ describe("where a command starts", () => {
     expect(shown()).toEqual(["0 command:ls", "0 option:-l"]);
   });
 
+  it.each([
+    ["日本", "日本", " -l", ["0 command:日本", "0 option:-l"]],
+    ["lss\x7f", "ls", " -l", ["0 command:ls", "0 option:-l"]],
+    ["\x1b[C", "", "ls -l", ["0 command:ls", "0 option:-l"]],
+  ])("is right after %j typed ahead", async (keys, echo, then, expected) => {
+    setup();
+    for (const key of keys.startsWith("\x1b") ? [keys] : keys) term.input(key, true);
+    await write("$ " + echo);
+    await type(then);
+    await painted();
+    const texts = inUse().map(({ options: o }) => [o.foregroundColor, o.x, o.width]);
+    if (echo === "日本")
+      expect(texts).toEqual([
+        ["command", 2, 4],
+        ["option", 7, 2],
+      ]);
+    else expect(shown()).toEqual(expected);
+  });
+
+  it("stays when Ctrl+D or Enter edit the line instead of ending it", async () => {
+    setup();
+    await write("$ ");
+    await type("git chxeckout -b y");
+    await write("\x1b[10D");
+    term.input("\x04", true);
+    await write("\x1b[P");
+    await type("k");
+    await painted();
+    expect(shown()).toEqual(["0 command:git", "0 option:-b"]);
+    // Enter takes an answer from the shell's menu; the line goes on.
+    await write("\r\n$ ");
+    await type("cd sr");
+    term.input("\r", true);
+    await write("c/");
+    await type("lib");
+    await painted();
+    expect(shown().filter((s) => s.startsWith("1"))).toEqual(["1 command:cd", "1 path:src/lib"]);
+  });
+
   it("follows the prompt when Tab lists several answers", async () => {
     setup();
     await write("$ ");
@@ -172,6 +212,15 @@ describe("the colors of the program", () => {
   it("are also a background alone", async () => {
     setup();
     await write("\x1b[41merror\x1b[0m\r\nerror");
+    await painted();
+    expect(shown()).toEqual(["1 error:error"]);
+  });
+});
+
+describe("dimmed text", () => {
+  it("keeps the look that the program gave it", async () => {
+    setup();
+    await write("\x1b[2m12 errors\x1b[0m\r\nerror");
     await painted();
     expect(shown()).toEqual(["1 error:error"]);
   });
@@ -279,6 +328,16 @@ describe("the decorations", () => {
   });
 });
 
+describe("the sixteen colors", () => {
+  it("do not take a nearly white color for a yellow", () => {
+    const vars: Record<string, string> = {
+      "--wb-syntax-variable": "#f8f8f2",
+      "--wb-syntax-string": "#f1fa8c",
+    };
+    expect(terminalColors("dark", (name) => vars[name] ?? "").yellow).toBe("#f1fa8c");
+  });
+});
+
 describe("the words", () => {
   const of = (text: string, parts: TextPart[]) =>
     parts.map(({ start, end, kind }) => `${kind}:${text.slice(start, end)}`);
@@ -290,11 +349,35 @@ describe("the words", () => {
     ],
     ['ls # it\'s "all"', ["command:ls", 'comment:# it\'s "all"']],
     ["cat src/città/file.ts", ["command:cat", "path:src/città/file.ts"]],
+    [
+      "echo it\\'s && ls -l # c",
+      ["command:echo", "operator:&&", "command:ls", "option:-l", "comment:# c"],
+    ],
+    ['echo \\"a \\\\"b c"', ["command:echo", 'string:"b c"']],
+    ["\\ls -l", ["command:\\ls", "option:-l"]],
+    [
+      'dir "C:\\my dir\\" && type C:\\src\\a.ts .\\b\\c src\\d.ts',
+      [
+        "command:dir",
+        'string:"C:\\my dir\\"',
+        "operator:&&",
+        "command:type",
+        "path:C:\\src\\a.ts",
+        "path:.\\b\\c",
+        "path:src\\d.ts",
+      ],
+    ],
+    ["C:\\tools\\run.exe /x", ["command:C:\\tools\\run.exe", "path:/x"]],
   ])("of a command: %s", (text, parts) => expect(of(text, commandParts(text))).toEqual(parts));
 
   it.each<[string, string[]]>([
     ["/home/me/Università/a.txt", ["path:/home/me/Università/a.txt"]],
     ["error in src/città/file.ts:3", ["error:error", "path:src/città/file.ts:3"]],
     ["~/Документы/à.md", ["path:~/Документы/à.md"]],
+    ["C:\\src\\a.ts(3,5): error TS1: x", ["path:C:\\src\\a.ts(3,5)", "error:error"]],
+    ["  --> src\\città\\main.rs:10:5", ["path:src\\città\\main.rs:10:5"]],
+    ["\\\\server\\dati\\a.txt", ["path:\\\\server\\dati\\a.txt"]],
+    ['in "C:\\my dir\\" and "b"', ['string:"C:\\my dir\\"', 'string:"b"']],
+    ["one\\ntwo and \\d+", []],
   ])("of the output: %s", (text, parts) => expect(of(text, outputParts(text))).toEqual(parts));
 });

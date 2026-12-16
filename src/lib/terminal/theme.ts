@@ -151,6 +151,8 @@ export const HUES: Readonly<Record<Hue, number>> = {
 export const HUE_LIMIT = 25;
 /** Grayer colors have no hue to speak of. */
 const MIN_SATURATION = 0.2;
+/** Nor do tinted whites and blacks, whose saturation is high: the parts must differ this much. */
+const MIN_CHROMA = 0.15;
 
 const BRIGHT: Readonly<Record<Hue, keyof Ansi>> = {
   red: "brightRed",
@@ -175,7 +177,7 @@ function parseHex(value: string): Rgb | null {
 const toHex = (rgb: Rgb) =>
   `#${rgb.map((c) => Math.round(c).toString(16).padStart(2, "0")).join("")}`;
 
-/** A color's hue in degrees, or null when it is too gray. */
+/** A color's hue in degrees, or null when it is too gray, or nearly white or black. */
 export function hueOf(value: string): number | null {
   const rgb = parseHex(value);
   if (!rgb) return null;
@@ -184,7 +186,7 @@ export function hueOf(value: string): number | null {
   const min = Math.min(r, g, b);
   const range = max - min;
   const light = (max + min) / 2;
-  if (range === 0 || range / (1 - Math.abs(2 * light - 1)) < MIN_SATURATION) return null;
+  if (range < MIN_CHROMA || range / (1 - Math.abs(2 * light - 1)) < MIN_SATURATION) return null;
   const sector =
     max === r ? ((g - b) / range + 6) % 6 : max === g ? (b - r) / range + 2 : (r - g) / range + 4;
   return sector * 60;

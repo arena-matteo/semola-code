@@ -142,8 +142,9 @@ export function createPainter(term: Terminal, colors: TextColors, enabled = true
     return i;
   }
 
-  /** The cell last read has no color of the program's. */
-  const plain = () => Boolean(cell.isFgDefault() && cell.isBgDefault() && !cell.isInverse());
+  /** The cell last read has no color of the program's (dimmed text is one too). */
+  const plain = () =>
+    Boolean(cell.isFgDefault() && cell.isBgDefault() && !cell.isInverse() && !cell.isDim());
 
   /** Whether the program gave no color to the cells `from`..`to` of row `y`. */
   function uncolored(y: number, from: number, to: number): boolean {
@@ -172,12 +173,12 @@ export function createPainter(term: Terminal, colors: TextColors, enabled = true
     return y;
   };
 
-  /** The text of a line before its cell `start`. */
-  function textBefore(first: number, start: number): string {
-    if (start > LINE_LIMIT) return "";
+  /** The text of a line before its cell `start`, and the cell each of its characters starts at. */
+  function before(first: number, start: number): { text: string; cellOf: (i: number) => number } {
+    if (start > LINE_LIMIT) return { text: "", cellOf: () => 0 };
     const last = Math.min(lastRow(first), first + Math.floor(start / term.cols));
     const { text, cellOf } = readLine(first, last);
-    return text.slice(0, indexAt(text, cellOf, start));
+    return { text: text.slice(0, indexAt(text, cellOf, start)), cellOf };
   }
 
   const offset = (y: number) => y - term.buffer.active.baseY - term.buffer.active.cursorY;
@@ -270,14 +271,19 @@ export function createPainter(term: Terminal, colors: TextColors, enabled = true
 
   /**
    * A shell draws the prompt and what was typed again on another line (Tab with several answers,
-   * Ctrl+L, Clear): the open command goes there. False when the cursor is on some other text.
+   * Ctrl+L, Clear): the open command goes there. On the same line it goes on also after Enter or
+   * Ctrl+D, which can edit it (a menu's answer, a character deleted). False when the cursor is on
+   * some other text.
    */
   function follow(): boolean {
     const command = commands.at(-1);
-    if (!command?.open) return false;
+    if (!command) return false;
     const first = cursorLine();
-    if (!command.marker.isDisposed && command.marker.line === first) return true;
-    if (textBefore(first, command.start).trimEnd() !== command.prompt) return false;
+    const there = !command.marker.isDisposed && command.marker.line === first;
+    if (command.open && there) return true;
+    if (!command.open && !there) return false;
+    if (before(first, command.start).text.trimEnd() !== command.prompt) return false;
+    if (there) return (command.open = true);
     const marker = term.registerMarker(offset(first));
     if (!marker) return false;
     commands.push({ ...command, marker });
@@ -295,20 +301,25 @@ export function createPainter(term: Terminal, colors: TextColors, enabled = true
       const first = cursorLine();
       const { cursorX, cursorY, baseY } = term.buffer.active;
       let start = (baseY + cursorY - first) * term.cols + cursorX;
-      let prompt = textBefore(first, start);
-      if (ahead !== "" && prompt.endsWith(ahead)) {
-        prompt = prompt.slice(0, -ahead.length);
-        start -= ahead.length;
+      const line = before(first, start);
+      let prompt = line.text.trimEnd();
+      const early = ahead.trimEnd();
+      if (early !== "" && prompt.endsWith(early)) {
+        start = line.cellOf(prompt.length - early.length);
+        prompt = prompt.slice(0, -early.length).trimEnd();
       }
-      if (prompt.trim() === "") {
-        ahead = ends ? "" : ahead + data;
+      if (prompt === "") {
+        if (ends) ahead = "";
+        else if (data === "\u007f") ahead = [...ahead].slice(0, -1).join("");
+        // Arrows and the like write nothing.
+        else if (data >= " ") ahead += data;
         return;
       }
       ahead = "";
       if (data === "\r") return;
       const marker = term.registerMarker(offset(first));
       if (!marker) return;
-      commands.push({ marker, start, prompt: prompt.trimEnd(), open: true });
+      commands.push({ marker, start, prompt, open: true });
     }
     while (commands.length > COMMANDS_KEPT) commands.shift()!.marker.dispose();
     // The next key starts another command.
