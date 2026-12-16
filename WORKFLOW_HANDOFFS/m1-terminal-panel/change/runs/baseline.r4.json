@@ -1,0 +1,265 @@
+{
+  "phase": "baseline",
+  "suite_id": "terminal-panel",
+  "command": "bash WORKFLOW_HANDOFFS/m1-terminal-panel/change/checks/run_suite.sh",
+  "executed_at": "2026-12-16T14:02:32Z",
+  "workspace_ref": "90741bda435020eb6905ac9da1636da9f2bff251",
+  "tests": [
+    {
+      "id": "src/app/layout/workbench-layout.test.ts > workbench layout > shows the five regions and two accessible splitters",
+      "status": "PASS"
+    },
+    {
+      "id": "src/app/layout/workbench-layout.test.ts > workbench layout > the activity bar toggles the side bar and switches views",
+      "status": "PASS"
+    },
+    {
+      "id": "src/app/layout/workbench-layout.test.ts > workbench layout > status-bar buttons and the panel close button toggle the regions",
+      "status": "PASS"
+    },
+    {
+      "id": "src/app/layout/workbench-layout.test.ts > workbench layout > panel tabs select their view",
+      "status": "PASS"
+    },
+    {
+      "id": "src/app/layout/workbench-layout.test.ts > workbench layout > splitters move with the keyboard within the limits and reset on double click",
+      "status": "PASS"
+    },
+    {
+      "id": "src/app/layout/workbench-layout.test.ts > workbench layout > splitters follow a pointer drag",
+      "status": "PASS"
+    },
+    {
+      "id": "src/app/layout/workbench-layout.test.ts > workbench layout > shows the data directory, its portability and warnings",
+      "status": "PASS"
+    },
+    {
+      "id": "src/app/layout/workbench-layout.test.ts > workbench layout > shows an app-info error and no portability item",
+      "status": "PASS"
+    },
+    {
+      "id": "src/app/layout/workbench-layout.test.ts > workbench layout > Ctrl+B and Ctrl+J toggle the regions from anywhere and log it",
+      "status": "PASS"
+    },
+    {
+      "id": "src/app/layout/workbench-layout.test.ts > workbench layout > uses Cmd on macOS, in shortcuts and titles",
+      "status": "PASS"
+    },
+    {
+      "id": "src/app/layout/workbench-layout.test.ts > workbench layout > logs one resize per gesture, not per pointer move",
+      "status": "PASS"
+    },
+    {
+      "id": "src/app/layout/workbench-layout.test.ts > workbench layout > stops listening to shortcuts once unmounted",
+      "status": "PASS"
+    },
+    {
+      "id": "src/app/layout/workbench-layout.test.ts > workbench layout > Xcode-like details: tinted activity icons and a colored portability dot",
+      "status": "PASS"
+    },
+    {
+      "id": "src/app/terminal-workbench.test.ts > terminal in the workbench > is not started while the panel shows Output",
+      "status": "PASS"
+    },
+    {
+      "id": "src/app/terminal-workbench.test.ts > terminal in the workbench > waits for the first paint, then stays mounted, hidden, when the panel is hidden",
+      "status": "PASS"
+    },
+    {
+      "id": "src/app/terminal-workbench.test.ts > terminal in the workbench > binds Ctrl+` to Toggle Terminal on every system",
+      "status": "PASS"
+    },
+    {
+      "id": "src/app/terminal-workbench.test.ts > several terminals in the workbench (CR-001) > starts with one tab; Ctrl+Shift+` and + open others, with the keyboard",
+      "status": "PASS"
+    },
+    {
+      "id": "src/app/terminal-workbench.test.ts > several terminals in the workbench (CR-001) > each keeps its own shell and text; a hidden one goes on working",
+      "status": "PASS"
+    },
+    {
+      "id": "src/app/terminal-workbench.test.ts > several terminals in the workbench (CR-001) > closing a tab ends its shell only; the neighbor is shown",
+      "status": "PASS"
+    },
+    {
+      "id": "src/app/terminal-workbench.test.ts > several terminals in the workbench (CR-001) > closing the last one hides the panel; showing it again opens a new one",
+      "status": "PASS"
+    },
+    {
+      "id": "src/app/terminal-workbench.test.ts > several terminals in the workbench (CR-001) > a shell that ends keeps its tab; a key starts a new one there (owner's decision)",
+      "status": "PASS"
+    },
+    {
+      "id": "src/app/terminal-workbench.test.ts > several terminals in the workbench (CR-001) > shows the tabs with the Terminal tab only, and Clear and Kill act on the active one",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/terminal/commands.test.ts > terminal commands > Toggle Terminal shows and focuses it, or hides the panel when the terminal has the keyboard",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/terminal/commands.test.ts > terminal commands > Clear and Kill act on the view, and only once a terminal exists",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/terminal/commands.test.ts > terminal commands > Find shows the terminal and opens its find bar",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/terminal/keys.test.ts > terminal keys (owner: as VS Code) > copies with Ctrl+Shift+C on Linux and Windows, Cmd+C on macOS, only with a selection",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/terminal/keys.test.ts > terminal keys (owner: as VS Code) > pastes with Ctrl+Shift+V, Cmd+V on macOS",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/terminal/keys.test.ts > terminal keys (owner: as VS Code) > sends Ctrl+C, Ctrl+V, Ctrl+B and Ctrl+R to the shell",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/terminal/keys.test.ts > terminal keys (owner: as VS Code) > opens the terminal's find with Ctrl+F, Cmd+F on macOS",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/terminal/keys.test.ts > terminal keys (owner: as VS Code) > leaves the listed app commands to the app",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/terminal/keys.test.ts > terminal keys (owner: as VS Code) > gives every Cmd shortcut to the app on macOS",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/terminal/root.test.ts > the terminal's working folder > is the folder holding the active document, the innermost one",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/terminal/root.test.ts > the terminal's working folder > is the first folder when the document is elsewhere or none is open",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/terminal/root.test.ts > the terminal's working folder > skips missing folders and is none without folders",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/terminal/root.test.ts > the terminal's working folder > matches Windows paths without case and with either separator",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/terminal/session.test.ts > terminal session > starts in the working folder at the screen's size and logs the open",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/terminal/session.test.ts > terminal session > writes output and acknowledges it once written; sends input and sizes",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/terminal/session.test.ts > terminal session > acknowledges output that came before the spawn returned",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/terminal/session.test.ts > terminal session > after the end shows the line, and the next key starts a new shell (owner's decision)",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/terminal/session.test.ts > terminal session > kill ends the shell through Rust; dispose kills and writes nothing more",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/terminal/session.test.ts > terminal session > shows why the shell could not start, and a key tries again",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/terminal/session.test.ts > terminal session > is ready once per shell, after it runs and has shown output, in either order",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/terminal/terminal-tabs.test.ts > TerminalTabs > shows a tab per terminal, with its folder and whether its shell has ended",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/terminal/terminal-tabs.test.ts > TerminalTabs > selects with a click, closes with \u00d7 and the middle button, opens with +",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/terminal/terminal-tabs.test.ts > TerminalTabs > moves the focus with the arrows, Home and End, and closes with Delete",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/terminal/terminal-tabs.test.ts > TerminalTabs > scrolls sideways with the mouse wheel when the tabs do not fit",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/terminal/terminal-tabs.test.ts > TerminalTabs > has a menu: right click, Shift+F10 or the Menu key",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/terminal/terminal-view.test.ts > TerminalView > loads xterm with its addons on mount and starts the shell in the folder",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/terminal/terminal-view.test.ts > TerminalView > shows output and sends typed text to the shell",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/terminal/terminal-view.test.ts > TerminalView > types the debug e2e line once, after the shell's first output",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/terminal/terminal-view.test.ts > TerminalView > keeps copy and paste keys from the shell and lets other keys through",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/terminal/terminal-view.test.ts > TerminalView > opens links through openUrl only for what web-links finds",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/terminal/terminal-view.test.ts > TerminalView > finds forward with Enter and backward with Shift+Enter; Escape closes",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/terminal/terminal-view.test.ts > TerminalView > follows the theme and disposes xterm when unmounted",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/terminal/terminals.test.ts > the open terminals > opens each after the others, active, with the lowest free number",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/terminal/terminals.test.ts > the open terminals > closing the active one selects its right neighbor, else the left one",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/terminal/terminals.test.ts > the open terminals > closing another one keeps the active one; unknown keys change nothing",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/terminal/terminals.test.ts > the open terminals > remembers which shells have ended",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/terminal/terminals.test.ts > the terminal tabs' commands > New Terminal is always there, Close Terminal Tab once one is open",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/terminal/terminals.test.ts > the terminal tabs' commands > New Terminal's key works from inside the terminal",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/terminal/theme.test.ts > terminal colors > take the panel, accent and selection tokens and the scheme's ANSI set",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/terminal/theme.test.ts > terminal colors > fall back to readable colors when a token is missing",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/terminal/theme.test.ts > terminal colors > have all sixteen ANSI colors in both sets",
+      "status": "PASS"
+    },
+    {
+      "id": "verify",
+      "status": "PASS"
+    }
+  ]
+}
