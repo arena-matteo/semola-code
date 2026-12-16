@@ -1,0 +1,20 @@
+Owner check of m1-terminal-panel CR-002 (plan r6), 2026-12-16, debug build (npm run tauri dev) at 6b8d556, Linux KDE
+Wayland, bash, separate data directory, a small git project, interface in Italian, dark theme. (log) = seen in
+the app's log.
+
+Seven points asked; the owner's answer: "tutto ok, procedi".
+1. exit, a key, the new shell, then a command: the command is colored, not the prompt (log).
+2. Tab with two answers, check1 and check2: the command keeps its colors (log).
+3. The terminal's Clear with a half-typed command: see the second round.
+4. A long command on two lines, the cursor moved over it (log). Letters were not deleted and typed again; the
+   tests of painter-defects.test.ts do it.
+5. git diff: the removed line red, the added one green (log).
+6. cat esempio.log: the path Università/appunti.txt:3 in one color (log).
+7. The palette changed several times, the text already there follows (log).
+
+Second round, point 3: in the first one the log showed another command with a similar name (the one that clears the
+language corrections), so the owner was asked to repeat it with "Terminale: Pulisci" (log). The answer:
+"dovrebbe essere ok", with a screenshot: the line "git status" alone at the top, git colored as the command,
+status plain, as expected.
+
+No error or warning in the log of either round. Not checked by hand: macOS and Windows.
