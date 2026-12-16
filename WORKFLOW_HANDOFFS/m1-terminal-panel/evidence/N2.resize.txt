@@ -1,0 +1,16 @@
+CR-001, N2: the terminal's size when the side bar appears. Measured on 2026-12-16 on Linux with WebKitGTK
+4.1 (the engine the app uses there), in an invisible window of 1200x800 and a copy of the code: the real
+Workbench with a fake back end, the side bar hidden and shown again, every ResizeObserver call and window
+error recorded for 1.5 s. Three runs each. Widths of the terminal's host in px.
+
+before run 1: ResizeObserver errors 16, terminal width changes: 1108 1092 1077 1061 1045 1030 1014 999 983 967 952 936 921 905 889 874 867 
+before run 2: ResizeObserver errors 16, terminal width changes: 1108 1092 1077 1061 1045 1030 1014 999 983 967 952 936 921 905 889 874 867 
+before run 3: ResizeObserver errors 16, terminal width changes: 1108 1092 1077 1061 1045 1030 1014 999 983 967 952 936 921 905 889 874 867 
+
+After min-width: 0 on .terminal in src/app/Panel.svelte and src/lib/terminal/TerminalView.svelte:
+after run 1: ResizeObserver errors 0, terminal width changes: 867 
+after run 2: ResizeObserver errors 0, terminal width changes: 867 
+after run 3: ResizeObserver errors 0, terminal width changes: 867 
+
+Error text: ResizeObserver loop completed with undelivered notifications.
+Not measured on macOS and Windows; jsdom has no layout, so the automated tests cannot see it.

@@ -246,6 +246,8 @@
     position: relative;
     flex: 1;
     min-height: 0;
+    /* Narrower than its text at once when the panel shrinks (CR-001). */
+    min-width: 0;
     display: flex;
     flex-direction: column;
     background: var(--wb-panel-bg);
