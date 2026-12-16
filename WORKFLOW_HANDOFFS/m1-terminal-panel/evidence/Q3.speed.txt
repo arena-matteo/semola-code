@@ -1,0 +1,21 @@
+CR-002, Q3: the speed and the look of the coloring. Measured on 2026-12-16 on the owner's PC (Linux) with
+WebKitGTK 4.1, the engine the app uses there, in an invisible window and a copy of the code: the real
+xterm (130x30, 5000 lines kept) and the real painter, 12 MB of lines with a path, an error, a string,
+numbers and a link. "passes" are the painter's, with their average and longest time.
+
+run 1, coloring off: flood 12 MB in 12298 ms = 1.0 MB/s, longest frame gap 27 ms; passes 0, avg 0.00 ms, max 0.0 ms
+run 1, coloring on: flood 12 MB in 12656 ms = 0.9 MB/s, longest frame gap 58 ms; passes 55, avg 2.69 ms, max 10.0 ms
+run 2, coloring off: flood 12 MB in 12101 ms = 1.0 MB/s, longest frame gap 23 ms; passes 0, avg 0.00 ms, max 0.0 ms
+run 2, coloring on: flood 12 MB in 12866 ms = 0.9 MB/s, longest frame gap 59 ms; passes 57, avg 2.26 ms, max 10.0 ms
+run 3, coloring off: flood 12 MB in 12606 ms = 1.0 MB/s, longest frame gap 28 ms; passes 0, avg 0.00 ms, max 0.0 ms
+run 3, coloring on: flood 12 MB in 12548 ms = 1.0 MB/s, longest frame gap 56 ms; passes 55, avg 1.91 ms, max 6.0 ms
+
+Average: 12.34 s without coloring, 12.69 s with it: 3% more. Longest pass 10 ms. Limits of THINK r5 7: 10%
+and 16 ms. The first version painted every 60 ms also during the output: 7% more and a pass of 16 ms; now
+a running output is painted every 250 ms.
+The longest pause between two frames is about 57 ms with coloring, 26 ms without.
+
+Look, in four themes (Semola Classic light and dark, Gruvbox dark, Solarized light): the typed command also on
+its second row, the output, and lines already colored by a program keep their red and green. The text of a
+selected line is the same with and without coloring. With a full-screen program no decoration is left.
+Not measured on macOS and Windows.

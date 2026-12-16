@@ -3,6 +3,7 @@
 // palette, else from the theme's syntax colors, by hue (CR-002, THINK r5 1): the green of a program
 // is the palette's green, whatever the palette uses it for; with no color near that hue it is the
 // fixed one (VS Code's defaults).
+import type { TextKind } from "./highlight";
 
 export interface TerminalColors {
   background: string;
@@ -258,6 +259,44 @@ export function terminalColors(
     selectionBackground: v("--wb-selection-bg", f.selection),
     ...ansiColors(scheme, read, foreground),
   };
+}
+
+/** The colors of the text the terminal colors by itself (painter.ts), as `#rrggbb`. */
+export function textColors(
+  read: (variable: string) => string,
+  ansi: Pick<TerminalColors, "red" | "yellow" | "green" | "foreground">,
+): Record<TextKind, string> {
+  const plain = (color: string) => {
+    const rgb = parseHex(color);
+    return rgb ? toHex(rgb) : null;
+  };
+  const text = plain(ansi.foreground) ?? "#808080";
+  /** The palette's color of a category, else the theme's token. */
+  const syntax = (category: string, token: string) =>
+    plain(read(`--wb-syntax-c-${category}`)) ?? plain(read(`--wb-syntax-${token}`)) ?? text;
+  const link = syntax("link", "link");
+  return {
+    command: syntax("function-call", "function"),
+    option: syntax("attribute", "attribute"),
+    string: syntax("string", "string"),
+    number: syntax("number", "number"),
+    path: link,
+    link,
+    operator: syntax("operator", "operator"),
+    variable: syntax("variable", "variable"),
+    comment: syntax("comment", "comment"),
+    error: plain(ansi.red) ?? text,
+    warning: plain(ansi.yellow) ?? text,
+    success: plain(ansi.green) ?? text,
+  };
+}
+
+/** `textColors` of the page's current theme. */
+export function currentTextColors(
+  root: HTMLElement = document.documentElement,
+): Record<TextKind, string> {
+  const style = getComputedStyle(root);
+  return textColors((name) => style.getPropertyValue(name), currentColors(root));
 }
 
 /** The colors of the page's current theme. */

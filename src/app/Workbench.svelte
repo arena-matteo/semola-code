@@ -72,6 +72,7 @@
   import { OutlineController, jumpTo } from "../lib/outline/controller";
   import { outlineCommands } from "../lib/outline/commands";
   import { outlineOptions, setFollowCursor } from "../lib/outline/options.svelte";
+  import { COLOR_TEXT_SETTING, setColorText } from "../lib/terminal/options.svelte";
   import Sidebar from "./Sidebar.svelte";
   import Explorer from "../lib/explorer/Explorer.svelte";
   import { explorer as appExplorer, type ExplorerTree } from "../lib/explorer/tree";
@@ -1309,6 +1310,7 @@
     // A settings store given here (tests) drives the hidden-files option directly.
     const stopHidden = settings?.onChange("explorer.showHiddenFiles", setShowHidden);
     const stopFollow = settings?.onChange("outline.followCursor", setFollowCursor);
+    const stopColorText = settings?.onChange(COLOR_TEXT_SETTING, setColorText);
     // The save-format setting: from the app (App.svelte) or a settings store given here (tests).
     const stopSuggest = suggestSaveFormat.subscribe((on) => saveFormat.setEnabled(on));
     const stopSuggestSetting = settings?.onChange(SAVE_FORMAT_SETTING, (on) =>
@@ -1316,6 +1318,7 @@
     );
     if (settings) suggestSaveFormat.set(settings.get(SAVE_FORMAT_SETTING) === true);
     if (settings) setFollowCursor(settings.get("outline.followCursor"));
+    if (settings) setColorText(settings.get(COLOR_TEXT_SETTING));
     if (settings) setShowHidden(settings.get("explorer.showHiddenFiles"));
     // File watching (m1-file-watching): Rust watches the open folders and files.
     const stopExclude = settings?.onChange(WATCH_EXCLUDE_SETTING, setWatchExclude);
@@ -1330,6 +1333,7 @@
       stopWorkspace();
       stopHidden?.();
       stopFollow?.();
+      stopColorText?.();
       stopSuggest();
       stopSuggestSetting?.();
       outlineModel.dispose();
