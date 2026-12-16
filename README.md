@@ -498,7 +498,7 @@ The **Terminal** view of the bottom panel runs this system's default shell, as i
   - Ctrl+PageDown and Ctrl+PageUp, Ctrl+Tab and Ctrl+Shift+Tab (Cmd+Alt+Right and Cmd+Alt+Left on macOS), the keys that change file in the editor, go to the next and previous terminal.
 - **Find bar:** Enter for the next match, Shift+Enter for the previous, Escape to close.
 - **Links** (`http://` and `https://` only) open in the browser on click.
-- **Colors** follow the theme: the panel's background and text, the accent for the cursor, the selection color, and VS Code's ANSI colors for light or dark themes. Text and emoji widths follow Unicode 11.
+- **Colors** follow the theme and the syntax palette, see [below](#colors-of-the-terminal). Text and emoji widths follow Unicode 11.
 - **Commands** (category Terminal in the palette): **Toggle Terminal** (Ctrl+\`), **New Terminal** (Ctrl+Shift+\`), **Close Terminal Tab**, **Rename Terminal…**, **Focus Next Terminal**, **Focus Previous Terminal**, **Clear**, **Kill the Active Terminal**, **Find**.
 
 ### Several terminals
@@ -512,9 +512,21 @@ The tabs are in the panel's header and work like the file tabs, except that they
 - A terminal whose shell has ended keeps its tab, dimmed, until a key starts a new shell or you close it. **Kill the Active Terminal** ends the shell and keeps the tab.
 - Terminals are not side by side, and are not restored after a restart. Shell profiles are planned (TM-02, M2).
 
+### Colors of the terminal
+
+The terminal uses the colors of the theme and of the syntax palette you chose, and follows a change of either at once, also for the text already there.
+- **Programs that use colors** (the prompt, `ls`, `git`): their red, yellow, green, cyan, blue and magenta are the syntax colors nearest in hue, so a green line of `git diff` is the palette's green and never another color. Where the palette and the theme have no such hue, VS Code's color is used. A color too close to the background is made readable.
+- **Text without colors** is colored by the app:
+  - the command while you type it: its name, options, strings, variables, numbers, paths, links, operators and comments;
+  - the output: links, quoted strings, paths (also Windows ones) with their line numbers and numbers, with errors in red, warnings in yellow and successes in green.
+- A command is recognized by the prompt before it. With an empty prompt, or one that changes its own text while you type, the line gets the colors of output.
+- The app goes by the shape of the text, not its meaning, so now and then it colors a word that has nothing to do with it. Text that a program colored, also only in the background, or dimmed keeps its look.
+- Only the look changes: what you copy or search, and what the shell gets, is the same. Full-screen programs (`vim`, `less`) and lines over 2000 characters are left as they are.
+- The setting `terminal.colorText` (default `true`, in Settings, section Editor) turns the app's own coloring off and on at once. The colors of programs keep following the palette.
+
 ### Terminal log events
 
-`terminal.spawn {id, shell, args, cwd: root|home, cols, rows}`, `terminal.open` and `terminal.restart {id, cwd}`, `terminal.exit {id, code}`, `terminal.kill`, `terminal.link {host}` (or `{refused: true}`), `terminal.viewError`, `terminal.new {source, count}`, `terminal.close {count}` and `terminal.rename` (never a name or a folder). What is typed and shown goes to `logs/terminal/` (see [Activity log](#activity-log)).
+`terminal.spawn {id, shell, args, cwd: root|home, cols, rows}`, `terminal.open` and `terminal.restart {id, cwd}`, `terminal.exit {id, code}`, `terminal.kill`, `terminal.link {host}` (or `{refused: true}`), `terminal.viewError`, `terminal.new {source, count}`, `terminal.close {count}` and `terminal.rename` (never a name or a folder), and `terminal.colorError` if the coloring cannot start. What is typed and shown goes to `logs/terminal/` (see [Activity log](#activity-log)).
 
 ## Portable builds
 

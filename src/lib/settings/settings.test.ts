@@ -81,6 +81,7 @@ describe("schema.json", () => {
       "log.captureContent",
       "log.level",
       "outline.followCursor",
+      "terminal.colorText",
       "ui.colorScheme",
       "ui.locale",
       "ui.theme",
@@ -112,6 +113,7 @@ describe("schema.json", () => {
       "files.associations": {},
       "files.suggestSaveFormat": true,
       "files.watcherExclude": [".git", "node_modules", "target"],
+      "terminal.colorText": true,
       "outline.followCursor": true,
     });
   });
@@ -134,6 +136,7 @@ describe("schema.json", () => {
       "files.associations": {},
       "files.suggestSaveFormat": true,
       "files.watcherExclude": [".git", "node_modules", "target"],
+      "terminal.colorText": true,
       "outline.followCursor": true,
     });
     expect(r.issues).toEqual([

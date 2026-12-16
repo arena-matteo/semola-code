@@ -155,6 +155,14 @@
       "title": "settings.explorer.showHiddenFiles.title",
       "description": "settings.explorer.showHiddenFiles"
     },
+    "terminal.colorText": {
+      "type": "boolean",
+      "default": true,
+      "scope": "window",
+      "section": "editor",
+      "title": "settings.terminal.colorText.title",
+      "description": "settings.terminal.colorText"
+    },
     "outline.followCursor": {
       "type": "boolean",
       "default": true,

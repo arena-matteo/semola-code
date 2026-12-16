@@ -23,7 +23,10 @@ const fakes = vi.hoisted(() => {
     input: (data: string) => void = () => undefined;
     element: HTMLElement | null = null;
     unicode = { activeVersion: "6" };
-    options = {};
+    options: Record<string, unknown>;
+    constructor(options: Record<string, unknown>) {
+      this.options = { ...options };
+    }
     loadAddon() {}
     open(host: HTMLElement) {
       this.element = document.createElement("textarea");
@@ -86,6 +89,20 @@ import Workbench from "./Workbench.svelte";
 import type { AppInfo } from "../lib/ipc/types";
 import { createLayoutStore, type LayoutStore } from "./layout/store";
 import { bindingsFor, commandForEvent } from "../lib/commands/keymap";
+import { CATEGORY_IDS, categoryVariable } from "../lib/editor/syntax";
+import {
+  ANSI,
+  HUE_LIMIT,
+  HUES,
+  hueDistance,
+  hueOf,
+  PALETTE_CATEGORIES,
+  terminalColors,
+  THEME_TOKENS,
+} from "../lib/terminal/theme";
+import { BUNDLED_THEMES } from "./style/bundled-themes";
+import { PALETTE_KEYS } from "./style/themes";
+import { cssVariable } from "./style/tokens";
 import { createCommandRegistry, type CommandRegistry } from "../lib/commands/registry";
 import {
   createWorkspaceStore,
@@ -451,5 +468,63 @@ describe("several terminals in the workbench (CR-001)", () => {
     expect(selected()).toBe("Terminal 1");
     await run("workbench.action.terminal.focusPrevious");
     expect(selected()).toBe("server");
+  });
+});
+
+describe("the terminal's colors with the app's themes and palettes (CR-002)", () => {
+  const HUE_NAMES = ["red", "yellow", "green", "cyan", "blue", "magenta"] as const;
+
+  it("knows the palette's categories and the theme's tokens", () => {
+    expect(PALETTE_CATEGORIES.map((name) => `--wb-syntax-c-${name}`)).toEqual(
+      CATEGORY_IDS.map(categoryVariable),
+    );
+    const tokens = PALETTE_KEYS.filter((key) => key.startsWith("syntax")).map(cssVariable);
+    expect(THEME_TOKENS.map((name) => `--wb-syntax-${name}`)).toEqual(tokens);
+  });
+
+  it.each(BUNDLED_THEMES.map((theme) => [theme.name, theme] as const))(
+    "%s: red is red and green is green",
+    (_name, theme) => {
+      const vars = new Map(PALETTE_KEYS.map((key) => [cssVariable(key), theme.palette[key]]));
+      const colors = terminalColors(theme.type, (name) => vars.get(name) ?? "");
+      let fromTheme = 0;
+      for (const name of HUE_NAMES) {
+        if (colors[name] === ANSI[theme.type][name]) continue;
+        fromTheme++;
+        expect([...vars.values()]).toContain(colors[name]);
+        expect(hueDistance(hueOf(colors[name])!, HUES[name]), name).toBeLessThanOrEqual(HUE_LIMIT);
+      }
+      expect(fromTheme).toBeGreaterThanOrEqual(2);
+      expect(new Set(HUE_NAMES.map((name) => colors[name])).size).toBe(6);
+    },
+  );
+
+  it("an open terminal follows a palette at once", async () => {
+    target = document.createElement("div");
+    document.body.appendChild(target);
+    app = mount(Workbench, {
+      target,
+      props: { info, error: null, store: createLayoutStore(), log: () => {}, mac: false },
+    });
+    await painted();
+    for (let i = 0; i < 6; i++) await new Promise((r) => setTimeout(r, 0));
+    const host = q('[data-testid="terminal-host"]') as HTMLElement & {
+      screen: { options: { theme: { green: string } } };
+    };
+    const before = host.screen.options.theme;
+    const style = document.createElement("style");
+    document.head.appendChild(style);
+    style.textContent = ":root { --wb-syntax-c-string: #12a345; }";
+    await vi.waitFor(() => expect(host.screen.options.theme.green).toBe("#12a345"));
+    const during = host.screen.options.theme;
+    // A style sheet that changes no color changes nothing in the terminal.
+    const other = document.createElement("style");
+    other.textContent = ".unrelated { top: 0; }";
+    document.head.appendChild(other);
+    await new Promise((r) => setTimeout(r, 10));
+    expect(host.screen.options.theme).toBe(during);
+    style.remove();
+    other.remove();
+    await vi.waitFor(() => expect(host.screen.options.theme).toEqual(before));
   });
 });

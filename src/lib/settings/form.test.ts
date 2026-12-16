@@ -76,6 +76,7 @@ describe("buildRows", () => {
         false,
       ],
       ["explorer.showHiddenFiles", "checkbox", "Show hidden files", true, false],
+      ["terminal.colorText", "checkbox", "Terminal: color the text", true, false],
       ["outline.followCursor", "checkbox", "Outline: follow cursor", true, false],
     ]);
     expect(rows[0]!.options).toEqual([
@@ -135,6 +136,7 @@ describe("filterRows", () => {
         "files.suggestSaveFormat",
         "files.watcherExclude",
         "explorer.showHiddenFiles",
+        "terminal.colorText",
         "outline.followCursor",
       ],
     ],
@@ -156,6 +158,7 @@ describe("filterRows", () => {
         "files.suggestSaveFormat",
         "files.watcherExclude",
         "explorer.showHiddenFiles",
+        "terminal.colorText",
         "outline.followCursor",
       ],
     ],

@@ -9,6 +9,8 @@
   "command.workbench.action.terminal.clear": "Clear",
   "command.workbench.action.terminal.kill": "Kill the Active Terminal",
   "command.workbench.action.terminal.focusFind": "Find",
+  "settings.terminal.colorText.title": "Terminal: color the text",
+  "settings.terminal.colorText": "Color the typed command and the output of programs that give no color, with the syntax palette and the theme: commands, options, strings, paths, links, numbers, errors and warnings. The text itself does not change; full-screen programs are left as they are.",
   "terminal.tabs": "Open terminals",
   "terminal.tab": "Terminal {n}",
   "terminal.new": "New Terminal ({keys})",

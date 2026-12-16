@@ -28,6 +28,7 @@
   import { workspace } from "./lib/workspace/workspace";
   import { setShowHidden } from "./lib/explorer/options.svelte";
   import { setFollowCursor } from "./lib/outline/options.svelte";
+  import { COLOR_TEXT_SETTING, setColorText } from "./lib/terminal/options.svelte";
   import { setWatchExclude, WATCH_EXCLUDE_SETTING } from "./app/watch";
   import { associations, ASSOCIATIONS_SETTING, learning, LEARNING_SETTING } from "./lib/languages";
   import { SAVE_FORMAT_SETTING, suggestSaveFormat } from "./lib/editor/save-format";
@@ -89,6 +90,8 @@
       "explorer.showHiddenFiles": { setSetting: setShowHidden },
       // The Outline follows the cursor (m1-outline-json-xml).
       "outline.followCursor": { setSetting: setFollowCursor },
+      // The terminal colors its text (m1-terminal-panel CR-002).
+      [COLOR_TEXT_SETTING]: { setSetting: setColorText },
       // Folders file watching skips (m1-file-watching).
       [WATCH_EXCLUDE_SETTING]: { setSetting: setWatchExclude },
       // Learning from language corrections (m1-language-registry).

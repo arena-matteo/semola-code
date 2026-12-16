@@ -541,6 +541,8 @@
   "command.workbench.action.terminal.clear": "Pulisci",
   "command.workbench.action.terminal.kill": "Chiudi il terminale attivo",
   "command.workbench.action.terminal.focusFind": "Cerca",
+  "settings.terminal.colorText.title": "Terminale: colora il testo",
+  "settings.terminal.colorText": "Colora il comando scritto e l'output dei programmi che non danno colori, con la palette di sintassi e il tema: comandi, opzioni, stringhe, percorsi, link, numeri, errori e avvisi. Il testo in sé non cambia; i programmi a tutto schermo restano come sono.",
   "terminal.tabs": "Terminali aperti",
   "terminal.tab": "Terminale {n}",
   "terminal.new": "Nuovo terminale ({keys})",
