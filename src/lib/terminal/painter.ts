@@ -2,7 +2,7 @@
 // decorations: they change how cells look, never the text, so copy, find and the log get what they
 // always got. Only cells the program left uncolored; only the normal screen, never the alternate
 // one of full-screen programs (vim, less). What to color is highlight.ts's.
-import type { IBufferCell, IDecoration, IDisposable, IMarker, Terminal } from "@xterm/xterm";
+import type { IBufferCell, IDecoration, IMarker, Terminal } from "@xterm/xterm";
 import { commandParts, LINE_LIMIT, outputParts, type TextKind } from "./highlight";
 
 export type TextColors = Readonly<Record<TextKind, string>>;
@@ -19,13 +19,19 @@ interface Painted {
   /** On its first row. */
   marker: IMarker;
   signature: string;
-  things: IDisposable[];
+  /** The markers of its other rows. */
+  rows: IMarker[];
+  decorations: IDecoration[];
 }
 
-/** Where the user started typing: the prompt ends there. */
+/** A typed command: where it starts in its line, and what stood before it then. */
 interface Command {
+  /** On the line's first row. */
   marker: IMarker;
-  column: number;
+  /** In cells from the start of the line, over its rows. */
+  start: number;
+  /** The line is this command only while it still begins with this text. */
+  prompt: string;
   /** Enter has not been pressed yet. */
   open: boolean;
 }
@@ -33,6 +39,8 @@ interface Command {
 const COMMANDS_KEPT = 200;
 /** Enter, Ctrl+C and Ctrl+D. */
 const ENDS = ["\r", "\u0003", "\u0004"];
+/** What xterm answers by itself after ESC (device, cursor and mode reports, focus, mouse, colors). */
+const AUTOMATIC = /^(?:[\]P]|\[(?:[IO]$|[M<]|[?>=]?[\d;]*\$?[cnRtxy]$))/;
 /** One cell per UTF-16 unit: offsets in the text are columns. */
 const PLAIN = /^[\x20-\x7e\u00a0-\u02ff\u0370-\u052f\u2010-\u2027]*$/;
 
@@ -53,19 +61,45 @@ export function createPainter(term: Terminal, colors: TextColors, enabled = true
   /** When the last output came: once it is over (scrolling back) nothing has to wait. */
   let written = -Infinity;
   const running = () => performance.now() - written < OUTPUT_GAP_MS;
-  /** The column kept over Ctrl+L, which draws the prompt again elsewhere. */
-  let kept: number | null = null;
+  /** Keys pressed before there is a prompt: the shell shows them after it. */
+  let ahead = "";
+  /** While true every decoration has the same line for xterm: see `clear`. */
+  let flat = false;
   const cell: IBufferCell = term.buffer.active.getNullCell();
 
   const normal = () => term.buffer.active.type === "normal";
 
+  /**
+   * The marker given to a decoration. xterm keeps the decorations sorted by line and looks them up
+   * there to remove them; one whose marker died (line -1) is not found, stays for ever and hides
+   * others. So the decorations do not follow a marker's end by themselves: the next pass sees it
+   * and removes them all.
+   */
+  const rowOf = (marker: IMarker): IMarker => ({
+    id: marker.id,
+    isDisposed: false,
+    get line() {
+      return flat ? 0 : marker.line;
+    },
+    onDispose: () => ({ dispose: () => undefined }),
+    dispose: () => undefined,
+  });
+
   function drop(line: Painted): void {
     painted.delete(line.marker);
-    line.things.forEach((thing) => thing.dispose());
+    // The decorations first: xterm finds them by their marker's line.
+    line.decorations.forEach((decoration) => decoration.dispose());
+    line.rows.forEach((marker) => marker.dispose());
     line.marker.dispose();
   }
 
-  const clear = () => [...painted.values()].forEach(drop);
+  /** Removes every decoration, also when dead markers have put xterm's list out of order. */
+  function clear(): void {
+    flat = true;
+    for (const line of painted.values()) line.decorations.forEach((each) => each.dispose());
+    flat = false;
+    [...painted.values()].forEach((line) => drop({ ...line, decorations: [] }));
+  }
 
   function soon(): void {
     if (enabled && !disposed)
@@ -102,40 +136,81 @@ export function createPainter(term: Terminal, colors: TextColors, enabled = true
     return { text: walked.trimEnd(), cellOf: (i) => cells[i] ?? end * term.cols };
   }
 
+  function indexAt(text: string, cellOf: (i: number) => number, start: number): number {
+    let i = 0;
+    while (i < text.length && cellOf(i) < start) i++;
+    return i;
+  }
+
+  /** The cell last read has no color of the program's. */
+  const plain = () => Boolean(cell.isFgDefault() && cell.isBgDefault() && !cell.isInverse());
+
   /** Whether the program gave no color to the cells `from`..`to` of row `y`. */
   function uncolored(y: number, from: number, to: number): boolean {
     const line = term.buffer.active.getLine(y);
-    for (let x = from; x < to; x++)
-      if (!line?.getCell(x, cell)?.isFgDefault() || cell.isInverse()) return false;
+    for (let x = from; x < to; x++) if (!line?.getCell(x, cell) || !plain()) return false;
     return line !== undefined;
   }
+
+  /** Where the program's colors change in a line: part of what makes it a different line. */
+  function colorsOf(first: number, last: number): string {
+    let out = "";
+    let was = true;
+    for (let y = first; y <= last; y++) {
+      const line = term.buffer.active.getLine(y);
+      for (let x = 0; line && x < term.cols; x++) {
+        if (!line.getCell(x, cell) || plain() === was) continue;
+        was = !was;
+        out += `${(y - first) * term.cols + x},`;
+      }
+    }
+    return out;
+  }
+
+  const lastRow = (y: number) => {
+    while (term.buffer.active.getLine(y + 1)?.isWrapped) y++;
+    return y;
+  };
+
+  /** The text of a line before its cell `start`. */
+  function textBefore(first: number, start: number): string {
+    if (start > LINE_LIMIT) return "";
+    const last = Math.min(lastRow(first), first + Math.floor(start / term.cols));
+    const { text, cellOf } = readLine(first, last);
+    return text.slice(0, indexAt(text, cellOf, start));
+  }
+
+  const offset = (y: number) => y - term.buffer.active.baseY - term.buffer.active.cursorY;
 
   /** Paints a line if it changed; true when it did. */
   function paintLine(first: number, last: number, command: Command | undefined): boolean {
     const { cols } = term;
-    const { text, cellOf } = readLine(first, last);
-    const typedAt =
-      command === undefined ? -1 : (command.marker.line - first) * cols + command.column;
-    const signature = `${cols} ${typedAt} ${text}`;
     const old = [...painted.values()].find((line) => line.marker.line === first);
+    // Told by its rows, before reading it: a line can be as long as the whole scrollback.
+    if ((last - first) * cols > 2 * LINE_LIMIT) {
+      if (old) drop(old);
+      return false;
+    }
+    const { text, cellOf } = readLine(first, last);
+    const from = command ? indexAt(text, cellOf, command.start) : 0;
+    const typed = command !== undefined && text.slice(0, from).trimEnd() === command.prompt;
+    const signature = `${cols} ${typed ? from : -1} ${colorsOf(first, last)} ${text}`;
     if (old?.signature === signature) return false;
     if (old) drop(old);
     if (text.trim() === "") return old !== undefined;
-    const offset = (y: number) => y - term.buffer.active.baseY - term.buffer.active.cursorY;
     const marker = term.registerMarker(offset(first));
     if (!marker) return true;
-    const line: Painted = { marker, signature, things: [] };
+    const line: Painted = { marker, signature, rows: [], decorations: [] };
     painted.set(marker, line);
     if (text.length > LINE_LIMIT) return true;
 
-    let from = 0;
-    if (typedAt !== -1) while (from < text.length && cellOf(from) < typedAt) from++;
-    const parts = typedAt === -1 ? outputParts(text) : commandParts(text.slice(from));
+    const parts = typed ? commandParts(text.slice(from)) : outputParts(text);
+    const at = typed ? from : 0;
     const rows = new Map<number, IMarker>([[first, marker]]);
     for (const part of parts) {
-      const begin = cellOf(part.start + from);
-      const end = part.end + from < text.length ? cellOf(part.end + from) : cellOf(text.length);
-      const stop = Math.max(begin + 1, Math.min(end, cellOf(part.end + from - 1) + 2));
+      const begin = cellOf(part.start + at);
+      const end = part.end + at < text.length ? cellOf(part.end + at) : cellOf(text.length);
+      const stop = Math.max(begin + 1, Math.min(end, cellOf(part.end + at - 1) + 2));
       // A part that wraps is painted on each of its rows.
       for (let y = first + Math.floor(begin / cols); y <= last; y++) {
         const start = (y - first) * cols;
@@ -147,16 +222,16 @@ export function createPainter(term: Terminal, colors: TextColors, enabled = true
           row = term.registerMarker(offset(y));
           if (!row) continue;
           rows.set(y, row);
-          line.things.push(row);
+          line.rows.push(row);
         }
         const decoration: IDecoration | undefined = term.registerDecoration({
-          marker: row,
+          marker: rowOf(row),
           x,
           width: until - x,
           foregroundColor: colors[part.kind],
           layer: "bottom",
         });
-        if (decoration) line.things.push(decoration);
+        if (decoration) line.decorations.push(decoration);
       }
     }
     return true;
@@ -166,6 +241,12 @@ export function createPainter(term: Terminal, colors: TextColors, enabled = true
   function paint(): void {
     timer = undefined;
     if (disposed || !enabled || !normal()) return;
+    for (const { marker, rows } of painted.values())
+      if (marker.isDisposed || rows.some((row) => row.isDisposed)) {
+        clear();
+        break;
+      }
+    follow();
     const buffer = term.buffer.active;
     const top = firstRow(buffer.viewportY);
     const bottom = Math.min(buffer.length, buffer.viewportY + term.rows) - 1;
@@ -175,8 +256,7 @@ export function createPainter(term: Terminal, colors: TextColors, enabled = true
     const seen = new Set<number>();
     let changed = 0;
     for (let y = top; y <= bottom;) {
-      let last = y;
-      while (buffer.getLine(last + 1)?.isWrapped) last++;
+      const last = lastRow(y);
       if (paintLine(y, last, commandAt.get(y))) changed++;
       seen.add(y);
       y = last + 1;
@@ -186,28 +266,58 @@ export function createPainter(term: Terminal, colors: TextColors, enabled = true
     busy = running() && changed > term.rows / 2 ? busy + 1 : 0;
   }
 
-  /** Notes where a command starts: the cursor, when its first key is pressed. */
+  const cursorLine = () => firstRow(term.buffer.active.baseY + term.buffer.active.cursorY);
+
+  /**
+   * A shell draws the prompt and what was typed again on another line (Tab with several answers,
+   * Ctrl+L, Clear): the open command goes there. False when the cursor is on some other text.
+   */
+  function follow(): boolean {
+    const command = commands.at(-1);
+    if (!command?.open) return false;
+    const first = cursorLine();
+    if (!command.marker.isDisposed && command.marker.line === first) return true;
+    if (textBefore(first, command.start).trimEnd() !== command.prompt) return false;
+    const marker = term.registerMarker(offset(first));
+    if (!marker) return false;
+    commands.push({ ...command, marker });
+    command.open = false;
+    return true;
+  }
+
+  /** Notes where a command starts: the cursor, when its first key is pressed after a prompt. */
   function typed(data: string): void {
-    if (!normal()) return;
-    const buffer = term.buffer.active;
-    let current = commands.at(-1);
-    const here = () => firstRow(buffer.baseY + buffer.cursorY);
-    if (current?.open && (current.marker.isDisposed || firstRow(current.marker.line) !== here()))
-      current.open = false;
-    if (data === "\f") {
-      kept = current?.open ? current.column : null;
-      return;
-    }
-    if (!current?.open && data !== "\r") {
-      const marker = term.registerMarker(0);
+    if (!normal() || (data.startsWith("\u001b") && AUTOMATIC.test(data.slice(1)))) return;
+    const ends = ENDS.some((key) => data.includes(key));
+    if (!follow()) {
+      const last = commands.at(-1);
+      if (last) last.open = false;
+      const first = cursorLine();
+      const { cursorX, cursorY, baseY } = term.buffer.active;
+      let start = (baseY + cursorY - first) * term.cols + cursorX;
+      let prompt = textBefore(first, start);
+      if (ahead !== "" && prompt.endsWith(ahead)) {
+        prompt = prompt.slice(0, -ahead.length);
+        start -= ahead.length;
+      }
+      if (prompt.trim() === "") {
+        ahead = ends ? "" : ahead + data;
+        return;
+      }
+      ahead = "";
+      if (data === "\r") return;
+      const marker = term.registerMarker(offset(first));
       if (!marker) return;
-      current = { marker, column: kept ?? buffer.cursorX, open: true };
-      commands.push(current);
-      if (commands.length > COMMANDS_KEPT) commands.shift()!.marker.dispose();
+      commands.push({ marker, start, prompt: prompt.trimEnd(), open: true });
     }
-    kept = null;
+    while (commands.length > COMMANDS_KEPT) commands.shift()!.marker.dispose();
     // The next key starts another command.
-    if (current && ENDS.some((key) => data.includes(key))) current.open = false;
+    if (ends) commands.at(-1)!.open = false;
+  }
+
+  function forgetCommands(): void {
+    commands.splice(0).forEach((command) => command.marker.dispose());
+    ahead = "";
   }
 
   const listeners = [
@@ -219,6 +329,12 @@ export function createPainter(term: Terminal, colors: TextColors, enabled = true
     term.onRender(soon),
     term.onScroll(soon),
     term.onResize(soon),
+    // A reset gives new screens, where the old lines' markers would mean other lines.
+    term.parser.registerEscHandler({ final: "c" }, () => {
+      clear();
+      forgetCommands();
+      return false;
+    }),
     term.buffer.onBufferChange(() => {
       // The decorations belong to the normal screen's rows: none may show on the other one.
       clear();
@@ -247,7 +363,7 @@ export function createPainter(term: Terminal, colors: TextColors, enabled = true
       clearTimeout(timer);
       listeners.forEach((listener) => listener.dispose());
       clear();
-      commands.splice(0).forEach((command) => command.marker.dispose());
+      forgetCommands();
     },
   };
 }

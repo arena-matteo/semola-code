@@ -1,0 +1,17 @@
+CR-002 revision 6, R2: the speed of the coloring after the fixes. Measured on 2026-12-16 as in Q3.speed.txt: the
+owner's PC (Linux), WebKitGTK 4.1, the real xterm (130x30, 5000 lines kept), 12 MB of output; then one line
+of 510 KB, wrapped over 3900 rows, scrolled 30 times.
+
+run 1, coloring off: flood 12 MB in 12446 ms = 1.0 MB/s, longest frame gap 29 ms; passes 0, avg 0.00 ms, max 0.0 ms
+run 1, coloring on: flood 12 MB in 12840 ms = 0.9 MB/s, longest frame gap 67 ms; passes 57, avg 2.47 ms, max 8.0 ms
+run 2, coloring off: flood 12 MB in 12147 ms = 1.0 MB/s, longest frame gap 26 ms; passes 0, avg 0.00 ms, max 0.0 ms
+run 2, coloring on: flood 12 MB in 12835 ms = 0.9 MB/s, longest frame gap 53 ms; passes 57, avg 1.96 ms, max 11.0 ms
+run 3, coloring off: flood 12 MB in 12605 ms = 1.0 MB/s, longest frame gap 31 ms; passes 0, avg 0.00 ms, max 0.0 ms
+run 3, coloring on: flood 12 MB in 13334 ms = 0.9 MB/s, longest frame gap 64 ms; passes 58, avg 2.19 ms, max 6.0 ms
+new code: one line of 510 KB, 30 scrolls: passes 30, avg 0.47 ms, max 1.0 ms
+code of revision 5: one line of 510 KB, 30 scrolls: passes 30, avg 47.83 ms, max 147.0 ms
+
+Output of 12 MB: 12.40 s without coloring, 13.00 s with it: 5% more (limit 10%). Longest pass 11 ms (limit 16).
+The huge line: from 47.83 ms on average and 147 at most to 0.47 and 1.0.
+The look was checked in Semola Classic light and Gruvbox dark: the same as in Q3, the text copied too.
+Not measured on macOS and Windows.

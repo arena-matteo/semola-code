@@ -26,7 +26,7 @@ export interface TextPart {
 /** Longer lines (minified files, data) are left alone. */
 export const LINE_LIMIT = 2000;
 
-type Rule = readonly [TextKind, RegExp];
+type Rule = readonly [TextKind | ((text: string) => TextKind), RegExp];
 
 const LINK = /\bhttps?:\/\/[^\s"'<>`]*[^\s"'<>`.,;:!?)\]}]/g;
 
@@ -34,23 +34,31 @@ const LINK = /\bhttps?:\/\/[^\s"'<>`]*[^\s"'<>`.,;:!?)\]}]/g;
 const OUTPUT: readonly Rule[] = [
   ["link", LINK],
   ["string", /"(?:[^"\\]|\\.)*"|(?<!\w)'(?:[^'\\]|\\.)*'(?!\w)/g],
-  ["path", /(?<![\w:/.~-])(?:~|\.{1,2})?(?:\/[\w.@+~-]+)+\/?(?::\d+(?::\d+)?)?/g],
-  ["path", /(?<![\w:/.@-])[\w.@-]*[A-Za-z_][\w.@-]*(?:\/[\w.@+-]+)+(?::\d+(?::\d+)?)?/g],
+  [
+    "path",
+    /(?<![\p{L}\p{M}\p{N}_:/.~-])(?:~|\.{1,2})?(?:\/[\p{L}\p{M}\p{N}_.@+~-]+)+\/?(?::\d+(?::\d+)?)?/gu,
+  ],
+  [
+    "path",
+    /(?<![\p{L}\p{M}\p{N}_:/.@-])[\p{N}.@-]*[\p{L}_][\p{L}\p{M}\p{N}_.@-]*(?:\/[\p{L}\p{M}\p{N}_.@+-]+)+(?::\d+(?::\d+)?)?/gu,
+  ],
   ["error", /\b(?:errors?|failed|failures?|fatal|panicked|exception|denied|not found)\b/gi],
   ["warning", /\b(?:warnings?|warn|deprecated)\b/gi],
   ["success", /\b(?:ok|passed|success|successful|successfully|succeeded)\b/gi],
   ["number", /(?<![\w.:/-])-?\d+(?:[.,:]\d+)*(?:%|[kKMGT]i?B?|B|ms|s|m|h)?(?![\w/])/g],
 ];
 
+/** Strings and comments in one pass: a `#` in quotes is text, a quote in a comment too. */
+const STRING_OR_COMMENT = /"(?:[^"\\]|\\.)*(?:"|$)|'[^']*(?:'|$)|(?<!\S)#.*$/g;
+
 const SHELL: readonly Rule[] = [
-  ["comment", /(?<!\S)#.*$/g],
-  ["string", /"(?:[^"\\]|\\.)*(?:"|$)|'[^']*(?:'|$)/g],
+  [(text) => (text.startsWith("#") ? "comment" : "string"), STRING_OR_COMMENT],
   ["link", LINK],
   ["variable", /\$(?:\w+|\{[^}]*\}?|[?!#@*$])/g],
   ["operator", /\|\||&&|\d?>>?(?:&\d)?|[|;<&]/g],
   ["option", /(?<=\s)--?[A-Za-z][\w-]*/g],
   ["path", /(?<=\s|=|^|>|<)(?:~|\.{1,2})?\/[^\s"'|;&<>]*/g],
-  ["path", /(?<=\s|=|>|<)[\w.@-]+(?:\/[\w.@+-]+)+\/?/g],
+  ["path", /(?<=\s|=|>|<)[\p{L}\p{M}\p{N}_.@-]+(?:\/[\p{L}\p{M}\p{N}_.@+-]+)+\/?/gu],
   ["number", /(?<=\s|=)\d+(?:\.\d+)?(?=\s|$)/g],
 ];
 
@@ -66,7 +74,7 @@ function scan(text: string, rules: readonly Rule[]): { parts: TextPart[]; taken:
       const end = start + match[0].length;
       if (taken.subarray(start, end).some(Boolean)) continue;
       taken.fill(1, start, end);
-      parts.push({ start, end, kind });
+      parts.push({ start, end, kind: typeof kind === "string" ? kind : kind(match[0]) });
     }
   }
   return { parts, taken };
