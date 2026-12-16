@@ -33,3 +33,7 @@ On macOS a killed shell was still alive after 60 s: the app sends only a hang-up
 Found by the CI of PR #80, not by the owner. Told of the hang, of what is certain and what is only likely, and asked about merging PR #80 first and planning this change before the one on the terminal panel's resize:
 
 > confermo
+
+The macOS CI of PR #81 showed that the 1 s limit of closing the app is too short. Proposed: 3 s, only a limit, in a revision 5 of the plan:
+
+> approvo
