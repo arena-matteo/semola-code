@@ -373,6 +373,62 @@ mod tests {
         assert!(t.is_empty());
     }
 
+    /// A program that never ends, whatever it is sent (CR-002).
+    #[derive(Debug)]
+    struct Endless;
+
+    impl ChildKiller for Endless {
+        fn kill(&mut self) -> std::io::Result<()> {
+            Ok(())
+        }
+        fn clone_killer(&self) -> Box<dyn ChildKiller + Send + Sync> {
+            Box::new(Endless)
+        }
+    }
+
+    impl Child for Endless {
+        fn try_wait(&mut self) -> std::io::Result<Option<portable_pty::ExitStatus>> {
+            Ok(None)
+        }
+        fn wait(&mut self) -> std::io::Result<portable_pty::ExitStatus> {
+            loop {
+                std::thread::park();
+            }
+        }
+        fn process_id(&self) -> Option<u32> {
+            None
+        }
+        #[cfg(windows)]
+        fn as_raw_handle(&self) -> Option<std::os::windows::io::RawHandle> {
+            None
+        }
+    }
+
+    #[test]
+    fn kill_all_returns_when_a_program_never_ends() {
+        let (end, told) = mpsc::channel();
+        let session = Arc::new(Session {
+            master: Mutex::new(None),
+            writer: Mutex::new(None),
+            killer: Mutex::new(Box::new(Endless)),
+            gate: FlowGate::default(),
+            end,
+            ended: Mutex::new(false),
+            ended_changed: Condvar::new(),
+        });
+        let terminals = Terminals::default();
+        lock(&terminals.sessions).insert("t1".into(), Arc::clone(&session));
+        // Both threads outlive a failing test; the process ends them.
+        std::thread::spawn(move || session.collect(&mut Endless, &told));
+        let (done, returned) = mpsc::channel();
+        std::thread::spawn(move || done.send(terminals.kill_all()));
+        assert_eq!(
+            returned.recv_timeout(2 * KILL_ALL_WAIT),
+            Ok(1),
+            "kill_all has a limit"
+        );
+    }
+
     #[test]
     fn output_serializes_with_a_kind() {
         let data = serde_json::to_string(&Output::Data { data: "hi".into() }).unwrap();
