@@ -1,0 +1,541 @@
+{
+  "phase": "baseline",
+  "suite_id": "terminal-panel",
+  "command": "bash WORKFLOW_HANDOFFS/m1-terminal-panel/change/checks/run_suite.sh",
+  "executed_at": "2026-12-16T17:28:48Z",
+  "workspace_ref": "789572be994778dda0f4423ea6b551979012d73c",
+  "tests": [
+    {
+      "id": "src/app/layout/workbench-layout.test.ts > workbench layout > shows the five regions and two accessible splitters",
+      "status": "PASS"
+    },
+    {
+      "id": "src/app/layout/workbench-layout.test.ts > workbench layout > the activity bar toggles the side bar and switches views",
+      "status": "PASS"
+    },
+    {
+      "id": "src/app/layout/workbench-layout.test.ts > workbench layout > status-bar buttons and the panel close button toggle the regions",
+      "status": "PASS"
+    },
+    {
+      "id": "src/app/layout/workbench-layout.test.ts > workbench layout > panel tabs select their view",
+      "status": "PASS"
+    },
+    {
+      "id": "src/app/layout/workbench-layout.test.ts > workbench layout > splitters move with the keyboard within the limits and reset on double click",
+      "status": "PASS"
+    },
+    {
+      "id": "src/app/layout/workbench-layout.test.ts > workbench layout > splitters follow a pointer drag",
+      "status": "PASS"
+    },
+    {
+      "id": "src/app/layout/workbench-layout.test.ts > workbench layout > shows the data directory, its portability and warnings",
+      "status": "PASS"
+    },
+    {
+      "id": "src/app/layout/workbench-layout.test.ts > workbench layout > shows an app-info error and no portability item",
+      "status": "PASS"
+    },
+    {
+      "id": "src/app/layout/workbench-layout.test.ts > workbench layout > Ctrl+B and Ctrl+J toggle the regions from anywhere and log it",
+      "status": "PASS"
+    },
+    {
+      "id": "src/app/layout/workbench-layout.test.ts > workbench layout > uses Cmd on macOS, in shortcuts and titles",
+      "status": "PASS"
+    },
+    {
+      "id": "src/app/layout/workbench-layout.test.ts > workbench layout > logs one resize per gesture, not per pointer move",
+      "status": "PASS"
+    },
+    {
+      "id": "src/app/layout/workbench-layout.test.ts > workbench layout > stops listening to shortcuts once unmounted",
+      "status": "PASS"
+    },
+    {
+      "id": "src/app/layout/workbench-layout.test.ts > workbench layout > Xcode-like details: tinted activity icons and a colored portability dot",
+      "status": "PASS"
+    },
+    {
+      "id": "src/app/terminal-workbench.test.ts > terminal in the workbench > is not started while the panel shows Output",
+      "status": "PASS"
+    },
+    {
+      "id": "src/app/terminal-workbench.test.ts > terminal in the workbench > waits for the first paint, then stays mounted, hidden, when the panel is hidden",
+      "status": "PASS"
+    },
+    {
+      "id": "src/app/terminal-workbench.test.ts > terminal in the workbench > binds Ctrl+` to Toggle Terminal on every system",
+      "status": "PASS"
+    },
+    {
+      "id": "src/app/terminal-workbench.test.ts > several terminals in the workbench (CR-001) > starts with one tab; Ctrl+Shift+` and + open others, with the keyboard",
+      "status": "PASS"
+    },
+    {
+      "id": "src/app/terminal-workbench.test.ts > several terminals in the workbench (CR-001) > each keeps its own shell and text; a hidden one goes on working",
+      "status": "PASS"
+    },
+    {
+      "id": "src/app/terminal-workbench.test.ts > several terminals in the workbench (CR-001) > closing a tab ends its shell only; the neighbor is shown",
+      "status": "PASS"
+    },
+    {
+      "id": "src/app/terminal-workbench.test.ts > several terminals in the workbench (CR-001) > closing the last one hides the panel; showing it again opens a new one",
+      "status": "PASS"
+    },
+    {
+      "id": "src/app/terminal-workbench.test.ts > several terminals in the workbench (CR-001) > a shell that ends keeps its tab; a key starts a new one there (owner's decision)",
+      "status": "PASS"
+    },
+    {
+      "id": "src/app/terminal-workbench.test.ts > several terminals in the workbench (CR-001) > switches Terminal and Output in a column of icons, with their names and the keyboard",
+      "status": "PASS"
+    },
+    {
+      "id": "src/app/terminal-workbench.test.ts > several terminals in the workbench (CR-001) > shows the tabs with the Terminal tab only, and Clear and Kill act on the active one",
+      "status": "PASS"
+    },
+    {
+      "id": "src/app/terminal-workbench.test.ts > several terminals in the workbench (CR-001) > asks for the folder when the workspace has several; Esc opens nothing",
+      "status": "PASS"
+    },
+    {
+      "id": "src/app/terminal-workbench.test.ts > several terminals in the workbench (CR-001) > with one folder opens there without asking",
+      "status": "PASS"
+    },
+    {
+      "id": "src/app/terminal-workbench.test.ts > several terminals in the workbench (CR-001) > Ctrl+PageDown and Ctrl+PageUp inside the terminal change terminal, not file",
+      "status": "PASS"
+    },
+    {
+      "id": "src/app/terminal-workbench.test.ts > several terminals in the workbench (CR-001) > the commands rename the active terminal and move between terminals",
+      "status": "PASS"
+    },
+    {
+      "id": "src/app/terminal-workbench.test.ts > the terminal's colors with the app's themes and palettes (CR-002) > knows the palette's categories and the theme's tokens",
+      "status": "PASS"
+    },
+    {
+      "id": "src/app/terminal-workbench.test.ts > the terminal's colors with the app's themes and palettes (CR-002) > Semola Classic Light: red is red and green is green",
+      "status": "PASS"
+    },
+    {
+      "id": "src/app/terminal-workbench.test.ts > the terminal's colors with the app's themes and palettes (CR-002) > Semola Classic Dark: red is red and green is green",
+      "status": "PASS"
+    },
+    {
+      "id": "src/app/terminal-workbench.test.ts > the terminal's colors with the app's themes and palettes (CR-002) > Semola Light: red is red and green is green",
+      "status": "PASS"
+    },
+    {
+      "id": "src/app/terminal-workbench.test.ts > the terminal's colors with the app's themes and palettes (CR-002) > Semola Dark: red is red and green is green",
+      "status": "PASS"
+    },
+    {
+      "id": "src/app/terminal-workbench.test.ts > the terminal's colors with the app's themes and palettes (CR-002) > GitHub Style Light: red is red and green is green",
+      "status": "PASS"
+    },
+    {
+      "id": "src/app/terminal-workbench.test.ts > the terminal's colors with the app's themes and palettes (CR-002) > GitHub Style Dark: red is red and green is green",
+      "status": "PASS"
+    },
+    {
+      "id": "src/app/terminal-workbench.test.ts > the terminal's colors with the app's themes and palettes (CR-002) > Solarized Style Light: red is red and green is green",
+      "status": "PASS"
+    },
+    {
+      "id": "src/app/terminal-workbench.test.ts > the terminal's colors with the app's themes and palettes (CR-002) > Solarized Style Dark: red is red and green is green",
+      "status": "PASS"
+    },
+    {
+      "id": "src/app/terminal-workbench.test.ts > the terminal's colors with the app's themes and palettes (CR-002) > Modern Light: red is red and green is green",
+      "status": "PASS"
+    },
+    {
+      "id": "src/app/terminal-workbench.test.ts > the terminal's colors with the app's themes and palettes (CR-002) > Modern Dark: red is red and green is green",
+      "status": "PASS"
+    },
+    {
+      "id": "src/app/terminal-workbench.test.ts > the terminal's colors with the app's themes and palettes (CR-002) > Gruvbox Style Light: red is red and green is green",
+      "status": "PASS"
+    },
+    {
+      "id": "src/app/terminal-workbench.test.ts > the terminal's colors with the app's themes and palettes (CR-002) > Gruvbox Style Dark: red is red and green is green",
+      "status": "PASS"
+    },
+    {
+      "id": "src/app/terminal-workbench.test.ts > the terminal's colors with the app's themes and palettes (CR-002) > an open terminal follows a palette at once",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/terminal/color-text.test.ts > terminal.colorText > is on unless it is false",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/terminal/color-text.test.ts > terminal.colorText > changes every open terminal at once, and the next ones start with it",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/terminal/color-text.test.ts > terminal.colorText > a terminal opens all the same when the colors cannot start",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/terminal/commands.test.ts > terminal commands > Toggle Terminal shows and focuses it, or hides the panel when the terminal has the keyboard",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/terminal/commands.test.ts > terminal commands > Clear and Kill act on the view, and only once a terminal exists",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/terminal/commands.test.ts > terminal commands > Find shows the terminal and opens its find bar",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/terminal/highlight.test.ts > the typed command > ls",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/terminal/highlight.test.ts > the typed command > ls -la --color=auto src",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/terminal/highlight.test.ts > the typed command > git commit -m \"fix: 2 errors\" --no-verify && npm test",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/terminal/highlight.test.ts > the typed command > cat /etc/hosts | grep -n 127 > ~/out.txt; echo done",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/terminal/highlight.test.ts > the typed command > FOO=1 BAR=x make -j 8",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/terminal/highlight.test.ts > the typed command > ./run.sh src/main.rs",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/terminal/highlight.test.ts > the typed command > echo $HOME ${USER} $?",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/terminal/highlight.test.ts > the typed command > curl -s https://example.com/a?b=1 2>&1",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/terminal/highlight.test.ts > the typed command > ls # rm -rf / && x",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/terminal/highlight.test.ts > the typed command > echo a#b",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/terminal/highlight.test.ts > the typed command > git commit -m \"wip && ls",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/terminal/highlight.test.ts > the typed command > ",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/terminal/highlight.test.ts > the typed command >    ",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/terminal/highlight.test.ts > the output > src/lib/a.ts:42:7 - error TS2345: Argument of type \"string\" is not assignable",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/terminal/highlight.test.ts > the output > warning: unused variable at ./src/main.rs:10",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/terminal/highlight.test.ts > the output >  Tests  1183 passed (1183) in 12.5s",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/terminal/highlight.test.ts > the output > see https://example.com/report?id=7.",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/terminal/highlight.test.ts > the output > (https://example.com/a)",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/terminal/highlight.test.ts > the output > drwxr-xr-x. 2 semola 4096 Dec 16 14:29 docs",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/terminal/highlight.test.ts > the output > bash: foo: command not found",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/terminal/highlight.test.ts > the output > /usr/bin/env ~/x ../y/z.txt",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/terminal/highlight.test.ts > the output > it's fine, don't worry",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/terminal/highlight.test.ts > the output > v1.2.3 abc123 and 5/7 of 80%",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/terminal/highlight.test.ts > the output > errorless okay",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/terminal/highlight.test.ts > the output > plain words only",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/terminal/highlight.test.ts > the output > leaves very long lines alone, and is quick on lines made to be slow",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/terminal/highlight.test.ts > the output > gives parts in order that never overlap",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/terminal/keys.test.ts > terminal keys (owner: as VS Code) > copies with Ctrl+Shift+C on Linux and Windows, Cmd+C on macOS, only with a selection",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/terminal/keys.test.ts > terminal keys (owner: as VS Code) > pastes with Ctrl+Shift+V, Cmd+V on macOS",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/terminal/keys.test.ts > terminal keys (owner: as VS Code) > sends Ctrl+C, Ctrl+V, Ctrl+B and Ctrl+R to the shell",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/terminal/keys.test.ts > terminal keys (owner: as VS Code) > opens the terminal's find with Ctrl+F, Cmd+F on macOS",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/terminal/keys.test.ts > terminal keys (owner: as VS Code) > leaves the listed app commands to the app",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/terminal/keys.test.ts > terminal keys (owner: as VS Code) > gives every Cmd shortcut to the app on macOS",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/terminal/painter.test.ts > the painter > colors the output, and the typed command from where the typing started",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/terminal/painter.test.ts > the painter > never changes the text",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/terminal/painter.test.ts > the painter > leaves what the program colored or inverted",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/terminal/painter.test.ts > the painter > reads a wrapped line as one, and paints a part on each of its rows",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/terminal/painter.test.ts > the painter > finds the right cells after wide characters and accents",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/terminal/painter.test.ts > the painter > does not touch full-screen programs; the colors come back after them",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/terminal/painter.test.ts > the painter > paints only the lines in view, and those scrolled back to",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/terminal/painter.test.ts > the painter > paints less often while a long output runs past, and its end all the same",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/terminal/painter.test.ts > the painter > paints a line again only when it changed",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/terminal/painter.test.ts > the painter > the setting turns it off and on at once; new colors paint again",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/terminal/painter.test.ts > the painter > Ctrl+C ends a command; Ctrl+L keeps where it started",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/terminal/painter.test.ts > the painter > leaves nothing behind when disposed",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/terminal/root.test.ts > the terminal's working folder > is the folder holding the active document, the innermost one",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/terminal/root.test.ts > the terminal's working folder > is the first folder when the document is elsewhere or none is open",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/terminal/root.test.ts > the terminal's working folder > skips missing folders and is none without folders",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/terminal/root.test.ts > the terminal's working folder > matches Windows paths without case and with either separator",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/terminal/session.test.ts > terminal session > starts in the working folder at the screen's size and logs the open",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/terminal/session.test.ts > terminal session > writes output and acknowledges it once written; sends input and sizes",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/terminal/session.test.ts > terminal session > acknowledges output that came before the spawn returned",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/terminal/session.test.ts > terminal session > after the end shows the line, and the next key starts a new shell (owner's decision)",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/terminal/session.test.ts > terminal session > kill ends the shell through Rust; dispose kills and writes nothing more",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/terminal/session.test.ts > terminal session > shows why the shell could not start, and a key tries again",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/terminal/session.test.ts > terminal session > is ready once per shell, after it runs and has shown output, in either order",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/terminal/terminal-tabs.test.ts > TerminalTabs > shows a tab per terminal, with its folder and whether its shell has ended",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/terminal/terminal-tabs.test.ts > TerminalTabs > selects with a click, closes with \u00d7 and the middle button, opens with +",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/terminal/terminal-tabs.test.ts > TerminalTabs > moves the focus with the arrows, Home and End, and closes with Delete",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/terminal/terminal-tabs.test.ts > TerminalTabs > scrolls sideways with the mouse wheel when the tabs do not fit",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/terminal/terminal-tabs.test.ts > TerminalTabs > has a menu: right click, Shift+F10 or the Menu key",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/terminal/terminal-tabs.test.ts > TerminalTabs > renames with F2, a double click or the menu: Enter confirms, Esc and leaving do not",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/terminal/terminal-view.test.ts > TerminalView > loads xterm with its addons on mount and starts the shell in the folder",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/terminal/terminal-view.test.ts > TerminalView > shows output and sends typed text to the shell",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/terminal/terminal-view.test.ts > TerminalView > types the debug e2e line once, after the shell's first output",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/terminal/terminal-view.test.ts > TerminalView > keeps copy and paste keys from the shell and lets other keys through",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/terminal/terminal-view.test.ts > TerminalView > opens links through openUrl only for what web-links finds",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/terminal/terminal-view.test.ts > TerminalView > finds forward with Enter and backward with Shift+Enter; Escape closes",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/terminal/terminal-view.test.ts > TerminalView > follows the theme and disposes xterm when unmounted",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/terminal/terminals.test.ts > the open terminals > opens each after the others, active, with the lowest free number",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/terminal/terminals.test.ts > the open terminals > closing the active one selects its right neighbor, else the left one",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/terminal/terminals.test.ts > the open terminals > closing another one keeps the active one; unknown keys change nothing",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/terminal/terminals.test.ts > the open terminals > remembers which shells have ended",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/terminal/terminals.test.ts > names and moving between terminals (CR-001, THINK r3 6 and 7) > names one, at most 40 characters; an empty name gives back the number",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/terminal/terminals.test.ts > names and moving between terminals (CR-001, THINK r3 6 and 7) > steps to the next and previous one, wrapping around",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/terminal/terminals.test.ts > names and moving between terminals (CR-001, THINK r3 6 and 7) > uses the file tabs' keys inside the terminal, held down too",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/terminal/terminals.test.ts > the terminal tabs' commands > New Terminal is always there, Close Terminal Tab once one is open",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/terminal/terminals.test.ts > the terminal tabs' commands > New Terminal's key works from inside the terminal",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/terminal/theme.test.ts > terminal colors > take the panel, accent and selection tokens and the scheme's ANSI set",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/terminal/theme.test.ts > terminal colors > fall back to readable colors when a token is missing",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/terminal/theme.test.ts > terminal colors > have all sixteen ANSI colors in both sets",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/terminal/theme.test.ts > the sixteen colors from the palette and the theme (CR-002, THINK r5 1) > takes the nearest hue, whatever the color is used for",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/terminal/theme.test.ts > the sixteen colors from the palette and the theme (CR-002, THINK r5 1) > prefers the palette to the theme, and uses a color once",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/terminal/theme.test.ts > the sixteen colors from the palette and the theme (CR-002, THINK r5 1) > keeps every color near its hue, or the fixed one",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/terminal/theme.test.ts > the sixteen colors from the palette and the theme (CR-002, THINK r5 1) > reads hues, and none from grays or other notations",
+      "status": "PASS"
+    },
+    {
+      "id": "verify",
+      "status": "PASS"
+    }
+  ]
+}
