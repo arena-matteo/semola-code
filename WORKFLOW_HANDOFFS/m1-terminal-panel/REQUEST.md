@@ -24,3 +24,15 @@ HIGH-risk triggers: new dependencies (@xterm/*); terminal/PTY
 - When the shell ends: "Messaggio, poi un tasto riapre" — the text stays, a line says the process ended with its code and that a key opens it again; any key starts a new shell in the same folder.
 - Keys: "Come VS Code" — Ctrl+Shift+C / Ctrl+Shift+V on Linux and Windows, Cmd+C / Cmd+V on macOS; Ctrl+C sends the interrupt to the shell; a few shortcuts stay with the app (command palette, toggle panel, toggle terminal, Quick Open), every other key goes to the shell.
 - End-to-end test: "1 e 2 (per i CI)" — both: on Linux under Xvfb with real keys (xdotool), and on the three CI systems through a start option of debug builds only that opens the terminal and types the command.
+
+## CR-001 (2026-12-16): terminal tabs, and the resize of the terminal
+
+Asked whether to look into the `ResizeObserver loop` errors seen in the log: "si approfondisci grazie". Told of the cause and the two-line fix, and asked whether to plan it: "si procedi con il piano della CR, grazie". Then:
+
+> si, va bene. Includici anche la possibilita` di aprire piu terminali (VSCode like style)
+
+Owner's decisions on the terminals:
+
+- Side by side (split)? "no, farei che si possono solo selezionare come schede dei file nell'editor ma nella sezione terminale per le shell".
+- When a shell ends: "Resta aperto, come oggi".
+- More actions at once: choose the folder, rename a terminal, move from one to the other from the keyboard.
