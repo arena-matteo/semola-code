@@ -296,6 +296,39 @@ describe("several terminals in the workbench (CR-001)", () => {
     expect(tabs()[1]!.textContent).not.toContain("(ended)");
   });
 
+  it("switches Terminal and Output in a column of icons, with their names and the keyboard", async () => {
+    await open();
+    const column = q('section[aria-label="Panel"] > [role="tablist"]')!;
+    expect(column.getAttribute("aria-orientation")).toBe("vertical");
+    const buttons = [...column.querySelectorAll<HTMLElement>('[role="tab"]')];
+    expect(buttons.map((b) => [b.title, b.getAttribute("aria-label"), b.tabIndex])).toEqual([
+      ["Terminal", "Terminal", 0],
+      ["Output", "Output", -1],
+    ]);
+    // Icons only; the terminals' tabs are not in the column.
+    expect(column.textContent!.trim()).toBe("");
+    expect(column.querySelectorAll("svg")).toHaveLength(2);
+    expect(column.contains(q(".terminal-tabs"))).toBe(false);
+    const press = (key: string) =>
+      document.activeElement!.dispatchEvent(
+        new KeyboardEvent("keydown", { key, bubbles: true, cancelable: true }),
+      );
+    buttons[0]!.focus();
+    press("ArrowDown");
+    expect(document.activeElement).toBe(buttons[1]);
+    press("ArrowDown");
+    expect(document.activeElement).toBe(buttons[0]);
+    press("End");
+    expect(document.activeElement).toBe(buttons[1]);
+    expect(buttons[0]!.getAttribute("aria-selected")).toBe("true"); // moved, not selected
+    await click(buttons[1]!);
+    expect(store.current().activePanelTab).toBe("output");
+    expect(buttons.map((b) => b.tabIndex)).toEqual([-1, 0]);
+    await click(buttons[0]!);
+    expect(selected()).toBe("Terminal 1");
+    expect(shells).toHaveLength(1);
+  });
+
   it("shows the tabs with the Terminal tab only, and Clear and Kill act on the active one", async () => {
     await open();
     await run("workbench.action.terminal.new");
