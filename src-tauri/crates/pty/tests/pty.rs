@@ -345,6 +345,23 @@ mod end {
         assert_eq!(screen.exit, Some(7), "the code of the shell's own handler");
     }
 
+    /// Reading on until the output is over must not wait for the programs left behind (CR-002).
+    #[test]
+    fn pty_kill_gives_the_exit_while_a_program_keeps_the_terminal() {
+        let t = Terminals::default();
+        let (id, mut screen) = script(
+            &t,
+            "(trap '' HUP; while sleep 0.05; do echo tick || sleep 1; done) & echo \"child=$!=\"; wait",
+        );
+        let child = number(&t, &id, &mut screen, "child");
+        screen.until(&t, &id, "a tick", |s| s.text.contains("tick"));
+        let ended = exits_after_kill(t, &id, &mut screen);
+        let left = alive(&child);
+        signal(&child, "9");
+        assert!(ended, "the exit follows");
+        assert!(left, "the program is still there");
+    }
+
     #[test]
     fn pty_kill_leaves_a_program_that_ignores_the_hang_up() {
         let t = Terminals::default();

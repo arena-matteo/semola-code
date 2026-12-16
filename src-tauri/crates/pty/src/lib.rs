@@ -7,8 +7,9 @@
 //! control ([`flow`]), then [`Output::Exit`] once the program has ended and its output is read.
 //! Dropping [`Terminals`] kills every session. A killed program gets a hang-up and, on macOS and
 //! Linux, [`GRACE`] to end by itself before it is ended by force; the programs it started are left
-//! to the system (CR-001). The program is the caller's: the gateway passes
-//! only [`shell::system_shell`].
+//! to the system (CR-001). Its last output is read on and dropped, and its exit does not wait for the
+//! programs left behind (CR-002). The program is the caller's: the gateway passes only
+//! [`shell::system_shell`].
 
 pub mod chunk;
 pub mod flow;
@@ -134,24 +135,23 @@ impl Session {
             // Told by kill, or by the reader once the output is over.
             let _ = end.recv();
             let start = Instant::now();
+            let mut forced = false;
+            // Looked at again and again, never waited for: the lock is free in between, so
+            // `wait_ended` keeps its limit even if the program never ends (CR-002).
             loop {
-                let mut ended = lock(&self.ended);
-                let status = match child.try_wait() {
-                    Ok(None) if start.elapsed() < GRACE => {
-                        drop(ended);
-                        std::thread::sleep(POLL);
-                        continue;
+                {
+                    let mut ended = lock(&self.ended);
+                    if let Some(status) = child.try_wait().transpose() {
+                        *ended = true;
+                        break status;
                     }
-                    // A second hang-up, a short wait, then SIGKILL.
-                    Ok(None) => {
+                    if !forced && start.elapsed() >= GRACE {
+                        // A second hang-up, a short wait, then SIGKILL.
+                        forced = true;
                         let _ = child.kill();
-                        child.wait()
                     }
-                    Ok(Some(status)) => Ok(status),
-                    Err(e) => Err(e),
-                };
-                *ended = true;
-                break status;
+                }
+                std::thread::sleep(POLL);
             }
         } else {
             // Windows ends a killed program by force by itself, and the pseudo console closes only
@@ -174,6 +174,33 @@ impl Session {
 }
 
 type Sessions = Arc<Mutex<HashMap<TerminalId, Arc<Session>>>>;
+
+/// Where a terminal's output goes, shared by its two threads: one exit, nothing after it.
+struct Outlet<S: Fn(Output)> {
+    /// Gone once the exit has been sent.
+    sink: Mutex<Option<S>>,
+    sessions: Weak<Mutex<HashMap<TerminalId, Arc<Session>>>>,
+    id: TerminalId,
+}
+
+impl<S: Fn(Output)> Outlet<S> {
+    fn data(&self, data: String) {
+        if let Some(sink) = lock(&self.sink).as_ref() {
+            sink(Output::Data { data });
+        }
+    }
+
+    /// Takes the terminal off the list, then sends its exit, the first time it is called.
+    fn exit(&self, code: u32) {
+        let Some(sink) = lock(&self.sink).take() else {
+            return;
+        };
+        if let Some(sessions) = self.sessions.upgrade() {
+            lock(&sessions).remove(&self.id);
+        }
+        sink(Output::Exit { code });
+    }
+}
 
 /// The running terminals.
 #[derive(Default)]
@@ -219,25 +246,36 @@ impl Terminals {
         });
         lock(&self.sessions).insert(id.clone(), Arc::clone(&session));
 
+        let outlet = Arc::new(Outlet {
+            sink: Mutex::new(Some(sink)),
+            sessions: Arc::downgrade(&self.sessions),
+            id: id.clone(),
+        });
+
         // The waiter: the exit code, then the pseudo-terminal closed so the reader can finish.
         let (code_tx, code_rx) = mpsc::channel();
         {
             let session = Arc::clone(&session);
+            let outlet = Arc::clone(&outlet);
             std::thread::Builder::new()
                 .name(format!("pty-wait-{id}"))
                 .spawn(move || {
                     let code = session.collect(&mut *child, &end_rx);
                     lock(&session.writer).take();
                     lock(&session.master).take();
+                    // Here the output is over or the terminal was killed: the exit does not wait
+                    // for a reader held by a program left behind (CR-002). On Windows the program
+                    // is collected before its output is over: the reader sends the exit.
+                    if cfg!(unix) {
+                        outlet.exit(code);
+                    }
                     let _ = code_tx.send(code);
                 })
                 .map_err(pty_error)?;
         }
-        let sessions = Arc::downgrade(&self.sessions);
-        let reader_id = id.clone();
         std::thread::Builder::new()
             .name(format!("pty-read-{id}"))
-            .spawn(move || read_loop(reader, &session, &sink, code_rx, sessions, reader_id))
+            .spawn(move || read_loop(reader, &session, &outlet, code_rx))
             .map_err(pty_error)?;
         Ok(id)
     }
@@ -314,38 +352,38 @@ impl Drop for Terminals {
     }
 }
 
-fn read_loop(
+fn read_loop<S: Fn(Output)>(
     mut reader: Box<dyn Read + Send>,
     session: &Session,
-    sink: &dyn Fn(Output),
+    outlet: &Outlet<S>,
     code: mpsc::Receiver<u32>,
-    sessions: Weak<Mutex<HashMap<TerminalId, Arc<Session>>>>,
-    id: TerminalId,
 ) {
     let mut chunker = Utf8Chunker::default();
     let mut buf = vec![0u8; READ_SIZE];
-    while session.gate.wait() {
+    loop {
+        let open = session.gate.wait();
         let n = match reader.read(&mut buf) {
             Ok(0) | Err(_) => break,
             Ok(n) => n,
         };
+        // After a kill the output is read on and dropped: on macOS a program cannot end while its
+        // output is unread (CR-002).
+        if !open {
+            continue;
+        }
         let text = chunker.push(&buf[..n]);
         if !text.is_empty() {
             session.gate.sent(text.len());
-            sink(Output::Data { data: text });
+            outlet.data(text);
         }
     }
     let rest = chunker.finish();
     if !rest.is_empty() {
-        sink(Output::Data { data: rest });
+        outlet.data(rest);
     }
-    // A reader stopped by kill: make sure the program is gone before waiting for its code.
+    // The output is over: make sure the program is gone before waiting for its code.
     session.kill();
-    let code = code.recv().unwrap_or(1);
-    if let Some(sessions) = sessions.upgrade() {
-        lock(&sessions).remove(&id);
-    }
-    sink(Output::Exit { code });
+    outlet.exit(code.recv().unwrap_or(1));
 }
 
 #[cfg(test)]
