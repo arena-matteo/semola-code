@@ -1013,6 +1013,7 @@
   const terminalOpened = $derived($terminals.list.length > 0);
   let terminalFocus = $state(false);
   let terminalsView: ReturnType<typeof TerminalsView> | undefined = $state();
+  let terminalTabs: ReturnType<typeof TerminalTabs> | undefined = $state();
   // Not before the first paint (xterm and the shell stay out of the start: startup budget) and the
   // command line's folders and files (the working folder is theirs), even when the panel opens on
   // the Terminal tab.
@@ -1032,8 +1033,34 @@
     void tick().then(() => terminalsView?.active()?.focus());
   }
 
-  function newTerminal(source: CommandSource): void {
-    terminals.open(terminalFolder());
+  /**
+   * The folder of a new terminal (CR-001, THINK r3 5): asked when the workspace has several, the
+   * active file's first. Null: cancelled.
+   */
+  async function pickTerminalFolder(): Promise<{ cwd: string | undefined } | null> {
+    const folders = workspace.state().folders.filter((folder) => folder.exists);
+    const active = terminalFolder();
+    if (folders.length < 2) return { cwd: active };
+    if (pick) return null;
+    const picked = await quickPick(
+      t("terminal.folder"),
+      folders
+        .sort((a, b) => Number(b.path === active) - Number(a.path === active))
+        .map((folder) => ({
+          id: folder.path,
+          label: workspace.folderName(folder),
+          description: folder.path,
+        })),
+      active,
+    );
+    closePick();
+    return picked === null ? null : { cwd: picked };
+  }
+
+  async function newTerminal(source: CommandSource): Promise<void> {
+    const folder = await pickTerminalFolder();
+    if (!folder) return;
+    terminals.open(folder.cwd);
     void log("terminal.new", { source, count: terminals.state().list.length });
     showTerminal();
   }
@@ -1041,6 +1068,19 @@
   function selectTerminal(key: number): void {
     terminals.activate(key);
     showTerminal();
+  }
+
+  /** The next or previous terminal; from inside the terminal also with one (nothing moves). */
+  function stepTerminal(delta: 1 | -1): void {
+    terminals.step(delta);
+    showTerminal();
+  }
+
+  function renameActiveTerminal(): void {
+    const key = terminals.state().active;
+    if (key === null) return;
+    actions.selectPanelTab("terminal");
+    void tick().then(() => terminalTabs?.startRename(key));
   }
 
   /** Ends a terminal's shell and removes its tab; without terminals the panel hides. */
@@ -1112,6 +1152,8 @@
           const key = terminals.state().active;
           if (key !== null) closeTerminal(key);
         },
+        renameActive: renameActiveTerminal,
+        step: stepTerminal,
       }),
       fileCommands(files),
       saveFormatCommands({
@@ -1459,15 +1501,21 @@
           {mac}
           {bindings}
           autofocus={terminalFocus}
+          onstep={stepTerminal}
           e2eInput={info?.e2eTerminalInput}
         />
       {/snippet}
       {#snippet terminalTabsSnippet()}
         <TerminalTabs
+          bind:this={terminalTabs}
           terminals={$terminals}
           newKeys={keys("workbench.action.terminal.new")}
           onselect={selectTerminal}
           onclose={closeTerminal}
+          onrename={(key, name) => {
+            terminals.rename(key, name);
+            void log("terminal.rename", {});
+          }}
           onnew={() => void commands.run("workbench.action.terminal.new", "button")}
         />
       {/snippet}

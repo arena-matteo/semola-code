@@ -51,11 +51,19 @@ export interface TerminalTabsContext {
   openNew(source: CommandSource): void;
   /** Ends the active terminal's shell and removes its tab. */
   closeActive(): void;
+  /** Opens the name field in the active terminal's tab. */
+  renameActive(): void;
+  /** Shows the next (+1) or previous (-1) terminal. */
+  step(delta: 1 | -1): void;
 }
 
 export function terminalTabCommands(ctx: TerminalTabsContext): CommandHandlers {
+  const when = () => ctx.any();
   return {
     "workbench.action.terminal.new": { run: (source) => ctx.openNew(source) },
-    "workbench.action.terminal.closeTab": { run: () => ctx.closeActive(), when: () => ctx.any() },
+    "workbench.action.terminal.closeTab": { run: () => ctx.closeActive(), when },
+    "workbench.action.terminal.rename": { run: () => ctx.renameActive(), when },
+    "workbench.action.terminal.focusNext": { run: () => ctx.step(1), when },
+    "workbench.action.terminal.focusPrevious": { run: () => ctx.step(-1), when },
   };
 }

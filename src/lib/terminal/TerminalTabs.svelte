@@ -2,11 +2,12 @@
   // The terminals' tabs in the panel's header (m1-terminal-panel CR-001, THINK r3 2-4), like the
   // editor's file tabs: click selects, × or middle click closes, + opens another. ARIA tabs with
   // manual activation: Left/Right, Home/End move the focus, Enter or Space selects, Delete
-  // closes; a right click, Shift+F10 or the Menu key opens the menu.
+  // closes; a right click, Shift+F10 or the Menu key opens the menu. F2, a double click or the
+  // menu renames (THINK r3 6): Enter confirms, Esc or leaving the field keeps the old name.
   import { tick } from "svelte";
   import { t } from "../i18n";
   import ContextMenu, { type MenuItem } from "../ui/ContextMenu.svelte";
-  import type { TerminalEntry, TerminalsState } from "./terminals";
+  import { NAME_LIMIT, type TerminalEntry, type TerminalsState } from "./terminals";
 
   interface Props {
     terminals: TerminalsState;
@@ -15,12 +16,14 @@
     onselect: (key: number) => void;
     onclose: (key: number) => void;
     onnew: () => void;
+    onrename: (key: number, name: string) => void;
   }
-  let { terminals, newKeys, onselect, onclose, onnew }: Props = $props();
+  let { terminals, newKeys, onselect, onclose, onnew, onrename }: Props = $props();
 
   let strip: HTMLDivElement;
   const list = $derived(terminals.list);
-  const nameOf = (entry: TerminalEntry) => t("terminal.tab", { n: String(entry.number) });
+  const nameOf = (entry: TerminalEntry) =>
+    entry.name ?? t("terminal.tab", { n: String(entry.number) });
   const tabId = (key: number) => `terminal-tab-${key}`;
   const newTitle = $derived(t("terminal.new", { keys: newKeys }));
 
@@ -28,11 +31,49 @@
     if (key !== undefined) document.getElementById(tabId(key))?.focus();
   }
 
+  /** The terminal whose name is being typed. */
+  let renaming = $state<number | null>(null);
+
+  /** Opens the name field in a terminal's tab, with its name selected. */
+  export function startRename(key: number): void {
+    renaming = key;
+  }
+
+  function selectOnMount(input: HTMLInputElement): void {
+    input.focus();
+    input.select();
+  }
+
+  function endRename(key: number, name?: string): void {
+    if (renaming !== key) return;
+    renaming = null;
+    if (name !== undefined) onrename(key, name);
+  }
+
+  function onnamekeydown(event: KeyboardEvent, key: number): void {
+    // The tabs' keys and the app's do not apply while typing a name.
+    event.stopPropagation();
+    if (event.key !== "Enter" && event.key !== "Escape") return;
+    event.preventDefault();
+    endRename(key, event.key === "Enter" ? (event.target as HTMLInputElement).value : undefined);
+    void tick().then(() => focusTab(key));
+  }
+
   let menu = $state<{ key: number; x: number; y: number } | null>(null);
   const menuEntry = $derived(menu ? list.find((entry) => entry.key === menu!.key) : undefined);
 
   function menuItems(entry: TerminalEntry): MenuItem[] {
-    return [{ id: "close", label: t("terminal.menu.close"), run: () => onclose(entry.key) }];
+    return [
+      { id: "rename", label: t("terminal.menu.rename"), run: () => renameFromMenu(entry.key) },
+      { id: "close", label: t("terminal.menu.close"), run: () => onclose(entry.key) },
+    ];
+  }
+
+  /** The menu gives the focus back to the tab as it closes: the field opens after that. */
+  function renameFromMenu(key: number): void {
+    void tick()
+      .then(tick)
+      .then(() => startRename(key));
   }
 
   function openMenu(key: number, x: number, y: number): void {
@@ -78,6 +119,7 @@
       menuAtTab(entry.key);
     } else if (event.key in moves) focusTab(list[moves[event.key]!]?.key);
     else if (event.key === "Delete") onclose(entry.key);
+    else if (event.key === "F2") startRename(entry.key);
     else return;
     event.preventDefault();
   }
@@ -115,23 +157,38 @@
       {@const selected = entry.key === terminals.active}
       {@const name = nameOf(entry)}
       <div class="tab" class:selected class:ended={entry.ended} data-terminal={entry.key}>
-        <button
-          type="button"
-          role="tab"
-          id={tabId(entry.key)}
-          aria-selected={selected}
-          aria-controls={`terminal-panel-${entry.key}`}
-          tabindex={selected ? 0 : -1}
-          title={`${name} — ${entry.cwd ?? t("terminal.home")}`}
-          onclick={() => onselect(entry.key)}
-          oncontextmenu={(event) => oncontextmenu(event, entry.key)}
-          onauxclick={(event) => onauxclick(event, entry.key)}
-          onmousedown={(event) => event.button === 1 && event.preventDefault()}
-        >
-          <span class="name">{name}</span>{#if entry.ended}<span class="visually-hidden">
-              ({t("terminal.ended")})
-            </span>{/if}
-        </button>
+        {#if renaming === entry.key}
+          <input
+            class="rename"
+            type="text"
+            value={name}
+            maxlength={NAME_LIMIT}
+            spellcheck="false"
+            aria-label={t("terminal.rename", { name })}
+            use:selectOnMount
+            onkeydown={(event) => onnamekeydown(event, entry.key)}
+            onblur={() => endRename(entry.key)}
+          />
+        {:else}
+          <button
+            type="button"
+            role="tab"
+            id={tabId(entry.key)}
+            aria-selected={selected}
+            aria-controls={`terminal-panel-${entry.key}`}
+            tabindex={selected ? 0 : -1}
+            title={`${name} — ${entry.cwd ?? t("terminal.home")}`}
+            onclick={() => onselect(entry.key)}
+            oncontextmenu={(event) => oncontextmenu(event, entry.key)}
+            ondblclick={() => startRename(entry.key)}
+            onauxclick={(event) => onauxclick(event, entry.key)}
+            onmousedown={(event) => event.button === 1 && event.preventDefault()}
+          >
+            <span class="name">{name}</span>{#if entry.ended}<span class="visually-hidden">
+                ({t("terminal.ended")})
+              </span>{/if}
+          </button>
+        {/if}
         <button
           type="button"
           class="close"
@@ -199,6 +256,17 @@
   [role="tab"] {
     padding: 2px 4px 2px 10px;
     white-space: nowrap;
+  }
+  .rename {
+    width: 120px;
+    margin: 1px 4px 1px 6px;
+    padding: 1px 4px;
+    border: 1px solid var(--wb-accent);
+    border-radius: 4px;
+    background: var(--wb-editor-bg);
+    color: var(--wb-editor-text);
+    font: inherit;
+    outline: none;
   }
   .ended .name {
     opacity: 0.6;

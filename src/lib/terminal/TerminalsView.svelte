@@ -15,10 +15,12 @@
     autofocus?: boolean;
     /** Debug builds' e2e line, typed in the first terminal only. */
     e2eInput?: string;
+    /** The next (+1) or previous (-1) terminal was asked for from inside one. */
+    onstep?: (delta: 1 | -1) => void;
     /** Replaces the IPC client (tests). */
     spawn?: Spawn;
   }
-  let { terminals, mac, bindings, autofocus = false, e2eInput, spawn }: Props = $props();
+  let { terminals, mac, bindings, autofocus = false, e2eInput, onstep, spawn }: Props = $props();
 
   const first = 1;
   const views: Record<number, TerminalViewApi | undefined> = $state({});
@@ -46,6 +48,7 @@
       {autofocus}
       e2eInput={entry.key === first ? e2eInput : undefined}
       onended={(ended) => terminals.setEnded(entry.key, ended)}
+      {onstep}
       {spawn}
     />
   </div>

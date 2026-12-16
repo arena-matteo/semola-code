@@ -6,7 +6,7 @@ import type { TerminalsState } from "./terminals";
 
 let app: Record<string, unknown> | null = null;
 let target: HTMLElement;
-const on = { onselect: vi.fn(), onclose: vi.fn(), onnew: vi.fn() };
+const on = { onselect: vi.fn(), onclose: vi.fn(), onnew: vi.fn(), onrename: vi.fn() };
 
 const entry = (key: number, number: number, cwd?: string, ended = false) => ({
   key,
@@ -121,8 +121,10 @@ describe("TerminalTabs", () => {
     render(three);
     tabs()[0]!.focus();
     press({ key: "F10", shiftKey: true });
-    const item = () => target.querySelector<HTMLElement>('[role="menuitem"]');
-    expect(item()!.textContent!.trim()).toBe("Close");
+    const item = () =>
+      [...target.querySelectorAll<HTMLElement>('[role="menuitem"]')].find(
+        (i) => i.textContent!.trim() === "Close",
+      ) ?? null;
     item()!.click();
     flushSync();
     expect(on.onclose).toHaveBeenCalledWith(4);
@@ -134,5 +136,50 @@ describe("TerminalTabs", () => {
     expect(target.querySelector('[role="menu"]')!.getAttribute("aria-label")).toBe(
       "Menu of Terminal 3",
     );
+  });
+
+  it("renames with F2, a double click or the menu: Enter confirms, Esc and leaving do not", async () => {
+    render({ ...three, list: [{ ...entry(4, 1, "/w"), name: "server" }, ...three.list.slice(1)] });
+    const field = () => target.querySelector<HTMLInputElement>("input.rename");
+    const turn = async () => {
+      for (let i = 0; i < 4; i++) await Promise.resolve();
+      flushSync();
+    };
+    expect(tabs()[0]!.textContent).toContain("server");
+    tabs()[0]!.focus();
+    press({ key: "F2" });
+    expect(document.activeElement).toBe(field());
+    expect(field()!.value).toBe("server");
+    expect(field()!.maxLength).toBe(40);
+    expect(field()!.getAttribute("aria-label")).toBe("New name of server");
+    field()!.value = "api";
+    press({ key: "Enter" });
+    expect(on.onrename.mock.calls).toEqual([[4, "api"]]);
+    expect(field()).toBeNull();
+    await turn();
+    expect(document.activeElement).toBe(tabs()[0]);
+
+    tabs()[1]!.dispatchEvent(new MouseEvent("dblclick", { bubbles: true }));
+    flushSync();
+    expect(field()!.value).toBe("Terminal 2");
+    field()!.value = "lost";
+    press({ key: "Delete" }); // edits the name, does not close the tab
+    press({ key: "Escape" });
+    tabs()[1]!.dispatchEvent(new MouseEvent("dblclick", { bubbles: true }));
+    flushSync();
+    field()!.value = "lost too";
+    field()!.blur();
+    flushSync();
+    expect(field()).toBeNull();
+
+    tabs()[2]!.focus();
+    press({ key: "F10", shiftKey: true });
+    target.querySelector<HTMLElement>('[role="menuitem"]')!.click(); // Rename…
+    await turn();
+    await turn();
+    expect(field()!.value).toBe("Terminal 3");
+    expect(document.activeElement).toBe(field());
+    expect(on.onrename).toHaveBeenCalledTimes(1);
+    expect(on.onclose).not.toHaveBeenCalled();
   });
 });

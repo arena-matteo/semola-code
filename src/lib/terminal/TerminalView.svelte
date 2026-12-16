@@ -22,10 +22,12 @@
     e2eInput?: string;
     /** Its shell has ended, or a new one is starting (CR-001). */
     onended?: (ended: boolean) => void;
+    /** The next (+1) or previous (-1) terminal was asked for with its keys (CR-001). */
+    onstep?: (delta: 1 | -1) => void;
     /** Replaces the IPC client (tests). */
     spawn?: Spawn;
   }
-  let { cwd, mac, bindings, autofocus = false, e2eInput, onended, spawn }: Props = $props();
+  let { cwd, mac, bindings, autofocus = false, e2eInput, onended, onstep, spawn }: Props = $props();
 
   type XTerm = import("@xterm/xterm").Terminal;
   type Fit = import("@xterm/addon-fit").FitAddon;
@@ -117,6 +119,11 @@
           return false;
         case "none":
           e.preventDefault();
+          return false;
+        case "next":
+        case "previous":
+          e.preventDefault();
+          onstep?.(action === "next" ? 1 : -1);
           return false;
         case "paste":
           // The browser pastes into xterm's text area, which sends the text as input.

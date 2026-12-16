@@ -34,7 +34,12 @@ const fakes = vi.hoisted(() => {
       this.text += data;
       done?.();
     }
-    attachCustomKeyEventHandler() {}
+    /** As xterm: the handler is asked first; what it lets through is typed in the shell. */
+    attachCustomKeyEventHandler(handler: (event: KeyboardEvent) => boolean) {
+      this.element!.addEventListener("keydown", (event) => {
+        if (handler(event)) this.input(`<${event.key}>`);
+      });
+    }
     onData(handler: (data: string) => void) {
       this.input = handler;
     }
@@ -82,6 +87,11 @@ import type { AppInfo } from "../lib/ipc/types";
 import { createLayoutStore, type LayoutStore } from "./layout/store";
 import { bindingsFor, commandForEvent } from "../lib/commands/keymap";
 import { createCommandRegistry, type CommandRegistry } from "../lib/commands/registry";
+import {
+  createWorkspaceStore,
+  type WorkspaceState,
+  type WorkspaceStore,
+} from "../lib/workspace/workspace";
 
 const info: AppInfo = {
   version: "0.0.0",
@@ -107,7 +117,7 @@ function render(): LayoutStore {
   return store;
 }
 
-const q = (s: string) => target.querySelector<HTMLElement>(s);
+const q = <T extends HTMLElement = HTMLElement>(s: string) => target.querySelector<T>(s);
 
 /** The terminal starts after the first paint (two animation frames). */
 async function painted(): Promise<void> {
@@ -177,8 +187,21 @@ describe("several terminals in the workbench (CR-001)", () => {
     for (let i = 0; i < 6; i++) await new Promise((r) => setTimeout(r, 0));
     flushSync();
   };
-  async function open() {
+  async function open(folders: string[] = []) {
     store = createLayoutStore();
+    const workspace = createWorkspaceStore();
+    const state: WorkspaceState = {
+      ...workspace.state(),
+      folders: folders.map((path) => ({ path, name: null, exists: true })),
+    };
+    const withFolders: WorkspaceStore = {
+      ...workspace,
+      state: () => state,
+      subscribe: (run) => {
+        run(state);
+        return () => undefined;
+      },
+    };
     commands = createCommandRegistry(() => undefined);
     logged = [];
     target = document.createElement("div");
@@ -186,7 +209,7 @@ describe("several terminals in the workbench (CR-001)", () => {
     const log = (name: string, fields: unknown) => void logged.push([name, fields]);
     app = mount(Workbench, {
       target,
-      props: { info, error: null, store, log, mac: false, commands },
+      props: { info, error: null, store, log, mac: false, commands, workspace: withFolders },
     });
     await painted();
     await settle();
@@ -345,5 +368,88 @@ describe("several terminals in the workbench (CR-001)", () => {
     await settle();
     expect(selected()).toBe("Terminal 2");
     expect(shells).toHaveLength(2);
+  });
+
+  it("asks for the folder when the workspace has several; Esc opens nothing", async () => {
+    await open(["/w/app", "/w/docs"]);
+    // The first one, opened with the panel, does not ask.
+    expect(shells.map((shell) => shell.cwd)).toEqual(["/w/app"]);
+    void commands.run("workbench.action.terminal.new", "button");
+    await settle();
+    const rows = () => [...document.querySelectorAll<HTMLElement>(".quick-pick [data-item]")];
+    expect(rows().map((row) => row.dataset.item)).toEqual(["/w/app", "/w/docs"]);
+    expect(shells).toHaveLength(1);
+    await click(rows()[1]!);
+    expect(shells.map((shell) => shell.cwd)).toEqual(["/w/app", "/w/docs"]);
+    expect(tabs()[1]!.title).toBe("Terminal 2 — /w/docs");
+    expect(shown().contains(document.activeElement)).toBe(true);
+    void commands.run("workbench.action.terminal.new", "button");
+    await settle();
+    document.activeElement!.dispatchEvent(
+      new KeyboardEvent("keydown", { key: "Escape", bubbles: true, cancelable: true }),
+    );
+    await settle();
+    expect(rows()).toHaveLength(0);
+    expect(shells).toHaveLength(2);
+  });
+
+  it("with one folder opens there without asking", async () => {
+    await open(["/w/app"]);
+    await run("workbench.action.terminal.new");
+    expect(document.querySelector(".quick-pick")).toBeNull();
+    expect(shells.map((shell) => shell.cwd)).toEqual(["/w/app", "/w/app"]);
+  });
+
+  it("Ctrl+PageDown and Ctrl+PageUp inside the terminal change terminal, not file", async () => {
+    await open();
+    await run("workbench.action.terminal.new");
+    await run("workbench.action.terminal.new");
+    const ran: string[] = [];
+    const original = commands.run.bind(commands);
+    commands.run = (id, source) => (ran.push(id), original(id, source));
+    const press = async (key: string, init: KeyboardEventInit = {}) => {
+      document.activeElement!.dispatchEvent(
+        new KeyboardEvent("keydown", {
+          key,
+          code: key,
+          ctrlKey: true,
+          bubbles: true,
+          cancelable: true,
+          ...init,
+        }),
+      );
+      await settle();
+    };
+    await press("PageDown"); // from the last one around to the first
+    expect(selected()).toBe("Terminal 1");
+    expect(shown().contains(document.activeElement)).toBe(true);
+    await press("PageDown");
+    expect(selected()).toBe("Terminal 2");
+    await press("PageUp");
+    await press("Tab", { shiftKey: true });
+    expect(selected()).toBe("Terminal 3");
+    expect(ran).toEqual([]);
+    expect(shells.map((shell) => shell.typed)).toEqual(["", "", ""]);
+    await press("PageUp", { ctrlKey: false });
+    expect(shells[2]!.typed).toBe("<PageUp>");
+  });
+
+  it("the commands rename the active terminal and move between terminals", async () => {
+    await open();
+    await run("workbench.action.terminal.new");
+    await run("workbench.action.terminal.rename");
+    const field = q<HTMLInputElement>("input.rename")!;
+    expect(document.activeElement).toBe(field);
+    field.value = "server";
+    field.dispatchEvent(
+      new KeyboardEvent("keydown", { key: "Enter", bubbles: true, cancelable: true }),
+    );
+    await settle();
+    expect(names()).toEqual(["Terminal 1", "server"]);
+    expect(logged).toContainEqual(["terminal.rename", {}]);
+    await run("workbench.action.terminal.focusNext");
+    expect(selected()).toBe("Terminal 1");
+    await run("workbench.action.terminal.focusPrevious");
+    expect(selected()).toBe("server");
   });
 });
