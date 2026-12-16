@@ -1,0 +1,117 @@
+{
+  "phase": "post",
+  "suite_id": "terminal-end",
+  "command": "bash WORKFLOW_HANDOFFS/m1-terminal-backend/change/checks/run_suite.sh",
+  "executed_at": "2026-12-16T12:24:49Z",
+  "workspace_ref": "81ad26b921532a10dd48a2c85997810407fc4e8b",
+  "tests": [
+    {
+      "id": "semola-pty > chunk::tests::invalid_bytes_become_replacement_characters",
+      "status": "PASS"
+    },
+    {
+      "id": "semola-pty > chunk::tests::a_character_split_between_reads_waits_for_its_end",
+      "status": "PASS"
+    },
+    {
+      "id": "semola-pty > flow::tests::more_acks_than_sent_never_underflow",
+      "status": "PASS"
+    },
+    {
+      "id": "semola-pty > flow::tests::pauses_above_high_and_resumes_at_low",
+      "status": "PASS"
+    },
+    {
+      "id": "semola-pty > shell::tests::unix_falls_back_to_bin_sh_when_shell_is_missing_relative_or_nowhere",
+      "status": "PASS"
+    },
+    {
+      "id": "semola-pty > shell::tests::unix_uses_shell_as_a_login_shell",
+      "status": "PASS"
+    },
+    {
+      "id": "semola-pty > shell::tests::windows_prefers_pwsh_then_powershell_then_comspec_then_cmd",
+      "status": "PASS"
+    },
+    {
+      "id": "semola-pty > tests::output_serializes_with_a_kind",
+      "status": "PASS"
+    },
+    {
+      "id": "semola-pty > tests::sizes_are_clamped",
+      "status": "PASS"
+    },
+    {
+      "id": "semola-pty > tests::unknown_ids_are_not_found",
+      "status": "PASS"
+    },
+    {
+      "id": "semola-pty > flow::tests::a_paused_reader_waits_for_acks_and_close_releases_it",
+      "status": "PASS"
+    },
+    {
+      "id": "semola-pty > tests::kill_all_waits_for_a_program_slow_to_end",
+      "status": "PASS"
+    },
+    {
+      "id": "semola-pty > tests::kill_all_returns_when_a_program_never_ends",
+      "status": "PASS"
+    },
+    {
+      "id": "semola-pty > end::pty_kill_leaves_a_program_that_ignores_the_hang_up",
+      "status": "PASS"
+    },
+    {
+      "id": "semola-pty > end::pty_kill_gives_the_exit_while_a_program_keeps_the_terminal",
+      "status": "PASS"
+    },
+    {
+      "id": "semola-pty > pty_kill_all_ends_every_terminal",
+      "status": "PASS"
+    },
+    {
+      "id": "semola-pty > pty_default_shell_runs_echo",
+      "status": "PASS"
+    },
+    {
+      "id": "semola-pty > end::pty_kill_leaves_a_shell_the_time_to_end_by_itself",
+      "status": "PASS"
+    },
+    {
+      "id": "semola-pty > pty_kill_ends_the_program_with_an_exit",
+      "status": "PASS"
+    },
+    {
+      "id": "semola-pty > pty_resize_reaches_the_program",
+      "status": "PASS"
+    },
+    {
+      "id": "semola-pty > end::pty_kill_all_waits_for_a_terminal_already_being_ended",
+      "status": "PASS"
+    },
+    {
+      "id": "semola-pty > end::pty_kill_ends_a_shell_that_ignores_the_hang_up",
+      "status": "PASS"
+    },
+    {
+      "id": "semola-pty > end::pty_kill_all_waits_for_shells_that_ignore_the_hang_up",
+      "status": "PASS"
+    },
+    {
+      "id": "semola-pty > pty_kill_ends_a_program_with_unread_output",
+      "status": "PASS"
+    },
+    {
+      "id": "semola-pty > end::pty_kill_ends_shells_killed_at_their_first_output",
+      "status": "PASS"
+    },
+    {
+      "id": "semola-pty > pty_flow_control_pauses_without_acks_and_resumes_with_them",
+      "status": "PASS"
+    },
+    {
+      "id": "verify",
+      "status": "PASS"
+    }
+  ]
+}
