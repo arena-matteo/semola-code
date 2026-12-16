@@ -92,6 +92,8 @@
       scrollback: 5000,
       allowProposedApi: true,
       theme: currentColors(),
+      // As VS Code: a color too close to the background is moved until it can be read (CR-002).
+      minimumContrastRatio: 4.5,
       macOptionIsMeta: false,
     });
     fit = new FitAddon();
@@ -155,13 +157,20 @@
       resizeObserver = new ResizeObserver(() => refit());
       resizeObserver.observe(host);
     }
+    let shown = JSON.stringify(term.options.theme);
     themeObserver = new MutationObserver(() => {
-      if (term) term.options.theme = currentColors();
+      const colors = currentColors();
+      const next = JSON.stringify(colors);
+      if (!term || next === shown) return;
+      shown = next;
+      term.options.theme = colors;
     });
     themeObserver.observe(document.documentElement, {
       attributes: true,
       attributeFilter: ["style", "data-scheme"],
     });
+    // A syntax palette is a style sheet in the head (m1-syntax-palettes).
+    themeObserver.observe(document.head, { childList: true, subtree: true, characterData: true });
   }
 
   onDestroy(() => {
