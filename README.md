@@ -518,8 +518,9 @@ The terminal uses the colors of the theme and of the syntax palette you chose, a
 - **Programs that use colors** (the prompt, `ls`, `git`): their red, yellow, green, cyan, blue and magenta are the syntax colors nearest in hue, so a green line of `git diff` is the palette's green and never another color. Where the palette and the theme have no such hue, VS Code's color is used. A color too close to the background is made readable.
 - **Text without colors** is colored by the app:
   - the command while you type it: its name, options, strings, variables, numbers, paths, links, operators and comments;
-  - the output: links, quoted strings, paths with their line numbers and numbers, with errors in red, warnings in yellow and successes in green.
-- The app goes by the shape of the text, not its meaning, so now and then it colors a word that has nothing to do with it. Text that a program colored keeps its color.
+  - the output: links, quoted strings, paths (also Windows ones) with their line numbers and numbers, with errors in red, warnings in yellow and successes in green.
+- A command is recognized by the prompt before it. With an empty prompt, or one that changes its own text while you type, the line gets the colors of output.
+- The app goes by the shape of the text, not its meaning, so now and then it colors a word that has nothing to do with it. Text that a program colored, also only in the background, or dimmed keeps its look.
 - Only the look changes: what you copy or search, and what the shell gets, is the same. Full-screen programs (`vim`, `less`) and lines over 2000 characters are left as they are.
 - The setting `terminal.colorText` (default `true`, in Settings, section Editor) turns the app's own coloring off and on at once. The colors of programs keep following the palette.
 
