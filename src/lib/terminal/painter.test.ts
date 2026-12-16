@@ -146,13 +146,15 @@ describe("the painter", () => {
   it("paints only the lines in view, and those scrolled back to", async () => {
     setup(80, 5);
     for (let i = 0; i < 40; i++) await write(`error ${i}\r\n`);
-    await painted();
     const rows = () => new Set(shown().map((s) => Number(s.split(" ")[0])));
-    expect([...rows()].every((y) => y >= term.buffer.active.viewportY)).toBe(true);
+    // Not a fixed wait: on a slow computer the output counts as running, painted less often.
+    await vi.waitFor(() => {
+      expect(rows().size).toBeGreaterThan(0);
+      expect([...rows()].every((y) => y >= term.buffer.active.viewportY)).toBe(true);
+    });
     expect(rows().size).toBeLessThanOrEqual(5);
     term.scrollToTop();
-    await painted();
-    expect([...rows()].sort()).toEqual([0, 1, 2, 3, 4]);
+    await vi.waitFor(() => expect([...rows()].sort()).toEqual([0, 1, 2, 3, 4]));
   });
 
   it("paints less often while a long output runs past, and its end all the same", async () => {
