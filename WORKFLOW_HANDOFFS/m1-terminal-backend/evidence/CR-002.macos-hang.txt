@@ -1,0 +1,15 @@
+CI of PR #80, run 49756060067, attempt 1, job verify (macos-latest), head 5b0e8ba, 2026-12-16 (UTC).
+Cancelled by hand at 09:07 to read this log. Extract:
+2026-12-16T08:47:00 running 10 tests
+2026-12-16T08:47:01 test end::pty_kill_all_waits_for_a_terminal_already_being_ended ... ok
+2026-12-16T08:47:01 test end::pty_kill_ends_a_shell_that_ignores_the_hang_up ... ok
+2026-12-16T08:47:01 test end::pty_kill_all_waits_for_shells_that_ignore_the_hang_up ... ok
+2026-12-16T08:47:01 test end::pty_kill_leaves_a_program_that_ignores_the_hang_up ... ok
+2026-12-16T08:47:01 test pty_default_shell_runs_echo ... ok
+2026-12-16T08:47:01 test pty_kill_all_ends_every_terminal ... ok
+2026-12-16T08:47:01 test end::pty_kill_leaves_a_shell_the_time_to_end_by_itself ... ok
+2026-12-16T08:47:01 test pty_resize_reaches_the_program ... ok
+2026-12-16T08:47:03 test pty_flow_control_pauses_without_acks_and_resumes_with_them ... ok
+2026-12-16T08:48:01 test pty_kill_ends_the_program_with_an_exit has been running for over 60 seconds
+2026-12-16T09:07:28 ##[error]The operation was canceled.
+2026-12-16T09:07:32 Terminate orphan process: pid (5486) (pty-4dfe37f1be0)
