@@ -1,0 +1,21 @@
+Owner check of m1-untitled-files (plan r1, S5), debug build (npm run tauri dev), Linux KDE Wayland,
+separate data directory and an empty test folder.
+
+2026-12-15, at 8d62dac (only docs changed since). Owner's words: "mi sembra tutto ok", then
+"testato tutto ok". What the app's log shows was done:
+1. Ctrl+N and the + after the tabs open Untitled-1, -2, -3...; a closed tab's number is used again: ok.
+2. {"a": 1} is recognised as JSON, and stays JSON with half-typed text after it: ok.
+3. Ctrl+S, dialog cancelled: nothing written; Ctrl+S again: saved as Untitled-4.json: ok.
+4. Ctrl+S on a file already saved writes without asking: ok.
+5. Closing a tab with text: Cancel, Don't Save, and Save (dialog, file written): ok.
+6. Closing the window with unsaved text asks: Cancel keeps the app open, Discard closes it: ok.
+7. Switch to Italian: ok.
+
+2026-12-16, at 02b56f8, dark theme, Italian. Asked three points, owner's answer: "tutto ok":
+8. Welcome: "Nuovo file (Ctrl+N)" readable beside "Apri file..." and opens a tab.
+9. The + after the tabs: visible, lights up under the mouse, tooltip with the shortcut.
+10. The tab's name and the unsaved-changes dot readable.
+
+Not in the log of the hand check, covered by automated tests: a language chosen by hand (Ctrl+S
+proposes .py), and Save followed by a cancelled dialog when closing a tab.
+Not checked by hand: Windows and macOS (CI only).

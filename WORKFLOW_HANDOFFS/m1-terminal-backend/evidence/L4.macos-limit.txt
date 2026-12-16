@@ -1,0 +1,24 @@
+CI of PR #81, run 49782985003, verify (macos-latest), head 4bc8ee8, 2026-12-16 (UTC). Linux and Windows green.
+2026-12-16T11:20:54.736 running 13 tests
+2026-12-16T11:20:55.578 test end::pty_kill_ends_a_shell_that_ignores_the_hang_up ... ok
+2026-12-16T11:20:55.951 test end::pty_kill_all_waits_for_a_terminal_already_being_ended ... FAILED
+2026-12-16T11:20:55.956 test end::pty_kill_all_waits_for_shells_that_ignore_the_hang_up ... ok
+2026-12-16T11:20:56.027 test end::pty_kill_leaves_a_program_that_ignores_the_hang_up ... ok
+2026-12-16T11:20:56.197 test end::pty_kill_gives_the_exit_while_a_program_keeps_the_terminal ... ok
+2026-12-16T11:20:56.267 test pty_default_shell_runs_echo ... ok
+2026-12-16T11:20:56.308 test end::pty_kill_leaves_a_shell_the_time_to_end_by_itself ... ok
+2026-12-16T11:20:56.329 test pty_kill_all_ends_every_terminal ... ok
+2026-12-16T11:20:56.957 test pty_kill_ends_a_program_with_unread_output ... ok
+2026-12-16T11:20:57.018 test pty_kill_ends_the_program_with_an_exit ... ok
+2026-12-16T11:20:57.110 test pty_resize_reaches_the_program ... ok
+2026-12-16T11:20:58.701 test pty_flow_control_pauses_without_acks_and_resumes_with_them ... ok
+2026-12-16T11:21:01.248 test end::pty_kill_ends_shells_killed_at_their_first_output ... ok
+2026-12-16T11:21:01.309 thread 'end::pty_kill_all_waits_for_a_terminal_already_being_ended' (22066) panicked at crates/pty/tests/pty.rs:332:9:
+2026-12-16T11:21:01.315 the shell is gone
+2026-12-16T11:21:01.315 test result: FAILED. 12 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 6.55s
+
+Measured on the owner's PC (Linux, 8 threads), in copies of the code, 25 shells that ignore the hang-up,
+kill followed by kill_all; time from the kill to the end of the shell, slowest of 25:
+  before CR-002 (1c59a2f): 705 ms idle, 767 ms with 96 busy processes; none alive after kill_all
+  CR-002 (4bc8ee8):        710 ms idle, 765 ms with 96 busy processes; none alive after kill_all
+Not measured on macOS.

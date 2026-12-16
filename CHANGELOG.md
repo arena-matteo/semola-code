@@ -9,9 +9,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- Untitled files (m1-untitled-files, SF-01 and SX-04): **New Untitled File** (Ctrl+N, Cmd+N on macOS, a **+** after the tabs, **New File** in Welcome) opens a tab to type in before choosing a file.
+  - The language is detected while typing, stays while the text is incomplete, and never replaces the user's choice.
+  - Every save asks for the file and proposes the language's extension (`Untitled-1.json`); a cancelled dialog or a failed write leaves the tab and its text.
+  - Closing with text asks Save / Don't Save / Cancel, and the question on closing the window includes untitled files; nothing is written to a file before the user saves, and untitled tabs are not restored after a restart.
+  - Log event `file.new {source}`.
 - Suggested extension on save (m1-suggest-save-format, SF-01): after Ctrl+S, a file without an extension, or with one that is not its language's, gets a bar offering the language's extension (data → data.json), only when the language is known for sure (a session choice, past corrections, `#!`, the first characters, Linguist's rules; never an association or plain text).
   - **Rename** renames the file in its folder through the new back-end command `rename_file` (same folder, the name rules of New File, the workspace scope; a taken name only after the user answers Replace); the tab, name and language follow.
   - **Keep** until the app closes; **Never for this file** kept in `save-format.json` (new allowed data file), with **Undo** in the bar and the commands Suggest Save Format: Turn On Again for This File / for All Files.
+  - The language is recognised again at each save (CR-001), so a file created empty and then filled gets its language, colors and suggestion without reopening it; a language the user chose stays, and large files keep theirs.
   - Save As starts with the suggested name; new setting `files.suggestSaveFormat` (default true); English and Italian texts.
   - Log events `saveFormat.suggest`, `saveFormat.choice`, `saveFormat.rename` and `file.rename`.
 - Knowledge base, feature specification and stack decision (`docs/`).
@@ -189,6 +195,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- On macOS and Linux, ending a terminal or closing the app now also ends a shell that ignores the hang-up (m1-terminal-backend CR-001): it has half a second to end by itself, then it is ended by force; before, it stayed alive in the background and the panel waited for its end. Programs started from the shell are not forced, so one left running on purpose, such as with `nohup`, stays.
+- On macOS, ending a terminal whose output was not all read could leave the shell stuck, and closing the app could then hang (m1-terminal-backend CR-002): the output is now read to the end and dropped, and closing the app returns as soon as its shells have ended, waiting 3 seconds at most.
+- Saving a file again while a save was still in progress (holding Ctrl+S) no longer fails with "not found" (m0-editor-core CR-001): each write has its own temporary file, and the editor runs one save at a time per document, the newest text always last; saves that wait together become one.
 - `pre-push` hook no longer rejects commits that are already published on the remote.
 - Rust tests that only passed on the author's Linux account now pass on Windows, macOS and CI runners: Unix-only helper, running account name in the redaction test, host-formatted paths in the data-dir test.
 - Agent-workflow certifier (template 1.5.1 and 1.5.2): reads the Contingencies statement from the decision record, and recognises steps completed under earlier plan revisions.

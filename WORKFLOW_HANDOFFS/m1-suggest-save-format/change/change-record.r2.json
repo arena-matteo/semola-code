@@ -1,0 +1,178 @@
+{
+  "record_version": "1.0",
+  "change_id": "CR-001",
+  "task_id": "m1-suggest-save-format",
+  "kind": "change_request",
+  "trigger": {
+    "source": "owner's check of S5 (2026-12-14)",
+    "description": "A file created empty with New File and then filled with JSON showed no suggestion after Ctrl+S: its language stayed plain text, detected only on open, reload and Save As. Detect the language again on each save when the user did not choose it."
+  },
+  "baseline_plan": {
+    "path": "WORKFLOW_HANDOFFS/m1-suggest-save-format/plan.r1.approved.json",
+    "revision": 1,
+    "sha256": "6446c8c61cca3537edfcaad5c6432e922df74d447c0c6d9da7ef243a42736b82"
+  },
+  "new_plan": {
+    "path": "WORKFLOW_HANDOFFS/m1-suggest-save-format/plan.r2.approved.json",
+    "revision": 2
+  },
+  "impact": {
+    "affected_paths": [
+      "src/lib/editor/documents.ts",
+      "src/lib/editor/documents.test.ts",
+      "src/app/save-format-workbench.test.ts",
+      "README.md",
+      "CHANGELOG.md"
+    ],
+    "expected_collateral": [
+      "WORKFLOW_HANDOFFS/m1-suggest-save-format/evidence",
+      "WORKFLOW_HANDOFFS/m1-suggest-save-format/REQUEST.md"
+    ],
+    "invariants": [
+      "IPC contract unchanged (43 commands, rename_file, save-format.json)",
+      "The suggestion's decision table, the Never list and its file, the setting unchanged",
+      "A language the user chose (session choice, files.associations, learned correction) never changes on save",
+      "doc.language payload {id, by}",
+      "Save As detection unchanged",
+      "IT and EN parity"
+    ]
+  },
+  "insertion": {
+    "policy": "new_milestone",
+    "anchor_step": null,
+    "rationale": "Every revision 1 step is complete and merged; C1-C7 follow S5."
+  },
+  "replan": [
+    {
+      "step_id": "C1-BASE",
+      "disposition": "added",
+      "role": "baseline",
+      "reason": "Freeze the baseline before CR-001."
+    },
+    {
+      "step_id": "C2-CHANGE",
+      "disposition": "added",
+      "role": "change",
+      "reason": "Detect the language again on each save, with tests."
+    },
+    {
+      "step_id": "C3-CHANGE",
+      "disposition": "added",
+      "role": "change",
+      "reason": "Docs."
+    },
+    {
+      "step_id": "C4-CHECK",
+      "disposition": "added",
+      "role": "change",
+      "reason": "The owner's check point by point and CI."
+    },
+    {
+      "step_id": "C5-VERIFY",
+      "disposition": "added",
+      "role": "verify",
+      "reason": "Re-verify the reopened steps after the last change step."
+    },
+    {
+      "step_id": "C6-POST",
+      "disposition": "added",
+      "role": "post",
+      "reason": "Re-run the same suite."
+    },
+    {
+      "step_id": "C7-CERT",
+      "disposition": "added",
+      "role": "certify",
+      "reason": "Certify CR-001."
+    },
+    {
+      "step_id": "S1",
+      "disposition": "reopened",
+      "reason": "Its paths include an affected path."
+    },
+    {
+      "step_id": "S2",
+      "disposition": "reopened",
+      "reason": "Its paths include an affected path."
+    },
+    {
+      "step_id": "S3",
+      "disposition": "reopened",
+      "reason": "Its paths include an affected path."
+    },
+    {
+      "step_id": "S4",
+      "disposition": "reopened",
+      "reason": "Its paths include an affected path."
+    }
+  ],
+  "reverification": [
+    {
+      "step_id": "S1",
+      "by_step": "C5-VERIFY"
+    },
+    {
+      "step_id": "S2",
+      "by_step": "C5-VERIFY"
+    },
+    {
+      "step_id": "S3",
+      "by_step": "C5-VERIFY"
+    },
+    {
+      "step_id": "S4",
+      "by_step": "C5-VERIFY"
+    }
+  ],
+  "regression": {
+    "suite_id": "save-format",
+    "command": "bash WORKFLOW_HANDOFFS/m1-suggest-save-format/change/checks/run_suite.sh",
+    "baseline_run": "WORKFLOW_HANDOFFS/m1-suggest-save-format/change/runs/baseline.r2.json",
+    "post_run": "WORKFLOW_HANDOFFS/m1-suggest-save-format/change/runs/post.r2.json",
+    "coverage_map": [
+      {
+        "path": "src/lib/editor/documents.ts",
+        "checks": [
+          "src/lib/editor/documents.test.ts > documents store > saves with the document's encoding, BOM and EOL",
+          "src/lib/editor/documents.test.ts > documents store > Save As writes to the chosen path and renames the document",
+          "src/lib/editor/documents.test.ts > documents store > stays dirty when typing continued during the save",
+          "verify"
+        ]
+      },
+      {
+        "path": "src/lib/editor/documents.test.ts",
+        "checks": [
+          "src/lib/editor/documents.test.ts > documents store > saves with the document's encoding, BOM and EOL",
+          "verify"
+        ]
+      },
+      {
+        "path": "src/app/save-format-workbench.test.ts",
+        "checks": [
+          "src/app/save-format-workbench.test.ts > suggest save format in the workbench > a file without extension with JSON: the bar after Ctrl+S, Rename renames it",
+          "src/app/save-format-workbench.test.ts > suggest save format in the workbench > no bar for a .json, plain text, a shell script named by its extension, or with the setting off",
+          "verify"
+        ]
+      },
+      {
+        "path": "README.md",
+        "checks": [
+          "verify"
+        ]
+      },
+      {
+        "path": "CHANGELOG.md",
+        "checks": [
+          "verify"
+        ]
+      }
+    ]
+  },
+  "change_criteria": [
+    "CR1",
+    "CR2",
+    "CR3",
+    "REG1"
+  ],
+  "rollback": "Revert the squash commit of the CR-001 pull request in env/dev (git revert), push through a PR with green CI; the revision 1 behavior (detection on open, reload and Save As) returns."
+}

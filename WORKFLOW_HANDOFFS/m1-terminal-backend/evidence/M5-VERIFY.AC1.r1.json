@@ -1,0 +1,20 @@
+{
+  "schema": 1,
+  "task_id": "m1-terminal-backend",
+  "plan_path": "WORKFLOW_HANDOFFS/m1-terminal-backend/plan.r5.approved.json",
+  "plan_sha256": "f94203054dbe3333309ff8c9ed4322b7f277477774f6178337707725e8ad4695",
+  "step_id": "M5-VERIFY",
+  "criterion_ref": "AC1",
+  "command": "cargo test --manifest-path src-tauri/Cargo.toml -p semola-pty",
+  "cwd": ".",
+  "started_at": "2026-12-16T12:16:18Z",
+  "duration_seconds": 5.559,
+  "exit_code": 0,
+  "timed_out": false,
+  "output_tail": "    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.18s\n     Running unittests src/lib.rs (src-tauri/target/debug/build/semola-pty/929b5aa5d15a1f3a/out/semola_pty-929b5aa5d15a1f3a)\n\nrunning 13 tests\ntest chunk::tests::a_character_split_between_reads_waits_for_its_end ... ok\ntest chunk::tests::invalid_bytes_become_replacement_characters ... ok\ntest flow::tests::more_acks_than_sent_never_underflow ... ok\ntest flow::tests::pauses_above_high_and_resumes_at_low ... ok\ntest shell::tests::unix_falls_back_to_bin_sh_when_shell_is_missing_relative_or_nowhere ... ok\ntest shell::tests::unix_uses_shell_as_a_login_shell ... ok\ntest shell::tests::windows_prefers_pwsh_then_powershell_then_comspec_then_cmd ... ok\ntest tests::sizes_are_clamped ... ok\ntest tests::unknown_ids_are_not_found ... ok\ntest tests::output_serializes_with_a_kind ... ok\ntest flow::tests::a_paused_reader_waits_for_acks_and_close_releases_it ... ok\ntest tests::kill_all_waits_for_a_program_slow_to_end ... ok\ntest tests::kill_all_returns_when_a_program_never_ends ... ok\n\ntest result: ok. 13 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 3.00s\n\n     Running tests/pty.rs (src-tauri/target/debug/build/semola-pty/e8d3c198dc19beae/out/pty-e8d3c198dc19beae)\n\nrunning 13 tests\ntest end::pty_kill_leaves_a_program_that_ignores_the_hang_up ... ok\ntest end::pty_kill_gives_the_exit_while_a_program_keeps_the_terminal ... ok\ntest pty_kill_all_ends_every_terminal ... ok\ntest end::pty_kill_leaves_a_shell_the_time_to_end_by_itself ... ok\ntest pty_default_shell_runs_echo ... ok\ntest pty_kill_ends_the_program_with_an_exit ... ok\ntest pty_resize_reaches_the_program ... ok\ntest end::pty_kill_ends_a_shell_that_ignores_the_hang_up ... ok\ntest end::pty_kill_all_waits_for_a_terminal_already_being_ended ... ok\ntest end::pty_kill_all_waits_for_shells_that_ignore_the_hang_up ... ok\ntest pty_kill_ends_a_program_with_unread_output ... ok\ntest end::pty_kill_ends_shells_killed_at_their_first_output ... ok\ntest pty_flow_control_pauses_without_acks_and_resumes_with_them ... ok\n\ntest result: ok. 13 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.31s\n\n   Doc-tests semola_pty\n\nrunning 0 tests\n\ntest result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s\n\n",
+  "output_sha256": "54b8328637c6e273d93cc2c1c701ecbb0f18261cb9f8cc01e7d9524ceeb84eda",
+  "match": {
+    "exit_code": 0
+  },
+  "match_result": true
+}

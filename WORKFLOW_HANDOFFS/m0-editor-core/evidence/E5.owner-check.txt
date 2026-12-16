@@ -1,0 +1,18 @@
+Owner check of m0-editor-core CR-001 (plan r3, E5-CHECK), 2026-12-15, debug build (npm run tauri dev), Linux KDE.
+
+Points put to the owner:
+1. Ctrl+S held 4-5 s on salva1.txt: no error, the file not modified at the end.
+2. Typing fast with many Ctrl+S, ending with FINE and a last Ctrl+S: complete when the tab is reopened.
+3. Ctrl+S held on the empty file salva2: no error.
+4. Save As from salva1.txt to salva3.txt, a line added, Ctrl+S: the line only in salva3.txt.
+5. Theme changed, app closed and opened again: the theme is kept.
+6. No .tmp- file left in the folder (left to the executor to look at on disk).
+
+Owner's words, for all six points: "tuttii test in ok, procedi".
+
+Read afterwards in the session log and on disk:
+- 27 file.save, all ok: 16 salva1.txt, 10 salva2, 1 salva3.txt; no save error.
+- salva1.txt ends with FINE; salva3.txt ends with the added line, salva1.txt does not have it.
+- No .tmp- file in the test folder or in the app's data folder.
+- Point 5: the chosen theme is in settings.json on disk. The logs show one session only, no second
+  start after the theme change, so the reopening itself is the owner's word, not seen in the logs.

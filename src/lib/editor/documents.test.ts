@@ -10,6 +10,7 @@ import {
 } from "./documents";
 import type { IpcErrorCode, ReadResult } from "../ipc/types";
 import { t } from "../i18n";
+import { associations } from "../languages";
 
 type Args = Record<string, unknown>;
 
@@ -557,5 +558,181 @@ describe("documents store", () => {
       expect(io.names().filter((c) => c === "read_file")).toHaveLength(2);
       expect(docs.current()).toMatchObject({ id: a, dirty: true });
     });
+  });
+});
+
+describe("the language after a save in place (m1-suggest-save-format CR-001)", () => {
+  afterEach(() => associations.set({}));
+
+  const empty: ReadResult = { ...crlfBom, text: "", hadBom: false, eol: "lf", size: 0 };
+  const languageEvents = (io: ReturnType<typeof backend>) =>
+    io.events.filter((e) => e.startsWith("doc.language"));
+
+  async function opened(path: string) {
+    const io = backend({
+      read_file: () => empty,
+      write_file: (args) => ({ size: String(args.text).length }),
+      set_dirty: () => null,
+    });
+    const docs = createDocumentsStore();
+    await docs.openPath(path);
+    await tick();
+    return { io, docs };
+  }
+
+  it("a file opened empty and filled with JSON becomes JSON; logged only when it changes", async () => {
+    const { io, docs } = await opened("/w/data");
+    expect(docs.current()).toMatchObject({ language: "text", languageBy: "plain" });
+    docs.edited('{"a": 1}');
+    expect(docs.current()!.language).toBe("text");
+    await expect(docs.save('{"a": 1}')).resolves.toBe("saved");
+    expect(docs.current()).toMatchObject({ language: "json", languageBy: "sniff", dirty: false });
+    await docs.save('{"a": 2}');
+    await tick();
+    expect(languageEvents(io)).toEqual([
+      'doc.language {"id":"text","by":"plain"}',
+      'doc.language {"id":"json","by":"sniff"}',
+    ]);
+  });
+
+  it("a session choice stays, also one made while the file is being written", async () => {
+    const { docs } = await opened("/w/data");
+    const id = docs.current()!.id;
+    docs.setLanguageOverride(id, "python");
+    await docs.save('{"a": 1}');
+    expect(docs.current()).toMatchObject({ language: "python", languageOverride: "python" });
+    docs.setLanguageOverride(id, null);
+    const saving = docs.save('{"a": 2}');
+    docs.setLanguageOverride(id, "ruby");
+    await saving;
+    expect(docs.current()).toMatchObject({ language: "ruby", languageOverride: "ruby" });
+  });
+
+  it("an association and a known extension stay", async () => {
+    associations.set({ "*.conf": "python" });
+    const mapped = await opened("/w/app.conf");
+    await mapped.docs.save('{"a": 1}');
+    expect(mapped.docs.current()).toMatchObject({ language: "python", languageOverride: null });
+    const named = await opened("/w/main.py");
+    await named.docs.save('{"a": 1}');
+    expect(named.docs.current()).toMatchObject({ language: "python", languageBy: "extension" });
+  });
+});
+
+describe("one save at a time per document (m0-editor-core CR-001)", () => {
+  type Pending = { args: Args; done: () => void; fail: (code: IpcErrorCode) => void };
+
+  /** A document "a" at /w/a.txt whose writes wait until the test ends them. */
+  async function opened() {
+    const pending: Pending[] = [];
+    const io = backend({
+      read_file: () => ({ ...crlfBom, text: "a", hadBom: false, eol: "lf", size: 1 }),
+      write_file: (args) =>
+        new Promise((resolve, reject) =>
+          pending.push({
+            args,
+            done: () => resolve({ size: String(args.text).length }),
+            fail: (code) => reject({ code, message: "no" }),
+          }),
+        ),
+      pick_save_file: () => "/w/b.txt",
+      set_dirty: () => null,
+    });
+    const docs = createDocumentsStore();
+    await docs.openPath("/w/a.txt");
+    const save = (text: string) => {
+      docs.edited(text);
+      return docs.save(text);
+    };
+    const written = () => pending.map(({ args }) => `${String(args.path)}: ${String(args.text)}`);
+    return { io, docs, pending, save, written };
+  }
+
+  it("the second save starts after the first; the newest text is the last written", async () => {
+    const { docs, pending, save, written } = await opened();
+    const first = save("one");
+    const second = save("two");
+    await tick();
+    expect(written()).toEqual(["/w/a.txt: one"]);
+    pending[0]!.done();
+    await expect(first).resolves.toBe("saved");
+    await tick();
+    expect(written()).toEqual(["/w/a.txt: one", "/w/a.txt: two"]);
+    expect(docs.current()!.dirty).toBe(true);
+    pending[1]!.done();
+    await expect(second).resolves.toBe("saved");
+    expect(docs.current()!.dirty).toBe(false);
+  });
+
+  it("five quick saves make two writes, the second with the latest text", async () => {
+    const { docs, pending, save, written } = await opened();
+    const saves = ["1", "2", "3", "4", "5"].map(save);
+    await tick();
+    docs.edited("5 and more"); // typed while the save waits
+    pending[0]!.done();
+    await tick();
+    pending[1]!.done();
+    await expect(Promise.all(saves)).resolves.toEqual(Array(5).fill("saved"));
+    expect(written()).toEqual(["/w/a.txt: 1", "/w/a.txt: 5 and more"]);
+    expect(docs.current()!.dirty).toBe(false);
+  });
+
+  it("a failed save reports its error and the next one still runs", async () => {
+    const { docs, pending, save } = await opened();
+    const first = save("one");
+    const second = save("two");
+    await tick();
+    pending[0]!.fail("PermissionDenied");
+    await expect(first).resolves.toBe("failed");
+    expect(docs.current()!.dirty).toBe(true);
+    expect(get(docs).error).toMatchObject({ action: "save", code: "PermissionDenied" });
+    await tick();
+    pending[1]!.done();
+    await expect(second).resolves.toBe("saved");
+    expect(get(docs).error).toBeNull();
+    expect(docs.current()!.dirty).toBe(false);
+  });
+
+  it("Save As and Save with Encoding wait their turn and are not joined by a plain save", async () => {
+    const { docs, pending, save, written } = await opened();
+    const id = docs.current()!.id;
+    const all = [save("one"), docs.saveAs("one"), docs.saveWithEncoding(id, "UTF-16LE", true)];
+    await tick(); // the Save As dialog answers
+    all.push(save("two"));
+    for (let i = 0; i < 4; i++) {
+      await tick();
+      expect(pending).toHaveLength(i + 1);
+      pending[i]!.done();
+    }
+    await expect(Promise.all(all)).resolves.toEqual(Array(4).fill("saved"));
+    // Every save after Save As goes to the new file.
+    expect(written()[0]).toBe("/w/a.txt: one");
+    expect(written().at(-1)).toBe("/w/b.txt: two");
+    expect(docs.current()).toMatchObject({ path: "/w/b.txt", encoding: "UTF-16LE", bom: true });
+  });
+
+  it("a save asked for before the tab was closed is still written", async () => {
+    const { docs, pending, save, written } = await opened();
+    const first = save("one");
+    const second = save("two");
+    docs.edited("a"); // as on disk when opened: the tab closes without asking
+    await expect(docs.close(docs.current()!.id)).resolves.toBe("closed");
+    pending[0]!.done();
+    await first;
+    await tick();
+    expect(written()).toEqual(["/w/a.txt: one", "/w/a.txt: two"]);
+    pending[1]!.done();
+    await expect(second).resolves.toBe("saved");
+  });
+
+  it("two documents do not wait for each other", async () => {
+    const { docs, pending, save, written } = await opened();
+    const first = save("one");
+    await docs.openPath("/w/c.txt");
+    const other = save("other");
+    await tick();
+    expect(written()).toEqual(["/w/a.txt: one", "/w/c.txt: other"]);
+    pending.forEach(({ done }) => done());
+    await expect(Promise.all([first, other])).resolves.toEqual(["saved", "saved"]);
   });
 });

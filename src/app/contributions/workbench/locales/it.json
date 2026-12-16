@@ -199,6 +199,7 @@
   "command.workbench.action.togglePanel": "Mostra/nascondi pannello",
   "command.workbench.view.explorer": "Mostra Esplora risorse",
   "command.workbench.view.search": "Mostra Cerca",
+  "command.workbench.action.files.newUntitledFile": "Nuovo file senza titolo",
   "command.workbench.action.files.openFile": "Apri file…",
   "command.workbench.action.files.save": "Salva",
   "command.workbench.action.files.saveAs": "Salva con nome…",

@@ -1,0 +1,870 @@
+{
+  "schema_version": "2.0",
+  "task_id": "m1-terminal-backend",
+  "revision": 5,
+  "intent": {
+    "objective": "The terminal back end (TM-01, without UI): a portable-pty session manager in a new BE4FE crate semola-pty that spawns the default shell per OS (login shell on macOS and Linux; pwsh, powershell or cmd on Windows) in a workspace folder, writes, resizes and kills, streams output over a Tauri channel with watermark flow control, kills every session when the window closes, logs terminal I/O locally through the core's TerminalLog, and exposes a typed IPC client for the panel of m1-terminal-panel.",
+    "task_class": "substantial"
+  },
+  "scope": {
+    "allowed_paths": [
+      "src-tauri",
+      "src/lib/ipc",
+      "docs/architecture/layers.json",
+      "docs/ARCHITECTURE.md",
+      "docs/DEPENDENCIES.md",
+      "docs/FEATURES.md",
+      "CHANGELOG.md",
+      "WORKFLOW_HANDOFFS/m1-terminal-backend"
+    ],
+    "exclusions": [
+      "Any UI: the terminal panel, xterm.js and its addons (m1-terminal-panel)",
+      "Shell profiles, several terminals in tabs (m2-terminal-profiles)",
+      "Claude Code profile (AI-02)",
+      "The resize of the terminal panel (a separate change of m1-terminal-panel)"
+    ],
+    "constraints": [
+      "Windows 10 1809+ (ConPTY)",
+      "Login shell on macOS and Linux",
+      "Sessions killed when the main window closes and when the app exits",
+      "The front end never sends a program, arguments or command string; only a working directory, which must be a workspace folder (else the home folder)",
+      "Watermark flow control: the reader pauses above 100000 unacknowledged bytes and resumes at 10000",
+      "Terminal input and output logged only through the core's TerminalLog (local, redacted, input after a password prompt hidden, log.captureContent honored)",
+      "portable-pty pinned =0.9.0; its tree only permissive licenses, listed in docs/DEPENDENCIES.md",
+      "New crate semola_pty added to docs/architecture/layers.json as be4fe (owner's approval through this plan); the BE4FE crate depends only on semola-core and external crates",
+      "Verification commands are single exact commands",
+      "Every edited file must be inside the current step's paths",
+      "Merge only after green CI on the three systems",
+      "No-reply identity only",
+      "CR-001 (revision 3), owner: the forced end concerns only the shell, never the programs it started; the shell gets the hang-up first and up to about half a second to end by itself; Windows, the IPC contract, the gateway, the front end and the dependencies unchanged; no unsafe code",
+      "CR-002 (revision 4): after a kill the reader reads on and drops the output; no wait for a program holds a lock or lasts without a limit when the app closes; the forced end still concerns only the shell; no new dependency, no unsafe code; the IPC contract, the gateway and the front end unchanged; if the new tests pass on macOS with today's code, the Executor stops and tells the owner",
+      "CR-002 (revision 5), owner: closing the app waits at most 3 s instead of 1 s for the programs of its terminals, and no longer than they need; nothing else of revision 4 changes"
+    ]
+  },
+  "context": {
+    "facts": [
+      {
+        "id": "F1",
+        "statement": "KB §e: watermark flow control HIGH 100000 / LOW 10000 bytes; portable-pty native_pty_system(); ConPTY on Windows 10 1809+; default shell $SHELL -l on macOS and Linux (fallback /bin/sh), pwsh, powershell or cmd on Windows; working directory the workspace root.",
+        "source_ref": "A2",
+        "locator": "Evidence"
+      },
+      {
+        "id": "F2",
+        "statement": "portable-pty 0.9.0 is MIT; its resolved tree adds 26 crates, all under permissive licenses; no minimum Rust version declared (the project's is 1.94).",
+        "source_ref": "A2",
+        "locator": "Evidence"
+      },
+      {
+        "id": "F3",
+        "statement": "The core already has content::TerminalLog with the password-prompt filter, redaction and log.captureContent, not yet used.",
+        "source_ref": "A2",
+        "locator": "Evidence"
+      },
+      {
+        "id": "F4",
+        "statement": "The owner decided in D13 that terminal I/O is logged locally, without passwords, usernames or session tokens.",
+        "source_ref": "A1",
+        "locator": "Owner's earlier decisions that apply"
+      }
+    ],
+    "assumptions": [
+      "U1: GitHub's Windows runners provide ConPTY (Windows Server 2022 is newer than 1809) and pwsh, so the integration test runs there as on a desktop.",
+      "U2: portable-pty's reader blocks while the reader thread is paused, so the child blocks on a full PTY buffer without data loss."
+    ],
+    "blocking_unknowns": []
+  },
+  "artifacts": [
+    {
+      "id": "A1",
+      "path": "WORKFLOW_HANDOFFS/m1-terminal-backend/REQUEST.md",
+      "purpose": "Owner request and decisions"
+    },
+    {
+      "id": "A2",
+      "path": "WORKFLOW_HANDOFFS/m1-terminal-backend/THINK.md",
+      "purpose": "Decision record"
+    },
+    {
+      "id": "A3",
+      "path": "WORKFLOW_HANDOFFS/m1-terminal-backend/change/change-record.r3.json",
+      "purpose": "Change record CR-001 (end a shell that ignores the hang-up)"
+    },
+    {
+      "id": "A4",
+      "path": "WORKFLOW_HANDOFFS/m1-terminal-backend/change/THINK.r3.md",
+      "purpose": "Decision record of CR-001, with the contingencies statement"
+    },
+    {
+      "id": "A5",
+      "path": "WORKFLOW_HANDOFFS/m1-terminal-backend/change/change-record.r4.json",
+      "purpose": "Change record CR-002 (the end of a killed terminal never blocks)"
+    },
+    {
+      "id": "A6",
+      "path": "WORKFLOW_HANDOFFS/m1-terminal-backend/change/THINK.r4.md",
+      "purpose": "Decision record of CR-002, with the contingencies statement"
+    },
+    {
+      "id": "A7",
+      "path": "WORKFLOW_HANDOFFS/m1-terminal-backend/change/change-record.r5.json",
+      "purpose": "Change record CR-002, revision 5 (the limit of kill_all)"
+    },
+    {
+      "id": "A8",
+      "path": "WORKFLOW_HANDOFFS/m1-terminal-backend/change/THINK.r5.md",
+      "purpose": "Decision record of revision 5, with the contingencies statement"
+    }
+  ],
+  "acceptance_criteria": [
+    {
+      "id": "AC1",
+      "condition": "THINK 1, 4 (layers, DEPENDENCIES): crate semola-pty with default_shell per OS, Terminals (spawn, write, resize, ack, kill, kill_all), the UTF-8 chunker and the FlowGate; unit tests and the integration tests of THINK 5 (echo through the default shell, resize, kill, flow control) pass; semola_pty in layers.json as be4fe; portable-pty in docs/DEPENDENCIES.md.",
+      "verification": {
+        "kind": "command",
+        "instruction": "cargo test --manifest-path src-tauri/Cargo.toml -p semola-pty",
+        "expected_result": "exit 0",
+        "match": {
+          "exit_code": 0
+        }
+      }
+    },
+    {
+      "id": "AC2",
+      "condition": "THINK 2, 3: gateway terminal.rs (five commands, Channel events, cwd checked against the workspace folders, kill_all on window close and exit, logging and TerminalLog), bindings and contract test, src/lib/ipc/terminal.ts with its test; npm run verify passes.",
+      "verification": {
+        "kind": "command",
+        "instruction": "npm run verify",
+        "expected_result": "exit 0",
+        "match": {
+          "exit_code": 0
+        }
+      }
+    },
+    {
+      "id": "AC3",
+      "condition": "THINK 4: docs/ARCHITECTURE.md, docs/FEATURES.md (TM-01 back end delivered) and CHANGELOG.md updated; npm run verify passes.",
+      "verification": {
+        "kind": "command",
+        "instruction": "npm run verify",
+        "expected_result": "exit 0",
+        "match": {
+          "exit_code": 0
+        }
+      }
+    },
+    {
+      "id": "AC4",
+      "condition": "THINK 6, 7: the Unix rule of default_shell accepts $SHELL only when it starts with / (independent of the system running it); the flow-control integration test keeps its counts on macOS and Linux; cargo test -p semola-pty passes.",
+      "verification": {
+        "kind": "command",
+        "instruction": "cargo test --manifest-path src-tauri/Cargo.toml -p semola-pty",
+        "expected_result": "exit 0",
+        "match": {
+          "exit_code": 0
+        }
+      }
+    },
+    {
+      "id": "AC5",
+      "condition": "THINK 5: PR into env/dev; CI green on Ubuntu, macOS and Windows (the integration tests run on each), recorded in evidence; squash-merge.",
+      "verification": {
+        "kind": "command",
+        "instruction": "gh run list --branch feat/m1-terminal-backend --workflow CI --limit 1 --json conclusion --jq .[0].conclusion",
+        "expected_result": "success",
+        "match": {
+          "exit_code": 0,
+          "regex": "^success"
+        }
+      }
+    },
+    {
+      "id": "CR1",
+      "condition": "CR-001 THINK r3 1, 2, 3: on macOS and Linux a killed shell that is still alive after the grace time is ended by force and its Exit follows; kill returns at once; kill_all waits for every shell, also those already being ended, with one shared time limit; a program started by the shell that ignores the hang-up stays alive; the five new tests of THINK r3 3 and npm run verify pass.",
+      "verification": {
+        "kind": "command",
+        "instruction": "npm run verify",
+        "expected_result": "exit 0",
+        "match": {
+          "exit_code": 0
+        }
+      }
+    },
+    {
+      "id": "CR2",
+      "condition": "CR-001 THINK r3 4: docs/ARCHITECTURE.md (semola-pty row) and CHANGELOG.md (Fixed); npm run verify passes.",
+      "verification": {
+        "kind": "command",
+        "instruction": "npm run verify",
+        "expected_result": "exit 0",
+        "match": {
+          "exit_code": 0
+        }
+      }
+    },
+    {
+      "id": "CR3",
+      "condition": "CR-001: the owner's explicit answer on every point of the check recorded in evidence/K4.owner-check.txt; the PR into env/dev green on Ubuntu, macOS and Windows.",
+      "verification": {
+        "kind": "command",
+        "instruction": "gh run list --branch change/m1-terminal-backend-kill --workflow CI --limit 1 --json conclusion --jq .[0].conclusion",
+        "expected_result": "success",
+        "match": {
+          "exit_code": 0,
+          "regex": "^success"
+        }
+      }
+    },
+    {
+      "id": "REG1",
+      "condition": "CR-001: the suite terminal-end (semola-pty unit and integration tests by name, npm run verify) has no check that passed before and not after.",
+      "verification": {
+        "kind": "command",
+        "instruction": "bash WORKFLOW_HANDOFFS/m1-terminal-backend/change/checks/run_suite.sh post WORKFLOW_HANDOFFS/m1-terminal-backend/change/runs/post.r3.json",
+        "expected_result": "exit 0, every check PASS",
+        "match": {
+          "exit_code": 0
+        }
+      }
+    },
+    {
+      "id": "CR4",
+      "condition": "CR-002 THINK r4 1, 2, 3: a killed program with unread output ends and its Exit follows; kill_all returns within its limit also when a program never ends; the three new tests and npm run verify pass; the tests were first run on macOS with the code of before, recorded in evidence/L2.macos-before.txt.",
+      "verification": {
+        "kind": "command",
+        "instruction": "npm run verify",
+        "expected_result": "exit 0",
+        "match": {
+          "exit_code": 0
+        }
+      }
+    },
+    {
+      "id": "CR5",
+      "condition": "CR-002 THINK r4 4: docs/ARCHITECTURE.md (semola-pty row) and CHANGELOG.md (Fixed); npm run verify passes.",
+      "verification": {
+        "kind": "command",
+        "instruction": "npm run verify",
+        "expected_result": "exit 0",
+        "match": {
+          "exit_code": 0
+        }
+      }
+    },
+    {
+      "id": "CR6",
+      "condition": "CR-002: the owner's explicit answer on every point of the check recorded in evidence/L4.owner-check.txt; the PR into env/dev green on Ubuntu, macOS and Windows.",
+      "verification": {
+        "kind": "command",
+        "instruction": "gh run list --branch change/m1-terminal-backend-drain --workflow CI --limit 1 --json conclusion --jq .[0].conclusion",
+        "expected_result": "success",
+        "match": {
+          "exit_code": 0,
+          "regex": "^success"
+        }
+      }
+    },
+    {
+      "id": "REG2",
+      "condition": "CR-002: the suite terminal-end has no check that passed before and not after.",
+      "verification": {
+        "kind": "command",
+        "instruction": "bash WORKFLOW_HANDOFFS/m1-terminal-backend/change/checks/run_suite.sh post WORKFLOW_HANDOFFS/m1-terminal-backend/change/runs/post.r4.json",
+        "expected_result": "exit 0, every check PASS",
+        "match": {
+          "exit_code": 0
+        }
+      }
+    },
+    {
+      "id": "CR7",
+      "condition": "CR-002 THINK r5 1, 2: KILL_ALL_WAIT is 3 s; the new unit test (a program that ends 1.5 s after it is asked to) fails with 1 s and passes with 3 s; npm run verify passes; a CI run started by hand is green on the three systems.",
+      "verification": {
+        "kind": "command",
+        "instruction": "npm run verify",
+        "expected_result": "exit 0",
+        "match": {
+          "exit_code": 0
+        }
+      }
+    },
+    {
+      "id": "CR8",
+      "condition": "CR-002 THINK r5 3: docs/ARCHITECTURE.md and CHANGELOG.md name the new limit; npm run verify passes.",
+      "verification": {
+        "kind": "command",
+        "instruction": "npm run verify",
+        "expected_result": "exit 0",
+        "match": {
+          "exit_code": 0
+        }
+      }
+    },
+    {
+      "id": "CR9",
+      "condition": "CR-002: the owner's explicit answer on closing the app, repeated with the new limit, recorded in evidence/M4.owner-check.txt; PR #81 green on Ubuntu, macOS and Windows.",
+      "verification": {
+        "kind": "command",
+        "instruction": "gh run list --branch change/m1-terminal-backend-drain --workflow CI --limit 1 --json conclusion --jq .[0].conclusion",
+        "expected_result": "success",
+        "match": {
+          "exit_code": 0,
+          "regex": "^success"
+        }
+      }
+    },
+    {
+      "id": "REG3",
+      "condition": "CR-002 revision 5: the suite terminal-end has no check that passed before and not after.",
+      "verification": {
+        "kind": "command",
+        "instruction": "bash WORKFLOW_HANDOFFS/m1-terminal-backend/change/checks/run_suite.sh post WORKFLOW_HANDOFFS/m1-terminal-backend/change/runs/post.r5.json",
+        "expected_result": "exit 0, every check PASS",
+        "match": {
+          "exit_code": 0
+        }
+      }
+    }
+  ],
+  "approval": {
+    "status": "approved",
+    "evidence": {
+      "source_ref": "wf approve WORKFLOW_HANDOFFS/m1-terminal-backend/plan.r5.json",
+      "statement": "Approvo la revisione 5 della CR-002: alla chiusura dell'app si aspettano le shell al massimo 3 secondi",
+      "approved_revision": 5,
+      "approved_sha256": "819884b21ad0a1a191af514359c762de868a0f14868435b1d6d5f98ee16d9b8b",
+      "approved_by": "semola",
+      "approved_at": "2026-12-16T11:34:56Z"
+    }
+  },
+  "created_at": "2026-12-16T11:34:56Z",
+  "predecessor": {
+    "path": "WORKFLOW_HANDOFFS/m1-terminal-backend/prompt.r1.json",
+    "handoff_id": "m1-terminal-backend.prompt.r1",
+    "revision": 1
+  },
+  "handoff_id": "m1-terminal-backend.plan.r5.approved",
+  "stage": "plan",
+  "producer": "Planner",
+  "consumer": "Executor",
+  "payload": {
+    "summary": "Revision 2 after the CI of S4 (THINK revision 2): S1-S3 done; S4 makes the Unix shell rule independent of the system running it (the unit test failed on Windows) and keeps the flow-control counts of the integration test on macOS and Linux (ConPTY redraws its screen); S5 CI on the three systems and merge. Risk HIGH unchanged: terminal/PTY and process spawning; new runtime dependency portable-pty =0.9.0. Rollback: revert the squash commit. Revision 3, CR-001 (owner, 2026-12-15): on macOS and Linux a shell that ignores the hang-up survives the end of its terminal and its Exit never comes; K1 baseline, K2 the forced end of the shell only, after about half a second, with tests, K3 docs, K4 owner check and CI, K5 re-verify S1-S4, K6 post suite, K7 certificate and merge. Revision 4, CR-002 (macOS CI of PR #80, 2026-12-16): a killed terminal can wait for ever for its program, and closing the app with it; L1 baseline, L2 the tests on macOS first, then the fix, L3 docs, L4 owner check and CI, L5 re-verify, L6 post suite, L7 certificate and merge into env/dev. Revision 5 (macOS CI of PR #81, 2026-12-16): L1-L3 done; L4-L7 replaced: the 1 s limit of closing the app is too close to the 0.7 s of a forced end, now 3 s; M1 baseline, M2 the limit and its test, M3 docs, M4 owner check and CI, M5 re-verify, M6 post suite, M7 certificate and merge into env/dev.",
+    "decision_record": "A8",
+    "risk": {
+      "level": "HIGH",
+      "triggers": [
+        "terminal/PTY and process spawning",
+        "new runtime dependency (portable-pty)",
+        "ends processes by force (CR-001: only the shells the app started)"
+      ]
+    },
+    "steps": [
+      {
+        "id": "S1",
+        "action": "THINK 1, 4, 5: src-tauri/crates/pty (Cargo.toml with portable-pty =0.9.0, lib.rs: Shell and default_shell, Terminals, chunker, FlowGate, Output, ids, size clamping), workspace member and app dependency, unit tests and tests/pty.rs; docs/architecture/layers.json semola_pty as be4fe; docs/DEPENDENCIES.md row and the note on the tree.",
+        "paths": [
+          "src-tauri",
+          "docs/architecture/layers.json",
+          "docs/DEPENDENCIES.md",
+          "WORKFLOW_HANDOFFS/m1-terminal-backend/evidence"
+        ],
+        "depends_on": [],
+        "acceptance_refs": [
+          "AC1"
+        ],
+        "verification": {
+          "kind": "command",
+          "instruction": "cargo test --manifest-path src-tauri/Cargo.toml -p semola-pty",
+          "expected_result": "exit 0",
+          "match": {
+            "exit_code": 0
+          }
+        }
+      },
+      {
+        "id": "S2",
+        "action": "THINK 2, 3: src-tauri/src/gateway/terminal.rs (TerminalState, terminal_spawn with Channel<TerminalEvent>, terminal_write, terminal_resize, terminal_ack, terminal_kill; cwd check; kill_all on the main window's Destroyed and on RunEvent::Exit; logs and TerminalLog), invoke_handler!, bindings.rs and generated files, contract test; src/lib/ipc/terminal.ts and its test.",
+        "paths": [
+          "src-tauri",
+          "src/lib/ipc",
+          "WORKFLOW_HANDOFFS/m1-terminal-backend/evidence"
+        ],
+        "depends_on": [
+          "S1"
+        ],
+        "acceptance_refs": [
+          "AC2"
+        ],
+        "verification": {
+          "kind": "command",
+          "instruction": "npm run verify",
+          "expected_result": "exit 0",
+          "match": {
+            "exit_code": 0
+          }
+        }
+      },
+      {
+        "id": "S3",
+        "action": "THINK 4: docs/ARCHITECTURE.md (semola-pty in the crate table, gateway terminal and its Channel), docs/FEATURES.md TM-01 (back end delivered, panel in m1-terminal-panel), CHANGELOG.md.",
+        "paths": [
+          "docs/ARCHITECTURE.md",
+          "docs/FEATURES.md",
+          "CHANGELOG.md",
+          "WORKFLOW_HANDOFFS/m1-terminal-backend/evidence"
+        ],
+        "depends_on": [
+          "S2"
+        ],
+        "acceptance_refs": [
+          "AC3"
+        ],
+        "verification": {
+          "kind": "command",
+          "instruction": "npm run verify",
+          "expected_result": "exit 0",
+          "match": {
+            "exit_code": 0
+          }
+        }
+      },
+      {
+        "id": "S4",
+        "action": "THINK 6, 7: src-tauri/crates/pty/src/shell.rs (Unix rule: $SHELL starting with /), src-tauri/crates/pty/tests/pty.rs (flow-control counts on Unix only, the pause and the resumed end on every system).",
+        "paths": [
+          "src-tauri/crates/pty",
+          "WORKFLOW_HANDOFFS/m1-terminal-backend/evidence"
+        ],
+        "depends_on": [
+          "S3"
+        ],
+        "acceptance_refs": [
+          "AC4"
+        ],
+        "verification": {
+          "kind": "command",
+          "instruction": "cargo test --manifest-path src-tauri/Cargo.toml -p semola-pty",
+          "expected_result": "exit 0",
+          "match": {
+            "exit_code": 0
+          }
+        }
+      },
+      {
+        "id": "S5",
+        "action": "THINK 5: PR #69 into env/dev; CI green on the three systems recorded in evidence/S5.ci.txt; squash-merge (record committed and pushed first, PR head checked); branch deleted.",
+        "paths": [
+          "WORKFLOW_HANDOFFS/m1-terminal-backend"
+        ],
+        "depends_on": [
+          "S4"
+        ],
+        "acceptance_refs": [
+          "AC5"
+        ],
+        "verification": {
+          "kind": "command",
+          "instruction": "gh run list --branch feat/m1-terminal-backend --workflow CI --limit 1 --json conclusion --jq .[0].conclusion",
+          "expected_result": "success",
+          "match": {
+            "exit_code": 0,
+            "regex": "^success"
+          }
+        }
+      },
+      {
+        "id": "K1-BASE",
+        "action": "CR-001 baseline: the suite terminal-end runs on the merged code into change/runs/baseline.r3.json; no product change.",
+        "paths": [
+          "WORKFLOW_HANDOFFS/m1-terminal-backend/change/checks",
+          "WORKFLOW_HANDOFFS/m1-terminal-backend/change/runs"
+        ],
+        "depends_on": [
+          "S5"
+        ],
+        "acceptance_refs": [
+          "REG1"
+        ],
+        "verification": {
+          "kind": "command",
+          "instruction": "bash WORKFLOW_HANDOFFS/m1-terminal-backend/change/checks/run_suite.sh baseline WORKFLOW_HANDOFFS/m1-terminal-backend/change/runs/baseline.r3.json",
+          "expected_result": "exit 0, every check PASS",
+          "match": {
+            "exit_code": 0
+          }
+        }
+      },
+      {
+        "id": "K2-CHANGE",
+        "action": "CR-001 THINK r3 1, 2, 3: semola-pty lib.rs, the grace time and the forced end of the shell on macOS and Linux, kill_all waiting for every shell; the five tests in tests/pty.rs, first seen failing where they show the defect.",
+        "paths": [
+          "src-tauri/crates/pty/src/lib.rs",
+          "src-tauri/crates/pty/tests/pty.rs",
+          "WORKFLOW_HANDOFFS/m1-terminal-backend/evidence"
+        ],
+        "depends_on": [
+          "K1-BASE"
+        ],
+        "acceptance_refs": [
+          "CR1"
+        ],
+        "verification": {
+          "kind": "command",
+          "instruction": "npm run verify",
+          "expected_result": "exit 0",
+          "match": {
+            "exit_code": 0
+          }
+        }
+      },
+      {
+        "id": "K3-CHANGE",
+        "action": "CR-001 THINK r3 4: docs/ARCHITECTURE.md and CHANGELOG.md (Fixed).",
+        "paths": [
+          "docs/ARCHITECTURE.md",
+          "CHANGELOG.md",
+          "WORKFLOW_HANDOFFS/m1-terminal-backend/evidence"
+        ],
+        "depends_on": [
+          "K2-CHANGE"
+        ],
+        "acceptance_refs": [
+          "CR2"
+        ],
+        "verification": {
+          "kind": "command",
+          "instruction": "npm run verify",
+          "expected_result": "exit 0",
+          "match": {
+            "exit_code": 0
+          }
+        }
+      },
+      {
+        "id": "K4-CHECK",
+        "action": "CR-001: the owner's check in the debug build (a normal shell, a shell that ignores the hang-up ended by the command and by closing the app, a program left running on purpose), an explicit answer on each point, recorded in evidence/K4.owner-check.txt; PR change/m1-terminal-backend-kill into env/dev; CI green on the three systems recorded.",
+        "paths": [
+          "WORKFLOW_HANDOFFS/m1-terminal-backend/evidence"
+        ],
+        "depends_on": [
+          "K3-CHANGE"
+        ],
+        "acceptance_refs": [
+          "CR3"
+        ],
+        "verification": {
+          "kind": "command",
+          "instruction": "gh run list --branch change/m1-terminal-backend-kill --workflow CI --limit 1 --json conclusion --jq .[0].conclusion",
+          "expected_result": "success",
+          "match": {
+            "exit_code": 0,
+            "regex": "^success"
+          }
+        }
+      },
+      {
+        "id": "K5-VERIFY",
+        "action": "CR-001: re-verify the reopened S1-S4 after the last change step (K4).",
+        "paths": [
+          "src-tauri",
+          "WORKFLOW_HANDOFFS/m1-terminal-backend/evidence"
+        ],
+        "depends_on": [
+          "K4-CHECK"
+        ],
+        "acceptance_refs": [
+          "AC1",
+          "AC2",
+          "AC3",
+          "AC4"
+        ],
+        "verification": {
+          "kind": "command",
+          "instruction": "npm run verify",
+          "expected_result": "exit 0",
+          "match": {
+            "exit_code": 0
+          }
+        }
+      },
+      {
+        "id": "K6-POST",
+        "action": "CR-001: run the same suite into change/runs/post.r3.json.",
+        "paths": [
+          "WORKFLOW_HANDOFFS/m1-terminal-backend/change/runs"
+        ],
+        "depends_on": [
+          "K5-VERIFY"
+        ],
+        "acceptance_refs": [
+          "REG1"
+        ],
+        "verification": {
+          "kind": "command",
+          "instruction": "bash WORKFLOW_HANDOFFS/m1-terminal-backend/change/checks/run_suite.sh post WORKFLOW_HANDOFFS/m1-terminal-backend/change/runs/post.r3.json",
+          "expected_result": "exit 0, every check PASS",
+          "match": {
+            "exit_code": 0
+          }
+        }
+      },
+      {
+        "id": "K7-CERT",
+        "action": "CR-001: certify_change.py on change/change-record.r3.json (dry run, then --write); push without [skip ci], CI green, PR head checked, squash-merge, branch deleted.",
+        "paths": [
+          "WORKFLOW_HANDOFFS/m1-terminal-backend/change",
+          "WORKFLOW_HANDOFFS/m1-terminal-backend/evidence"
+        ],
+        "depends_on": [
+          "K6-POST"
+        ],
+        "acceptance_refs": [
+          "CR1",
+          "CR2",
+          "CR3",
+          "REG1"
+        ],
+        "verification": {
+          "kind": "command",
+          "instruction": "python3 skills/change-assurance/certify_change.py WORKFLOW_HANDOFFS/m1-terminal-backend/change/change-record.r3.json",
+          "expected_result": "exit 0",
+          "match": {
+            "exit_code": 0
+          }
+        }
+      },
+      {
+        "id": "L1-BASE",
+        "action": "CR-002 baseline: the suite terminal-end runs on the merged code into change/runs/baseline.r4.json; no product change.",
+        "paths": [
+          "WORKFLOW_HANDOFFS/m1-terminal-backend/change/runs"
+        ],
+        "depends_on": [
+          "K7-CERT"
+        ],
+        "acceptance_refs": [
+          "REG2"
+        ],
+        "verification": {
+          "kind": "command",
+          "instruction": "bash WORKFLOW_HANDOFFS/m1-terminal-backend/change/checks/run_suite.sh baseline WORKFLOW_HANDOFFS/m1-terminal-backend/change/runs/baseline.r4.json",
+          "expected_result": "exit 0, every check PASS",
+          "match": {
+            "exit_code": 0
+          }
+        }
+      },
+      {
+        "id": "L2-CHANGE",
+        "action": "CR-002 THINK r4 1, 2, 3: the three tests first, pushed alone with a CI run started by hand, its macOS result in evidence/L2.macos-before.txt (stop and tell the owner if they pass); then semola-pty lib.rs: reading on after a kill, no lock held during a wait; a second CI run on the three systems.",
+        "paths": [
+          "src-tauri/crates/pty/src/lib.rs",
+          "src-tauri/crates/pty/tests/pty.rs",
+          "WORKFLOW_HANDOFFS/m1-terminal-backend/evidence"
+        ],
+        "depends_on": [
+          "L1-BASE"
+        ],
+        "acceptance_refs": [
+          "CR4"
+        ],
+        "verification": {
+          "kind": "command",
+          "instruction": "npm run verify",
+          "expected_result": "exit 0",
+          "match": {
+            "exit_code": 0
+          }
+        }
+      },
+      {
+        "id": "L3-CHANGE",
+        "action": "CR-002 THINK r4 4: docs/ARCHITECTURE.md and CHANGELOG.md (Fixed).",
+        "paths": [
+          "docs/ARCHITECTURE.md",
+          "CHANGELOG.md",
+          "WORKFLOW_HANDOFFS/m1-terminal-backend/evidence"
+        ],
+        "depends_on": [
+          "L2-CHANGE"
+        ],
+        "acceptance_refs": [
+          "CR5"
+        ],
+        "verification": {
+          "kind": "command",
+          "instruction": "npm run verify",
+          "expected_result": "exit 0",
+          "match": {
+            "exit_code": 0
+          }
+        }
+      },
+      {
+        "id": "M1-BASE",
+        "action": "CR-002 r5 baseline: the suite terminal-end runs on the branch's code into change/runs/baseline.r5.json; no product change.",
+        "paths": [
+          "WORKFLOW_HANDOFFS/m1-terminal-backend/change/runs"
+        ],
+        "depends_on": [
+          "L3-CHANGE"
+        ],
+        "acceptance_refs": [
+          "REG3"
+        ],
+        "verification": {
+          "kind": "command",
+          "instruction": "bash WORKFLOW_HANDOFFS/m1-terminal-backend/change/checks/run_suite.sh baseline WORKFLOW_HANDOFFS/m1-terminal-backend/change/runs/baseline.r5.json",
+          "expected_result": "exit 0, every check PASS",
+          "match": {
+            "exit_code": 0
+          }
+        }
+      },
+      {
+        "id": "M2-CHANGE",
+        "action": "CR-002 THINK r5 1, 2: semola-pty lib.rs, the unit test first (seen failing with 1 s), then KILL_ALL_WAIT 3 s; a CI run started by hand on the three systems.",
+        "paths": [
+          "src-tauri/crates/pty/src/lib.rs",
+          "WORKFLOW_HANDOFFS/m1-terminal-backend/evidence"
+        ],
+        "depends_on": [
+          "M1-BASE"
+        ],
+        "acceptance_refs": [
+          "CR7"
+        ],
+        "verification": {
+          "kind": "command",
+          "instruction": "npm run verify",
+          "expected_result": "exit 0",
+          "match": {
+            "exit_code": 0
+          }
+        }
+      },
+      {
+        "id": "M3-CHANGE",
+        "action": "CR-002 THINK r5 3: docs/ARCHITECTURE.md and CHANGELOG.md.",
+        "paths": [
+          "docs/ARCHITECTURE.md",
+          "CHANGELOG.md",
+          "WORKFLOW_HANDOFFS/m1-terminal-backend/evidence"
+        ],
+        "depends_on": [
+          "M2-CHANGE"
+        ],
+        "acceptance_refs": [
+          "CR8"
+        ],
+        "verification": {
+          "kind": "command",
+          "instruction": "npm run verify",
+          "expected_result": "exit 0",
+          "match": {
+            "exit_code": 0
+          }
+        }
+      },
+      {
+        "id": "M4-CHECK",
+        "action": "CR-002: the owner repeats the third point of L4 (the app closed during a long output), an explicit answer recorded in evidence/M4.owner-check.txt; PR #81 updated; CI green on the three systems recorded.",
+        "paths": [
+          "WORKFLOW_HANDOFFS/m1-terminal-backend/evidence"
+        ],
+        "depends_on": [
+          "M3-CHANGE"
+        ],
+        "acceptance_refs": [
+          "CR6",
+          "CR9"
+        ],
+        "verification": {
+          "kind": "command",
+          "instruction": "gh run list --branch change/m1-terminal-backend-drain --workflow CI --limit 1 --json conclusion --jq .[0].conclusion",
+          "expected_result": "success",
+          "match": {
+            "exit_code": 0,
+            "regex": "^success"
+          }
+        }
+      },
+      {
+        "id": "M5-VERIFY",
+        "action": "CR-002: re-verify the reopened steps after the last change step (M4).",
+        "paths": [
+          "src-tauri",
+          "WORKFLOW_HANDOFFS/m1-terminal-backend/evidence"
+        ],
+        "depends_on": [
+          "M4-CHECK"
+        ],
+        "acceptance_refs": [
+          "AC1",
+          "AC2",
+          "AC3",
+          "AC4",
+          "CR1",
+          "CR2",
+          "CR4",
+          "CR5"
+        ],
+        "verification": {
+          "kind": "command",
+          "instruction": "npm run verify",
+          "expected_result": "exit 0",
+          "match": {
+            "exit_code": 0
+          }
+        }
+      },
+      {
+        "id": "M6-POST",
+        "action": "CR-002: run the same suite into change/runs/post.r5.json.",
+        "paths": [
+          "WORKFLOW_HANDOFFS/m1-terminal-backend/change/runs"
+        ],
+        "depends_on": [
+          "M5-VERIFY"
+        ],
+        "acceptance_refs": [
+          "REG3"
+        ],
+        "verification": {
+          "kind": "command",
+          "instruction": "bash WORKFLOW_HANDOFFS/m1-terminal-backend/change/checks/run_suite.sh post WORKFLOW_HANDOFFS/m1-terminal-backend/change/runs/post.r5.json",
+          "expected_result": "exit 0, every check PASS",
+          "match": {
+            "exit_code": 0
+          }
+        }
+      },
+      {
+        "id": "M7-CERT",
+        "action": "CR-002: certify_change.py on change/change-record.r5.json (dry run, then --write); push without [skip ci], CI green, PR head checked, squash-merge into env/dev, branch deleted.",
+        "paths": [
+          "WORKFLOW_HANDOFFS/m1-terminal-backend/change",
+          "WORKFLOW_HANDOFFS/m1-terminal-backend/evidence"
+        ],
+        "depends_on": [
+          "M6-POST"
+        ],
+        "acceptance_refs": [
+          "CR7",
+          "CR8",
+          "CR9",
+          "REG3"
+        ],
+        "verification": {
+          "kind": "command",
+          "instruction": "python3 skills/change-assurance/certify_change.py WORKFLOW_HANDOFFS/m1-terminal-backend/change/change-record.r5.json",
+          "expected_result": "exit 0",
+          "match": {
+            "exit_code": 0
+          }
+        }
+      }
+    ]
+  },
+  "next_action": "Owner approves plan r5 (CR-002, the limit); then the Executor runs M1-BASE."
+}

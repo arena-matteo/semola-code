@@ -1,0 +1,9 @@
+Owner check of m1-terminal-backend CR-002 (plan r5, M4), 2026-12-16, debug build at 982979f
+(npm run tauri dev), Linux KDE Wayland, bash, separate data directory.
+The third point of L4 repeated with the 3 s limit; points 1 and 2 of L4 stay valid (evidence/L4.owner-check.txt).
+
+1. The window closed while "yes semola" writes without stopping (3.7 MB logged): asked whether it closed at
+   once with no visible wait, the owner answered "confermo, procedi".
+   From the app's log: 10 ms from the close button to app.exit, terminal.killAll count 1.
+
+After the check, by the executor: no "yes" and no app process left; no error in the log.
