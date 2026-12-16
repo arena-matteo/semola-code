@@ -172,6 +172,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - Rename with F2, a double click or the tab's menu; next and previous terminal with the file tabs' keys while the terminal has the keyboard (Ctrl+PageDown and Ctrl+PageUp no longer reach the shell).
   - Terminal and Output are chosen in a column of two icons at the left of the panel.
   - Log events `terminal.new`, `terminal.close` and `terminal.rename`.
+- Colors of the terminal's text (m1-terminal-panel CR-002):
+  - The sixteen colors that programs use come from the syntax palette and the theme, matched by hue, and follow a change at once.
+  - The typed command and the output of programs without colors are colored by the app: options, strings, paths, links, numbers, errors, warnings. The text itself does not change, and full-screen programs are left alone.
+  - New setting `terminal.colorText` (default true); English and Italian texts.
 - Outline (m1-outline-json-xml, OL-01, OL-02, OL-03): an **Outline** view, the third icon of the activity bar under Explorer and Search (moved there from a section under the Explorer's tree at the owner's check, plan r2), shows the structure of the active file.
   - Families: JSON (and JSON5, JSON-LD, notebooks…), XML (SVG, XSLT, plist, POM…), HTML (Vue, Svelte, JSP…), YAML and Markdown from the editor's syntax tree; TOML and INI/properties by a line reader. No new dependency. The owner widened the task beyond JSON and XML, so OL-03 (planned as T53 for M2) is delivered too.
   - A click selects the node in the editor; Enter does too and moves the focus there; the explorer's tree keys.
