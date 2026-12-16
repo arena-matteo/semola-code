@@ -1,0 +1,13 @@
+Owner check of m1-terminal-backend CR-002 (plan r4, L4), 2026-12-16, debug build at ffc334a
+(npm run tauri dev), Linux KDE Wayland, bash, separate data directory, interface in Italian.
+Asked three points and what the screen showed; owner's answer: "tutto ok". Times from the app's log.
+
+1. A normal shell: "echo ciao", then Kill Terminal: "Processo terminato" shown, a key opens a working
+   terminal. From the kill to the exit: 6 ms (t2).
+2. A terminal killed while "yes semola" writes without stopping (7 MB logged): the scrolling stops at
+   once, "Processo terminato" shown, a key opens a working terminal. From the kill to the exit: 6 ms (t3).
+3. The window closed while "yes semola" writes (4 MB logged): the app ends, 12 ms from the close button
+   to app.exit (t4, terminal.killAll count 1).
+
+After the check, by the executor: no "yes" and no app process left; no error in the log.
+The hang itself was seen on macOS only: it is covered there by the tests in CI (evidence/L2.macos-before.txt).
