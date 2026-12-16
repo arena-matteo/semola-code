@@ -54,3 +54,7 @@ Asked while revision 4 of CR-001 was being written; to be planned after CR-001 i
 After the merge of CR-001 (PR #83). Asked what to color where programs give no color (A: the typed command and the output, B: the output, C: nothing) and whether it starts on (A) or off (B):
 
 > 1A e 2A(disattivabile da config)
+
+## CR-002, revision 6 (2026-12-16): the defects found by the review
+
+The owner asked for an independent review before every merge ("va bene, integriamolo"). The one of PR #84 found eleven defects in the coloring and the merge was stopped. Asked whether to prepare a revision that fixes them before the merge: "si, procedi".
