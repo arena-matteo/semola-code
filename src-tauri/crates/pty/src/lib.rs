@@ -34,9 +34,9 @@ pub const MAX_ROWS: u16 = 500;
 /// How long a killed program has to end by itself before it is ended by force (macOS, Linux).
 pub const GRACE: Duration = Duration::from_millis(500);
 
-/// How long [`Terminals::kill_all`] waits for all the programs together: more than [`GRACE`] and
-/// the forced end.
-const KILL_ALL_WAIT: Duration = Duration::from_secs(1);
+/// How long [`Terminals::kill_all`] waits at most for all the programs together: well above
+/// [`GRACE`] and the forced end (about 0.7 s), which take longer on a busy machine (CR-002).
+const KILL_ALL_WAIT: Duration = Duration::from_secs(3);
 
 /// How often a program being ended is looked at.
 const POLL: Duration = Duration::from_millis(5);
@@ -411,22 +411,25 @@ mod tests {
         assert!(t.is_empty());
     }
 
-    /// A program that never ends, whatever it is sent (CR-002).
-    #[derive(Debug)]
-    struct Endless;
+    /// A program that ends at `end`, or never, whatever it is sent (CR-002).
+    #[derive(Debug, Clone)]
+    struct Stubborn {
+        end: Option<Instant>,
+    }
 
-    impl ChildKiller for Endless {
+    impl ChildKiller for Stubborn {
         fn kill(&mut self) -> std::io::Result<()> {
             Ok(())
         }
         fn clone_killer(&self) -> Box<dyn ChildKiller + Send + Sync> {
-            Box::new(Endless)
+            Box::new(self.clone())
         }
     }
 
-    impl Child for Endless {
+    impl Child for Stubborn {
         fn try_wait(&mut self) -> std::io::Result<Option<portable_pty::ExitStatus>> {
-            Ok(None)
+            let ended = self.end.is_some_and(|end| Instant::now() >= end);
+            Ok(ended.then(|| portable_pty::ExitStatus::with_exit_code(0)))
         }
         fn wait(&mut self) -> std::io::Result<portable_pty::ExitStatus> {
             loop {
@@ -442,13 +445,13 @@ mod tests {
         }
     }
 
-    #[test]
-    fn kill_all_returns_when_a_program_never_ends() {
+    /// One terminal running `program`, which its waiter thread collects.
+    fn running(program: Stubborn) -> (Terminals, Arc<Session>) {
         let (end, told) = mpsc::channel();
         let session = Arc::new(Session {
             master: Mutex::new(None),
             writer: Mutex::new(None),
-            killer: Mutex::new(Box::new(Endless)),
+            killer: Mutex::new(program.clone_killer()),
             gate: FlowGate::default(),
             end,
             ended: Mutex::new(false),
@@ -456,15 +459,36 @@ mod tests {
         });
         let terminals = Terminals::default();
         lock(&terminals.sessions).insert("t1".into(), Arc::clone(&session));
-        // Both threads outlive a failing test; the process ends them.
-        std::thread::spawn(move || session.collect(&mut Endless, &told));
+        let waited = Arc::clone(&session);
+        let mut program = program;
+        std::thread::spawn(move || waited.collect(&mut program, &told));
+        (terminals, session)
+    }
+
+    #[test]
+    fn kill_all_returns_when_a_program_never_ends() {
+        let (terminals, _) = running(Stubborn { end: None });
         let (done, returned) = mpsc::channel();
+        // It outlives a failing test; the process ends it.
         std::thread::spawn(move || done.send(terminals.kill_all()));
         assert_eq!(
             returned.recv_timeout(2 * KILL_ALL_WAIT),
             Ok(1),
             "kill_all has a limit"
         );
+    }
+
+    /// A forced end takes about 0.7 s, more on a busy machine (THINK r5).
+    #[cfg(unix)]
+    #[test]
+    fn kill_all_waits_for_a_program_slow_to_end() {
+        let start = Instant::now();
+        let (terminals, session) = running(Stubborn {
+            end: Some(start + Duration::from_millis(1500)),
+        });
+        assert_eq!(terminals.kill_all(), 1);
+        assert!(*lock(&session.ended), "the program has ended");
+        assert!(start.elapsed() < KILL_ALL_WAIT, "and no longer than that");
     }
 
     #[test]
