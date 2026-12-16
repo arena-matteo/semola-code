@@ -36,3 +36,15 @@ Owner's decisions on the terminals:
 - Side by side (split)? "no, farei che si possono solo selezionare come schede dei file nell'editor ma nella sezione terminale per le shell".
 - When a shell ends: "Resta aperto, come oggi".
 - More actions at once: choose the folder, rename a terminal, move from one to the other from the keyboard.
+
+After trying the tabs of N3 in the app (2026-12-16):
+
+> sposta il toogle button di terminale e output in modo che sia verticale. "Terminale 1" e + sono ok. il resto tutto ok
+
+Asked where and what the buttons show: "A sinistra", "Icone".
+
+## Backlog: colors of the terminal's text (2026-12-16)
+
+Asked while revision 4 of CR-001 was being written; to be planned after CR-001 is closed:
+
+> riusciamo ad aggiungere una specie di prettier al testo scritto e mostrato dal terminale? Che prenda i colori della palette scelta e il tema
