@@ -162,7 +162,7 @@ const LANGUAGES: Readonly<Record<string, FileIconSpec>> = {
   "git-config": GIT,
   "ignore-list": GIT,
   "jupyter-notebook": icon("book", "string"),
-  text: icon("text", "text"),
+  text: icon("text", "comment"),
 };
 
 const byExtension = (spec: FileIconSpec, extensions: string) =>
@@ -227,11 +227,16 @@ export function fileIcon(path: string, language?: string): FileIconSpec {
   const name = baseName(path);
   const fixed = special(name);
   if (fixed) return fixed;
-  const chosen = associations.lookup(path);
-  if (chosen) return languageIcon(chosen) ?? PLAIN;
-  if (language && language !== "text") {
+  // An open document's language already follows files.associations and the user's choice.
+  if (language === undefined) {
+    const chosen = associations.lookup(path);
+    if (chosen) return languageIcon(chosen) ?? PLAIN;
+  } else if (language !== "text") {
     const spec = languageIcon(language);
     if (spec) return spec;
+  } else if (detectLanguage({ path: name }).by !== "plain") {
+    // Plain text chosen for a name that says another language.
+    return LANGUAGES.text!;
   }
   let spec = seen.get(name);
   if (!spec) {

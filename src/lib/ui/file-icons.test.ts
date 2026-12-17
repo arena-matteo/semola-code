@@ -74,6 +74,10 @@ describe("the icon of a file", () => {
     expect(fileIcon("Untitled-1", "python").letters).toBe("Py");
     expect(fileIcon("photo.png", "text").shape).toBe("image");
     expect(fileIcon("/work/package.json", "json").shape).toBe("box");
+    expect(fileIcon("/work/main.py", "text").shape).toBe("text");
+    expect(fileIcon("/work/unknown.zzz", "text").shape).toBe("file");
+    associations.set({ "*.zzz": "python" });
+    expect(fileIcon("/work/one.zzz", "rust").letters).toBe("Rs");
   });
 
   it("every language named in the table is in the registry", () => {

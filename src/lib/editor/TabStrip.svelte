@@ -6,9 +6,13 @@
   // A right click, Shift+F10 or the Menu key opens the tab's menu; dragging a tab with the
   // pointer (past 4 px) moves it, Esc cancels the drag (THINK decision 5: no HTML drag-and-drop).
   // The + after the last tab opens an untitled document (m1-untitled-files); it is beside the
-  // tab list, not in it, and stays in view when the tabs scroll.
+  // tab list, not in it, and stays in view when the tabs scroll. A document's tab has the icon of
+  // its file (m1-file-icons); the name keeps its color, which tells the tab's state.
   import { tick } from "svelte";
   import ContextMenu, { type MenuItem } from "../ui/ContextMenu.svelte";
+  import FileIcon from "../ui/FileIcon.svelte";
+  import { fileColorStyle, followTheme, TABS } from "../ui/file-colors";
+  import { fileIcon } from "../ui/file-icons";
   import type { Tab, TabKey } from "./documents";
   import { t } from "../i18n";
 
@@ -54,6 +58,13 @@
     tab.kind === "document"
       ? t("editor.closeTab", { name: tab.doc.name })
       : t(tab.kind === "settings" ? "settingsView.close" : "syntaxColors.close");
+
+  // The colors of the icons, read again when the theme or the palette changes.
+  let colors = $state("");
+  $effect(() => {
+    colors = fileColorStyle(TABS);
+    return followTheme(() => (colors = fileColorStyle(TABS)));
+  });
 
   function focusTab(index: number) {
     const tab = tabs[index];
@@ -222,7 +233,14 @@
 
 <div class="strip">
   <!-- svelte-ignore a11y_interactive_supports_focus -->
-  <div class="tabs" role="tablist" aria-label={t("editor.tabs")} bind:this={strip} {onkeydown}>
+  <div
+    class="tabs"
+    role="tablist"
+    aria-label={t("editor.tabs")}
+    style={colors}
+    bind:this={strip}
+    {onkeydown}
+  >
     {#each tabs as tab (tab.key)}
       {@const selected = tab.key === active}
       {@const dirty = tab.kind === "document" && tab.doc.dirty}
@@ -261,7 +279,11 @@
           onauxclick={(event) => onauxclick(event, tab.key)}
           onmousedown={(event) => event.button === 1 && event.preventDefault()}
         >
-          <span class="name">{nameOf(tab)}</span>{#if deleted}<span class="visually-hidden">
+          {#if tab.kind === "document"}<FileIcon
+              icon={fileIcon(tab.doc.path || tab.doc.name, tab.doc.language)}
+            />{/if}<span class="name">{nameOf(tab)}</span>{#if deleted}<span
+              class="visually-hidden"
+            >
               ({t("editor.deleted")})
             </span>{/if}{#if dirty}<span class="visually-hidden">
               ({t("editor.dirty")})
@@ -361,7 +383,10 @@
     cursor: pointer;
   }
   [role="tab"] {
-    padding: 4px 4px 4px 14px;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 4px 4px 4px 10px;
     white-space: nowrap;
   }
   .tab.dragging {

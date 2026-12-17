@@ -25,6 +25,8 @@ export type FileCategory = keyof typeof FILE_CATEGORIES | "text";
 export interface Surface {
   /** The variables of its background and its text. */
   background: string;
+  /** Another background it has, as the active tab. */
+  active?: string;
   text: string;
   /** Translucent colors laid over the background: hover, selection. */
   overlays: readonly Overlay[];
@@ -43,6 +45,14 @@ export const SIDEBAR: Surface = {
     { color: "#7f7f7f", alpha: 0.12 },
     { color: "#0a84ff", alpha: 0.2 },
   ],
+};
+
+/** The editor's tabs (TabStrip.svelte). */
+export const TABS: Surface = {
+  background: "--wb-tabs-bg",
+  active: "--wb-tab-active-bg",
+  text: "--wb-tab-text",
+  overlays: [],
 };
 
 /** The smallest contrast of a name with its background (WCAG 2, AA). */
@@ -107,7 +117,9 @@ export function fileColors(
   const background = parse(read(surface.background));
   const text = parse(read(surface.text));
   if (!background || !text) return null;
+  const active = surface.active ? parse(read(surface.active)) : null;
   const backgrounds = backgroundsOf(background, surface.overlays);
+  if (active) backgrounds.push(active);
   const colors: Partial<Record<FileCategory, string>> = {
     text: toHex(readable(text, backgrounds)),
   };
