@@ -1,0 +1,3 @@
+Twenty runs of src/app/editor-workbench.test.ts with the wait, 2026-12-17, Linux:
+     20       Tests  11 passed (11)
+Before, on the same code without the wait: 5 runs of 17 failed.

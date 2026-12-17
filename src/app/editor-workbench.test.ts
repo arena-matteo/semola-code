@@ -1,6 +1,6 @@
 // The editor inside the mounted workbench, with a fake backend: open, type, save, and what
 // the user sees (tab, dirty dot, status bar, banners).
-import { afterEach, beforeAll, describe, expect, it } from "vitest";
+import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { flushSync, mount, unmount } from "svelte";
 import { clearMocks, mockIPC } from "@tauri-apps/api/mocks";
 import { EditorView } from "@codemirror/view";
@@ -130,7 +130,8 @@ describe("editor in the workbench", () => {
     expect(q('[data-item="cursor"]')!.textContent).toBe("Riga 1, colonna 1");
     expect(q(".cm-content")!.getAttribute("aria-label")).toBe("Testo di notes.txt");
     expect(v.state.phrase("Fold line")).toBe("Comprimi riga");
-    expect(target.textContent).toContain("Terminale");
+    // The terminal opens after the first paint, not with the workbench.
+    await vi.waitFor(() => expect(target.textContent).toContain("Terminale"));
     // same view, same text, undo history kept
     expect(view()).toBe(v);
     expect(v.state.doc.toString()).toBe(before);
