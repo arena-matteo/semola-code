@@ -72,3 +72,6 @@ All changes go through the agent workflow (`agents/`, `skills/`, `instructions/`
 4. One Executor invocation runs one atomic step and its check, then produces one commit.
 5. Any fix or change to work already delivered follows `skills/change-assurance/SKILL.md`: baseline, change, post-run, certify. It is never folded into a new feature task.
 6. Protected paths (`.githooks/`, `skills/`, `agents/`, `instructions/`) change only through a task whose scope names them explicitly.
+7. Every task, fix or change pull request gets a code review (`/code-review` in Claude Code, or an equivalent independent review) before the merge: after the owner's check, before the certificate (if any) and the final CI. Confirmed serious findings are reported to the owner and fixed before the merge. Every plan has this step. Promotions are excluded: the pull requests they bring were already reviewed.
+
+Lessons from past work are public in [arena-matteo/ai-dev-lessons](https://github.com/arena-matteo/ai-dev-lessons). The project skill `.claude/skills/dev-lessons` makes Claude Code read the matching topic. This repository's own rules win when they differ, and a new lesson is written only after the owner approves its text.
