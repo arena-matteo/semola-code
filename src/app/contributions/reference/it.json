@@ -430,6 +430,8 @@
   "workspace.dialog.filter": "Workspace di Semola Code",
   "settings.explorer.showHiddenFiles.title": "Mostra file nascosti",
   "settings.explorer.showHiddenFiles": "Mostra in Esplora i file e le cartelle il cui nome inizia con un punto (e, su Windows, quelli contrassegnati come nascosti). Si può impostare anche in un file workspace.",
+  "settings.explorer.colorNames.title": "Colora i nomi in Esplora",
+  "settings.explorer.colorNames": "Dà ai nomi di file e cartelle in Esplora il colore della loro icona, dalla palette di sintassi e dal tema. Se disattivata, solo le icone sono colorate. Si può impostare anche in un file workspace.",
   "settings.zenity.prompt.title": "Installa zenity per le domande del sistema",
   "settings.zenity.prompt": "Solo Linux: le domande Salva e Scarta sono mostrate da zenity. Se manca, l'app propone di installarlo alla prima domanda; rispondendo No viene impostato \"Non chiedere\" e le domande sono mostrate dentro l'app. Rimetti \"Chiedi\" per riavere la proposta di installazione.",
   "settings.zenity.prompt.ask": "Chiedi",

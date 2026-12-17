@@ -1,6 +1,8 @@
 {
   "settings.explorer.showHiddenFiles.title": "Mostra file nascosti",
   "settings.explorer.showHiddenFiles": "Mostra in Esplora i file e le cartelle il cui nome inizia con un punto (e, su Windows, quelli contrassegnati come nascosti). Si può impostare anche in un file workspace.",
+  "settings.explorer.colorNames.title": "Colora i nomi in Esplora",
+  "settings.explorer.colorNames": "Dà ai nomi di file e cartelle in Esplora il colore della loro icona, dalla palette di sintassi e dal tema. Se disattivata, solo le icone sono colorate. Si può impostare anche in un file workspace.",
   "command.workbench.files.action.refreshFilesExplorer": "Aggiorna Esplora risorse",
   "command.workbench.files.action.collapseExplorerFolders": "Comprimi cartelle in Esplora risorse",
   "explorer.empty": "Nessuna cartella aperta.",

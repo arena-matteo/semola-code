@@ -71,6 +71,7 @@ describe("schema.json", () => {
   it("holds the settings in use, each default valid against its own rules", () => {
     expect(Object.keys(SCHEMA.settings).sort()).toEqual([
       "editor.syntaxPalette",
+      "explorer.colorNames",
       "explorer.showHiddenFiles",
       "files.associations",
       "files.largeFileThresholdMB",
@@ -108,6 +109,7 @@ describe("schema.json", () => {
       "files.largeFileThresholdMB": 20,
       "files.maxFileSizeMB": 256,
       "explorer.showHiddenFiles": true,
+      "explorer.colorNames": true,
       "zenity.prompt": "ask",
       "languages.learning": true,
       "files.associations": {},
@@ -131,6 +133,7 @@ describe("schema.json", () => {
       "files.largeFileThresholdMB": 20,
       "files.maxFileSizeMB": 256,
       "explorer.showHiddenFiles": true,
+      "explorer.colorNames": true,
       "zenity.prompt": "ask",
       "languages.learning": true,
       "files.associations": {},

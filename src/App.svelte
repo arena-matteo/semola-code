@@ -26,7 +26,12 @@
   import { documents } from "./lib/editor/documents";
   import { openStartupFiles, openStartupWorkspace } from "./app/startup";
   import { workspace } from "./lib/workspace/workspace";
-  import { setShowHidden } from "./lib/explorer/options.svelte";
+  import {
+    COLOR_NAMES_SETTING,
+    refreshIcons,
+    setColorNames,
+    setShowHidden,
+  } from "./lib/explorer/options.svelte";
   import { setFollowCursor } from "./lib/outline/options.svelte";
   import { COLOR_TEXT_SETTING, setColorText } from "./lib/terminal/options.svelte";
   import { setWatchExclude, WATCH_EXCLUDE_SETTING } from "./app/watch";
@@ -88,6 +93,8 @@
       },
       // Hidden files in the explorer (m1-explorer-multiroot).
       "explorer.showHiddenFiles": { setSetting: setShowHidden },
+      // The names in the color of their icon (m1-file-icons).
+      [COLOR_NAMES_SETTING]: { setSetting: setColorNames },
       // The Outline follows the cursor (m1-outline-json-xml).
       "outline.followCursor": { setSetting: setFollowCursor },
       // The terminal colors its text (m1-terminal-panel CR-002).
@@ -103,6 +110,7 @@
         setSetting: (value) => {
           associations.set(value);
           documents.redetectLanguages();
+          refreshIcons();
         },
       },
     });

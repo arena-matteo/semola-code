@@ -76,7 +76,12 @@
   import Sidebar from "./Sidebar.svelte";
   import Explorer from "../lib/explorer/Explorer.svelte";
   import { explorer as appExplorer, type ExplorerTree } from "../lib/explorer/tree";
-  import { explorerOptions, setShowHidden } from "../lib/explorer/options.svelte";
+  import {
+    COLOR_NAMES_SETTING,
+    explorerOptions,
+    setColorNames,
+    setShowHidden,
+  } from "../lib/explorer/options.svelte";
   import { setWatchExclude, startWatchSync, WATCH_EXCLUDE_SETTING } from "./watch";
   import { workspace as appWorkspace, type WorkspaceStore } from "../lib/workspace/workspace";
   import Splitter from "./Splitter.svelte";
@@ -1309,6 +1314,7 @@
     });
     // A settings store given here (tests) drives the hidden-files option directly.
     const stopHidden = settings?.onChange("explorer.showHiddenFiles", setShowHidden);
+    const stopNames = settings?.onChange(COLOR_NAMES_SETTING, setColorNames);
     const stopFollow = settings?.onChange("outline.followCursor", setFollowCursor);
     const stopColorText = settings?.onChange(COLOR_TEXT_SETTING, setColorText);
     // The save-format setting: from the app (App.svelte) or a settings store given here (tests).
@@ -1320,6 +1326,7 @@
     if (settings) setFollowCursor(settings.get("outline.followCursor"));
     if (settings) setColorText(settings.get(COLOR_TEXT_SETTING));
     if (settings) setShowHidden(settings.get("explorer.showHiddenFiles"));
+    if (settings) setColorNames(settings.get(COLOR_NAMES_SETTING));
     // File watching (m1-file-watching): Rust watches the open folders and files.
     const stopExclude = settings?.onChange(WATCH_EXCLUDE_SETTING, setWatchExclude);
     if (settings) setWatchExclude(settings.get(WATCH_EXCLUDE_SETTING));
@@ -1332,6 +1339,7 @@
     return () => {
       stopWorkspace();
       stopHidden?.();
+      stopNames?.();
       stopFollow?.();
       stopColorText?.();
       stopSuggest();
@@ -1382,6 +1390,8 @@
             {tree}
             creation={explorerCreation}
             showHidden={explorerOptions.showHidden}
+            colorNames={explorerOptions.colorNames}
+            icons={explorerOptions.icons}
             onopen={(path, preview) => void openFromExplorer(path, preview)}
             oncommand={(id, path) => void explorerCommand(id, path)}
           />

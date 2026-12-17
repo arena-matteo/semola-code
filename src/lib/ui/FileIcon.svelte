@@ -45,31 +45,39 @@
   };
 </script>
 
-<svg
-  class="file-icon"
-  viewBox="0 0 16 16"
-  width="16"
-  height="16"
-  aria-hidden="true"
-  data-shape={icon.shape}
-  data-letters={icon.letters}
-  data-mark={icon.mark}
-  style:color="var(--file-{icon.category}, currentColor)"
->
-  {#if icon.shape === "letters"}
-    <text x="8" y="12" text-anchor="middle">{icon.letters}</text>
-  {:else if icon.shape === "folder"}
-    <path class="body" d={icon.open ? OPEN : CLOSED} />
-    {#if icon.mark && !icon.open}<path d={MARKS[icon.mark]} />{/if}
-  {:else}
-    <path d={SHAPES[icon.shape]} />
-  {/if}
-</svg>
+{#if icon.shape === "letters"}
+  <!-- The letters are drawn by the style sheet: they are not text of the row or the tab. -->
+  <span
+    class="file-icon letters"
+    aria-hidden="true"
+    data-shape="letters"
+    data-letters={icon.letters}
+    style:color="var(--file-{icon.category}, currentColor)"
+  ></span>
+{:else}
+  <svg
+    class="file-icon"
+    viewBox="0 0 16 16"
+    aria-hidden="true"
+    data-shape={icon.shape}
+    data-mark={icon.mark}
+    style:color="var(--file-{icon.category}, currentColor)"
+  >
+    {#if icon.shape === "folder"}
+      <path class="body" d={icon.open ? OPEN : CLOSED} />
+      {#if icon.mark && !icon.open}<path d={MARKS[icon.mark]} />{/if}
+    {:else}
+      <path d={SHAPES[icon.shape]} />
+    {/if}
+  </svg>
+{/if}
 
 <style>
   .file-icon {
     flex: none;
     display: block;
+    width: 16px;
+    height: 16px;
     fill: none;
     stroke: currentColor;
     stroke-width: 1.1;
@@ -80,12 +88,14 @@
     fill: currentColor;
     fill-opacity: 0.18;
   }
-  text {
-    fill: currentColor;
-    stroke: none;
+  .letters::before {
+    content: attr(data-letters);
+    display: block;
     font:
-      700 11px system-ui,
+      700 11px/16px system-ui,
       sans-serif;
     letter-spacing: -0.4px;
+    text-align: center;
+    white-space: nowrap;
   }
 </style>

@@ -4,11 +4,16 @@
   // folder with tens of thousands of entries stays smooth. A click previews a file, a double
   // click or Enter opens it to stay; folders toggle. Folders have a context menu. New File / New
   // Folder type the name in a row inside the folder (m1-explorer-create, THINK decision 3).
+  // Each entry has an icon, and the name its color, from the palette and the theme
+  // (m1-file-icons).
   import { tick } from "svelte";
   import { t } from "../i18n";
   import type { ExplorerTree, ExplorerWorkspace, Row } from "./tree";
   import { baseName, treeKey, typeAhead } from "./tree";
   import ContextMenu, { type MenuItem } from "../ui/ContextMenu.svelte";
+  import FileIcon from "../ui/FileIcon.svelte";
+  import { fileColorStyle, followTheme } from "../ui/file-colors";
+  import { fileIcon, folderIcon } from "../ui/file-icons";
   import type { ExplorerCreation } from "./create";
   import { describeName } from "./create";
 
@@ -17,6 +22,10 @@
     tree: ExplorerTree;
     creation: ExplorerCreation;
     showHidden: boolean;
+    /** Whether the names have the color of their icon. */
+    colorNames?: boolean;
+    /** Changes when the icons must be chosen again (files.associations). */
+    icons?: number;
     /** Opens a file: as a preview, or to stay (and focus the editor). */
     onopen: (path: string, preview: boolean) => void;
     oncommand: (
@@ -32,7 +41,16 @@
       path?: string,
     ) => void;
   }
-  let { workspace, tree, creation, showHidden, onopen, oncommand }: Props = $props();
+  let {
+    workspace,
+    tree,
+    creation,
+    showHidden,
+    colorNames = true,
+    icons = 0,
+    onopen,
+    oncommand,
+  }: Props = $props();
 
   const ROW_HEIGHT = 22;
   const OVERSCAN = 10;
@@ -53,7 +71,21 @@
   const last = $derived(
     Math.min(rows.length, Math.ceil((scrollTop + viewHeight) / ROW_HEIGHT) + OVERSCAN),
   );
-  const shown = $derived(rows.slice(first, last).map((row, i) => ({ row, at: first + i })));
+  const iconOf = (row: Row) =>
+    row.expandable || row.kind === "folder"
+      ? folderIcon(row.path, row.expanded)
+      : fileIcon(row.path);
+  const shown = $derived.by(() => {
+    void icons;
+    return rows.slice(first, last).map((row, i) => ({ row, at: first + i, icon: iconOf(row) }));
+  });
+
+  // The colors of the icons and the names, read again when the theme or the palette changes.
+  let colors = $state("");
+  $effect(() => {
+    colors = fileColorStyle();
+    return followTheme(() => (colors = fileColorStyle()));
+  });
 
   // The row where a new entry's name is typed, right under its folder; the rows after it move
   // down by its height: the name row and the messages, which wrap (r2, THINK 6).
@@ -377,7 +409,7 @@
       onscroll={() => (scrollTop = list?.scrollTop ?? 0)}
       {onkeydown}
     >
-      <div class="rows" style:height="{rows.length * ROW_HEIGHT + draftShift}px">
+      <div class="rows" style={colors} style:height="{rows.length * ROW_HEIGHT + draftShift}px">
         {#if draft && draftAt > 0}
           {#key draft}
             <div
@@ -387,6 +419,9 @@
               role="none"
             >
               <span class="twisty" aria-hidden="true">{draft.kind === "folder" ? "›" : ""}</span>
+              <FileIcon
+                icon={draft.kind === "folder" ? folderIcon(draftName, false) : fileIcon(draftName)}
+              />
               <input
                 type="text"
                 class:invalid={draftMessages.some((m) => m.error)}
@@ -422,7 +457,7 @@
             </div>
           {/key}
         {/if}
-        {#each shown as { row, at } (row.path)}
+        {#each shown as { row, at, icon } (row.path)}
           <!-- svelte-ignore a11y_click_events_have_key_events (the tree handles the keys) -->
           <div
             class="row"
@@ -455,7 +490,13 @@
             <span class="twisty" class:open={row.expanded} aria-hidden="true">
               {row.expandable ? "›" : ""}
             </span>
-            <span class="name">{row.name}</span>
+            <FileIcon {icon} />
+            <span
+              class="name"
+              style:color={colorNames ? `var(--file-${icon.category}, inherit)` : undefined}
+            >
+              {row.name}
+            </span>
             {#if row.kind === "link"}<span class="link" aria-hidden="true">↪</span>{/if}
             {#if row.error}<span class="row-error">{row.error}</span>{/if}
           </div>
@@ -582,7 +623,9 @@
     font-weight: 600;
   }
   .row.hidden-file .name,
-  .row.unreachable .name {
+  .row.unreachable .name,
+  .row.hidden-file > :global(.file-icon),
+  .row.unreachable > :global(.file-icon) {
     opacity: 0.6;
   }
   .row.unreachable .name {

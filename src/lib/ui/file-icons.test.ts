@@ -102,8 +102,8 @@ describe("the icon of a folder", () => {
 describe("FileIcon", () => {
   const draw = (icon: ReturnType<typeof fileIcon>) => {
     const component = mount(FileIcon, { target: document.body, props: { icon } });
-    const svg = document.querySelector("svg.file-icon")!;
-    const result = { svg: svg.cloneNode(true) as SVGElement };
+    const svg = document.querySelector(".file-icon")!;
+    const result = { svg: svg.cloneNode(true) as HTMLElement };
     void unmount(component);
     document.body.innerHTML = "";
     return result.svg;
@@ -119,8 +119,9 @@ describe("FileIcon", () => {
       const svg = draw(icon);
       expect(svg.getAttribute("aria-hidden")).toBe("true");
       expect(svg.getAttribute("style"), name).toContain(`--file-${icon.category}`);
-      const drawn = svg.querySelector("path")?.getAttribute("d") ?? svg.textContent?.trim();
+      const drawn = svg.querySelector("path")?.getAttribute("d") ?? svg.dataset.letters;
       expect(drawn, name).toBeTruthy();
+      expect(svg.textContent!.trim()).toBe("");
     }
   });
 

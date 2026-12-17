@@ -1,6 +1,8 @@
 {
   "settings.explorer.showHiddenFiles.title": "Show hidden files",
   "settings.explorer.showHiddenFiles": "Show files and folders whose name starts with a dot (and, on Windows, those marked hidden) in the explorer. Can also be set in a workspace file.",
+  "settings.explorer.colorNames.title": "Color the names in the explorer",
+  "settings.explorer.colorNames": "Give the names of files and folders in the explorer the color of their icon, from the syntax palette and the theme. When off, only the icons are colored. Can also be set in a workspace file.",
   "command.workbench.files.action.refreshFilesExplorer": "Refresh Explorer",
   "command.workbench.files.action.collapseExplorerFolders": "Collapse Folders in Explorer",
   "explorer.empty": "No folder open.",

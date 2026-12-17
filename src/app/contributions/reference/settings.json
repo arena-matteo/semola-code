@@ -155,6 +155,14 @@
       "title": "settings.explorer.showHiddenFiles.title",
       "description": "settings.explorer.showHiddenFiles"
     },
+    "explorer.colorNames": {
+      "type": "boolean",
+      "default": true,
+      "scope": "window",
+      "section": "files",
+      "title": "settings.explorer.colorNames.title",
+      "description": "settings.explorer.colorNames"
+    },
     "terminal.colorText": {
       "type": "boolean",
       "default": true,
