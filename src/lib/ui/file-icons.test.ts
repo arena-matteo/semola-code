@@ -71,6 +71,7 @@ describe("the icon of a file", () => {
     ["notice-board.vue", "V"],
     ["readme.ts", "TS"],
     [".env.js", "JS"],
+    ["LICENSE.cs", "C#"],
   ])("%s is source code: %s", (name, letters) => {
     expect(fileIcon(`/work/${name}`).letters).toBe(letters);
   });
@@ -87,6 +88,17 @@ describe("the icon of a file", () => {
     ["LICENSE-2.0", "license"],
     ["COPYING.LESSER", "license"],
     ["README.rst", "book"],
+    ["README.es", "book"],
+    ["README.pl", "book"],
+    ["README.ru", "book"],
+    ["Dockerfile.go", "container"],
+    ["Dockerfile.py", "container"],
+    ["CMakeLists.txt", "gear"],
+    ["meson_options.txt", "code"],
+    ["notice.css", "style"],
+    ["license-check.sh", "terminal"],
+    ["notice.sql", "table"],
+    ["readme.sh", "terminal"],
   ])("%s: %s, also when it is open", (name, shape) => {
     const path = `/work/${name}`;
     expect(fileIcon(path).shape).toBe(shape);
@@ -103,6 +115,12 @@ describe("the icon of a file", () => {
     expect(fileIcon("/work/page.tpl").letters).toBe("Ph");
     expect(fileIcon("/work/one.zzz").letters).toBe("Py");
     expect(fileIcon("/other/one.zzz").shape).toBe("file");
+  });
+
+  it("an association with plain text shows, also when the file is open", () => {
+    associations.set({ "*.zzz": "text" });
+    expect(fileIcon("/work/one.zzz").shape).toBe("text");
+    expect(fileIcon("/work/one.zzz", "text").shape).toBe("text");
   });
 
   it("takes the language of an open document, not for special names", () => {

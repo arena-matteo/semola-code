@@ -96,13 +96,19 @@ const NAMES: Readonly<Record<string, FileIconSpec>> = {
   "tsconfig.json": CONFIG,
 };
 
-/** Names with any ending that is not source code: LICENSE, LICENSE.md, README.it.md. */
+/** Any ending, as the stage of a container file: Dockerfile.dev. */
+const CONTAINER_NAME = /^(dockerfile|containerfile)(\..*)?$/i;
+
+/** Names with an ending that is not source code: LICENSE, LICENSE-MIT, README.it.md, README.es. */
 const STEMS: ReadonlyArray<readonly [RegExp, FileIconSpec]> = [
   [/^(licen[cs]e|copying|notice)([.-].*)?$/i, LICENSE],
   [/^readme(\..*)?$/i, README],
-  [/^(dockerfile|containerfile)(\..*)?$/i, CONTAINER],
   [/^\.env(\..*)?$/i, icon("key", "number")],
 ];
+
+/** License.java or readme.sh are source code. Not here: es, pl and ru, languages people speak. */
+const SOURCE =
+  /\.([cm]?[jt]sx?|vue|svelte|astro|py|rb|go|rs|java|kts?|scala|groovy|swift|dart|php|lua|r|ex|exs|hs|[ch]|cc|cpp|cxx|hpp|cs|fs|m|mm|zig|css|scss|sass|less|sh|bash|zsh|fish|ps1|bat|cmd|sql)$/i;
 
 /** Languages by their id in the registry. */
 const LANGUAGES: Readonly<Record<string, FileIconSpec>> = {
@@ -201,27 +207,23 @@ function languageIcon(id: string): FileIconSpec | null {
   return icon("code", "function");
 }
 
-/** Whether the name says source code: License.java, readme.ts. */
-function isSource(name: string): boolean {
-  const found = detectLanguage({ path: name });
-  const shape = found.by === "plain" ? undefined : languageIcon(found.language.id)?.shape;
-  return shape === "letters" || shape === "code";
-}
-
 function special(name: string): FileIconSpec | null {
   const lower = name.toLowerCase();
   if (Object.hasOwn(NAMES, lower)) return NAMES[lower]!;
-  const stem = STEMS.find(([pattern]) => pattern.test(name))?.[1];
-  return stem && !isSource(name) ? stem : null;
+  if (CONTAINER_NAME.test(name)) return CONTAINER;
+  if (SOURCE.test(name)) return null;
+  return STEMS.find(([pattern]) => pattern.test(name))?.[1] ?? null;
 }
 
 function byName(name: string): FileIconSpec {
-  // The table's extensions are never source text, whatever language the registry gives them.
   const dot = name.lastIndexOf(".");
-  const known = dot > 0 ? EXTENSIONS.get(name.slice(dot + 1).toLowerCase()) : undefined;
-  if (known) return known;
+  const extension = dot > 0 ? name.slice(dot + 1).toLowerCase() : "";
   const found = detectLanguage({ path: name });
-  return (found.by === "plain" ? null : languageIcon(found.language.id)) ?? PLAIN;
+  const language = found.by === "plain" ? null : languageIcon(found.language.id);
+  // A whole name the registry knows (CMakeLists.txt) says more than its extension, which says
+  // more than a language found by it (id_rsa.pub). A lock file is one whatever it is written in.
+  if (language && found.by === "filename" && extension !== "lock") return language;
+  return EXTENSIONS.get(extension) ?? language ?? PLAIN;
 }
 
 /** Names already seen; emptied when it grows, so that a long session stays small. */
@@ -242,10 +244,13 @@ export function fileIcon(path: string, language?: string): FileIconSpec {
     seen.set(name, spec);
   }
   if (spec.fixed) return spec.icon;
-  // An open document's language already follows files.associations.
-  const chosen = language ?? associations.lookup(path);
-  if (!chosen || chosen === detectLanguage({ path: name }).language.id) return spec.icon;
-  return languageIcon(chosen) ?? spec.icon;
+  const chosen = associations.lookup(path);
+  if (chosen && (language === undefined || language === chosen))
+    return languageIcon(chosen) ?? spec.icon;
+  // The language the name gives adds nothing; another comes from the text or the user's choice.
+  if (language === undefined || language === detectLanguage({ path: name }).language.id)
+    return spec.icon;
+  return languageIcon(language) ?? spec.icon;
 }
 
 const folders = (mark: Mark | undefined, category: FileCategory, names: string) =>

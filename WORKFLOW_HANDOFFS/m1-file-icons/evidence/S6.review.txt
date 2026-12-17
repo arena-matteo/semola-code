@@ -16,3 +16,21 @@ Four findings, all confirmed by a test that failed on 60ef15b (35 failures) and 
 4. file-icons.ts: the registry's language hid the table's extension: id_rsa.pub and notes.rtf,
    Pipfile.lock, bun.lock, deno.lock, flake.lock, pdm.lock. FIXED: the table comes first, also for an
    open document whose language is the one its name gives.
+
+Second review, of the corrections (/code-review medium 60ef15b..c5b40b7)
+
+Four findings, three of them made by the corrections above; all reproduced by tests that failed on
+c5b40b7 (12 failures) and pass now.
+
+5. CMakeLists.txt and meson_options.txt showed the text icon: a whole name the registry knows comes
+   before the extension, except for lock files. FIXED.
+6. Dockerfile.go, README.es, README.pl, README.ru were taken for source code. FIXED: a container file
+   may have any ending; the endings of source code are an explicit list, without es, pl and ru.
+7. notice.css, license-check.sh, notice.sql, readme.sh kept the license or the book. FIXED by the same
+   list.
+8. An association of an unknown extension with plain text had no effect. FIXED: an association is
+   applied as it is, also to an open document.
+
+Check over the whole registry: of its file names, only those of lock, license, readme, container and
+environment files have an icon other than their language's; only .rtf, .pub and .txt are both in the
+table of extensions and a language.
