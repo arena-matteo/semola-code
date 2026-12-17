@@ -1,0 +1,136 @@
+// The icon of files and folders by name (m1-file-icons, AC1).
+import { mount, unmount } from "svelte";
+import { afterEach, describe, expect, it } from "vitest";
+import { associations, languageById } from "../languages";
+import { FILE_CATEGORIES } from "./file-colors";
+import FileIcon from "./FileIcon.svelte";
+import { fileIcon, folderIcon } from "./file-icons";
+
+afterEach(() => associations.set({}));
+
+describe("the icon of a file", () => {
+  it.each([
+    ["main.py", "letters", "Py"],
+    ["main.rs", "letters", "Rs"],
+    ["index.d.ts", "letters", "TS"],
+    ["app.js", "letters", "JS"],
+    ["Main.java", "letters", "Ja"],
+    ["main.cpp", "letters", "C+"],
+    ["App.svelte", "letters", "S"],
+    ["App.vue", "letters", "V"],
+    ["main.zig", "code", undefined],
+    ["index.html", "markup", undefined],
+    ["data.xml", "markup", undefined],
+    ["style.css", "style", undefined],
+    ["style.scss", "style", undefined],
+    ["data.json", "braces", undefined],
+    ["ci.yml", "gear", undefined],
+    ["setup.ini", "gear", undefined],
+    ["notes.md", "markdown", undefined],
+    ["query.sql", "table", undefined],
+    ["run.sh", "terminal", undefined],
+    ["logo.svg", "image", undefined],
+    ["photo.PNG", "image", undefined],
+    ["backup.tar.gz", "archive", undefined],
+    ["Inter.woff2", "font", undefined],
+    ["song.mp3", "media", undefined],
+    ["manual.pdf", "book", undefined],
+    ["setup.exe", "binary", undefined],
+    ["notes.txt", "text", undefined],
+    ["app.log", "text", undefined],
+    ["package.json", "box", undefined],
+    ["Cargo.toml", "box", undefined],
+    ["Cargo.lock", "lock", undefined],
+    ["package-lock.json", "lock", undefined],
+    ["other.lock", "lock", undefined],
+    ["Dockerfile", "container", undefined],
+    ["Dockerfile.dev", "container", undefined],
+    ["LICENSE", "license", undefined],
+    ["LICENSE-MIT", "license", undefined],
+    ["README.it.md", "book", undefined],
+    [".gitignore", "git", undefined],
+    [".env.local", "key", undefined],
+    ["unknown.zzz", "file", undefined],
+    ["noextension", "file", undefined],
+    ["constructor", "file", undefined],
+  ])("%s: %s %s", (name, shape, letters) => {
+    const icon = fileIcon(`/work/${name}`);
+    expect([icon.shape, icon.letters]).toEqual([shape, letters]);
+  });
+
+  it("is the same on Windows paths", () => {
+    expect(fileIcon("C:\\work\\main.py").letters).toBe("Py");
+  });
+
+  it("follows files.associations, at once", () => {
+    expect(fileIcon("/work/page.tpl").letters).not.toBe("Ph");
+    associations.set({ "*.tpl": "php", "/work/one.zzz": "python" });
+    expect(fileIcon("/work/page.tpl").letters).toBe("Ph");
+    expect(fileIcon("/work/one.zzz").letters).toBe("Py");
+    expect(fileIcon("/other/one.zzz").shape).toBe("file");
+  });
+
+  it("takes the language of an open document, not for special names", () => {
+    expect(fileIcon("Untitled-1", "python").letters).toBe("Py");
+    expect(fileIcon("photo.png", "text").shape).toBe("image");
+    expect(fileIcon("/work/package.json", "json").shape).toBe("box");
+  });
+
+  it("every language named in the table is in the registry", () => {
+    for (const name of ["python", "cpp", "csharp", "json-with-comments", "ignore-list", "text"])
+      expect(languageById(name), name).toBeDefined();
+  });
+});
+
+describe("the icon of a folder", () => {
+  it.each([
+    ["src", "code"],
+    ["Tests", "check"],
+    ["docs", "text"],
+    [".git", "git"],
+    ["node_modules", "box"],
+    ["dist", "gear"],
+    ["assets", "image"],
+    ["anything", undefined],
+  ])("%s: %s", (name, mark) => {
+    const closed = folderIcon(`/work/${name}`, false);
+    expect([closed.shape, closed.mark, closed.open]).toEqual(["folder", mark, false]);
+    expect(folderIcon(`/work/${name}`, true).open).toBe(true);
+  });
+});
+
+describe("FileIcon", () => {
+  const draw = (icon: ReturnType<typeof fileIcon>) => {
+    const component = mount(FileIcon, { target: document.body, props: { icon } });
+    const svg = document.querySelector("svg.file-icon")!;
+    const result = { svg: svg.cloneNode(true) as SVGElement };
+    void unmount(component);
+    document.body.innerHTML = "";
+    return result.svg;
+  };
+
+  it("draws every icon in its category's color, hidden from screen readers", () => {
+    const names = ["main.py", "a.html", "a.css", "a.json", "a.yml", "a.md", "a.sql", "a.sh"];
+    names.push("a.png", "a.zip", "a.ttf", "a.mp3", "a.pdf", "a.exe", "a.txt", "a.zig");
+    names.push("package.json", "x.lock", "Dockerfile", "LICENSE", ".gitignore", ".env", "a.zzz");
+    for (const name of names) {
+      const icon = fileIcon(name);
+      expect(icon.category === "text" || icon.category in FILE_CATEGORIES, name).toBe(true);
+      const svg = draw(icon);
+      expect(svg.getAttribute("aria-hidden")).toBe("true");
+      expect(svg.getAttribute("style"), name).toContain(`--file-${icon.category}`);
+      const drawn = svg.querySelector("path")?.getAttribute("d") ?? svg.textContent?.trim();
+      expect(drawn, name).toBeTruthy();
+    }
+  });
+
+  it("an open folder has another shape, without the mark", () => {
+    const closed = draw(folderIcon("src", false));
+    const open = draw(folderIcon("src", true));
+    expect(closed.querySelectorAll("path")).toHaveLength(2);
+    expect(open.querySelectorAll("path")).toHaveLength(1);
+    expect(open.querySelector("path")!.getAttribute("d")).not.toBe(
+      closed.querySelector("path")!.getAttribute("d"),
+    );
+  });
+});
