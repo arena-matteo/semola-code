@@ -1,0 +1,18 @@
+Code review of PR #87 (/code-review high 87), 2026-12-17, head 60ef15b
+
+Four findings, all confirmed by a test that failed on 60ef15b (35 failures) and passes now.
+
+1. file-icons.ts: a name without a dot that equals an extension (bin, log, lock, db, zip, a, o) got
+   that extension's icon. FIXED: an extension needs a dot after the name's first letter.
+2. Explorer.svelte: the names of hidden entries had their color and an opacity of 0.6 on top, which
+   the contrast did not count. Comment color on the side bar, before -> after:
+     Semola Classic Light 2.68 -> 6.11    Semola Classic Dark 3.09 -> 5.93
+     Semola Light         2.52 -> 5.74    Semola Dark         3.12 -> 6.02
+     GitHub Style Light   2.52 -> 5.75    GitHub Style Dark   2.99 -> 6.18
+   FIXED: a fainter color of their own, never under 4.5:1 in any of the twelve bundled themes;
+   with explorer.colorNames off the names fade as before this task.
+3. file-icons.ts: License.java, notice.ts, license-checker.js, readme.ts, .env.js got the icon of a
+   license, a book or a key. FIXED: source code keeps its language's icon.
+4. file-icons.ts: the registry's language hid the table's extension: id_rsa.pub and notes.rtf,
+   Pipfile.lock, bun.lock, deno.lock, flake.lock, pdm.lock. FIXED: the table comes first, also for an
+   open document whose language is the one its name gives.

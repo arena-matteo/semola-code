@@ -1,6 +1,12 @@
 // The colors of files and folders over every bundled theme (m1-file-icons, AC1).
 import { describe, expect, it } from "vitest";
-import { FILE_CATEGORIES, fileColors, MIN_CONTRAST, SIDEBAR } from "../../lib/ui/file-colors";
+import {
+  faintColors,
+  FILE_CATEGORIES,
+  fileColors,
+  MIN_CONTRAST,
+  SIDEBAR,
+} from "../../lib/ui/file-colors";
 import { BUNDLED_THEMES } from "./bundled-themes";
 import { contrast, cssVariable } from "./tokens";
 import { opaque, parseColor, type PaletteKey, type Theme } from "./themes";
@@ -30,6 +36,18 @@ describe.each(BUNDLED_THEMES.map((t) => [t.name, t] as const))("%s", (_name, the
         .filter(([, , , ratio]) => ratio < MIN_CONTRAST),
     );
     expect(failing).toEqual([]);
+  });
+
+  it("the names of hidden entries are fainter and can still be read", () => {
+    const colors = fileColors(reader(theme))!;
+    const faint = faintColors(reader(theme))!;
+    for (const [category, color] of Object.entries(faint)) {
+      for (const under of backgrounds(theme))
+        expect(contrast(color, under), category).toBeGreaterThanOrEqual(MIN_CONTRAST);
+      const bg = theme.palette.sidebarBg;
+      const own = contrast(colors[category as keyof typeof colors], bg);
+      expect(contrast(color, bg), category).toBeLessThanOrEqual(own + 0.01);
+    }
   });
 
   it("the categories stay different colors", () => {

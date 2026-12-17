@@ -507,6 +507,16 @@ describe("explorer in the workbench", () => {
       expect(nameColor("/p/src")).toBe("var(--file-function, inherit)");
     });
 
+    it("a hidden entry's colored name is faint by its color, not by opacity", async () => {
+      await open();
+      expect(nameColor("/p/.env")).toBe("var(--file-number-faint, inherit)");
+      expect(row("/p/.env").querySelector(".name.colored")).not.toBeNull();
+      expect(rowsStyle("--file-function-faint")).toMatch(/^#/);
+      await settings.update("explorer.colorNames", false);
+      flushSync();
+      expect(row("/p/.env").querySelector(".name.colored")).toBeNull();
+    });
+
     it("a new theme, a palette and files.associations show at once", async () => {
       await open();
       expect(rowsStyle("--file-function")).toBe("#dedba8");

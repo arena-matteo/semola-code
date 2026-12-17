@@ -1,7 +1,7 @@
 // The icon of files and folders by name (m1-file-icons, AC1).
 import { mount, unmount } from "svelte";
 import { afterEach, describe, expect, it } from "vitest";
-import { associations, languageById } from "../languages";
+import { associations, detectLanguage, languageById } from "../languages";
 import { FILE_CATEGORIES } from "./file-colors";
 import FileIcon from "./FileIcon.svelte";
 import { fileIcon, folderIcon } from "./file-icons";
@@ -56,6 +56,41 @@ describe("the icon of a file", () => {
   ])("%s: %s %s", (name, shape, letters) => {
     const icon = fileIcon(`/work/${name}`);
     expect([icon.shape, icon.letters]).toEqual([shape, letters]);
+  });
+
+  // The review of PR #87.
+  it.each(["bin", "log", "lock", "db", "doc", "zip", "a", "o", ".zip"])(
+    "%s: a name that is only an extension's letters is a plain file",
+    (name) => expect(fileIcon(`/work/${name}`).shape).toBe("file"),
+  );
+
+  it.each([
+    ["License.java", "Ja"],
+    ["notice.ts", "TS"],
+    ["license-checker.js", "JS"],
+    ["notice-board.vue", "V"],
+    ["readme.ts", "TS"],
+    [".env.js", "JS"],
+  ])("%s is source code: %s", (name, letters) => {
+    expect(fileIcon(`/work/${name}`).letters).toBe(letters);
+  });
+
+  it.each([
+    ["id_rsa.pub", "key"],
+    ["notes.rtf", "text"],
+    ["Pipfile.lock", "lock"],
+    ["bun.lock", "lock"],
+    ["deno.lock", "lock"],
+    ["flake.lock", "lock"],
+    ["pdm.lock", "lock"],
+    ["LICENSE.txt", "license"],
+    ["LICENSE-2.0", "license"],
+    ["COPYING.LESSER", "license"],
+    ["README.rst", "book"],
+  ])("%s: %s, also when it is open", (name, shape) => {
+    const path = `/work/${name}`;
+    expect(fileIcon(path).shape).toBe(shape);
+    expect(fileIcon(path, detectLanguage({ path }).language.id)).toEqual(fileIcon(path));
   });
 
   it("is the same on Windows paths", () => {

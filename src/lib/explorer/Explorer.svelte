@@ -13,7 +13,7 @@
   import ContextMenu, { type MenuItem } from "../ui/ContextMenu.svelte";
   import FileIcon from "../ui/FileIcon.svelte";
   import { fileColorStyle, followTheme } from "../ui/file-colors";
-  import { fileIcon, folderIcon } from "../ui/file-icons";
+  import { fileIcon, folderIcon, type FileIconSpec } from "../ui/file-icons";
   import type { ExplorerCreation } from "./create";
   import { describeName } from "./create";
 
@@ -79,6 +79,12 @@
     void icons;
     return rows.slice(first, last).map((row, i) => ({ row, at: first + i, icon: iconOf(row) }));
   });
+
+  /** The icon's color; hidden and unreachable entries have a fainter one that can be read. */
+  const nameColor = (row: Row, icon: FileIconSpec) =>
+    colorNames
+      ? `var(--file-${icon.category}${row.hidden || row.unreachable ? "-faint" : ""}, inherit)`
+      : undefined;
 
   // The colors of the icons and the names, read again when the theme or the palette changes.
   let colors = $state("");
@@ -491,10 +497,7 @@
               {row.expandable ? "›" : ""}
             </span>
             <FileIcon {icon} />
-            <span
-              class="name"
-              style:color={colorNames ? `var(--file-${icon.category}, inherit)` : undefined}
-            >
+            <span class="name" class:colored={colorNames} style:color={nameColor(row, icon)}>
               {row.name}
             </span>
             {#if row.kind === "link"}<span class="link" aria-hidden="true">↪</span>{/if}
@@ -622,8 +625,8 @@
   .row.root .name {
     font-weight: 600;
   }
-  .row.hidden-file .name,
-  .row.unreachable .name,
+  .row.hidden-file .name:not(.colored),
+  .row.unreachable .name:not(.colored),
   .row.hidden-file > :global(.file-icon),
   .row.unreachable > :global(.file-icon) {
     opacity: 0.6;

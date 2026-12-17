@@ -96,7 +96,7 @@ const NAMES: Readonly<Record<string, FileIconSpec>> = {
   "tsconfig.json": CONFIG,
 };
 
-/** Names with any extension: LICENSE, LICENSE.md, README.it.md. */
+/** Names with any ending that is not source code: LICENSE, LICENSE.md, README.it.md. */
 const STEMS: ReadonlyArray<readonly [RegExp, FileIconSpec]> = [
   [/^(licen[cs]e|copying|notice)([.-].*)?$/i, LICENSE],
   [/^readme(\..*)?$/i, README],
@@ -201,22 +201,31 @@ function languageIcon(id: string): FileIconSpec | null {
   return icon("code", "function");
 }
 
+/** Whether the name says source code: License.java, readme.ts. */
+function isSource(name: string): boolean {
+  const found = detectLanguage({ path: name });
+  const shape = found.by === "plain" ? undefined : languageIcon(found.language.id)?.shape;
+  return shape === "letters" || shape === "code";
+}
+
 function special(name: string): FileIconSpec | null {
   const lower = name.toLowerCase();
   if (Object.hasOwn(NAMES, lower)) return NAMES[lower]!;
-  return STEMS.find(([pattern]) => pattern.test(name))?.[1] ?? null;
+  const stem = STEMS.find(([pattern]) => pattern.test(name))?.[1];
+  return stem && !isSource(name) ? stem : null;
 }
 
 function byName(name: string): FileIconSpec {
+  // The table's extensions are never source text, whatever language the registry gives them.
+  const dot = name.lastIndexOf(".");
+  const known = dot > 0 ? EXTENSIONS.get(name.slice(dot + 1).toLowerCase()) : undefined;
+  if (known) return known;
   const found = detectLanguage({ path: name });
-  const language = found.by === "plain" ? null : languageIcon(found.language.id);
-  if (language && found.language.id !== "text") return language;
-  const extension = name.slice(name.lastIndexOf(".") + 1).toLowerCase();
-  return EXTENSIONS.get(extension) ?? language ?? PLAIN;
+  return (found.by === "plain" ? null : languageIcon(found.language.id)) ?? PLAIN;
 }
 
 /** Names already seen; emptied when it grows, so that a long session stays small. */
-const seen = new Map<string, FileIconSpec>();
+const seen = new Map<string, { icon: FileIconSpec; fixed: boolean }>();
 const SEEN_LIMIT = 5000;
 
 /**
@@ -225,26 +234,18 @@ const SEEN_LIMIT = 5000;
  */
 export function fileIcon(path: string, language?: string): FileIconSpec {
   const name = baseName(path);
-  const fixed = special(name);
-  if (fixed) return fixed;
-  // An open document's language already follows files.associations and the user's choice.
-  if (language === undefined) {
-    const chosen = associations.lookup(path);
-    if (chosen) return languageIcon(chosen) ?? PLAIN;
-  } else if (language !== "text") {
-    const spec = languageIcon(language);
-    if (spec) return spec;
-  } else if (detectLanguage({ path: name }).by !== "plain") {
-    // Plain text chosen for a name that says another language.
-    return LANGUAGES.text!;
-  }
   let spec = seen.get(name);
   if (!spec) {
     if (seen.size >= SEEN_LIMIT) seen.clear();
-    spec = byName(name);
+    const fixed = special(name);
+    spec = { icon: fixed ?? byName(name), fixed: fixed !== null };
     seen.set(name, spec);
   }
-  return spec;
+  if (spec.fixed) return spec.icon;
+  // An open document's language already follows files.associations.
+  const chosen = language ?? associations.lookup(path);
+  if (!chosen || chosen === detectLanguage({ path: name }).language.id) return spec.icon;
+  return languageIcon(chosen) ?? spec.icon;
 }
 
 const folders = (mark: Mark | undefined, category: FileCategory, names: string) =>

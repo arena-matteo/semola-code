@@ -106,6 +106,21 @@ function readable(color: Rgb, backgrounds: readonly Rgb[]): Rgb {
   return end;
 }
 
+interface Place {
+  text: Rgb;
+  backgrounds: Rgb[];
+}
+
+function placeOf(read: (variable: string) => string, surface: Surface): Place | null {
+  const background = parse(read(surface.background));
+  const text = parse(read(surface.text));
+  if (!background || !text) return null;
+  const active = surface.active ? parse(read(surface.active)) : null;
+  const backgrounds = backgroundsOf(background, surface.overlays);
+  if (active) backgrounds.push(active);
+  return { text, backgrounds };
+}
+
 /**
  * The color of each category on `surface`, reading the theme's CSS variables through `read`;
  * null where the theme is not known (the text keeps its color).
@@ -114,12 +129,9 @@ export function fileColors(
   read: (variable: string) => string,
   surface: Surface = SIDEBAR,
 ): Record<FileCategory, string> | null {
-  const background = parse(read(surface.background));
-  const text = parse(read(surface.text));
-  if (!background || !text) return null;
-  const active = surface.active ? parse(read(surface.active)) : null;
-  const backgrounds = backgroundsOf(background, surface.overlays);
-  if (active) backgrounds.push(active);
+  const place = placeOf(read, surface);
+  if (!place) return null;
+  const { text, backgrounds } = place;
   const colors: Partial<Record<FileCategory, string>> = {
     text: toHex(readable(text, backgrounds)),
   };
@@ -130,17 +142,47 @@ export function fileColors(
   return colors as Record<FileCategory, string>;
 }
 
-/** `fileColors` of the page as an inline style: `--file-<category>: <color>`. */
+/** How much of the background the name of a hidden entry takes, at most. */
+const FADE = 0.4;
+
+/** `fileColors` for hidden entries: faded toward the background as far as they can be read. */
+export function faintColors(
+  read: (variable: string) => string,
+  surface: Surface = SIDEBAR,
+): Record<FileCategory, string> | null {
+  const colors = fileColors(read, surface);
+  const place = placeOf(read, surface);
+  if (!colors || !place) return null;
+  const { backgrounds } = place;
+  const faint = (value: string): string => {
+    const color = parse(value)!;
+    for (let step = 8; step > 0; step--) {
+      const next = mix(color, backgrounds[0]!, (FADE * step) / 8);
+      if (backgrounds.every((b) => contrast(next, b) >= MIN_CONTRAST)) return toHex(next);
+    }
+    return value;
+  };
+  return Object.fromEntries(
+    Object.entries(colors).map(([name, value]) => [name, faint(value)]),
+  ) as Record<FileCategory, string>;
+}
+
+/**
+ * The colors of the page as an inline style: `--file-<category>: <color>`, and
+ * `--file-<category>-faint` for hidden entries.
+ */
 export function fileColorStyle(
   surface: Surface = SIDEBAR,
   root: HTMLElement = document.documentElement,
 ): string {
   const style = getComputedStyle(root);
-  const colors = fileColors((name) => style.getPropertyValue(name), surface);
-  if (!colors) return "";
-  return Object.entries(colors)
-    .map(([name, color]) => `--file-${name}: ${color}`)
-    .join("; ");
+  const read = (name: string) => style.getPropertyValue(name);
+  const list = (colors: Record<FileCategory, string> | null, suffix: string) =>
+    Object.entries(colors ?? {}).map(([name, color]) => `--file-${name}${suffix}: ${color}`);
+  return [
+    ...list(fileColors(read, surface), ""),
+    ...list(faintColors(read, surface), "-faint"),
+  ].join("; ");
 }
 
 /** Calls `changed` at each change of theme or palette; returns how to stop. */
