@@ -1,0 +1,20 @@
+{
+  "schema": 1,
+  "task_id": "m1-file-icons",
+  "plan_path": "WORKFLOW_HANDOFFS/m1-file-icons/plan.r2.approved.json",
+  "plan_sha256": "c9fa7d6d404b2bf1eef67a123f42dfb51d9f3adcb6d62627599e11c955b6c1f7",
+  "step_id": "S5",
+  "criterion_ref": "AC5",
+  "command": "test -s WORKFLOW_HANDOFFS/m1-file-icons/evidence/S5.owner-check.txt",
+  "cwd": ".",
+  "started_at": "2026-12-17T20:45:29Z",
+  "duration_seconds": 0.002,
+  "exit_code": 0,
+  "timed_out": false,
+  "output_tail": "",
+  "output_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "match": {
+    "exit_code": 0
+  },
+  "match_result": true
+}
