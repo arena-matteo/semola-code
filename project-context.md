@@ -51,6 +51,9 @@ belong in `agents/`, `instructions/` and `skills/`.
   - `main` = PROD, `env/dev` = SYST TEST (default branch). Branches `feat/<slug>`, `fix/<slug>`, `chore/<slug>`
     from `env/dev`, PR with squash into `env/dev`; promotion `env/dev` → `main` by a merge-commit PR;
     no direct pushes to either (`.githooks/pre-push`).
+  - Every task, fix or change PR gets a code review before the merge (`/code-review` or an equivalent
+    independent review): confirmed serious findings are reported to the owner and fixed first. Every plan
+    has this step. Promotions are excluded (rule 7 of `CONTRIBUTING.md`).
   - Details: `CONTRIBUTING.md`.
 - Workflow validator: Python ≥ 3.11 + `jsonschema` ≥ 4.23 in a git-ignored `.venv`:
   `.venv/bin/python skills/agent-workflow/validate_handoff.py <handoff.json> --check-files`.

@@ -55,7 +55,7 @@ Two long-lived branches (owner decision, `WORKFLOW_HANDOFFS/env-dev-branching/`)
   - `feat/<task-slug>`: new feature work;
   - `fix/<task-slug>`: fixes;
   - `chore/<task-slug>`: tooling, docs, maintenance.
-- **Task pull requests** target `env/dev` (the default) and are merged by **squash**, after green CI and the owner's approval. A pull request lists the task's acceptance criteria as a checklist, with evidence for each.
+- **Task pull requests** target `env/dev` (the default) and are merged by **squash**, after a code review (rule 7 below), green CI and the owner's approval. A pull request lists the task's acceptance criteria as a checklist, with evidence for each.
 - **Promotion to PROD**, when the owner decides: a pull request `env/dev` → `main` titled `release: promote env/dev to main (<date>)`, listing the tasks it brings, merged with a **merge commit** (`gh pr merge --merge`), never squash, so both branches keep one history. Then `env/dev` is fast-forwarded to `main`: `SEMOLA_PROTECTED_PUSH=1 git push origin main:env/dev`.
 - **Hotfix**: `fix/<task-slug>` from `main`, pull request into `main` (`--base main`, squash), then a pull request `main` → `env/dev` merged with a merge commit to bring the fix back.
 - **No direct pushes** to `main` or `env/dev`. GitHub protects both (pull request required, no force push, no deletion; administrators are not enforced, for the fast-forward after a promotion), and `.githooks/pre-push` refuses any push that updates them locally, unless `SEMOLA_PROTECTED_PUSH=1` is set for that one command; even then it refuses a push that is not a fast-forward. The only uses are creating `env/dev` and the fast-forward after a promotion.
@@ -72,6 +72,6 @@ All changes go through the agent workflow (`agents/`, `skills/`, `instructions/`
 4. One Executor invocation runs one atomic step and its check, then produces one commit.
 5. Any fix or change to work already delivered follows `skills/change-assurance/SKILL.md`: baseline, change, post-run, certify. It is never folded into a new feature task.
 6. Protected paths (`.githooks/`, `skills/`, `agents/`, `instructions/`) change only through a task whose scope names them explicitly.
-7. Every task, fix or change pull request gets a code review (`/code-review` in Claude Code, or an equivalent independent review) before the merge: after the owner's check, before the certificate (if any) and the final CI. Confirmed serious findings are reported to the owner and fixed before the merge. Every plan has this step. Promotions are excluded: the pull requests they bring were already reviewed.
+7. Every task, fix or change pull request gets a code review (`/code-review` in Claude Code, or an equivalent independent review) before the merge: after the owner's check, before the change-assurance post-run and certificate (if any) and the final CI. Confirmed serious findings are reported to the owner and fixed before the merge. Every plan has this step. Promotions are excluded: the pull requests they bring were already reviewed.
 
 Lessons from past work are public in [arena-matteo/ai-dev-lessons](https://github.com/arena-matteo/ai-dev-lessons). The project skill `.claude/skills/dev-lessons` makes Claude Code read the matching topic. This repository's own rules win when they differ, and a new lesson is written only after the owner approves its text.
