@@ -1,0 +1,20 @@
+{
+  "schema": 1,
+  "task_id": "review-and-lessons",
+  "plan_path": "WORKFLOW_HANDOFFS/review-and-lessons/plan.r1.approved.json",
+  "plan_sha256": "975a3ae1b4f39fdf2941fbbe989344a6f95fbc050f9265098247a7007087b8ea",
+  "step_id": "S1",
+  "criterion_ref": "AC1",
+  "command": "python3 -c \"import pathlib,sys; s=pathlib.Path('.claude/skills/dev-lessons/SKILL.md').read_text(encoding='utf-8'); c=pathlib.Path('CONTRIBUTING.md').read_text(encoding='utf-8'); sys.exit(0 if 'name: dev-lessons' in s and '/home/' not in s and '7. Every task, fix or change pull request gets a code review' in c and '.claude/skills/dev-lessons' in c else 1)\"",
+  "cwd": ".",
+  "started_at": "2026-12-17T19:10:44Z",
+  "duration_seconds": 0.018,
+  "exit_code": 0,
+  "timed_out": false,
+  "output_tail": "",
+  "output_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "match": {
+    "exit_code": 0
+  },
+  "match_result": true
+}

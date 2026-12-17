@@ -1,0 +1,20 @@
+{
+  "schema": 1,
+  "task_id": "review-and-lessons",
+  "plan_path": "WORKFLOW_HANDOFFS/review-and-lessons/plan.r2.approved.json",
+  "plan_sha256": "7ddc8d547d7be8bb6925dbec2d5187e4107d8c85c97f72a4e9050043e84d0bc7",
+  "step_id": "S2",
+  "criterion_ref": "AC2",
+  "command": "gh run list --branch chore/review-and-lessons --workflow CI --limit 1",
+  "cwd": ".",
+  "started_at": "2026-12-17T19:16:19Z",
+  "duration_seconds": 1.426,
+  "exit_code": 0,
+  "timed_out": false,
+  "output_tail": "completed\tsuccess\tdocs(repo): require a review before every merge, add the lessons skill\tCI\tchore/review-and-lessons\tpull_request\t50134942845\t4m5s\t2026-12-17T19:10:54Z\n",
+  "output_sha256": "a3551624a8a0655ebc133731f4261cbf8b9c8c20fe58a4ee20cdc56dab114f70",
+  "match": {
+    "exit_code": 0
+  },
+  "match_result": true
+}

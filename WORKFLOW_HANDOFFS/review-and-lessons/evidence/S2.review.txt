@@ -1,0 +1,22 @@
+Code review of PR #85 (/code-review low 85), 2026-12-17, head of S1
+
+1. CONTRIBUTING.md, rule 7 - important - CONFIRMED
+   The rule is only in CONTRIBUTING.md, which calls project-context.md the holder of the binding
+   rules. The agents read project-context.md, and it does not mention the review: a plan written
+   through the normal chain could leave it out.
+   Check: grep of agents/, instructions/ and skills/ finds no mention of CONTRIBUTING.md; the four
+   agent files point to project-context.md, which names CONTRIBUTING.md only under "Details" of Git.
+   Fix: the same rule in project-context.md. That file is outside the paths of plan r1: put to the owner.
+
+No other finding.
+
+Review of the correction (/code-review low on project-context.md and rule 7), 2026-12-17, plan r2
+
+2. CONTRIBUTING.md, rule 7 - important - FIXED
+   "Before the certificate" let a review fix land after the post-run, so that the certificate would
+   rest on older code. The rule now says: before the post-run and the certificate.
+3. CONTRIBUTING.md, "Task pull requests" - important - FIXED
+   The merge conditions did not name the review. They now do, and point to rule 7.
+4. docs/ROADMAP.md, "Git flow per task", step 5 - important - OPEN, recorded
+   Same omission. The file is outside the paths of plan r2; to be added to the plan of the next task
+   (T64 m1-file-icons). Until then the binding rule is in project-context.md and CONTRIBUTING.md.
