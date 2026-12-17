@@ -1,0 +1,16 @@
+Owner's check of m1-file-icons, 2026-12-17, debug build of df054f3 on Linux (KDE), sample project.
+The owner ran the app three times. Asked to confirm the results below, the owner answered for all
+seven points: "tutto ok". The log column is what the app's log shows.
+
+1. Icons and colored names in the explorer, readable   ok   app used, 22 file opens
+2. Folders: open and closed icon, marks                ok   every folder expanded
+3. Tabs: icon of the file, name in its normal color    ok   files of several kinds in tabs
+4. Colors follow the theme, light and dark             ok   Semola Classic, GitHub Style, Semola;
+                                                            light and dark
+5. Colors follow the syntax palette                    ok   palette created, string #fcad70, active
+6. Setting explorer.colorNames off and on              ok   settings written six times in a row,
+                                                            explorer.colorNames true at the end (the
+                                                            log does not name the setting)
+7. Icon of the name being typed (prova.py)             ok   explorer.create prova.py, outcome ok
+
+No warning and no error in the three logs. No defect reported, no code changed in this step.

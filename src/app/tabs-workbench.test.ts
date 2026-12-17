@@ -61,6 +61,8 @@ function render() {
         return answers.shift() ?? "cancel";
       case "set_dirty":
         return null;
+      case "pick_save_file":
+        return "/w/saved.rs";
       default:
         throw new Error(`unexpected ${cmd}`);
     }
@@ -409,5 +411,60 @@ describe("tab commands, menu and drag", () => {
     pointer("pointerup", c, 20);
     flushSync();
     expect(tabNames()).toEqual(["b.txt", "c.txt", "a.txt"]);
+  });
+
+  describe("icons (m1-file-icons)", () => {
+    const icon = (name: string) => tabNamed(name).querySelector<HTMLElement>(".file-icon")!;
+
+    it("a document's tab has its file's icon, the name keeps its color and its text", async () => {
+      render();
+      for (const p of ["/w/main.py", "/w/package.json", "/w/style.css"]) await docs.openPath(p);
+      await settle();
+      expect(icon("main.py").dataset.letters).toBe("Py");
+      expect(icon("package.json").dataset.shape).toBe("box");
+      expect(icon("style.css").dataset.shape).toBe("style");
+      for (const tab of tabs()) {
+        expect(tab.querySelector<HTMLElement>(".name")!.style.color).toBe("");
+        expect(tab.querySelector(".file-icon")!.getAttribute("aria-hidden")).toBe("true");
+      }
+      expect(tabNamed("main.py").textContent!.trim()).toBe("main.py");
+    });
+
+    it("the Settings tab has no icon", async () => {
+      await openThree();
+      await commands.run("workbench.action.openSettings", "palette");
+      await settle();
+      expect(tabNamed("Settings").querySelector(".file-icon")).toBeNull();
+      expect(tabNamed("a.txt").querySelector(".file-icon")).not.toBeNull();
+    });
+
+    it("follows the chosen language and Save As", async () => {
+      render();
+      const id = docs.newUntitled();
+      await settle();
+      expect(icon("Untitled-1").dataset.shape).toBe("file");
+      docs.setLanguageOverride(id, "python");
+      flushSync();
+      expect(icon("Untitled-1").dataset.letters).toBe("Py");
+      docs.setLanguageOverride(id, null);
+      await docs.saveAs("fn main() {}\n");
+      await settle();
+      expect(icon("saved.rs").dataset.letters).toBe("Rs");
+    });
+
+    it("its colors can be read on the tabs and follow the theme", async () => {
+      const root = document.documentElement.style;
+      root.setProperty("--wb-tabs-bg", "#181818");
+      root.setProperty("--wb-tab-active-bg", "#1f1f1f");
+      root.setProperty("--wb-tab-text", "#cccccc");
+      root.setProperty("--wb-syntax-type", "#4fc2b0");
+      await openThree();
+      const color = () => q(".strip .tabs")!.style.getPropertyValue("--file-type");
+      expect(color()).toBe("#4fc2b0");
+      root.setProperty("--wb-syntax-type", "#88ffcc");
+      await settle();
+      expect(color()).toBe("#88ffcc");
+      document.documentElement.removeAttribute("style");
+    });
   });
 });

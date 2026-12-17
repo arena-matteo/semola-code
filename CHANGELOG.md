@@ -9,6 +9,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- Icons and colors for files and folders (m1-file-icons, FX-06): the explorer shows an icon per file type and per folder kind, open or closed, and the editor's tabs show the icon of their file.
+  - The type comes from the name, `files.associations` and the language; no file is opened. The icons are drawn for Semola Code, without brand logos.
+  - In the explorer the icon and the name take their color from the syntax palette, else from the theme, adjusted where needed to 4.5:1 on the side bar, also for hidden entries; new setting `explorer.colorNames` (default true) for the names. A change of theme, palette, association or setting shows at once.
 - Untitled files (m1-untitled-files, SF-01 and SX-04): **New Untitled File** (Ctrl+N, Cmd+N on macOS, a **+** after the tabs, **New File** in Welcome) opens a tab to type in before choosing a file.
   - The language is detected while typing, stays while the text is incomplete, and never replaces the user's choice.
   - Every save asks for the file and proposes the language's extension (`Untitled-1.json`); a cancelled dialog or a failed write leaves the tab and its text.

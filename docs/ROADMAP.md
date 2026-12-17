@@ -173,7 +173,7 @@ npm run perf:check      # budgets (warn-only until 3 green runs, then failing)
 2. The first commit holds the task's workflow artifacts: `docs(workflow): add <slug> brief, prompt and plan`. Then `plan.rN.approved.json`, once the human approves.
 3. One approved step = one Executor invocation = one atomic Conventional Commit, for example `feat(explorer): add create-entry command`. The step's report JSON goes in the same commit.
 4. The repository hooks stay active (`core.hooksPath=.githooks`). Commits and pushes use only the no-reply identity. No force-push.
-5. After the last step: push the branch and open a PR. The PR body lists the task's acceptance criteria as a checklist, each with its evidence (report paths, CI links). Squash-merge into `env/dev` once CI is green and the owner approves. The squash subject is the task's Conventional Commit summary.
+5. After the last step: push the branch and open a PR. The PR body lists the task's acceptance criteria as a checklist, each with its evidence (report paths, CI links). The PR gets a code review before the merge (CONTRIBUTING §Workflow rules, rule 7). Squash-merge into `env/dev` once the review's serious findings are fixed, CI is green and the owner approves. The squash subject is the task's Conventional Commit summary.
    - Promotion to `main` (PROD) is a separate pull request `env/dev` → `main`, merged with a merge commit when the owner decides; then `env/dev` is fast-forwarded to `main` (CONTRIBUTING §Branches).
 6. Any later fix to a merged task: new `fix/<slug>` branch from `env/dev` (from `main` for a PROD hotfix, merged back into `env/dev` afterwards), same slug, `skills/change-assurance/SKILL.md` path (baseline → change → post → certify).
 
@@ -925,6 +925,8 @@ HIGH-risk triggers: file-system writes (save decoded bytes as a file)
 
 #### T64 `m1-file-icons` — File and folder icons and colors
 
+> **Delivered (2026-12-17)**, with the owner's additions: in the explorer the icon and the name take their color from the syntax palette, else from the theme (`explorer.colorNames` turns the names off). The icons are drawn for Semola Code: no dependency and no third-party asset.
+
 Risk: **HIGH-risk candidate — new dependency or bundled third-party assets (icon set)**. Features: FX-06. Expected plan size: 4 steps. Branch: `feat/m1-file-icons`. Added on 2026-12-12 by evolution EV-003 (owner request).
 
 ```text
@@ -1463,7 +1465,7 @@ Risk: **HIGH-risk candidate — new dependencies (a git library)**. Features: SC
 ```text
 TASK REQUEST — paste into Promptizer
 Slug: m2-git-status
-Intent: For files in a local git repository: modified, added, untracked, deleted, ignored and conflict states as a color and a letter on explorer rows, on folders that contain changes and on tabs; the current branch in the status bar; refreshed by file watching.
+Intent: For files in a local git repository: modified, added, untracked, deleted, ignored and conflict states as a letter at the right of explorer rows, on folders that contain changes and on tabs (the color of the name belongs to m1-file-icons; only the letter may be colored); the current branch in the status bar; refreshed by file watching.
 Task class: substantial
 Context: KB §p (gix, git2, the git executable); SC-01; m1-file-watching, m1-file-icons. Project rules: project-context.md. Audit trail: WORKFLOW_HANDOFFS/m2-git-status/.
 Constraints: Read-only: no commit, stage, checkout or push. Library chosen in the plan: gix preferred (pure Rust, Apache-2.0/MIT), git2 or the git executable as fallback if gix status misses a needed case. Status computed in the backend off the UI thread, debounced; repositories found per workspace root; ignored folders not scanned. Colors are theme tokens. Log events without file content. Plan ≤ 6 atomic steps, one Conventional Commit per step on branch feat/m2-git-status, no-reply identity only, manual handoffs, human approval of the exact plan revision before any edit.

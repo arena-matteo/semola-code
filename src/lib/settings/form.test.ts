@@ -76,6 +76,7 @@ describe("buildRows", () => {
         false,
       ],
       ["explorer.showHiddenFiles", "checkbox", "Show hidden files", true, false],
+      ["explorer.colorNames", "checkbox", "Color the names in the explorer", true, false],
       ["terminal.colorText", "checkbox", "Terminal: color the text", true, false],
       ["outline.followCursor", "checkbox", "Outline: follow cursor", true, false],
     ]);
@@ -136,6 +137,7 @@ describe("filterRows", () => {
         "files.suggestSaveFormat",
         "files.watcherExclude",
         "explorer.showHiddenFiles",
+        "explorer.colorNames",
         "terminal.colorText",
         "outline.followCursor",
       ],
@@ -158,6 +160,7 @@ describe("filterRows", () => {
         "files.suggestSaveFormat",
         "files.watcherExclude",
         "explorer.showHiddenFiles",
+        "explorer.colorNames",
         "terminal.colorText",
         "outline.followCursor",
       ],
@@ -230,6 +233,7 @@ describe("sections", () => {
       "files.suggestSaveFormat",
       "files.watcherExclude",
       "explorer.showHiddenFiles",
+      "explorer.colorNames",
     ]);
     const searched = groupRows(filterRows(buildRows(storeWith({})), "log"));
     expect(searched.map((g) => g.section)).toEqual(["log"]);

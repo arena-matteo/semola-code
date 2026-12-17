@@ -1,0 +1,11 @@
+CI run 50156035728 on 91dc747, pull request #87, 2026-12-17: every job green, first attempt
+  actionlint success
+  handoffs success
+  changes success
+  msrv success
+  perf (linux) skipped
+  verify (windows-latest) success
+  verify (ubuntu-22.04) success
+  verify (macos-latest) success
+npm run verify on the same code: exit 0.
+The commit that adds this record runs CI again before the merge.
