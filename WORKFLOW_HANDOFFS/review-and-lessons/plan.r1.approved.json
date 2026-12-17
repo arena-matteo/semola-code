@@ -1,0 +1,160 @@
+{
+  "schema_version": "2.0",
+  "task_id": "review-and-lessons",
+  "revision": 1,
+  "intent": {
+    "objective": "Make the code review before every merge a written rule of the project, and add the dev-lessons skill to the repository so that it works on every computer.",
+    "task_class": "small_change"
+  },
+  "scope": {
+    "allowed_paths": [
+      ".claude/skills/dev-lessons",
+      "CONTRIBUTING.md",
+      "WORKFLOW_HANDOFFS/review-and-lessons"
+    ],
+    "exclusions": [
+      "Any code, test, build, CI or behaviour change of the app",
+      "The protected paths .githooks/, skills/, agents/, instructions/",
+      "Promotion to main"
+    ],
+    "constraints": [
+      "Verification commands are single exact commands",
+      "Every edited file must be inside the current step's paths",
+      "Merge only after the required checks are green",
+      "No-reply identity only"
+    ]
+  },
+  "context": {
+    "facts": [
+      {
+        "id": "F1",
+        "statement": "The owner asked for a review before every merge and confirmed the dev-lessons skill in this repository.",
+        "source_ref": "A1",
+        "locator": "Owner"
+      },
+      {
+        "id": "F2",
+        "statement": "No rule asks for a review today; the skill does not change the results of the method's tools.",
+        "source_ref": "A2",
+        "locator": "Evidence"
+      }
+    ],
+    "assumptions": [],
+    "blocking_unknowns": []
+  },
+  "artifacts": [
+    {
+      "id": "A1",
+      "path": "WORKFLOW_HANDOFFS/review-and-lessons/REQUEST.md",
+      "purpose": "Owner request"
+    },
+    {
+      "id": "A2",
+      "path": "WORKFLOW_HANDOFFS/review-and-lessons/THINK.md",
+      "purpose": "Decision record"
+    }
+  ],
+  "acceptance_criteria": [
+    {
+      "id": "AC1",
+      "condition": "THINK 1-3: the skill is in .claude/skills/dev-lessons, without home paths; CONTRIBUTING.md has the review rule and points to the skill.",
+      "verification": {
+        "kind": "command",
+        "instruction": "python3 -c \"import pathlib,sys; s=pathlib.Path('.claude/skills/dev-lessons/SKILL.md').read_text(encoding='utf-8'); c=pathlib.Path('CONTRIBUTING.md').read_text(encoding='utf-8'); sys.exit(0 if 'name: dev-lessons' in s and '/home/' not in s and '7. Every task, fix or change pull request gets a code review' in c and '.claude/skills/dev-lessons' in c else 1)\"",
+        "expected_result": "exit 0",
+        "match": {
+          "exit_code": 0
+        }
+      }
+    },
+    {
+      "id": "AC2",
+      "condition": "THINK 4: PR into env/dev reviewed, required checks green, squash-merge.",
+      "verification": {
+        "kind": "command",
+        "instruction": "gh run list --branch chore/review-and-lessons --workflow CI --limit 1",
+        "expected_result": "the latest run is listed",
+        "match": {
+          "exit_code": 0
+        }
+      }
+    }
+  ],
+  "approval": {
+    "status": "approved",
+    "evidence": {
+      "source_ref": "wf approve WORKFLOW_HANDOFFS/review-and-lessons/plan.r1.json",
+      "statement": "Approvo il piano r1: skill dev-lessons nel repo e regola della revisione prima di ogni merge",
+      "approved_revision": 1,
+      "approved_sha256": "ab12898dc0fabc4371b16be3d63a8fb11a9e5746d436ed111448f01ba242ac0c",
+      "approved_by": "semola",
+      "approved_at": "2026-12-17T19:10:22Z"
+    }
+  },
+  "created_at": "2026-12-17T19:10:22Z",
+  "predecessor": {
+    "path": "WORKFLOW_HANDOFFS/review-and-lessons/prompt.r1.json",
+    "handoff_id": "review-and-lessons.prompt.r1",
+    "revision": 1
+  },
+  "handoff_id": "review-and-lessons.plan.r1.approved",
+  "stage": "plan",
+  "producer": "Planner",
+  "consumer": "Executor",
+  "payload": {
+    "summary": "2 steps: the skill and the rule in CONTRIBUTING.md (S1); PR, review, required checks, squash-merge into env/dev (S2). Risk LOW: documentation only. Rollback: revert the squash commit.",
+    "decision_record": "A2",
+    "risk": {
+      "level": "LOW",
+      "triggers": [
+        "documentation only"
+      ]
+    },
+    "steps": [
+      {
+        "id": "S1",
+        "action": "THINK 1-3: copy the skill unchanged; add rule 7 and the note on the lessons to CONTRIBUTING.md.",
+        "paths": [
+          ".claude/skills/dev-lessons",
+          "CONTRIBUTING.md"
+        ],
+        "depends_on": [],
+        "acceptance_refs": [
+          "AC1"
+        ],
+        "verification": {
+          "kind": "command",
+          "instruction": "python3 -c \"import pathlib,sys; s=pathlib.Path('.claude/skills/dev-lessons/SKILL.md').read_text(encoding='utf-8'); c=pathlib.Path('CONTRIBUTING.md').read_text(encoding='utf-8'); sys.exit(0 if 'name: dev-lessons' in s and '/home/' not in s and '7. Every task, fix or change pull request gets a code review' in c and '.claude/skills/dev-lessons' in c else 1)\"",
+          "expected_result": "exit 0",
+          "match": {
+            "exit_code": 0
+          }
+        }
+      },
+      {
+        "id": "S2",
+        "action": "THINK 4: PR into env/dev; /code-review of the PR, recorded in evidence/S2.review.txt, and confirmed findings in the two files of S1 fixed; required checks green; squash-merge.",
+        "paths": [
+          "WORKFLOW_HANDOFFS/review-and-lessons/evidence",
+          ".claude/skills/dev-lessons",
+          "CONTRIBUTING.md"
+        ],
+        "depends_on": [
+          "S1"
+        ],
+        "acceptance_refs": [
+          "AC2"
+        ],
+        "verification": {
+          "kind": "command",
+          "instruction": "gh run list --branch chore/review-and-lessons --workflow CI --limit 1",
+          "expected_result": "the latest run is listed",
+          "match": {
+            "exit_code": 0
+          }
+        }
+      }
+    ]
+  },
+  "next_action": "Owner reviews and approves the exact plan revision with wf approve."
+}
