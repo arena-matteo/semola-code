@@ -34,3 +34,15 @@ c5b40b7 (12 failures) and pass now.
 Check over the whole registry: of its file names, only those of lock, license, readme, container and
 environment files have an icon other than their language's; only .rtf, .pub and .txt are both in the
 table of extensions and a language.
+
+Third review, of the second corrections (/code-review low c5b40b7..c28a463)
+
+One finding, reproduced by tests that failed on c28a463 (4 failures) and pass now.
+
+9. The list of source code endings missed many: License.sol, license.hh, notice.erl. FIXED: the
+   registry decides (programming languages, style sheets, SQL); for README only, the codes of
+   languages people speak are kept (README.es, README.sv).
+
+Check: README with 70 language codes always shows the book; License with the extension of every
+programming language shows the license only for about twenty extensions whose most likely language is
+not a programming one (.md, .frm, .x). This last correction was not reviewed again.

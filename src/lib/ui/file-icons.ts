@@ -106,9 +106,8 @@ const STEMS: ReadonlyArray<readonly [RegExp, FileIconSpec]> = [
   [/^\.env(\..*)?$/i, icon("key", "number")],
 ];
 
-/** License.java or readme.sh are source code. Not here: es, pl and ru, languages people speak. */
-const SOURCE =
-  /\.([cm]?[jt]sx?|vue|svelte|astro|py|rb|go|rs|java|kts?|scala|groovy|swift|dart|php|lua|r|ex|exs|hs|[ch]|cc|cpp|cxx|hpp|cs|fs|m|mm|zig|css|scss|sass|less|sh|bash|zsh|fish|ps1|bat|cmd|sql)$/i;
+/** Languages people speak whose code is also an extension of source code: README.es, README.sv. */
+const TRANSLATED = /^readme\.(as|be|cs|cy|el|es|hy|kk|mk|ml|ms|ne|nl|pl|ru|sk|sl|sv|sw|ur)$/i;
 
 /** Languages by their id in the registry. */
 const LANGUAGES: Readonly<Record<string, FileIconSpec>> = {
@@ -207,12 +206,21 @@ function languageIcon(id: string): FileIconSpec | null {
   return icon("code", "function");
 }
 
+/** Whether the ending says source code: License.java, readme.sh. */
+function isSource(name: string): boolean {
+  const found = detectLanguage({ path: name });
+  if (found.by === "plain" || found.by === "filename") return false;
+  const { id, type } = found.language;
+  const shape = languageIcon(id)?.shape;
+  return type === "programming" || shape === "letters" || shape === "style" || id === "sql";
+}
+
 function special(name: string): FileIconSpec | null {
   const lower = name.toLowerCase();
   if (Object.hasOwn(NAMES, lower)) return NAMES[lower]!;
   if (CONTAINER_NAME.test(name)) return CONTAINER;
-  if (SOURCE.test(name)) return null;
-  return STEMS.find(([pattern]) => pattern.test(name))?.[1] ?? null;
+  const stem = STEMS.find(([pattern]) => pattern.test(name))?.[1];
+  return stem && (TRANSLATED.test(name) || !isSource(name)) ? stem : null;
 }
 
 function byName(name: string): FileIconSpec {
