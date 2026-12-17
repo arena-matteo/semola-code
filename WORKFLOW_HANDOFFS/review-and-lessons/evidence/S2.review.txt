@@ -1,0 +1,11 @@
+Code review of PR #85 (/code-review low 85), 2026-12-17, head of S1
+
+1. CONTRIBUTING.md, rule 7 - important - CONFIRMED
+   The rule is only in CONTRIBUTING.md, which calls project-context.md the holder of the binding
+   rules. The agents read project-context.md, and it does not mention the review: a plan written
+   through the normal chain could leave it out.
+   Check: grep of agents/, instructions/ and skills/ finds no mention of CONTRIBUTING.md; the four
+   agent files point to project-context.md, which names CONTRIBUTING.md only under "Details" of Git.
+   Fix: the same rule in project-context.md. That file is outside the paths of plan r1: put to the owner.
+
+No other finding.
