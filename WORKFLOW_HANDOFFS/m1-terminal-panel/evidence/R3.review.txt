@@ -1,0 +1,54 @@
+CR-002 revision 6, R3: the second review of PR #84 (/code-review high 84) on 6def7ba, 2026-12-16. It reported six
+defects, none of the first eleven. Each was checked with a test on 6def7ba: all confirmed, all in
+src/lib/terminal, all fixed in this step with their tests (painter-defects.test.ts).
+
+1. Enter (a menu's answer) or Ctrl+D (a character deleted) on a half-typed command: the rest was colored as a new
+   command. Now the command goes on while the cursor is on its line, after its prompt.
+2. Dimmed text got the app's colors at full strength. Dim now counts as the program's own look.
+3. An escaped quote in a typed command turned the rest of the line into a string.
+4. Text typed before the prompt with wide characters or Backspace: the command lost its colors.
+5. Windows paths were not colored, and a quoted folder ending with a backslash took the text after it. Paths with a
+   drive, \\server, .\ and relative ones with an extension are known now, with (line,col) or :line:col.
+6. With a theme whose text color is a tinted white, that white could be taken for the yellow. Colors whose parts differ
+   by less than 15% now have no hue. The colors of the twelve bundled themes are the same as before (compared).
+
+On 6def7ba, before the fixes:
+ × src/lib/terminal/painter-defects.test.ts > where a command starts > is right after "日本" typed ahead
+ × src/lib/terminal/painter-defects.test.ts > where a command starts > is right after "lss" typed ahead
+ × src/lib/terminal/painter-defects.test.ts > where a command starts > stays when Ctrl+D or Enter edit the line instead of ending it
+ × src/lib/terminal/painter-defects.test.ts > dimmed text > keeps the look that the program gave it
+ × src/lib/terminal/painter-defects.test.ts > the sixteen colors > do not take a nearly white color for a yellow
+ × src/lib/terminal/painter-defects.test.ts > the words > of a command: echo it\'s && ls -l # c
+ × src/lib/terminal/painter-defects.test.ts > the words > of a command: echo \"a \\"b c"
+ × src/lib/terminal/painter-defects.test.ts > the words > of a command: dir "C:\my dir\" && type C:\src\a.ts .\b\c src\d.ts
+ × src/lib/terminal/painter-defects.test.ts > the words > of the output: C:\src\a.ts(3,5): error TS1: x
+ × src/lib/terminal/painter-defects.test.ts > the words > of the output:   --> src\città\main.rs:10:5
+ × src/lib/terminal/painter-defects.test.ts > the words > of the output: \\server\dati\a.txt
+ × src/lib/terminal/painter-defects.test.ts > the words > of the output: in "C:\my dir\" and "b"
+AssertionError: expected [] to deeply equal [ [ 'command', 2, 4 ], …(1) ]
+AssertionError: expected [ '0 option:-l' ] to deeply equal [ '0 command:ls', '0 option:-l' ]
+AssertionError: expected [ '0 command:kout', '0 option:-b' ] to deeply equal [ '0 command:git', '0 option:-b' ]
+AssertionError: expected [ '0 error:errors', …(2) ] to deeply equal [ '1 error:error' ]
+AssertionError: expected '#f8f8f2' to be '#f1fa8c' // Object.is equality
+AssertionError: expected [ 'command:echo', …(1) ] to deeply equal [ 'command:echo', 'operator:&&', …(3) ]
+AssertionError: expected [ 'command:echo', …(2) ] to deeply equal [ 'command:echo', 'string:"b c"' ]
+AssertionError: expected [ 'command:dir', …(1) ] to deeply equal [ 'command:dir', …(6) ]
+AssertionError: expected [ 'number:3,5', 'error:error' ] to deeply equal [ 'path:C:\src\a.ts(3,5)', …(1) ]
+AssertionError: expected [] to deeply equal [ 'path:src\città\main.rs:10:5' ]
+AssertionError: expected [] to deeply equal [ 'path:\\server\dati\a.txt' ]
+AssertionError: expected [ 'string:"C:\my dir\" and "' ] to deeply equal [ 'string:"C:\my dir\"', 'string:"b"' ]
+      Tests  12 failed | 28 passed (40)
+
+After the fixes: 131 of 131 terminal tests pass, three times in a row; no test older than revision 6 was changed.
+
+Speed, measured again as in R2.speed.txt:
+run 1, coloring off: flood 12 MB in 12036 ms = 1.0 MB/s, longest frame gap 20 ms; passes 0, avg 0.00 ms, max 0.0 ms
+run 1, coloring on: flood 12 MB in 12907 ms = 0.9 MB/s, longest frame gap 61 ms; passes 56, avg 2.48 ms, max 10.0 ms
+run 2, coloring off: flood 12 MB in 12513 ms = 1.0 MB/s, longest frame gap 30 ms; passes 0, avg 0.00 ms, max 0.0 ms
+run 2, coloring on: flood 12 MB in 12876 ms = 0.9 MB/s, longest frame gap 59 ms; passes 56, avg 2.39 ms, max 9.0 ms
+run 3, coloring off: flood 12 MB in 12184 ms = 1.0 MB/s, longest frame gap 25 ms; passes 0, avg 0.00 ms, max 0.0 ms
+run 3, coloring on: flood 12 MB in 12615 ms = 1.0 MB/s, longest frame gap 54 ms; passes 56, avg 2.46 ms, max 8.0 ms
+new code: one line of 510 KB, 30 scrolls: passes 30, avg 1.20 ms, max 3.0 ms
+Average 12.24 s without coloring, 12.80 s with it: 5% more (limit 10%); longest pass 10 ms (limit 16).
+
+The fixes of this step were not reviewed by a third review.

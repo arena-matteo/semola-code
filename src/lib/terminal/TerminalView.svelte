@@ -9,7 +9,9 @@
   import { logEvent } from "../log";
   import { keyAction } from "./keys";
   import { TerminalSession, type Spawn } from "./session";
-  import { currentColors } from "./theme";
+  import { terminalOptions } from "./options.svelte";
+  import { createPainter, type Painter } from "./painter";
+  import { currentColors, currentTextColors } from "./theme";
 
   interface Props {
     /** The working folder: a workspace folder, or none for the home folder. */
@@ -20,10 +22,14 @@
     autofocus?: boolean;
     /** Debug builds' e2e line (SEMOLA_E2E_TERMINAL_INPUT): typed once the shell has spoken. */
     e2eInput?: string;
+    /** Its shell has ended, or a new one is starting (CR-001). */
+    onended?: (ended: boolean) => void;
+    /** The next (+1) or previous (-1) terminal was asked for with its keys (CR-001). */
+    onstep?: (delta: 1 | -1) => void;
     /** Replaces the IPC client (tests). */
     spawn?: Spawn;
   }
-  let { cwd, mac, bindings, autofocus = false, e2eInput, spawn }: Props = $props();
+  let { cwd, mac, bindings, autofocus = false, e2eInput, onended, onstep, spawn }: Props = $props();
 
   type XTerm = import("@xterm/xterm").Terminal;
   type Fit = import("@xterm/addon-fit").FitAddon;
@@ -37,6 +43,7 @@
   let fit: Fit | null = null;
   let search: Search | null = null;
   let session: TerminalSession | null = null;
+  let painter: Painter | null = null;
   let e2eTyped = false;
   let resizeObserver: ResizeObserver | null = null;
   let themeObserver: MutationObserver | null = null;
@@ -88,6 +95,8 @@
       scrollback: 5000,
       allowProposedApi: true,
       theme: currentColors(),
+      // As VS Code: a color too close to the background is moved until it can be read (CR-002).
+      minimumContrastRatio: 4.5,
       macOptionIsMeta: false,
     });
     fit = new FitAddon();
@@ -116,6 +125,11 @@
         case "none":
           e.preventDefault();
           return false;
+        case "next":
+        case "previous":
+          e.preventDefault();
+          onstep?.(action === "next" ? 1 : -1);
+          return false;
         case "paste":
           // The browser pastes into xterm's text area, which sends the text as input.
           return false;
@@ -125,6 +139,12 @@
           return true;
       }
     });
+    try {
+      painter = createPainter(term, currentTextColors(), terminalOptions.colorText);
+    } catch (e) {
+      // Colors are a convenience: without them the terminal works all the same.
+      void logEvent("terminal.colorError", { error: String(e) }, "error");
+    }
     session = new TerminalSession(screen, {
       ...(cwd === undefined ? {} : { cwd }),
       exited: (code) => t("terminal.exited", { code: String(code) }),
@@ -134,6 +154,7 @@
         void logEvent("terminal.testInput", { bytes: e2eInput.length });
         session?.input(e2eInput);
       },
+      ended: (ended) => onended?.(ended),
       ...(spawn ? { spawn } : {}),
     });
     term.onData((data) => session?.input(data));
@@ -145,17 +166,32 @@
       resizeObserver = new ResizeObserver(() => refit());
       resizeObserver.observe(host);
     }
+    let shown = JSON.stringify(term.options.theme);
     themeObserver = new MutationObserver(() => {
-      if (term) term.options.theme = currentColors();
+      painter?.setColors(currentTextColors());
+      const colors = currentColors();
+      const next = JSON.stringify(colors);
+      if (!term || next === shown) return;
+      shown = next;
+      term.options.theme = colors;
     });
     themeObserver.observe(document.documentElement, {
       attributes: true,
       attributeFilter: ["style", "data-scheme"],
     });
+    // A syntax palette is a style sheet in the head (m1-syntax-palettes).
+    themeObserver.observe(document.head, { childList: true, subtree: true, characterData: true });
   }
+
+  // The setting takes effect at once in every terminal (CR-002).
+  $effect(() => {
+    const on = terminalOptions.colorText;
+    painter?.setEnabled(on);
+  });
 
   onDestroy(() => {
     destroyed = true;
+    painter?.dispose();
     resizeObserver?.disconnect();
     themeObserver?.disconnect();
     session?.dispose();
@@ -246,6 +282,8 @@
     position: relative;
     flex: 1;
     min-height: 0;
+    /* Narrower than its text at once when the panel shrinks (CR-001). */
+    min-width: 0;
     display: flex;
     flex-direction: column;
     background: var(--wb-panel-bg);

@@ -1,4 +1,6 @@
 <script lang="ts">
+  // The bottom panel: a column of icons at its left switches between Terminal and Output
+  // (m1-terminal-panel CR-001, THINK r4 1), the header has the terminals' tabs and the ×.
   import type { Snippet } from "svelte";
   import { t } from "../lib/i18n";
   import type { PanelTab } from "./layout/model";
@@ -11,16 +13,53 @@
     hidden?: boolean;
     /** The terminal, once it was opened; kept mounted while the Output tab is shown. */
     terminal?: Snippet;
+    /** The terminals' tabs, in the header while the Terminal tab is shown (CR-001). */
+    terminalTabs?: Snippet;
     onselect: (tab: PanelTab) => void;
     onclose: () => void;
   }
-  let { tab, height, toggleTitle, hidden = false, terminal, onselect, onclose }: Props = $props();
+  let {
+    tab,
+    height,
+    toggleTitle,
+    hidden = false,
+    terminal,
+    terminalTabs,
+    onselect,
+    onclose,
+  }: Props = $props();
 
-  const tabs: { id: PanelTab; label: "panel.terminal" | "panel.output" }[] = [
-    { id: "terminal", label: "panel.terminal" },
-    { id: "output", label: "panel.output" },
+  const tabs: { id: PanelTab; label: "panel.terminal" | "panel.output"; icon: string }[] = [
+    {
+      id: "terminal",
+      label: "panel.terminal",
+      icon: "M5 4h14a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2zM7 9l3 3-3 3M12.5 15H17",
+    },
+    {
+      id: "output",
+      label: "panel.output",
+      icon: "M5 4h14a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2zM7 9h10M7 12h10M7 15h6",
+    },
   ];
   const current = $derived(tabs.find((x) => x.id === tab) ?? tabs[0]);
+
+  /** Up and Down move the focus, Home and End too; Enter or Space selects (the button's click). */
+  function onkeydown(event: KeyboardEvent): void {
+    const buttons = [
+      ...(event.currentTarget as HTMLElement).querySelectorAll<HTMLElement>('[role="tab"]'),
+    ];
+    const index = buttons.indexOf(event.target as HTMLElement);
+    const last = buttons.length - 1;
+    const moves: Record<string, number> = {
+      ArrowUp: index === 0 ? last : index - 1,
+      ArrowDown: index === last ? 0 : index + 1,
+      Home: 0,
+      End: last,
+    };
+    if (index === -1 || !(event.key in moves)) return;
+    event.preventDefault();
+    buttons[moves[event.key]!]?.focus();
+  }
 </script>
 
 <section
@@ -30,44 +69,66 @@
   class:hidden
   aria-hidden={hidden ? "true" : undefined}
 >
-  <div class="strip">
-    <div class="tabs" role="tablist" aria-label={t("panel.tabs")}>
-      {#each tabs as item (item.id)}
-        <button
-          type="button"
-          role="tab"
-          id="panel-tab-{item.id}"
-          aria-selected={item.id === tab}
-          aria-controls="panel-view"
-          onclick={() => onselect(item.id)}
-        >
-          {t(item.label)}
-        </button>
-      {/each}
-    </div>
-    <button
-      type="button"
-      class="close"
-      title={toggleTitle}
-      aria-label={toggleTitle}
-      onclick={onclose}
-    >
-      ×
-    </button>
-  </div>
+  <!-- svelte-ignore a11y_interactive_supports_focus -->
   <div
-    class="view"
-    class:terminal-view={current.id === "terminal"}
-    role="tabpanel"
-    id="panel-view"
-    aria-labelledby="panel-tab-{current.id}"
+    class="switch"
+    role="tablist"
+    aria-orientation="vertical"
+    aria-label={t("panel.tabs")}
+    {onkeydown}
   >
-    {#if terminal}
-      <div class="terminal" class:hidden={current.id !== "terminal"}>{@render terminal()}</div>
-    {/if}
-    {#if current.id === "output"}
-      <p>{t("panel.output.empty")}</p>
-    {/if}
+    {#each tabs as item (item.id)}
+      <button
+        type="button"
+        role="tab"
+        id="panel-tab-{item.id}"
+        aria-selected={item.id === current.id}
+        aria-controls="panel-view"
+        aria-label={t(item.label)}
+        title={t(item.label)}
+        tabindex={item.id === current.id ? 0 : -1}
+        onclick={() => onselect(item.id)}
+      >
+        <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
+          <path
+            d={item.icon}
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.8"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+          />
+        </svg>
+      </button>
+    {/each}
+  </div>
+  <div class="body">
+    <div class="strip">
+      {#if current.id === "terminal"}{@render terminalTabs?.()}{/if}
+      <button
+        type="button"
+        class="close"
+        title={toggleTitle}
+        aria-label={toggleTitle}
+        onclick={onclose}
+      >
+        ×
+      </button>
+    </div>
+    <div
+      class="view"
+      class:terminal-view={current.id === "terminal"}
+      role="tabpanel"
+      id="panel-view"
+      aria-labelledby="panel-tab-{current.id}"
+    >
+      {#if terminal}
+        <div class="terminal" class:hidden={current.id !== "terminal"}>{@render terminal()}</div>
+      {/if}
+      {#if current.id === "output"}
+        <p>{t("panel.output.empty")}</p>
+      {/if}
+    </div>
   </div>
 </section>
 
@@ -75,45 +136,60 @@
   .panel {
     flex: none;
     display: flex;
-    flex-direction: column;
     background: var(--wb-panel-bg);
     color: var(--wb-panel-text);
+  }
+  .switch {
+    flex: none;
+    width: 36px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+    padding: 6px 0;
+    border-right: 1px solid var(--wb-border);
+  }
+  .switch button {
+    flex: none;
+    width: 28px;
+    height: 28px;
+    display: grid;
+    place-items: center;
+    padding: 0;
+    border: 0;
+    border-radius: 6px;
+    background: none;
+    color: var(--wb-segment-muted);
+    cursor: pointer;
+  }
+  .switch button:hover {
+    color: var(--wb-segment-text);
+  }
+  .switch button[aria-selected="true"] {
+    background: var(--wb-segment-bg);
+    color: var(--wb-segment-text);
+  }
+  .body {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
   }
   .strip {
     flex: none;
     display: flex;
-    justify-content: space-between;
     align-items: center;
+    gap: 8px;
     padding: 6px 8px;
   }
-  .tabs {
-    display: flex;
-    gap: 2px;
-    padding: 2px;
-    border-radius: 7px;
-    background: var(--wb-segment-bg);
-  }
-  .tabs button {
-    padding: 2px 12px;
-    border: 0;
-    border-radius: 5px;
-    background: none;
-    color: var(--wb-segment-muted);
-    font: inherit;
-    font-size: 12px;
-    cursor: pointer;
-  }
-  .tabs button[aria-selected="true"] {
-    background: var(--wb-segment-active-bg);
-    color: var(--wb-segment-text);
-    box-shadow: 0 1px 2px rgb(0 0 0 / 0.12);
-  }
-  .tabs button:focus-visible,
+  .switch button:focus-visible,
   .close:focus-visible {
     outline: 2px solid var(--wb-accent);
     outline-offset: 1px;
   }
   .close {
+    flex: none;
+    margin-left: auto;
     width: 22px;
     height: 22px;
     border: 0;
@@ -129,6 +205,7 @@
   }
   .view {
     flex: 1;
+    min-height: 0;
     overflow: auto;
     padding: 4px 12px;
     color: var(--wb-panel-muted);
@@ -144,6 +221,8 @@
   .terminal {
     flex: 1;
     min-height: 0;
+    /* Narrower than its text at once when the panel shrinks (CR-001). */
+    min-width: 0;
     display: flex;
   }
   .hidden {

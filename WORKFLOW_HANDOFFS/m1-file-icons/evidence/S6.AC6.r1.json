@@ -1,0 +1,21 @@
+{
+  "schema": 1,
+  "task_id": "m1-file-icons",
+  "plan_path": "WORKFLOW_HANDOFFS/m1-file-icons/plan.r2.approved.json",
+  "plan_sha256": "c9fa7d6d404b2bf1eef67a123f42dfb51d9f3adcb6d62627599e11c955b6c1f7",
+  "step_id": "S6",
+  "criterion_ref": "AC6",
+  "command": "gh run list --branch feat/m1-file-icons --workflow CI --limit 1 --json conclusion --jq .[0].conclusion",
+  "cwd": ".",
+  "started_at": "2026-12-17T21:15:04Z",
+  "duration_seconds": 1.445,
+  "exit_code": 0,
+  "timed_out": false,
+  "output_tail": "success\n",
+  "output_sha256": "81b2bd4ea98c8db66554fbc8d7637a1a69a130f331feb732b75caab4c4868fd5",
+  "match": {
+    "exit_code": 0,
+    "regex": "^success"
+  },
+  "match_result": true
+}

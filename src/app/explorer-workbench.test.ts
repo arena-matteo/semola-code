@@ -12,7 +12,8 @@ import { createCommandRegistry, type CommandRegistry } from "../lib/commands/reg
 import { createWorkspaceStore, type WorkspaceStore } from "../lib/workspace/workspace";
 import { createExplorerTree, type ExplorerTree } from "../lib/explorer/tree";
 import { createSettingsStore, type SettingsStore } from "../lib/settings/store";
-import { explorerOptions } from "../lib/explorer/options.svelte";
+import { explorerOptions, refreshIcons } from "../lib/explorer/options.svelte";
+import { associations } from "../lib/languages";
 import { openStartupWorkspace } from "./startup";
 import type { AppInfo, DirEntry, ReadResult } from "../lib/ipc/types";
 import { setCurrentLocale } from "../lib/i18n/state.svelte";
@@ -190,6 +191,10 @@ afterEach(() => {
   target?.remove();
   clearMocks();
   explorerOptions.showHidden = true;
+  explorerOptions.colorNames = true;
+  associations.set({});
+  document.documentElement.removeAttribute("style");
+  document.getElementById("test-palette")?.remove();
 });
 
 const q = (selector: string) => target.querySelector<HTMLElement>(selector);
@@ -449,6 +454,99 @@ describe("explorer in the workbench", () => {
     flushSync();
     expect(row("/big/f4999.txt")).not.toBeNull();
     expect(treeEl().getAttribute("aria-activedescendant")).toBe(row("/big/f4999.txt").id);
+  });
+
+  describe("icons and colors (m1-file-icons)", () => {
+    const row = (path: string) => q(`[data-path="${path}"]`)!;
+    const icon = (path: string) => row(path).querySelector<HTMLElement>(".file-icon")!;
+    const nameColor = (path: string) => row(path).querySelector<HTMLElement>(".name")!.style.color;
+    const rowsStyle = (name: string) => q(".explorer .rows")!.style.getPropertyValue(name);
+    const setTheme = (values: Record<string, string>) => {
+      for (const [name, value] of Object.entries(values))
+        document.documentElement.style.setProperty(name, value);
+    };
+    const open = async () => {
+      setTheme({
+        "--wb-sidebar-bg": "#181818",
+        "--wb-sidebar-text": "#cccccc",
+        "--wb-syntax-function": "#dedba8",
+        "--wb-syntax-type": "#4fc2b0",
+      });
+      render();
+      disk["/p"]!.push(entry("/p/package.json"), entry("/p/page.tpl"));
+      picks = ["/p"];
+      await workspace.addFolder();
+      await settle();
+    };
+
+    it("each entry has its icon; a folder's follows its state; the name is the same", async () => {
+      await open();
+      expect(icon("/p").dataset.shape).toBe("folder");
+      expect(icon("/p/src").dataset.mark).toBe("code");
+      expect(icon("/p/a.txt").dataset.shape).toBe("text");
+      expect(icon("/p/package.json").dataset.shape).toBe("box");
+      expect(icon("/p/.env").dataset.shape).toBe("key");
+      const closed = icon("/p/src").innerHTML;
+      row("/p/src").click();
+      await settle();
+      expect(icon("/p/src").innerHTML).not.toBe(closed);
+      expect(icon("/p/src/main.ts").dataset.letters).toBe("TS");
+      expect(row("/p/src/main.ts").querySelector(".name")!.textContent).toBe("main.ts");
+    });
+
+    it("the name has its icon's color; with the setting off only the icon has it", async () => {
+      await open();
+      expect(nameColor("/p/src")).toBe("var(--file-function, inherit)");
+      expect(icon("/p/src").getAttribute("style")).toContain("--file-function");
+      await settings.update("explorer.colorNames", false);
+      flushSync();
+      expect(nameColor("/p/src")).toBe("");
+      expect(icon("/p/src").getAttribute("style")).toContain("--file-function");
+      await settings.reset("explorer.colorNames");
+      flushSync();
+      expect(nameColor("/p/src")).toBe("var(--file-function, inherit)");
+    });
+
+    it("a hidden entry's colored name is faint by its color, not by opacity", async () => {
+      await open();
+      expect(nameColor("/p/.env")).toBe("var(--file-number-faint, inherit)");
+      expect(row("/p/.env").querySelector(".name.colored")).not.toBeNull();
+      expect(rowsStyle("--file-function-faint")).toMatch(/^#/);
+      await settings.update("explorer.colorNames", false);
+      flushSync();
+      expect(row("/p/.env").querySelector(".name.colored")).toBeNull();
+    });
+
+    it("a new theme, a palette and files.associations show at once", async () => {
+      await open();
+      expect(rowsStyle("--file-function")).toBe("#dedba8");
+      setTheme({ "--wb-syntax-function": "#ffee88" });
+      await settle();
+      expect(rowsStyle("--file-function")).toBe("#ffee88");
+      const palette = document.createElement("style");
+      palette.id = "test-palette";
+      palette.textContent = ":root { --wb-syntax-c-function-call: #88ffcc; }";
+      document.head.appendChild(palette);
+      await settle();
+      expect(rowsStyle("--file-function")).toBe("#88ffcc");
+      associations.set({ "*.tpl": "php" });
+      refreshIcons();
+      flushSync();
+      expect(icon("/p/page.tpl").dataset.letters).toBe("Ph");
+    });
+
+    it("the row for a new entry shows the icon of the name being typed", async () => {
+      await open();
+      row("/p/src").click();
+      await settle();
+      await commands.run("explorer.newFile", "palette");
+      await settle();
+      const input = q(".draft input") as HTMLInputElement;
+      input.value = "main.py";
+      input.dispatchEvent(new Event("input", { bubbles: true }));
+      flushSync();
+      expect(q(".draft .file-icon")!.dataset.letters).toBe("Py");
+    });
   });
 
   it("the active file is revealed when its folder is listed; texts in Italian", async () => {

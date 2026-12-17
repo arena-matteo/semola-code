@@ -1,0 +1,18 @@
+Owner check of m1-terminal-panel CR-002 (plan r5), 2026-12-16, debug builds (npm run tauri dev), Linux KDE
+Wayland, bash, separate data directory, a small git project, interface in Italian. (log) = seen in the app's log.
+
+First round, at 6c15dc6 (only docs changed since). Seven points asked; the owner's answer: "tutto ok, procedi".
+1. The command is colored while it is typed: git commit -m "prova 42" --amend && ls src/ # nota (log).
+2. cat esempio.log: error, warning, passed, paths, strings, a link (log).
+3. git diff and ls --color keep their meaning (log).
+4. vim esempio.log with its own colors only (log).
+5. Dark and light theme (log). The log showed no change of palette: asked again in the second round.
+6. The setting off and on, several times (log).
+7. seq 1 200000, then scrolling back (log).
+
+Second round, at bd030b4, the palette: a new palette with other colors for strings, links, errors and more,
+used and not used, in light and dark (log), then a new command, echo ciao "ciao" 42 (log). Asked whether the
+text already there changed at once and whether the new command used the palette's colors, the owner answered:
+"mi sembra tutto ok".
+
+No error in the log of either round; no process left after them. Not checked by hand: macOS and Windows.

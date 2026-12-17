@@ -11,9 +11,16 @@ import { commandForEvent, type Binding } from "../commands/keymap";
  * - `paste`: let the browser paste (xterm reads the paste event);
  * - `app`: not for the shell, the app's key handler runs the command;
  * - `none`: nothing (copy with no selection);
+ * - `next`, `previous`: another terminal, with the keys that change file in the editor (CR-001);
  * - `shell`: xterm sends the key to the shell.
  */
-export type KeyAction = "copy" | "find" | "paste" | "app" | "none" | "shell";
+export type KeyAction = "copy" | "find" | "paste" | "app" | "none" | "next" | "previous" | "shell";
+
+/** The file tabs' commands whose keys move between terminals in the terminal. */
+const STEPS: Readonly<Record<string, "next" | "previous">> = {
+  "workbench.action.nextEditor": "next",
+  "workbench.action.previousEditor": "previous",
+};
 
 /** The app commands whose keys work while the terminal has the focus. */
 export const APP_COMMANDS_IN_TERMINAL: readonly string[] = [
@@ -21,6 +28,7 @@ export const APP_COMMANDS_IN_TERMINAL: readonly string[] = [
   "workbench.action.quickOpen",
   "workbench.action.togglePanel",
   "workbench.action.terminal.toggleTerminal",
+  "workbench.action.terminal.new",
 ];
 
 export type KeyInfo = Pick<
@@ -53,6 +61,13 @@ export function keyAction(e: KeyInfo, ctx: KeyContext): KeyAction {
     : e.ctrlKey && !e.shiftKey && !e.altKey && !e.metaKey && isLetter(e, "f");
   if (findKey) return "find";
   const command = commandForEvent(e, ctx.bindings);
+  if (command && command in STEPS) return STEPS[command]!;
+  // Held down, those keys move once and do not reach the shell either.
+  if (e.repeat) {
+    const { key, code, ctrlKey, metaKey, altKey, shiftKey, defaultPrevented } = e;
+    const held = { key, code, ctrlKey, metaKey, altKey, shiftKey, defaultPrevented, repeat: false };
+    if ((commandForEvent(held, ctx.bindings) ?? "") in STEPS) return "none";
+  }
   if (command && APP_COMMANDS_IN_TERMINAL.includes(command)) return "app";
   // On macOS the Cmd shortcuts belong to the app, as in the system's terminals.
   if (ctx.mac && e.metaKey) return "app";

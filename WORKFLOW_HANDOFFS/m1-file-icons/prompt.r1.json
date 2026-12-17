@@ -1,0 +1,176 @@
+{
+  "schema_version": "2.0",
+  "task_id": "m1-file-icons",
+  "revision": 1,
+  "intent": {
+    "objective": "Explorer rows and tabs show an icon per file type and per folder kind; in the explorer the icon and the name take their color from the syntax palette, else from the theme.",
+    "task_class": "substantial"
+  },
+  "scope": {
+    "allowed_paths": [
+      "src/lib/ui",
+      "src/lib/explorer",
+      "src/App.svelte",
+      "src/app/Workbench.svelte",
+      "src/app/contributions/reference",
+      "src/app/explorer-workbench.test.ts",
+      "src/lib/settings/form.test.ts",
+      "src/lib/settings/settings.test.ts",
+      "src/lib/editor/TabStrip.svelte",
+      "src/lib/editor/EditorArea.svelte",
+      "src/lib/editor/tabs.test.ts",
+      "src/app/tabs-workbench.test.ts",
+      "src/app/style/file-colors.test.ts",
+      "README.md",
+      "CHANGELOG.md",
+      "docs/ARCHITECTURE.md",
+      "docs/FEATURES.md",
+      "docs/ROADMAP.md",
+      "docs/DEPENDENCIES.md",
+      "WORKFLOW_HANDOFFS/m1-file-icons"
+    ],
+    "exclusions": [
+      "Git status (T65)",
+      "Icon themes chosen by the user",
+      "Coloring the names of tabs",
+      "Any back-end, IPC contract or dependency change",
+      "docs/architecture/layers.json and the protected paths",
+      "Promotion to main"
+    ],
+    "constraints": [
+      "Icons drawn for Semola Code; no brand logo",
+      "No file is opened to choose an icon",
+      "Colors reach 4.5:1 on the side bar in every bundled theme",
+      "Existing tests stay unchanged, except the reference catalogs and the settings lists",
+      "IT and EN strings",
+      "Verification commands are single exact commands",
+      "Every edited file must be inside the current step's paths",
+      "Merge only after the owner's check, the code review and green CI on the three systems",
+      "No-reply identity only"
+    ]
+  },
+  "context": {
+    "facts": [
+      {
+        "id": "F1",
+        "statement": "The owner wants the palette and the theme to color files and folders in the explorer, icon and name.",
+        "source_ref": "A1",
+        "locator": "Owner"
+      },
+      {
+        "id": "F2",
+        "statement": "The language is found from the name alone; src/lib/ui is importable by the explorer and the editor; syntax colors are checked only on the editor background.",
+        "source_ref": "A2",
+        "locator": "Evidence"
+      }
+    ],
+    "assumptions": [],
+    "blocking_unknowns": []
+  },
+  "artifacts": [
+    {
+      "id": "A1",
+      "path": "WORKFLOW_HANDOFFS/m1-file-icons/REQUEST.md",
+      "purpose": "Owner request"
+    },
+    {
+      "id": "A2",
+      "path": "WORKFLOW_HANDOFFS/m1-file-icons/THINK.md",
+      "purpose": "Decision record"
+    }
+  ],
+  "acceptance_criteria": [
+    {
+      "id": "AC1",
+      "condition": "THINK 1-4: a table of names and languages gives the expected kinds; folders open and closed; palette before theme; every color reaches 4.5:1 on the side bar, also selected and hovered, in every bundled theme; npm run verify passes.",
+      "verification": {
+        "kind": "command",
+        "instruction": "npm run verify",
+        "expected_result": "exit 0",
+        "match": {
+          "exit_code": 0
+        }
+      }
+    },
+    {
+      "id": "AC2",
+      "condition": "THINK 4, 5, 7, 8: explorer rows show icon and colored name; with the setting off only the icon is colored; theme, palette, associations and setting take effect at once; measured scroll step under 16 ms; npm run verify passes.",
+      "verification": {
+        "kind": "command",
+        "instruction": "npm run verify",
+        "expected_result": "exit 0",
+        "match": {
+          "exit_code": 0
+        }
+      }
+    },
+    {
+      "id": "AC3",
+      "condition": "THINK 6: a tab shows the icon of its file, also after Save As and a language change; special tabs and existing tab behavior unchanged; npm run verify passes.",
+      "verification": {
+        "kind": "command",
+        "instruction": "npm run verify",
+        "expected_result": "exit 0",
+        "match": {
+          "exit_code": 0
+        }
+      }
+    },
+    {
+      "id": "AC4",
+      "condition": "THINK 9, 10: the documents describe the icons, the colors and the setting; the git status task says letter, not name color; the roadmap names the review before the merge; npm run verify passes.",
+      "verification": {
+        "kind": "command",
+        "instruction": "npm run verify",
+        "expected_result": "exit 0",
+        "match": {
+          "exit_code": 0
+        }
+      }
+    },
+    {
+      "id": "AC5",
+      "condition": "THINK 11: the owner's answer to every point is recorded in evidence/S5.owner-check.txt.",
+      "verification": {
+        "kind": "command",
+        "instruction": "test -s WORKFLOW_HANDOFFS/m1-file-icons/evidence/S5.owner-check.txt",
+        "expected_result": "exit 0",
+        "match": {
+          "exit_code": 0
+        }
+      }
+    },
+    {
+      "id": "AC6",
+      "condition": "THINK 11: PR reviewed, confirmed serious findings reported to the owner and fixed, CI green on Ubuntu, macOS and Windows; squash-merge into env/dev.",
+      "verification": {
+        "kind": "command",
+        "instruction": "gh run list --branch feat/m1-file-icons --workflow CI --limit 1 --json conclusion --jq .[0].conclusion",
+        "expected_result": "success",
+        "match": {
+          "exit_code": 0,
+          "regex": "^success"
+        }
+      }
+    }
+  ],
+  "approval": {
+    "status": "pending",
+    "evidence": null
+  },
+  "created_at": "2026-12-17T19:56:03Z",
+  "predecessor": {
+    "path": "WORKFLOW_HANDOFFS/m1-file-icons/brief.r1.json",
+    "handoff_id": "m1-file-icons.brief.r1",
+    "revision": 1
+  },
+  "handoff_id": "m1-file-icons.prompt.r1",
+  "stage": "prompt",
+  "producer": "Prompter",
+  "consumer": "Planner",
+  "payload": {
+    "implementation_prompt": "Apply THINK 1-11 in six steps.",
+    "done_when": "AC1-AC6 PASS."
+  },
+  "next_action": "Planner writes the plan."
+}

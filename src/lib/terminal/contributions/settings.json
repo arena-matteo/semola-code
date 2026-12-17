@@ -1,0 +1,13 @@
+{
+  "$comment": "The terminal's settings (m1-terminal-panel CR-002); see src/app/contributions/workbench/settings.json for the fields.",
+  "settings": {
+    "terminal.colorText": {
+      "type": "boolean",
+      "default": true,
+      "scope": "window",
+      "section": "editor",
+      "title": "settings.terminal.colorText.title",
+      "description": "settings.terminal.colorText"
+    }
+  }
+}

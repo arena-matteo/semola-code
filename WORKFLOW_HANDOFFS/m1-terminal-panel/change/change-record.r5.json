@@ -1,0 +1,278 @@
+{
+  "record_version": "1.0",
+  "change_id": "CR-002",
+  "task_id": "m1-terminal-panel",
+  "kind": "change_request",
+  "trigger": {
+    "source": "The owner, 2026-12-16, while CR-001 was open; planned after its merge (K11)",
+    "description": "Color the text typed and shown in the terminal with the chosen palette and theme."
+  },
+  "baseline_plan": {
+    "path": "WORKFLOW_HANDOFFS/m1-terminal-panel/plan.r4.approved.json",
+    "revision": 4,
+    "sha256": "062bb964e1f25a0c2f5f0619e7b1c9d21b861f44857120a4b50eee813cd1fc5b"
+  },
+  "new_plan": {
+    "path": "WORKFLOW_HANDOFFS/m1-terminal-panel/plan.r5.approved.json",
+    "revision": 5
+  },
+  "impact": {
+    "affected_paths": [
+      "src/lib/terminal",
+      "src/App.svelte",
+      "src/app/Workbench.svelte",
+      "src/app/contributions",
+      "src/app/terminal-workbench.test.ts",
+      "README.md",
+      "CHANGELOG.md",
+      "docs/ARCHITECTURE.md",
+      "docs/FEATURES.md"
+    ],
+    "expected_collateral": [
+      "WORKFLOW_HANDOFFS/m1-terminal-panel/evidence",
+      "WORKFLOW_HANDOFFS/m1-terminal-panel/REQUEST.md",
+      "src/app/settings-view.test.ts",
+      "src/app/settings-workbench.test.ts",
+      "src/lib/settings"
+    ],
+    "invariants": [
+      "The text in the terminal: copied, found, logged and sent to the shell as before",
+      "Text already colored by a program keeps its color",
+      "Full-screen programs untouched",
+      "The back end, the IPC contract, the dependencies and layers.json unchanged",
+      "Tabs, keys, folder, exit message and resize as in CR-001",
+      "With the setting off the output looks as today, apart from the sixteen colors",
+      "IT and EN parity"
+    ]
+  },
+  "insertion": {
+    "policy": "new_milestone",
+    "anchor_step": null,
+    "rationale": "Every step of revision 4 is complete and merged; Q1-Q8 follow P8."
+  },
+  "replan": [
+    {
+      "step_id": "Q1-BASE",
+      "disposition": "added",
+      "role": "baseline",
+      "reason": "Freeze the baseline before CR-002."
+    },
+    {
+      "step_id": "Q2-CHANGE",
+      "disposition": "added",
+      "role": "change",
+      "reason": "The sixteen colors from the palette and the theme."
+    },
+    {
+      "step_id": "Q3-CHANGE",
+      "disposition": "added",
+      "role": "change",
+      "reason": "The typed command and the output, with a setting."
+    },
+    {
+      "step_id": "Q4-CHANGE",
+      "disposition": "added",
+      "role": "change",
+      "reason": "Docs."
+    },
+    {
+      "step_id": "Q5-CHECK",
+      "disposition": "added",
+      "role": "change",
+      "reason": "The owner's check point by point and CI."
+    },
+    {
+      "step_id": "Q6-VERIFY",
+      "disposition": "added",
+      "role": "verify",
+      "reason": "Re-verify the reopened steps after the last change step."
+    },
+    {
+      "step_id": "Q7-POST",
+      "disposition": "added",
+      "role": "post",
+      "reason": "Re-run the same suite."
+    },
+    {
+      "step_id": "Q8-CERT",
+      "disposition": "added",
+      "role": "certify",
+      "reason": "Certify CR-002."
+    },
+    {
+      "step_id": "S1",
+      "disposition": "reopened",
+      "reason": "Its paths include an affected path."
+    },
+    {
+      "step_id": "S2",
+      "disposition": "reopened",
+      "reason": "Its paths include an affected path."
+    },
+    {
+      "step_id": "S3",
+      "disposition": "reopened",
+      "reason": "Its paths include an affected path."
+    },
+    {
+      "step_id": "S4",
+      "disposition": "reopened",
+      "reason": "Its paths include an affected path."
+    },
+    {
+      "step_id": "N2-CHANGE",
+      "disposition": "reopened",
+      "reason": "Its paths include an affected path."
+    },
+    {
+      "step_id": "N3-CHANGE",
+      "disposition": "reopened",
+      "reason": "Its paths include an affected path."
+    },
+    {
+      "step_id": "P2-CHANGE",
+      "disposition": "reopened",
+      "reason": "Its paths include an affected path."
+    },
+    {
+      "step_id": "P3-CHANGE",
+      "disposition": "reopened",
+      "reason": "Its paths include an affected path."
+    },
+    {
+      "step_id": "P4-CHANGE",
+      "disposition": "reopened",
+      "reason": "Its paths include an affected path."
+    },
+    {
+      "step_id": "P6-VERIFY",
+      "disposition": "reopened",
+      "reason": "Its paths include an affected path."
+    }
+  ],
+  "reverification": [
+    {
+      "step_id": "S1",
+      "by_step": "Q6-VERIFY"
+    },
+    {
+      "step_id": "S2",
+      "by_step": "Q6-VERIFY"
+    },
+    {
+      "step_id": "S3",
+      "by_step": "Q6-VERIFY"
+    },
+    {
+      "step_id": "S4",
+      "by_step": "Q6-VERIFY"
+    },
+    {
+      "step_id": "N2-CHANGE",
+      "by_step": "Q6-VERIFY"
+    },
+    {
+      "step_id": "N3-CHANGE",
+      "by_step": "Q6-VERIFY"
+    },
+    {
+      "step_id": "P2-CHANGE",
+      "by_step": "Q6-VERIFY"
+    },
+    {
+      "step_id": "P3-CHANGE",
+      "by_step": "Q6-VERIFY"
+    },
+    {
+      "step_id": "P4-CHANGE",
+      "by_step": "Q6-VERIFY"
+    },
+    {
+      "step_id": "P6-VERIFY",
+      "by_step": "Q6-VERIFY"
+    }
+  ],
+  "regression": {
+    "suite_id": "terminal-panel",
+    "command": "bash WORKFLOW_HANDOFFS/m1-terminal-panel/change/checks/run_suite.sh",
+    "baseline_run": "WORKFLOW_HANDOFFS/m1-terminal-panel/change/runs/baseline.r5.json",
+    "post_run": "WORKFLOW_HANDOFFS/m1-terminal-panel/change/runs/post.r5.json",
+    "coverage_map": [
+      {
+        "path": "src/lib/terminal",
+        "checks": [
+          "src/lib/terminal/theme.test.ts > terminal colors > take the panel, accent and selection tokens and the scheme's ANSI set",
+          "src/lib/terminal/terminal-view.test.ts > TerminalView > follows the theme and disposes xterm when unmounted",
+          "src/app/terminal-workbench.test.ts > several terminals in the workbench (CR-001) > shows the tabs with the Terminal tab only, and Clear and Kill act on the active one",
+          "src/app/terminal-workbench.test.ts > several terminals in the workbench (CR-001) > closing the last one hides the panel; showing it again opens a new one",
+          "src/lib/terminal/terminal-view.test.ts > TerminalView > loads xterm with its addons on mount and starts the shell in the folder",
+          "src/lib/terminal/session.test.ts > terminal session > after the end shows the line, and the next key starts a new shell (owner's decision)",
+          "src/lib/terminal/commands.test.ts > terminal commands > Toggle Terminal shows and focuses it, or hides the panel when the terminal has the keyboard",
+          "verify"
+        ]
+      },
+      {
+        "path": "src/App.svelte",
+        "checks": [
+          "verify"
+        ]
+      },
+      {
+        "path": "src/app/Workbench.svelte",
+        "checks": [
+          "src/app/terminal-workbench.test.ts > several terminals in the workbench (CR-001) > shows the tabs with the Terminal tab only, and Clear and Kill act on the active one",
+          "src/app/terminal-workbench.test.ts > several terminals in the workbench (CR-001) > closing the last one hides the panel; showing it again opens a new one",
+          "src/app/terminal-workbench.test.ts > terminal in the workbench > waits for the first paint, then stays mounted, hidden, when the panel is hidden",
+          "src/app/terminal-workbench.test.ts > terminal in the workbench > is not started while the panel shows Output",
+          "src/app/layout/workbench-layout.test.ts > workbench layout > panel tabs select their view",
+          "verify"
+        ]
+      },
+      {
+        "path": "src/app/contributions",
+        "checks": [
+          "verify"
+        ]
+      },
+      {
+        "path": "src/app/terminal-workbench.test.ts",
+        "checks": [
+          "src/app/terminal-workbench.test.ts > terminal in the workbench > waits for the first paint, then stays mounted, hidden, when the panel is hidden",
+          "verify"
+        ]
+      },
+      {
+        "path": "README.md",
+        "checks": [
+          "verify"
+        ]
+      },
+      {
+        "path": "CHANGELOG.md",
+        "checks": [
+          "verify"
+        ]
+      },
+      {
+        "path": "docs/ARCHITECTURE.md",
+        "checks": [
+          "verify"
+        ]
+      },
+      {
+        "path": "docs/FEATURES.md",
+        "checks": [
+          "verify"
+        ]
+      }
+    ]
+  },
+  "change_criteria": [
+    "CR7",
+    "CR8",
+    "CR9",
+    "CR10",
+    "REG3"
+  ],
+  "rollback": "Revert the squash commit of the CR-002 pull request in env/dev (git revert), push through a PR with green CI; the fixed colors of revision 4 return. For a user, the setting terminal.colorText turns the coloring off."
+}

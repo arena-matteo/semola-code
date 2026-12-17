@@ -1,0 +1,53 @@
+CR-002 revision 6, R2: the tests of the eleven defects (src/lib/terminal/painter-defects.test.ts) on the code of
+revision 5 (e8c61ef), 2026-12-16, before any fix. 23 of 24 fail; the one that passes guards the way back
+of defect 7 (a quote inside a comment).
+
+ × src/lib/terminal/painter-defects.test.ts > where a command starts > is not what xterm answers by itself about the device
+ × src/lib/terminal/painter-defects.test.ts > where a command starts > is not what xterm answers by itself about the cursor's place
+ × src/lib/terminal/painter-defects.test.ts > where a command starts > is not what xterm answers by itself about a mode
+ × src/lib/terminal/painter-defects.test.ts > where a command starts > is not what xterm answers by itself about a setting
+ × src/lib/terminal/painter-defects.test.ts > where a command starts > is not the focus that xterm reports, nor the mouse
+ × src/lib/terminal/painter-defects.test.ts > where a command starts > is not the key that starts an ended shell again
+ × src/lib/terminal/painter-defects.test.ts > where a command starts > is after the prompt also when the typing began before it
+ × src/lib/terminal/painter-defects.test.ts > where a command starts > follows the prompt when Tab lists several answers
+ × src/lib/terminal/painter-defects.test.ts > where a command starts > follows the prompt when the terminal is cleared
+ × src/lib/terminal/painter-defects.test.ts > where a command starts > is forgotten on a reset
+ × src/lib/terminal/painter-defects.test.ts > where a command starts > is dropped when another text stands where the prompt was
+ × src/lib/terminal/painter-defects.test.ts > the colors of the program > win also when they come after the app's, and the app's come back
+ × src/lib/terminal/painter-defects.test.ts > the colors of the program > are also a background alone
+ × src/lib/terminal/painter-defects.test.ts > the decorations > leave nothing in xterm when a wrapped command is painted at every key
+ × src/lib/terminal/painter-defects.test.ts > the decorations > leave nothing in xterm when the screen is erased
+ × src/lib/terminal/painter-defects.test.ts > the decorations > come back on the second row when the shell draws the same text again
+ × src/lib/terminal/painter-defects.test.ts > the decorations > stay right whatever the program and the user do
+ × src/lib/terminal/painter-defects.test.ts > the decorations > do not read a line as long as the scrollback
+ × src/lib/terminal/painter-defects.test.ts > the words > of a command: git commit -m "fix issue # 4 now" && npm test
+ ✓ src/lib/terminal/painter-defects.test.ts > the words > of a command: ls # it's "all"
+ × src/lib/terminal/painter-defects.test.ts > the words > of a command: cat src/città/file.ts
+ × src/lib/terminal/painter-defects.test.ts > the words > of the output: <dir>/me/Università/a.txt
+ × src/lib/terminal/painter-defects.test.ts > the words > of the output: error in src/città/file.ts:3
+ × src/lib/terminal/painter-defects.test.ts > the words > of the output: ~/Документы/à.md
+AssertionError: expected [ '0 command:[me@host', '0 option:-l' ] to deeply equal [ '0 command:ls', '0 option:-l' ]
+AssertionError: expected [ '0 command:e@host', '0 option:-l' ] to deeply equal [ '0 command:ls', '0 option:-l' ]
+AssertionError: expected [ '0 command:exit', …(2) ] to deeply equal [ '0 command:exit', …(2) ]
+AssertionError: expected [ '0 command:[me@host', '0 option:-l' ] to deeply equal [ '0 command:ls', '0 option:-l' ]
+AssertionError: expected [ '0 command:git' ] to include '2 command:git'
+AssertionError: expected [ '0 command:ckout', '0 option:-b' ] to deeply equal [ '0 command:git', '0 option:-b' ]
+AssertionError: expected [ '0 command:error:' ] to deeply equal [ '0 error:error' ]
+AssertionError: expected [ '0 command:ror:' ] to deeply equal [ '0 error:error' ]
+AssertionError: expected [ '0 error:error' ] to deeply equal []
+AssertionError: expected [ '0 error:error', '1 error:error' ] to deeply equal [ '1 error:error' ]
+AssertionError: expected [ -1, +0, +0, +0, +0, +0, +0, 1 ] to have a length of 7 but got 8
+AssertionError: expected [ -1, -1, -1, -1, -1, -1, -1, …(29) ] to have a length of 24 but got 36
+AssertionError: expected [ '0 command:echo' ] to deeply equal [ '0 command:echo', …(1) ]
+AssertionError: expected [ -1, -1, -1 ] to have a length of +0 but got 3
+AssertionError: expected 7849 to be less than 200
+AssertionError: expected [ 'command:git', 'option:-m', …(1) ] to deeply equal [ 'command:git', 'option:-m', …(3) ]
+AssertionError: expected [ 'command:cat', 'path:src/citt' ] to deeply equal [ 'command:cat', …(1) ]
+AssertionError: expected [ 'path:<dir>/me/Universit', …(1) ] to deeply equal [ 'path:<dir>/me/Università/a.txt' ]
+AssertionError: expected [ Array(3) ] to deeply equal [ 'error:error', …(1) ]
+AssertionError: expected [] to deeply equal [ 'path:~/Документы/à.md' ]
+      Tests  23 failed | 1 passed (24)
+
+After the fixes: 115 of 115 terminal tests pass, three times in a row; no existing test was changed.
+One of the new tests found a case that the prototype had missed: keys pressed while the shell is still
+starting, shown by the system on the empty line before the prompt. Fixed in typed().

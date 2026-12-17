@@ -1,0 +1,20 @@
+{
+  "schema": 1,
+  "task_id": "review-and-lessons",
+  "plan_path": "WORKFLOW_HANDOFFS/review-and-lessons/plan.r2.approved.json",
+  "plan_sha256": "7ddc8d547d7be8bb6925dbec2d5187e4107d8c85c97f72a4e9050043e84d0bc7",
+  "step_id": "S2",
+  "criterion_ref": "AC3",
+  "command": "grep -q \"gets a code review before the merge\" project-context.md",
+  "cwd": ".",
+  "started_at": "2026-12-17T19:16:21Z",
+  "duration_seconds": 0.003,
+  "exit_code": 0,
+  "timed_out": false,
+  "output_tail": "",
+  "output_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "match": {
+    "exit_code": 0
+  },
+  "match_result": true
+}

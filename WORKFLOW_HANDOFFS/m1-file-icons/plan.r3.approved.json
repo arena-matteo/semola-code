@@ -1,0 +1,432 @@
+{
+  "schema_version": "2.0",
+  "task_id": "m1-file-icons",
+  "revision": 3,
+  "intent": {
+    "objective": "Explorer rows and tabs show an icon per file type and per folder kind; in the explorer the icon and the name take their color from the syntax palette, else from the theme.",
+    "task_class": "substantial"
+  },
+  "scope": {
+    "allowed_paths": [
+      "src/lib/ui",
+      "src/lib/explorer",
+      "src/App.svelte",
+      "src/app/Workbench.svelte",
+      "src/app/contributions/reference",
+      "src/app/explorer-workbench.test.ts",
+      "src/lib/settings/form.test.ts",
+      "src/lib/settings/settings.test.ts",
+      "src/lib/editor/TabStrip.svelte",
+      "src/lib/editor/EditorArea.svelte",
+      "src/lib/editor/tabs.test.ts",
+      "src/app/tabs-workbench.test.ts",
+      "src/app/style/file-colors.test.ts",
+      "README.md",
+      "CHANGELOG.md",
+      "docs/ARCHITECTURE.md",
+      "docs/FEATURES.md",
+      "docs/ROADMAP.md",
+      "docs/DEPENDENCIES.md",
+      "WORKFLOW_HANDOFFS/m1-file-icons",
+      "src/app/settings-view.test.ts",
+      "src/app/editor-workbench.test.ts"
+    ],
+    "exclusions": [
+      "Git status (T65)",
+      "Icon themes chosen by the user",
+      "Coloring the names of tabs",
+      "Any back-end, IPC contract or dependency change",
+      "docs/architecture/layers.json and the protected paths",
+      "Promotion to main"
+    ],
+    "constraints": [
+      "Icons drawn for Semola Code; no brand logo",
+      "No file is opened to choose an icon",
+      "Colors reach 4.5:1 on the side bar in every bundled theme",
+      "Existing tests stay unchanged, except the reference catalogs, the settings lists and the wait of S7",
+      "IT and EN strings",
+      "Verification commands are single exact commands",
+      "Every edited file must be inside the current step's paths",
+      "Merge only after the owner's check, the code review and green CI on the three systems",
+      "No-reply identity only"
+    ]
+  },
+  "context": {
+    "facts": [
+      {
+        "id": "F1",
+        "statement": "The owner wants the palette and the theme to color files and folders in the explorer, icon and name.",
+        "source_ref": "A1",
+        "locator": "Owner"
+      },
+      {
+        "id": "F2",
+        "statement": "The language is found from the name alone; src/lib/ui is importable by the explorer and the editor; syntax colors are checked only on the editor background.",
+        "source_ref": "A2",
+        "locator": "Evidence"
+      },
+      {
+        "id": "F3",
+        "statement": "A new setting changes the counts in src/app/settings-view.test.ts, which revision 1 did not name.",
+        "source_ref": "A3",
+        "locator": "Evidence"
+      },
+      {
+        "id": "F4",
+        "statement": "One test of editor-workbench.test.ts does not wait for the terminal, which opens after the first paint; it failed once in CI on Linux.",
+        "source_ref": "A4",
+        "locator": "Evidence"
+      }
+    ],
+    "assumptions": [],
+    "blocking_unknowns": []
+  },
+  "artifacts": [
+    {
+      "id": "A1",
+      "path": "WORKFLOW_HANDOFFS/m1-file-icons/REQUEST.md",
+      "purpose": "Owner request"
+    },
+    {
+      "id": "A2",
+      "path": "WORKFLOW_HANDOFFS/m1-file-icons/THINK.md",
+      "purpose": "Decision record"
+    },
+    {
+      "id": "A3",
+      "path": "WORKFLOW_HANDOFFS/m1-file-icons/THINK.r2.md",
+      "purpose": "Decision record, revision 2"
+    },
+    {
+      "id": "A4",
+      "path": "WORKFLOW_HANDOFFS/m1-file-icons/THINK.r3.md",
+      "purpose": "Decision record, revision 3"
+    }
+  ],
+  "acceptance_criteria": [
+    {
+      "id": "AC1",
+      "condition": "THINK 1-4: a table of names and languages gives the expected kinds; folders open and closed; palette before theme; every color reaches 4.5:1 on the side bar, also selected and hovered, in every bundled theme; npm run verify passes.",
+      "verification": {
+        "kind": "command",
+        "instruction": "npm run verify",
+        "expected_result": "exit 0",
+        "match": {
+          "exit_code": 0
+        }
+      }
+    },
+    {
+      "id": "AC2",
+      "condition": "THINK 4, 5, 7, 8: explorer rows show icon and colored name; with the setting off only the icon is colored; theme, palette, associations and setting take effect at once; measured scroll step under 16 ms; npm run verify passes.",
+      "verification": {
+        "kind": "command",
+        "instruction": "npm run verify",
+        "expected_result": "exit 0",
+        "match": {
+          "exit_code": 0
+        }
+      }
+    },
+    {
+      "id": "AC3",
+      "condition": "THINK 6: a tab shows the icon of its file, also after Save As and a language change; special tabs and existing tab behavior unchanged; npm run verify passes.",
+      "verification": {
+        "kind": "command",
+        "instruction": "npm run verify",
+        "expected_result": "exit 0",
+        "match": {
+          "exit_code": 0
+        }
+      }
+    },
+    {
+      "id": "AC4",
+      "condition": "THINK 9, 10: the documents describe the icons, the colors and the setting; the git status task says letter, not name color; the roadmap names the review before the merge; npm run verify passes.",
+      "verification": {
+        "kind": "command",
+        "instruction": "npm run verify",
+        "expected_result": "exit 0",
+        "match": {
+          "exit_code": 0
+        }
+      }
+    },
+    {
+      "id": "AC5",
+      "condition": "THINK 11: the owner's answer to every point is recorded in evidence/S5.owner-check.txt.",
+      "verification": {
+        "kind": "command",
+        "instruction": "test -s WORKFLOW_HANDOFFS/m1-file-icons/evidence/S5.owner-check.txt",
+        "expected_result": "exit 0",
+        "match": {
+          "exit_code": 0
+        }
+      }
+    },
+    {
+      "id": "AC6",
+      "condition": "THINK 11: PR reviewed, confirmed serious findings reported to the owner and fixed, CI green on Ubuntu, macOS and Windows; squash-merge into env/dev.",
+      "verification": {
+        "kind": "command",
+        "instruction": "gh run list --branch feat/m1-file-icons --workflow CI --limit 1 --json conclusion --jq .[0].conclusion",
+        "expected_result": "success",
+        "match": {
+          "exit_code": 0,
+          "regex": "^success"
+        }
+      }
+    },
+    {
+      "id": "AC7",
+      "condition": "THINK r3 14: the test waits for the terminal and passes twenty times in a row; npm run verify passes; CI green on Ubuntu, macOS and Windows on the last commit; squash-merge into env/dev.",
+      "verification": {
+        "kind": "command",
+        "instruction": "npm run verify",
+        "expected_result": "exit 0",
+        "match": {
+          "exit_code": 0
+        }
+      }
+    }
+  ],
+  "approval": {
+    "status": "approved",
+    "evidence": {
+      "source_ref": "wf approve WORKFLOW_HANDOFFS/m1-file-icons/plan.r3.json",
+      "statement": "Approvo il piano r3 delle icone: il test aspetta il terminale, poi CI e unione in env/dev",
+      "approved_revision": 3,
+      "approved_sha256": "f0a4167d9bd926a381abde79b66f594c3564f6c9ea0bf74f9dab6c00cc431378",
+      "approved_by": "semola",
+      "approved_at": "2026-12-17T21:34:05Z"
+    }
+  },
+  "created_at": "2026-12-17T21:34:05Z",
+  "predecessor": {
+    "path": "WORKFLOW_HANDOFFS/m1-file-icons/prompt.r1.json",
+    "handoff_id": "m1-file-icons.prompt.r1",
+    "revision": 1
+  },
+  "handoff_id": "m1-file-icons.plan.r3.approved",
+  "stage": "plan",
+  "producer": "Planner",
+  "consumer": "Executor",
+  "payload": {
+    "summary": "Revision 3: S1-S6 are done; new step S7: one fragile test waits for the terminal, then final CI and squash-merge into env/dev. Risk MEDIUM. Rollback: revert the squash commit.",
+    "decision_record": "A2",
+    "risk": {
+      "level": "MEDIUM",
+      "triggers": []
+    },
+    "steps": [
+      {
+        "id": "S1",
+        "action": "THINK 1-4: the icons, the kinds and the colors in src/lib/ui, with the contrast test on every bundled theme; nothing is shown yet.",
+        "paths": [
+          "src/lib/ui",
+          "src/app/style/file-colors.test.ts"
+        ],
+        "depends_on": [],
+        "acceptance_refs": [
+          "AC1"
+        ],
+        "verification": {
+          "kind": "command",
+          "instruction": "npm run verify",
+          "expected_result": "exit 0",
+          "match": {
+            "exit_code": 0
+          }
+        }
+      },
+      {
+        "id": "S2",
+        "action": "THINK 4, 5, 7, 8: icon and colored name in the explorer, the setting explorer.colorNames with IT and EN texts, live changes; scroll time with 10,000 entries before and after in evidence/S2.speed.txt.",
+        "paths": [
+          "src/lib/ui",
+          "src/lib/explorer",
+          "src/App.svelte",
+          "src/app/Workbench.svelte",
+          "src/app/contributions/reference",
+          "src/app/explorer-workbench.test.ts",
+          "src/lib/settings/form.test.ts",
+          "src/lib/settings/settings.test.ts",
+          "src/app/style/file-colors.test.ts",
+          "WORKFLOW_HANDOFFS/m1-file-icons/evidence",
+          "src/app/settings-view.test.ts"
+        ],
+        "depends_on": [
+          "S1"
+        ],
+        "acceptance_refs": [
+          "AC2"
+        ],
+        "verification": {
+          "kind": "command",
+          "instruction": "npm run verify",
+          "expected_result": "exit 0",
+          "match": {
+            "exit_code": 0
+          }
+        }
+      },
+      {
+        "id": "S3",
+        "action": "THINK 6: the icon in the tabs, the name in its normal color; end-to-end tests in the workbench.",
+        "paths": [
+          "src/lib/ui",
+          "src/lib/editor/TabStrip.svelte",
+          "src/lib/editor/EditorArea.svelte",
+          "src/lib/editor/tabs.test.ts",
+          "src/app/tabs-workbench.test.ts"
+        ],
+        "depends_on": [
+          "S2"
+        ],
+        "acceptance_refs": [
+          "AC3"
+        ],
+        "verification": {
+          "kind": "command",
+          "instruction": "npm run verify",
+          "expected_result": "exit 0",
+          "match": {
+            "exit_code": 0
+          }
+        }
+      },
+      {
+        "id": "S4",
+        "action": "THINK 9, 10: README, CHANGELOG, ARCHITECTURE, FEATURES (FX-06, SC-01), ROADMAP (T64, T65, Git flow step 5), DEPENDENCIES (icons drawn for Semola Code).",
+        "paths": [
+          "README.md",
+          "CHANGELOG.md",
+          "docs/ARCHITECTURE.md",
+          "docs/FEATURES.md",
+          "docs/ROADMAP.md",
+          "docs/DEPENDENCIES.md"
+        ],
+        "depends_on": [
+          "S3"
+        ],
+        "acceptance_refs": [
+          "AC4"
+        ],
+        "verification": {
+          "kind": "command",
+          "instruction": "npm run verify",
+          "expected_result": "exit 0",
+          "match": {
+            "exit_code": 0
+          }
+        }
+      },
+      {
+        "id": "S5",
+        "action": "THINK 11: the owner's check in the debug build, each point answered by the owner and compared with the log, recorded in evidence/S5.owner-check.txt; defects the owner confirms are fixed with their test.",
+        "paths": [
+          "src/lib/ui",
+          "src/lib/explorer",
+          "src/App.svelte",
+          "src/app/Workbench.svelte",
+          "src/app/contributions/reference",
+          "src/app/explorer-workbench.test.ts",
+          "src/lib/settings/form.test.ts",
+          "src/lib/settings/settings.test.ts",
+          "src/lib/editor/TabStrip.svelte",
+          "src/lib/editor/EditorArea.svelte",
+          "src/lib/editor/tabs.test.ts",
+          "src/app/tabs-workbench.test.ts",
+          "README.md",
+          "CHANGELOG.md",
+          "docs/ARCHITECTURE.md",
+          "docs/FEATURES.md",
+          "docs/ROADMAP.md",
+          "docs/DEPENDENCIES.md",
+          "src/app/style/file-colors.test.ts",
+          "WORKFLOW_HANDOFFS/m1-file-icons/evidence",
+          "src/app/settings-view.test.ts"
+        ],
+        "depends_on": [
+          "S4"
+        ],
+        "acceptance_refs": [
+          "AC5"
+        ],
+        "verification": {
+          "kind": "command",
+          "instruction": "test -s WORKFLOW_HANDOFFS/m1-file-icons/evidence/S5.owner-check.txt",
+          "expected_result": "exit 0",
+          "match": {
+            "exit_code": 0
+          }
+        }
+      },
+      {
+        "id": "S6",
+        "action": "THINK 11: PR into env/dev; /code-review high of the PR, recorded in evidence/S6.review.txt; confirmed findings fixed with their tests and npm run verify; final CI green on the three systems; squash-merge into env/dev; branch deleted.",
+        "paths": [
+          "src/lib/ui",
+          "src/lib/explorer",
+          "src/App.svelte",
+          "src/app/Workbench.svelte",
+          "src/app/contributions/reference",
+          "src/app/explorer-workbench.test.ts",
+          "src/lib/settings/form.test.ts",
+          "src/lib/settings/settings.test.ts",
+          "src/lib/editor/TabStrip.svelte",
+          "src/lib/editor/EditorArea.svelte",
+          "src/lib/editor/tabs.test.ts",
+          "src/app/tabs-workbench.test.ts",
+          "README.md",
+          "CHANGELOG.md",
+          "docs/ARCHITECTURE.md",
+          "docs/FEATURES.md",
+          "docs/ROADMAP.md",
+          "docs/DEPENDENCIES.md",
+          "src/app/style/file-colors.test.ts",
+          "WORKFLOW_HANDOFFS/m1-file-icons/evidence",
+          "src/app/settings-view.test.ts"
+        ],
+        "depends_on": [
+          "S5"
+        ],
+        "acceptance_refs": [
+          "AC6"
+        ],
+        "verification": {
+          "kind": "command",
+          "instruction": "gh run list --branch feat/m1-file-icons --workflow CI --limit 1 --json conclusion --jq .[0].conclusion",
+          "expected_result": "success",
+          "match": {
+            "exit_code": 0,
+            "regex": "^success"
+          }
+        }
+      },
+      {
+        "id": "S7",
+        "action": "THINK r3 14: the test waits for the terminal (twenty runs in evidence/S7.test.txt); final CI green on the three systems; squash-merge of PR #87 into env/dev; branch deleted.",
+        "paths": [
+          "src/app/editor-workbench.test.ts",
+          "WORKFLOW_HANDOFFS/m1-file-icons/evidence"
+        ],
+        "depends_on": [
+          "S6"
+        ],
+        "acceptance_refs": [
+          "AC7"
+        ],
+        "verification": {
+          "kind": "command",
+          "instruction": "npm run verify",
+          "expected_result": "exit 0",
+          "match": {
+            "exit_code": 0
+          }
+        }
+      }
+    ]
+  },
+  "next_action": "Owner reviews and approves the exact plan revision with wf approve."
+}

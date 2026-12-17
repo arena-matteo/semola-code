@@ -83,7 +83,7 @@ The window follows the VS Code layout:
 - **Activity bar** (far left): Explorer, Search and [Outline](#outline), each icon in its theme color (`semola.iconExplorer`, `semola.iconSearch`, `semola.iconOutline`). Clicking the active view hides or shows the side bar; clicking another view switches to it. The gear at the bottom opens the [settings editor](#settings).
 - **Side bar**: the content of the selected view.
 - **Editor area**: tabs; for now a Welcome tab, which shows the data directory, or the open file, plus the Settings tab while it is open.
-- **Panel** (bottom): Terminal and Output tabs (see [Terminal](#terminal)).
+- **Panel** (bottom): Terminal and Output, chosen with the two icons in the column at its left (see [Terminal](#terminal)). Up and Down move between the icons, Enter selects.
 - **Status bar**: whether the data directory is portable, the items of the file in the active tab (see [Editor](#editor)), plus buttons to show or hide the side bar and the panel.
 
 The side bar and the panel are resized by dragging the bar between regions. With the keyboard, focus the bar with Tab, then:
@@ -427,6 +427,7 @@ The **Explorer** view of the side bar (Ctrl/Cmd+Shift+E) shows the folders of th
 
 - **Folders.** Add Folder to Workspace… (the **+** in the header) adds a folder; several folders make a multi-root workspace. A single folder opens expanded. The header also has **Refresh** and **Collapse All**, and shows the workspace's name (its file name, or Untitled).
 - **The tree.** Folders come first, then files, case-insensitive; a folder is listed when first expanded. Every file is shown, hidden ones included (names starting with `.`, and the hidden attribute on Windows); the setting `explorer.showHiddenFiles` hides them. Only the rows in view are drawn, so a folder with thousands of entries stays smooth.
+- **Icons and colors.** Each entry has an icon for its type: letters for a language (`Py`, `TS`), a shape for the rest (images, archives, settings, locks…), and a mark on known folders (`src`, `tests`, `docs`, `.git`…). The type comes from the name and from `files.associations`; no file is opened for it. The icon and the name take their color from the syntax palette, else from the theme, adjusted where needed so that it can be read. The setting `explorer.colorNames` (default `true`, in Settings, section Files and explorer) turns the color of the names off. The tabs of the editor show the same icons.
 - **Opening files.** A click opens a file in a **preview tab** and a double click keeps it open, like Enter; a click on a folder expands or collapses it. The active tab's file is selected in the tree when its folder is listed.
 - **Links.** A symbolic link inside the workspace folders opens like its target. One that leads outside them, or to nothing, is dimmed with a tooltip and never opened. A folder that no longer exists stays dimmed too.
 - **Keyboard** (an accessible tree): Up and Down, Right (expand, then first child), Left (collapse, then parent), Home and End, Enter (open and keep), Space (preview), and typing a name's first letters.
@@ -485,24 +486,48 @@ The **Outline** view shows the structure of the file in the active tab. Open it 
 
 ## Terminal
 
-The **Terminal** tab of the bottom panel runs this system's default shell, as in VS Code:
+The **Terminal** view of the bottom panel runs this system's default shell, as in VS Code. Several terminals can be open, each in its tab ([below](#several-terminals)).
 
 - **Shell.** On macOS and Linux, `$SHELL` as a login shell (`/bin/sh` when it is not set); on Windows, PowerShell 7 (`pwsh`), else Windows PowerShell, else `cmd`. It starts in the workspace folder that holds the active file, else the first workspace folder, else your home folder.
-- **When it starts.** The first time the panel shows the Terminal tab, after the window is drawn and the files and folders named on the command line are open; nothing about it is loaded before. Hiding the panel or switching to Output keeps it running.
+- **When it starts.** The first time the panel shows the Terminal view, after the window is drawn and the files and folders named on the command line are open; nothing about it is loaded before. Hiding the panel or switching to Output keeps it running.
 - **When the shell ends** (`exit`, or **Kill the Active Terminal**), a line says so with its exit code; the next key starts a new shell in the same folder.
 - **Keys.** Everything goes to the shell (Ctrl+C stops the running command), except:
   - copy: Ctrl+Shift+C (Cmd+C on macOS) with a selection;
   - paste: Ctrl+Shift+V (Cmd+V on macOS);
   - find in the terminal: Ctrl+F (Cmd+F on macOS);
-  - the command palette, Quick Open, Show or hide the panel, and Ctrl+\` stay the app's; on macOS every Cmd shortcut does.
+  - the command palette, Quick Open, Show or hide the panel, Ctrl+\` and Ctrl+Shift+\` stay the app's; on macOS every Cmd shortcut does;
+  - Ctrl+PageDown and Ctrl+PageUp, Ctrl+Tab and Ctrl+Shift+Tab (Cmd+Alt+Right and Cmd+Alt+Left on macOS), the keys that change file in the editor, go to the next and previous terminal.
 - **Find bar:** Enter for the next match, Shift+Enter for the previous, Escape to close.
 - **Links** (`http://` and `https://` only) open in the browser on click.
-- **Colors** follow the theme: the panel's background and text, the accent for the cursor, the selection color, and VS Code's ANSI colors for light or dark themes. Text and emoji widths follow Unicode 11.
-- **Commands** (category Terminal in the palette): **Toggle Terminal** (Ctrl+\`), **Clear**, **Kill the Active Terminal**, **Find**.
+- **Colors** follow the theme and the syntax palette, see [below](#colors-of-the-terminal). Text and emoji widths follow Unicode 11.
+- **Commands** (category Terminal in the palette): **Toggle Terminal** (Ctrl+\`), **New Terminal** (Ctrl+Shift+\`), **Close Terminal Tab**, **Rename Terminal…**, **Focus Next Terminal**, **Focus Previous Terminal**, **Clear**, **Kill the Active Terminal**, **Find**.
 
-One terminal for now; several terminals and shell profiles are planned (TM-02, M2).
+### Several terminals
 
-**Log events.** `terminal.spawn {id, shell, args, cwd: root|home, cols, rows}`, `terminal.open` and `terminal.restart {id, cwd}`, `terminal.exit {id, code}`, `terminal.kill`, `terminal.link {host}` (or `{refused: true}`), `terminal.viewError`. What is typed and shown goes to `logs/terminal/` (see [Activity log](#activity-log)).
+The tabs are in the panel's header and work like the file tabs, except that they cannot be dragged.
+
+- **Open:** the **+** after the last tab, or Ctrl+Shift+\` (also from inside a terminal). When the workspace has several folders it asks in which one, the active file's first; Escape opens nothing.
+- **Change:** click a tab. The others keep running, with their text and scroll position. With many tabs, the mouse wheel scrolls them.
+- **Close:** the **×**, a middle click, Delete on the focused tab, or the tab's menu (right click, Shift+F10 or the Menu key). It ends that shell **without asking, also when a command is running**. Closing the last terminal hides the panel; showing it again opens a new one.
+- **Rename:** F2 on the focused tab, a double click, or the menu. Enter confirms, Escape keeps the old name, an empty name goes back to "Terminal 1". A name lasts while the terminal is open.
+- A terminal whose shell has ended keeps its tab, dimmed, until a key starts a new shell or you close it. **Kill the Active Terminal** ends the shell and keeps the tab.
+- Terminals are not side by side, and are not restored after a restart. Shell profiles are planned (TM-02, M2).
+
+### Colors of the terminal
+
+The terminal uses the colors of the theme and of the syntax palette you chose, and follows a change of either at once, also for the text already there.
+- **Programs that use colors** (the prompt, `ls`, `git`): their red, yellow, green, cyan, blue and magenta are the syntax colors nearest in hue, so a green line of `git diff` is the palette's green and never another color. Where the palette and the theme have no such hue, VS Code's color is used. A color too close to the background is made readable.
+- **Text without colors** is colored by the app:
+  - the command while you type it: its name, options, strings, variables, numbers, paths, links, operators and comments;
+  - the output: links, quoted strings, paths (also Windows ones) with their line numbers and numbers, with errors in red, warnings in yellow and successes in green.
+- A command is recognized by the prompt before it. With an empty prompt, or one that changes its own text while you type, the line gets the colors of output.
+- The app goes by the shape of the text, not its meaning, so now and then it colors a word that has nothing to do with it. Text that a program colored, also only in the background, or dimmed keeps its look.
+- Only the look changes: what you copy or search, and what the shell gets, is the same. Full-screen programs (`vim`, `less`) and lines over 2000 characters are left as they are.
+- The setting `terminal.colorText` (default `true`, in Settings, section Editor) turns the app's own coloring off and on at once. The colors of programs keep following the palette.
+
+### Terminal log events
+
+`terminal.spawn {id, shell, args, cwd: root|home, cols, rows}`, `terminal.open` and `terminal.restart {id, cwd}`, `terminal.exit {id, code}`, `terminal.kill`, `terminal.link {host}` (or `{refused: true}`), `terminal.viewError`, `terminal.new {source, count}`, `terminal.close {count}` and `terminal.rename` (never a name or a folder), and `terminal.colorError` if the coloring cannot start. What is typed and shown goes to `logs/terminal/` (see [Activity log](#activity-log)).
 
 ## Portable builds
 
@@ -587,7 +612,7 @@ Settings are stored in `settings.json` in the data directory, as one flat JSON o
 | `files.associations` | `{ "<path or *.ext>": "<language id>" }` | `{}` | at once (open files too) |
 
 **Settings editor.** The gear at the bottom of the activity bar, or Ctrl+, (Cmd+, on macOS), opens a **Settings** tab next to the document. Settings and Syntax Colors close the explorer to make room; it opens again when you go back to a file or close them, unless you opened or closed it yourself in the meantime (`layout.toggle {via: tab}`). It lists every setting of the schema with its title, key and description, in the interface language:
-- **Sections**: Appearance (color scheme, color theme, syntax color palette, title bar), Editor (file associations, language learning), Files and explorer (file size limits, watcher exclusions, hidden files), Language, Activity log, Advanced. The **index** at the left lists them with their counts and takes you to one (the one in view is marked); each section's heading closes and opens it, and what you close stays closed while the app runs.
+- **Sections**: Appearance (color scheme, color theme, syntax color palette, title bar), Editor (file associations, language learning), Files and explorer (file size limits, watcher exclusions, hidden files, colored names), Language, Activity log, Advanced. The **index** at the left lists them with their counts and takes you to one (the one in view is marked); each section's heading closes and opens it, and what you close stays closed while the app runs.
 - **Search** stays at the top (with Open settings.json) while the sections scroll below it. It keeps the settings whose key, title, description or value names contain every word typed, in the interface language or in English; only the sections with matches are shown (open), and the index shows how many each has.
 - **Changes are saved at once** into `settings.json`, keeping every other key in the file, and apply at once. A number or text that is not allowed is not saved; the row says why.
 - A setting set in the file is marked **Modified**; **Reset to default** removes it from the file. A row also shows the problem of an invalid value.

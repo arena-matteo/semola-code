@@ -9,6 +9,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- Icons and colors for files and folders (m1-file-icons, FX-06): the explorer shows an icon per file type and per folder kind, open or closed, and the editor's tabs show the icon of their file.
+  - The type comes from the name, `files.associations` and the language; no file is opened. The icons are drawn for Semola Code, without brand logos.
+  - In the explorer the icon and the name take their color from the syntax palette, else from the theme, adjusted where needed to 4.5:1 on the side bar, also for hidden entries; new setting `explorer.colorNames` (default true) for the names. A change of theme, palette, association or setting shows at once.
 - Untitled files (m1-untitled-files, SF-01 and SX-04): **New Untitled File** (Ctrl+N, Cmd+N on macOS, a **+** after the tabs, **New File** in Welcome) opens a tab to type in before choosing a file.
   - The language is detected while typing, stays while the text is incomplete, and never replaces the user's choice.
   - Every save asks for the file and proposes the language's extension (`Untitled-1.json`); a cancelled dialog or a failed write leaves the tab and its text.
@@ -166,6 +169,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - Commands Toggle Terminal (Ctrl+\`), Clear, Kill the Active Terminal, Find; English and Italian texts. The panel's "arrives with a later release" text is gone.
   - Log events `terminal.open`, `terminal.restart`, `terminal.link {host}`, `terminal.viewError`.
   - `AppInfo.e2eTerminalInput`, from `SEMOLA_E2E_TERMINAL_INPUT` in debug builds only, and `scripts/e2e/terminal.py` (`--keys` with xdotool, `--input`), run by CI on the three systems.
+- Several terminals (m1-terminal-panel CR-001, part of TM-02): each in its tab in the panel's header, like the file tabs.
+  - **New Terminal** with the + or Ctrl+Shift+\`, asking for the folder when the workspace has several; the hidden ones keep running.
+  - Closing a tab ends its shell without asking; closing the last one hides the panel. A terminal whose shell has ended keeps its tab.
+  - Rename with F2, a double click or the tab's menu; next and previous terminal with the file tabs' keys while the terminal has the keyboard (Ctrl+PageDown and Ctrl+PageUp no longer reach the shell).
+  - Terminal and Output are chosen in a column of two icons at the left of the panel.
+  - Log events `terminal.new`, `terminal.close` and `terminal.rename`.
+- Colors of the terminal's text (m1-terminal-panel CR-002):
+  - The sixteen colors that programs use come from the syntax palette and the theme, matched by hue, and follow a change at once.
+  - The typed command and the output of programs without colors are colored by the app: options, strings, paths, links, numbers, errors, warnings. The text itself does not change, and full-screen programs are left alone.
+  - A command is recognized by the prompt before it, so it keeps its colors after Tab, Ctrl+L, Clear and a restarted shell; in doubt the line gets the colors of output.
+  - New setting `terminal.colorText` (default true); English and Italian texts.
 - Outline (m1-outline-json-xml, OL-01, OL-02, OL-03): an **Outline** view, the third icon of the activity bar under Explorer and Search (moved there from a section under the Explorer's tree at the owner's check, plan r2), shows the structure of the active file.
   - Families: JSON (and JSON5, JSON-LD, notebooks…), XML (SVG, XSLT, plist, POM…), HTML (Vue, Svelte, JSP…), YAML and Markdown from the editor's syntax tree; TOML and INI/properties by a line reader. No new dependency. The owner widened the task beyond JSON and XML, so OL-03 (planned as T53 for M2) is delivered too.
   - A click selects the node in the editor; Enter does too and moves the focus there; the explorer's tree keys.
@@ -195,6 +209,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- The terminal takes its new width at once when the side bar appears, instead of shrinking for a quarter of a second and filling the log with `ResizeObserver loop` errors (m1-terminal-panel CR-001).
 - On macOS and Linux, ending a terminal or closing the app now also ends a shell that ignores the hang-up (m1-terminal-backend CR-001): it has half a second to end by itself, then it is ended by force; before, it stayed alive in the background and the panel waited for its end. Programs started from the shell are not forced, so one left running on purpose, such as with `nohup`, stays.
 - On macOS, ending a terminal whose output was not all read could leave the shell stuck, and closing the app could then hang (m1-terminal-backend CR-002): the output is now read to the end and dropped, and closing the app returns as soon as its shells have ended, waiting 3 seconds at most.
 - Saving a file again while a save was still in progress (holding Ctrl+S) no longer fails with "not found" (m0-editor-core CR-001): each write has its own temporary file, and the editor runs one save at a time per document, the newest text always last; saves that wait together become one.
