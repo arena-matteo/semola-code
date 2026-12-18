@@ -1,0 +1,132 @@
+{
+  "record_version": "1.0",
+  "task_id": "agent-workflow-2-1",
+  "round": 1,
+  "created_at": "2026-12-18T10:52:50Z",
+  "plan": {
+    "path": "WORKFLOW_HANDOFFS/agent-workflow-2-1/plan.r1.approved.json",
+    "from_revision": 1
+  },
+  "reviewer": {
+    "kind": "tool",
+    "name": "code-review (medium) in a separate context"
+  },
+  "compared": "origin/env/dev 79d5e63 with 2d8a03d; files of the method compared with the template 4ee57f7",
+  "limits": [
+    "The installed files of the method were only compared with the template: they were reviewed in agent-workflow, PR #5"
+  ],
+  "files": [
+    {
+      "path": ".agent-workflow/base.zip",
+      "sha256": "95d96522c52bae17c49885c174e969593635fe9e89fc504d3c5096c73ac75bb3"
+    },
+    {
+      "path": ".agent-workflow/install.json",
+      "sha256": "5470667fc20d43916813e1e26c6f496366dd0544e847da93ba276cd559f0c8e3"
+    },
+    {
+      "path": ".agent-workflow/upgrade-report.md",
+      "sha256": "bddde998ab6c63008a4bbdedbcecf253c5f55c764e627a388563ec581e92062e"
+    },
+    {
+      "path": "CONTRIBUTING.md",
+      "sha256": "5a08f520faf50647470b9a694fb92368096cc72d8656e12ae842a0cee2e83495"
+    },
+    {
+      "path": "agents/executor.agent.md",
+      "sha256": "7576d598eaf127b3e084343e5a4ec49a93ca932c50e47adfb2504b591c8fbfc5"
+    },
+    {
+      "path": "agents/planner.agent.md",
+      "sha256": "82aaeeb6aead86d5c9177824de6d61359eba4e69a67646786c7e19a2bdd300ba"
+    },
+    {
+      "path": "project-context.md",
+      "sha256": "fa890e961d0a18223de275606c5fbdc287c944695f9f06e745f892087070a4d6"
+    },
+    {
+      "path": "skills/adoption-upgrade/SKILL.md",
+      "sha256": "61d9c50ca514294ce856d5acbd8a760d3408931935bb606574458b84e902ac60"
+    },
+    {
+      "path": "skills/agent-workflow/SKILL.md",
+      "sha256": "7fa00fd3d3ff277fbb0b45c2ea887989bb790103690e5c6e7673f4f5381beda6"
+    },
+    {
+      "path": "skills/agent-workflow/references/validation.md",
+      "sha256": "589e6c5e3053b4dbf5e25098f986d62a6233220bbfe193f864978fb0b28da407"
+    },
+    {
+      "path": "skills/agent-workflow/tests/test_check_review.py",
+      "sha256": "9d4e1484f4a4a4285e5ead072c1d44c8f8db204036532bb275e6b0e0387c6eb4"
+    },
+    {
+      "path": "skills/agent-workflow/tests/test_install.py",
+      "sha256": "0f27a88ca8a7691c884d55c3d93dc253f9f6d11cd3f402358de121a95cf06a09"
+    },
+    {
+      "path": "skills/agent-workflow/wflib/inst_plan.py",
+      "sha256": "928a88f02ffde69955bec4b73b4ce88165f5c55b1584f9b767459ec029fdd5d4"
+    },
+    {
+      "path": "skills/approval-gate/SKILL.md",
+      "sha256": "24d720a14067c8bc9f8309bcdf4f3f9994744b94fb9a5ea88a965f458be9e77b"
+    },
+    {
+      "path": "skills/change-assurance/SKILL.md",
+      "sha256": "9274a0d2457ab2e7d7b39579690535849e470542ac59985a4088b8158f10939e"
+    },
+    {
+      "path": "skills/create-plan/SKILL.md",
+      "sha256": "b4c15385b69e2e5cc1a7455f86fc11a2079c11f617e9e3f5acd951c9287d58c4"
+    },
+    {
+      "path": "skills/independent-review/SKILL.md",
+      "sha256": "e3fde931b95d96efde5ea3da17d4252ab1992b864549eb95f0cecedd22205893"
+    },
+    {
+      "path": "skills/independent-review/check_review.py",
+      "sha256": "c13f347c64986b1f62f7ee0a83114ca2c8dd768f3cb79bea444f65e5235a351f"
+    },
+    {
+      "path": "skills/independent-review/review-record.example.json",
+      "sha256": "b43ccd845a9d14e16ecebf9fd1b5a1610d8c30b8f026993928c7cabdc50d6eee"
+    }
+  ],
+  "excluded": [],
+  "findings": [
+    {
+      "id": "L1",
+      "severity": "important",
+      "path": "WORKFLOW_HANDOFFS/agent-workflow-2-1/plan.r1.json",
+      "line": 111,
+      "summary": "The command of AC4 does not fail when the CI is red or missing.",
+      "status": "open"
+    },
+    {
+      "id": "L2",
+      "severity": "important",
+      "path": "project-context.md",
+      "line": 57,
+      "summary": "The rule does not say how to start the review of a change on a task delivered before method 2.1.0.",
+      "status": "open"
+    },
+    {
+      "id": "L3",
+      "severity": "important",
+      "path": "CONTRIBUTING.md",
+      "line": 75,
+      "summary": "Rule 7 wants serious findings fixed, while the checker passes when one is accepted.",
+      "status": "open"
+    },
+    {
+      "id": "L4",
+      "severity": "important",
+      "path": "project-context.md",
+      "line": 54,
+      "summary": "The project files do not say who reviews and who starts the review.",
+      "status": "open"
+    }
+  ],
+  "acceptance": null
+}

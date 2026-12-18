@@ -55,7 +55,12 @@ belong in `agents/`, `instructions/` and `skills/`.
     independent review): confirmed serious findings are reported to the owner and fixed first. Every plan
     has this step, also at LOW risk: stricter than the method. Promotions are excluded (rule 7 of
     `CONTRIBUTING.md`). Plans written since method 2.1.0 record it with
-    `skills/independent-review/check_review.py` (`skills/independent-review/SKILL.md`).
+    `skills/independent-review/check_review.py` (`skills/independent-review/SKILL.md`):
+    - reviewer: `/code-review`, which runs apart from the session that wrote the work; this rule of the
+      owner lets the Executor start it. Otherwise a fresh session or a person, started by the owner;
+    - an important finding is fixed, or rejected with a reason; here it is never settled as `accepted`;
+    - the first change on a task delivered before method 2.1.0 starts its first round with
+      `--from-revision <revision of the new plan>`: the earlier work is not reviewed again.
   - Details: `CONTRIBUTING.md`.
 - Workflow validator: Python ≥ 3.11 + `jsonschema` ≥ 4.23 in a git-ignored `.venv`:
   `.venv/bin/python skills/agent-workflow/validate_handoff.py <handoff.json> --check-files`.
