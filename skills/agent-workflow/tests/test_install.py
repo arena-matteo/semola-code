@@ -2548,6 +2548,57 @@ class RealTemplateTests(unittest.TestCase):
         engine.rollback(self.target, apply=True)
         self.assertEqual(snapshot(self.target, BACKUPS), before)
 
+    # ------------------------------------------------------------------ 2.0.0 copied by hand (no install.json)
+    def copy_2_0_0(self, layout, rendered=False, modify=None):
+        archive_path = REAL_ROOT / "history" / "legacy-2.0.0.zip"
+        self.assertTrue(archive_path.is_file(), "history/legacy-2.0.0.zip is missing")
+        with zipfile.ZipFile(str(archive_path)) as archive:
+            for name in archive.namelist():
+                if name.split("/")[0] in ("agents", "instructions", "skills"):
+                    data = archive.read(name)
+                    path = self.target / installed_path(name, layout)
+                    path.parent.mkdir(parents=True, exist_ok=True)
+                    path.write_bytes(render_bytes(name, data, layout) if rendered else data)
+        for rel, line in (modify or {}).items():
+            with (self.target / installed_path(rel, layout)).open("ab") as stream:
+                stream.write(line)
+
+    def test_a_2_0_0_copied_by_hand_is_recognised_and_upgraded(self):
+        for layout, rendered in ((TEMPLATE, False), (GITHUB, False), (GITHUB, True)):
+            with self.subTest(layout=layout.name, rendered=rendered):
+                shutil.rmtree(str(self.target), False, _force_remove)
+                self.target.mkdir()
+                self.copy_2_0_0(layout, rendered)
+                before = snapshot(self.target)
+                plan = engine.plan_upgrade(REAL_ROOT, self.target, {})
+                self.assertEqual((plan.legacy["label"], plan.legacy["exact"], plan.legacy["modified"]), ("2.0.0", True, 0))
+                self.assertEqual(plan.exit_code, 0, plan.findings)
+                self.assertNotIn("legacy-replace", {item.action for item in plan.actions})
+                engine.apply_plan(plan)
+                for rel in self.installable():
+                    expected = render_bytes(rel, (REAL_ROOT / rel).read_bytes(), layout)
+                    self.assertEqual(normalized_sha256_bytes((self.target / installed_path(rel, layout)).read_bytes()), normalized_sha256_bytes(expected), rel)
+                engine.rollback(self.target, apply=True)
+                self.assertEqual(snapshot(self.target, BACKUPS), before)
+
+    def test_customized_files_of_a_2_0_0_copied_by_hand_are_kept(self):
+        self.copy_2_0_0(TEMPLATE, modify={PLANNER: b"\nmy rule\n"})
+        plan = engine.plan_upgrade(REAL_ROOT, self.target, {})
+        self.assertEqual({item.path: item.action for item in plan.actions}[PLANNER], "conflict-new")
+        engine.apply_plan(plan)
+        self.assertTrue((self.target / PLANNER).read_bytes().endswith(b"my rule\n"))
+        self.assertTrue((self.target / (PLANNER + ".new")).is_file())
+
+    def test_adopting_in_other_folders_names_the_earlier_install(self):
+        self.copy_2_0_0(TEMPLATE)
+        plan = engine.plan_adopt(REAL_ROOT, self.target, {"layout": "github"})
+        self.assertEqual(plan.exit_code, 1)
+        self.assertTrue(any("wf upgrade" in item and "skills" in item for item in plan.findings), plan.findings)
+
+    def test_adopting_next_to_other_agents_is_no_finding(self):
+        write_files(self.target, {PLANNER: "# my own agent\n", p(SK, "mine", "SKILL.md"): "# mine\n"}, "\n")
+        self.assertEqual(engine.plan_adopt(REAL_ROOT, self.target, {"layout": "github"}).findings, [])
+
 
 if __name__ == "__main__":
     unittest.main()

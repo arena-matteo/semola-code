@@ -48,6 +48,9 @@ List material risks, missing dependencies, external availability, and decisions 
 ### Step 7b — Change to delivered work
 When the prompt is a fix, change request, or evolution of something already planned or implemented, do not re-plan from scratch: follow `skills/change-assurance/SKILL.md` (impact analysis, insertion policy, new plan revision that preserves completed steps and criterion IDs, baseline/post regression steps, change record).
 
+### Step 7c — Independent review
+Compute the risk level (`skills/approval-gate/SKILL.md`) and add the review step it asks for (`skills/independent-review/SKILL.md`): by default for MEDIUM, always for HIGH, optional for LOW. A MEDIUM plan without it states the reason in `payload.summary`.
+
 ### Step 8 — Assemble the plan
 Create the canonical plan-stage JSON from `skills/agent-workflow/templates/plan.template.json` (schema 2.0) and the transport rules in `skills/agent-workflow/references/envelope.md`. Preserve the task/criterion IDs, scope, constraints, indexed evidence, and predecessor path/ID/revision; include an optional digest only when actually available. Encode each step's ID, action, paths, earlier dependencies, acceptance references, and check; cover every acceptance criterion. Use `decision_record: null` when no THINK artifact is needed. Record the computed risk in `payload.risk`; declare a `payload.execution` batch only as allowed by `skills/orchestration-guide/SKILL.md`. The human-readable plan must agree with this JSON. Show its exact path/IDs/revision and validation evidence or NOT RUN.
 
