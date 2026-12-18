@@ -60,7 +60,8 @@ belong in `agents/`, `instructions/` and `skills/`.
       owner lets the Executor start it. Otherwise a fresh session or a person, started by the owner;
     - an important finding is fixed, or rejected with a reason; here it is never settled as `accepted`;
     - the first change on a task delivered before method 2.1.0 starts its first round with
-      `--from-revision <revision of the new plan>`: the earlier work is not reviewed again.
+      `--from-revision <revision of the first plan of that change, not of a later replan>`: the earlier
+      work is not reviewed again.
   - Details: `CONTRIBUTING.md`.
 - Workflow validator: Python ≥ 3.11 + `jsonschema` ≥ 4.23 in a git-ignored `.venv`:
   `.venv/bin/python skills/agent-workflow/validate_handoff.py <handoff.json> --check-files`.
