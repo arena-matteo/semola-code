@@ -5,6 +5,7 @@
   import { getLocale, t } from "../i18n";
   import { logEvent } from "../log";
   import Dropdown from "../ui/Dropdown.svelte";
+  import { fileColorStyle, followTheme, type Surface } from "../ui/file-colors";
   import {
     hasDate,
     inUnits,
@@ -22,6 +23,7 @@
     type UnitChoice,
   } from "./epoch";
   import { epochState } from "./state.svelte";
+  import { isoParts, numberParts, rfcParts, type Part } from "./parts";
 
   interface Props {
     /** Whether the tab is shown: the clock runs only then. */
@@ -35,7 +37,15 @@
   }
   let { active, copy, say, now = Date.now }: Props = $props();
 
+  /** The panel, for the palette's colors made readable on it (owner's check S4). */
+  const PANEL: Surface = { background: "--wb-panel-bg", text: "--wb-panel-text", overlays: [] };
+
   const s = epochState;
+  let colors = $state("");
+  $effect(() => {
+    colors = fileColorStyle(PANEL);
+    return followTheme(() => (colors = fileColorStyle(PANEL)));
+  });
   const zones = zoneList(localZone());
 
   // The effect below sets it from `now` as soon as the tab is shown.
@@ -53,6 +63,10 @@
   const unitLabel = (unit: Unit): string => t(`epoch.unit.${unit}`);
   const unitName = (unit: Unit): string => t(`epoch.unit.name.${unit}`);
 
+  function row(id: string, label: string, value: string, split: (text: string) => Part[]) {
+    return { id, label, value, parts: split(value) };
+  }
+
   const parsed = $derived(parseEpoch(s.epochText, s.unitChoice));
   const forward = $derived.by(() => {
     if (!parsed.ok) return null;
@@ -62,14 +76,12 @@
     return {
       units,
       rows: [
-        { id: "isoUtc", label: t("epoch.isoUtc"), value: isoUtc(ns, unit) },
-        {
-          id: "isoZone",
-          label: t("epoch.isoZone", { zone: s.zone }),
-          value: isoInZone(ns, unit, s.zone),
-        },
-        { id: "rfc", label: t("epoch.rfc", { zone: s.zone }), value: rfc2822InZone(ns, s.zone) },
-        { id: "relative", label: t("epoch.relative"), value: relative(ns, present, getLocale()) },
+        row("isoUtc", t("epoch.isoUtc"), isoUtc(ns, unit), isoParts),
+        row("isoZone", t("epoch.isoZone", { zone: s.zone }), isoInZone(ns, unit, s.zone), isoParts),
+        row("rfc", t("epoch.rfc", { zone: s.zone }), rfc2822InZone(ns, s.zone), rfcParts),
+        row("relative", t("epoch.relative"), relative(ns, present, getLocale()), (text) => [
+          { text, kind: "name" },
+        ]),
       ],
     };
   });
@@ -126,17 +138,23 @@
   </button>
 {/snippet}
 
+{#snippet partsOf(parts: Part[])}
+  {#each parts as part, i (i)}<span class="p-{part.kind}" class:spaced={part.spaced}>
+      {part.text}
+    </span>{/each}
+{/snippet}
+
 {#snippet unitRows(units: Record<Unit, bigint>, prefix: string)}
   {#each UNITS as unit (unit)}
     <div class="row" data-row="{prefix}-{unit}">
       <span class="label">{unitName(unit)}</span>
-      <output class="value">{units[unit].toString()}</output>
+      <output class="value">{@render partsOf(numberParts(units[unit].toString()))}</output>
       {@render copyButton(unitName(unit), units[unit].toString())}
     </div>
   {/each}
 {/snippet}
 
-<div class="epoch" role="region" aria-label={t("epoch.label")}>
+<div class="epoch" role="region" aria-label={t("epoch.label")} style={colors}>
   <div class="bar">
     <label for="epoch-zone">{t("epoch.zone")}</label>
     <div class="zone">
@@ -149,7 +167,7 @@
     </div>
   </div>
   <div class="columns">
-    <section aria-labelledby="epoch-to-date">
+    <section class="card" aria-labelledby="epoch-to-date">
       <h3 id="epoch-to-date">{t("epoch.toDate")}</h3>
       <div class="inputs">
         <input
@@ -193,7 +211,7 @@
           {#each forward.rows as row (row.id)}
             <div class="row" data-row={row.id}>
               <span class="label">{row.label}</span>
-              <output class="value">{row.value}</output>
+              <output class="value">{@render partsOf(row.parts)}</output>
               {@render copyButton(row.label, row.value)}
             </div>
           {/each}
@@ -205,7 +223,7 @@
       {/if}
     </section>
 
-    <section aria-labelledby="epoch-from-date">
+    <section class="card" aria-labelledby="epoch-from-date">
       <h3 id="epoch-from-date">{t("epoch.fromDate")}</h3>
       <input
         class="field"
@@ -236,7 +254,7 @@
       {/if}
     </section>
 
-    <section aria-labelledby="epoch-now">
+    <section class="card" aria-labelledby="epoch-now">
       <div class="heading">
         <h3 id="epoch-now">{t("epoch.now")}</h3>
         <button
@@ -254,18 +272,20 @@
 </div>
 
 <style>
+  /* Colors: the syntax palette's, made readable on the panel (--file-*), else the panel's text. */
   .epoch {
     display: flex;
     flex-direction: column;
-    gap: 6px;
+    gap: 8px;
     min-height: 100%;
+    padding: 4px 0 8px;
     color: var(--wb-panel-text);
     font-size: 12px;
   }
   .bar {
     display: flex;
     align-items: center;
-    gap: 6px;
+    gap: 8px;
   }
   .hidden-label {
     position: absolute;
@@ -277,70 +297,80 @@
   }
   .columns {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
-    gap: 12px 20px;
+    grid-template-columns: repeat(auto-fill, minmax(380px, 1fr));
+    gap: 10px;
+    align-items: start;
   }
-  section {
+  .card {
     min-width: 0;
+    padding: 8px 10px 6px;
+    border: 1px solid var(--wb-border);
+    border-radius: 6px;
+    overflow-x: auto;
   }
   h3 {
-    margin: 0 0 4px;
+    margin: 0 0 6px;
     font-size: 11px;
     font-weight: 600;
     text-transform: uppercase;
-    letter-spacing: 0.04em;
+    letter-spacing: 0.05em;
     color: var(--wb-panel-muted);
   }
   .heading {
     display: flex;
     align-items: center;
+    justify-content: space-between;
     gap: 8px;
+    margin-bottom: 6px;
+  }
+  .heading h3 {
+    margin: 0;
   }
   .inputs {
     display: flex;
+    align-items: stretch;
     gap: 6px;
-  }
-  .field {
-    padding: 3px 6px;
-    border: 1px solid rgb(128 128 128 / 0.35);
-    border-radius: 4px;
-    background: var(--wb-input-bg, transparent);
-    color: inherit;
-    font: inherit;
   }
   .field {
     flex: 1;
     min-width: 0;
     width: 100%;
     box-sizing: border-box;
+    padding: 4px 8px;
+    border: 1px solid var(--wb-border);
+    border-radius: 6px;
+    background: var(--wb-input-bg, transparent);
+    color: inherit;
     font-family: var(--wb-font-mono, ui-monospace, monospace);
+    font-size: 13px;
   }
-  .zone {
-    width: 240px;
+  .field[aria-invalid="true"] {
+    border-color: var(--file-invalid, #d33);
   }
   .unit {
     flex: none;
-    width: 90px;
   }
   .field:focus-visible,
   button:focus-visible {
-    outline: 1px solid var(--wb-focus, #0a84ff);
+    outline: 2px solid var(--wb-accent, #0a84ff);
     outline-offset: -1px;
   }
   .note {
     min-height: 1.4em;
-    margin: 2px 0 4px;
+    margin: 3px 0 6px;
     color: var(--wb-panel-muted);
   }
   .note.error {
-    color: var(--wb-warning-text, inherit);
+    color: var(--file-invalid, #d33);
+    font-weight: 600;
   }
   .row {
     display: grid;
-    grid-template-columns: minmax(90px, max-content) minmax(0, 1fr) auto;
+    grid-template-columns: 9.5em max-content 22px;
     align-items: center;
-    gap: 8px;
-    min-height: 22px;
+    column-gap: 10px;
+    min-height: 24px;
+    border-top: 1px solid rgb(128 128 128 / 0.15);
   }
   .label {
     color: var(--wb-panel-muted);
@@ -350,8 +380,34 @@
   }
   .value {
     font-family: var(--wb-font-mono, ui-monospace, monospace);
-    overflow-wrap: anywhere;
+    font-size: 13px;
+    white-space: nowrap;
     user-select: text;
+  }
+  .p-date {
+    color: var(--file-string, inherit);
+  }
+  .p-time {
+    color: var(--file-function, inherit);
+  }
+  .p-fraction {
+    color: var(--file-type, inherit);
+  }
+  .p-zone,
+  .p-sign {
+    color: var(--file-keyword, inherit);
+  }
+  .p-name {
+    color: var(--file-property, inherit);
+  }
+  .p-digits {
+    color: var(--file-number, inherit);
+  }
+  .p-sep {
+    color: var(--wb-panel-muted);
+  }
+  .spaced {
+    margin-left: 0.35ch;
   }
   .copy,
   .pause {
@@ -369,8 +425,8 @@
     padding: 0;
   }
   .pause {
-    padding: 1px 8px;
-    border: 1px solid rgb(128 128 128 / 0.35);
+    padding: 2px 10px;
+    border: 1px solid var(--wb-border);
     font: inherit;
   }
   .copy:hover,

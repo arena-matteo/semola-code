@@ -214,4 +214,31 @@ describe("EpochView", () => {
     expect(q("button.pause").getAttribute("aria-pressed")).toBe("true");
     expect(epochState.zone).toBe("America/New_York");
   });
+
+  it("colors the parts of each value and spaces long numbers, copying them unchanged", async () => {
+    const { copied } = render();
+    type(field("Epoch value"), "-1700000000123456789");
+    const iso = q('[data-row="isoUtc"] output');
+    expect([...iso.children].map((e) => e.className.split(" ")[0])).toEqual([
+      "p-date",
+      "p-sep",
+      "p-time",
+      "p-fraction",
+      "p-zone",
+    ]);
+    const ns = q('[data-row="to-ns"] output');
+    expect(ns.querySelectorAll(".p-digits.spaced")).toHaveLength(6);
+    expect(ns.querySelector(".p-sign")!.textContent).toBe("-");
+    expect(ns.textContent).toBe("-1700000000123456789");
+    q<HTMLButtonElement>('[data-row="to-ns"] button.copy').click();
+    await vi.waitFor(() => expect(copied).toEqual(["-1700000000123456789"]));
+  });
+
+  it("marks a wrong value as an error", () => {
+    render();
+    type(field("Epoch value"), "12.5");
+    expect(q("#epoch-to-date-note").classList.contains("error")).toBe(true);
+    type(field("Epoch value"), "12");
+    expect(q("#epoch-to-date-note").classList.contains("error")).toBe(false);
+  });
 });
