@@ -13,8 +13,7 @@ export interface Part {
 
 const ISO =
   /^([+-]?\d{4,6}-\d{2}-\d{2})(T)(\d{2}:\d{2}:\d{2})(\.\d+)?(Z|[+-]\d{2}:\d{2}(?::\d{2})?)$/;
-const RFC =
-  /^([A-Z][a-z]{2})(, )(\d{2} [A-Z][a-z]{2} -?\d+)( )(\d{2}:\d{2}:\d{2})( )([+-]\d{4,6})$/;
+const RFC = /^([A-Z][a-z]{2})(, )(\d{2} [A-Z][a-z]{2} \d{4,})( )(\d{2}:\d{2}:\d{2})( )([+-]\d{4})$/;
 
 /** The digits of an integer in groups of three from the right, with its sign apart. */
 export function numberParts(text: string): Part[] {

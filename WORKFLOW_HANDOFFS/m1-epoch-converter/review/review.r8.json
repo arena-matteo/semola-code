@@ -1,0 +1,63 @@
+{
+  "record_version": "1.0",
+  "task_id": "m1-epoch-converter",
+  "round": 8,
+  "created_at": "2026-12-21T20:24:16Z",
+  "plan": {
+    "path": "WORKFLOW_HANDOFFS/m1-epoch-converter/plan.r1.approved.json",
+    "from_revision": 1
+  },
+  "reviewer": {
+    "kind": "tool",
+    "name": "/code-review high with the round files as explicit targets (Claude Code skill, forked context apart from the session that wrote the work)"
+  },
+  "compared": "the listed files read whole",
+  "limits": [
+    "The app was not run by the reviewer."
+  ],
+  "files": [
+    {
+      "path": "src/lib/epoch/epoch.test.ts",
+      "sha256": "4ee89375058788276cad1affa695c82b8eee336257f49ec1e28c995044620c96",
+      "reviewed": true
+    },
+    {
+      "path": "src/lib/epoch/epoch.ts",
+      "sha256": "b90416511e28fb4af98aaf0d80d3934dfa0c6c2e4525ac956f9bd52b4347eb7d",
+      "reviewed": true
+    }
+  ],
+  "excluded": [],
+  "findings": [
+    {
+      "id": "R13",
+      "severity": "important",
+      "path": "src/lib/epoch/epoch.ts",
+      "summary": "Relative time shows \"11 months ago\" for exactly one year (365 days): the month count is truncated below 12 and the year branch is never reached.",
+      "status": "fixed",
+      "check": "src/lib/epoch/epoch.test.ts: review round 6 > R13"
+    },
+    {
+      "id": "R14",
+      "severity": "important",
+      "path": "src/lib/epoch/epoch.ts",
+      "summary": "A date shown within two days of the Date limits is refused as out of range when typed back: parseDate keeps two days from the limits, hasDate one, also for text with its own offset.",
+      "status": "open"
+    },
+    {
+      "id": "R15",
+      "severity": "important",
+      "path": "src/lib/epoch/epoch.ts",
+      "summary": "A decimal such as 0.500 or 1.500 is read as a thousands group (500 or 1500 seconds) instead of being refused.",
+      "status": "open"
+    },
+    {
+      "id": "R16",
+      "severity": "important",
+      "path": "src/lib/epoch/epoch.ts",
+      "summary": "RFC 2822 prints years below 1000 unpadded and negative years as they are, so parsers read 68 as 1968 and refuse -271821.",
+      "status": "open"
+    }
+  ],
+  "acceptance": null
+}

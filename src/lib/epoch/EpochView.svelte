@@ -4,7 +4,6 @@
   import { onDestroy } from "svelte";
   import { getLocale, t } from "../i18n";
   import { logEvent } from "../log";
-  import Dropdown from "../ui/Dropdown.svelte";
   import { fileColorStyle, followTheme, type Surface } from "../ui/file-colors";
   import {
     hasDate,
@@ -32,10 +31,15 @@
     copy: (text: string) => Promise<void>;
     /** A short message in the status bar. */
     say: (text: string, error?: boolean) => void;
+    /**
+     * Lets the user pick a zone in the app's quick pick (with its search), above the panel so
+     * nothing clips the long list (review round 5); resolves to the zone, or null when cancelled.
+     */
+    pickZone: (zones: readonly string[], current: string) => Promise<string | null>;
     /** The present in milliseconds (tests pass a fixed clock). */
     now?: () => number;
   }
-  let { active, copy, say, now = Date.now }: Props = $props();
+  let { active, copy, say, pickZone, now = Date.now }: Props = $props();
 
   /** The panel, for the palette's colors made readable on it (owner's check S4). */
   const PANEL: Surface = { background: "--wb-panel-bg", text: "--wb-panel-text", overlays: [] };
@@ -48,23 +52,28 @@
   });
   const zones = zoneList(localZone());
 
-  // The effect below sets it from `now` as soon as the tab is shown.
-  let present = $state(nowNs(Date.now()));
+  // The clock runs while the tab is shown, also during a pause: Relative is always measured
+  // from the present (review R10). The pause only stops the Now card, at the instant it keeps.
+  let clock = $state(nowNs(Date.now()));
   let timer: ReturnType<typeof setInterval> | undefined;
 
   $effect(() => {
-    if (!active || s.paused) return;
-    present = nowNs(now());
-    timer = setInterval(() => (present = nowNs(now())), 1000);
+    if (!active) return;
+    clock = nowNs(now());
+    timer = setInterval(() => (clock = nowNs(now())), 1000);
     return () => clearInterval(timer);
   });
   onDestroy(() => clearInterval(timer));
+  const present = $derived(s.paused && s.pausedAt !== null ? s.pausedAt : clock);
 
   const unitLabel = (unit: Unit): string => t(`epoch.unit.${unit}`);
   const unitName = (unit: Unit): string => t(`epoch.unit.name.${unit}`);
 
-  function row(id: string, label: string, value: string, split: (text: string) => Part[]) {
-    return { id, label, value, parts: split(value) };
+  /** A row of the outputs; a value the format cannot write (null) shows why, without copy. */
+  function row(id: string, label: string, value: string | null, split: (text: string) => Part[]) {
+    const parts: Part[] =
+      value === null ? [{ text: t("epoch.rfc.none"), kind: "sep" }] : split(value);
+    return { id, label, value, parts };
   }
 
   const parsed = $derived(parseEpoch(s.epochText, s.unitChoice));
@@ -79,7 +88,7 @@
         row("isoUtc", t("epoch.isoUtc"), isoUtc(ns, unit), isoParts),
         row("isoZone", t("epoch.isoZone", { zone: s.zone }), isoInZone(ns, unit, s.zone), isoParts),
         row("rfc", t("epoch.rfc", { zone: s.zone }), rfc2822InZone(ns, s.zone), rfcParts),
-        row("relative", t("epoch.relative"), relative(ns, present, getLocale()), (text) => [
+        row("relative", t("epoch.relative"), relative(ns, clock, getLocale()), (text) => [
           { text, kind: "name" },
         ]),
       ],
@@ -98,6 +107,16 @@
   });
 
   const presentUnits = $derived(inUnits(present));
+
+  function togglePause(): void {
+    s.pausedAt = s.paused ? null : clock;
+    s.paused = !s.paused;
+  }
+
+  async function chooseZone(): Promise<void> {
+    const picked = await pickZone(zones, s.zone);
+    if (picked !== null && zones.includes(picked)) s.zone = picked;
+  }
 
   async function copyValue(what: string, text: string): Promise<void> {
     try {
@@ -157,14 +176,17 @@
 <div class="epoch" role="region" aria-label={t("epoch.label")} style={colors}>
   <div class="bar">
     <label for="epoch-zone">{t("epoch.zone")}</label>
-    <div class="zone">
-      <Dropdown
-        id="epoch-zone"
-        options={zones.map((name) => ({ value: name, label: name }))}
-        value={s.zone}
-        onchange={(next) => (s.zone = next)}
-      />
-    </div>
+    <button
+      type="button"
+      id="epoch-zone"
+      class="zone"
+      aria-haspopup="dialog"
+      data-value={s.zone}
+      onclick={() => void chooseZone()}
+    >
+      <span>{s.zone}</span>
+      <svg viewBox="0 0 10 10" aria-hidden="true"><path d="M2 3.5l3 3 3-3" /></svg>
+    </button>
   </div>
   <div class="columns">
     <section class="card" aria-labelledby="epoch-to-date">
@@ -182,17 +204,17 @@
           bind:value={s.epochText}
           onchange={() => logConvert("toDate")}
         />
-        <label class="hidden-label" for="epoch-unit">{t("epoch.unit")}</label>
-        <div class="unit">
-          <Dropdown
-            id="epoch-unit"
-            options={[
-              { value: "auto", label: t("epoch.unit.auto") },
-              ...UNITS.map((unit) => ({ value: unit, label: unitLabel(unit) })),
-            ]}
-            value={s.unitChoice}
-            onchange={(next) => (s.unitChoice = next as UnitChoice)}
-          />
+        <div class="units" role="group" aria-label={t("epoch.unit")}>
+          {#each ["auto", ...UNITS] as choice (choice)}
+            <button
+              type="button"
+              data-unit={choice}
+              aria-pressed={s.unitChoice === choice}
+              onclick={() => (s.unitChoice = choice as UnitChoice)}
+            >
+              {choice === "auto" ? t("epoch.unit.auto") : unitLabel(choice as Unit)}
+            </button>
+          {/each}
         </div>
       </div>
       <p
@@ -212,7 +234,7 @@
             <div class="row" data-row={row.id}>
               <span class="label">{row.label}</span>
               <output class="value">{@render partsOf(row.parts)}</output>
-              {@render copyButton(row.label, row.value)}
+              {#if row.value !== null}{@render copyButton(row.label, row.value)}{/if}
             </div>
           {/each}
         {:else}
@@ -257,12 +279,7 @@
     <section class="card" aria-labelledby="epoch-now">
       <div class="heading">
         <h3 id="epoch-now">{t("epoch.now")}</h3>
-        <button
-          type="button"
-          class="pause"
-          aria-pressed={s.paused}
-          onclick={() => (s.paused = !s.paused)}
-        >
+        <button type="button" class="pause" aria-pressed={s.paused} onclick={togglePause}>
           {s.paused ? t("epoch.resume") : t("epoch.pause")}
         </button>
       </div>
@@ -287,14 +304,6 @@
     align-items: center;
     gap: 8px;
   }
-  .hidden-label {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip-path: inset(50%);
-    white-space: nowrap;
-  }
   .columns {
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(380px, 1fr));
@@ -306,7 +315,6 @@
     padding: 8px 10px 6px;
     border: 1px solid var(--wb-border);
     border-radius: 6px;
-    overflow-x: auto;
   }
   h3 {
     margin: 0 0 6px;
@@ -347,8 +355,56 @@
   .field[aria-invalid="true"] {
     border-color: var(--file-invalid, #d33);
   }
-  .unit {
+  .zone {
+    display: inline-flex;
+    align-items: center;
+    gap: 12px;
+    min-width: 200px;
+    justify-content: space-between;
+    padding: 4px 8px;
+    border: 1px solid var(--wb-border);
+    border-radius: 6px;
+    background: var(--wb-tab-active-bg);
+    color: var(--wb-tab-text);
+    font: inherit;
+    cursor: pointer;
+  }
+  .zone svg {
+    width: 10px;
+    height: 10px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.4;
+  }
+  /* The unit as a row of toggle buttons: no list to open, the active one at a glance. */
+  .units {
     flex: none;
+    display: inline-flex;
+    border: 1px solid var(--wb-border);
+    border-radius: 6px;
+    overflow: hidden;
+  }
+  .units button {
+    padding: 3px 9px;
+    border: 0;
+    border-left: 1px solid var(--wb-border);
+    background: none;
+    color: var(--wb-panel-muted);
+    font: inherit;
+    cursor: pointer;
+  }
+  .units button:first-child {
+    border-left: 0;
+  }
+  .units button:hover {
+    color: var(--wb-panel-text);
+    background: var(--wb-segment-bg);
+  }
+  .units button[aria-pressed="true"] {
+    background: var(--wb-segment-bg);
+    color: var(--wb-panel-text);
+    font-weight: 600;
+    box-shadow: inset 0 -2px 0 var(--wb-accent, #0a84ff);
   }
   .field:focus-visible,
   button:focus-visible {
@@ -366,7 +422,7 @@
   }
   .row {
     display: grid;
-    grid-template-columns: 9.5em max-content 22px;
+    grid-template-columns: 9.5em minmax(0, max-content) 22px;
     align-items: center;
     column-gap: 10px;
     min-height: 24px;
@@ -382,6 +438,8 @@
     font-family: var(--wb-font-mono, ui-monospace, monospace);
     font-size: 13px;
     white-space: nowrap;
+    /* A long value scrolls in its own row: the card does not clip, so drop-down lists stay whole. */
+    overflow-x: auto;
     user-select: text;
   }
   .p-date {

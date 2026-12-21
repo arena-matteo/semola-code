@@ -8,12 +8,21 @@ export interface EpochState {
   unitChoice: UnitChoice;
   dateText: string;
   paused: boolean;
+  /** The instant Now stopped at, while paused (review R4). */
+  pausedAt: bigint | null;
 }
 
 export const epochState: EpochState = $state(initialEpochState());
 
 export function initialEpochState(): EpochState {
-  return { zone: localZone(), epochText: "", unitChoice: "auto", dateText: "", paused: false };
+  return {
+    zone: localZone(),
+    epochText: "",
+    unitChoice: "auto",
+    dateText: "",
+    paused: false,
+    pausedAt: null,
+  };
 }
 
 /** Back to the start (tests). */

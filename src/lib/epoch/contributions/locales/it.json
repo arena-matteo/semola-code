@@ -27,6 +27,7 @@
   "epoch.isoUtc": "ISO 8601, UTC",
   "epoch.isoZone": "ISO 8601, {zone}",
   "epoch.rfc": "RFC 2822, {zone}",
+  "epoch.rfc.none": "RFC 2822 non può scrivere questa data: servono un anno dal 1900 e uno scostamento in minuti interi.",
   "epoch.relative": "Relativo",
   "epoch.error.invalid": "Scrivi un numero intero, con il segno se serve; le migliaia possono essere separate da spazio, _, virgola o punto.",
   "epoch.error.date": "Scrivi la data come AAAA-MM-GG HH:MM[:SS[.frazione]], eventualmente con Z o uno scostamento come +01:00 alla fine.",

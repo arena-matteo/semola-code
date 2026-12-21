@@ -14,6 +14,7 @@ const FRACTION_DIGITS: Record<Unit, number> = { s: 0, ms: 3, us: 6, ns: 9 };
 /** The range of `Date`: ±8.64e15 ms. */
 const DATE_LIMIT_NS = 8_640_000_000_000_000n * NS_PER.ms;
 const DAY_MS = 86_400_000;
+const DAY_NS = BigInt(DAY_MS) * NS_PER.ms;
 
 /** Division rounding toward minus infinity, as epoch tools do for negative values. */
 export function floorDiv(a: bigint, b: bigint): bigint {
@@ -44,7 +45,12 @@ export type ParsedEpoch =
 export function parseEpoch(text: string, choice: UnitChoice): ParsedEpoch {
   const trimmed = text.trim();
   if (trimmed === "") return { ok: false, error: "empty" };
-  const grouped = /^([+-]?)(\d{1,3}(?:([ _.,])\d{3})(?:\3\d{3})*)$/.exec(trimmed);
+  // A first group without a leading zero; with "." or "," at least two separators, so a decimal
+  // such as 0.500 or 1.500 is refused, not read as thousands (review R15).
+  const grouped = /^([+-]?)([1-9]\d{0,2}(?:([ _.,])\d{3})(?:\3\d{3})*)$/.exec(trimmed);
+  if (grouped && /[.,]/.test(grouped[3]!) && grouped[2]!.split(grouped[3]!).length < 3) {
+    return { ok: false, error: "invalid" };
+  }
   const plain = /^([+-]?)(\d+)$/.exec(trimmed);
   const match = plain ?? grouped;
   if (!match) return { ok: false, error: "invalid" };
@@ -64,9 +70,13 @@ export function inUnits(ns: bigint): Record<Unit, bigint> {
   };
 }
 
-/** Whether `Date` can show the instant (THINK 2): outside it only the units are given. */
+/**
+ * Whether `Date` can show the instant (THINK 2): outside it only the units are given. Three days are
+ * kept from each limit: the instant moved by any zone's offset is still a `Date` (review R2), and
+ * every date shown can be typed back, as its wall time is then two days from them (review R14).
+ */
 export function hasDate(ns: bigint): boolean {
-  return ns >= -DATE_LIMIT_NS && ns <= DATE_LIMIT_NS;
+  return ns >= -DATE_LIMIT_NS + 3n * DAY_NS && ns <= DATE_LIMIT_NS - 3n * DAY_NS;
 }
 
 function msOf(ns: bigint): number {
@@ -148,8 +158,16 @@ export function isZone(zone: string): boolean {
   }
 }
 
+/**
+ * Before 1600 every zone keeps the local mean time of its first entry in the time zone database, so
+ * its offset is read in 1600: the calendar of the webview (Julian before 1582 in some ICU builds)
+ * never comes into it (review R19).
+ */
+const CONSTANT_BEFORE_MS = Date.UTC(1600, 0, 1);
+
 /** Offset of the zone from UTC at an instant, in milliseconds (whole seconds). */
 export function zoneOffsetMs(zone: string, ms: number): number {
+  if (ms < CONSTANT_BEFORE_MS) return zoneOffsetMs(zone, CONSTANT_BEFORE_MS);
   const parts: Record<string, string> = {};
   for (const part of zoneFormatter(zone).formatToParts(new Date(ms))) parts[part.type] = part.value;
   const year = Number(parts.year);
@@ -194,11 +212,14 @@ const DAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 
 /** RFC 2822-like text in the zone: "Mon, 21 Dec 2026 19:00:00 +0100" (English names, as the RFC). */
-export function rfc2822InZone(ns: bigint, zone: string): string {
+export function rfc2822InZone(ns: bigint, zone: string): string | null {
   const ms = msOf(ns);
   const offset = zoneOffsetMs(zone, ms);
   const f = utcFields(ms + offset);
   const time = `${pad(f.hour)}:${pad(f.minute)}:${pad(f.second)}`;
+  // RFC 2822 writes years from 1900, with four digits or more (reviews R16, R17), and offsets in
+  // whole minutes (review R18): other dates cannot be written, null.
+  if (f.year < 1900 || offset % 60_000 !== 0) return null;
   return `${DAYS[f.weekday]}, ${pad(f.day)} ${MONTHS[f.month - 1]} ${f.year} ${time} ${offsetText(offset, false)}`;
 }
 
@@ -206,15 +227,22 @@ export function rfc2822InZone(ns: bigint, zone: string): string {
 export function relative(ns: bigint, nowNs: bigint, locale: string): string {
   const seconds = Number(floorDiv(ns - nowNs, NS_PER.s));
   const abs = Math.abs(seconds);
-  const format = new Intl.RelativeTimeFormat(locale, { numeric: "auto" });
-  if (abs < 60) return format.format(seconds, "second");
+  // "now" for the seconds; beyond them amounts, as calendar words ("tomorrow", "last year") would
+  // name a calendar day from truncated elapsed time (review R9).
+  const format = new Intl.RelativeTimeFormat(locale, { numeric: "always" });
+  if (abs < 60)
+    return new Intl.RelativeTimeFormat(locale, { numeric: "auto" }).format(seconds, "second");
   if (abs < 3_600) return format.format(Math.trunc(seconds / 60), "minute");
   if (abs < 86_400) return format.format(Math.trunc(seconds / 3_600), "hour");
   const days = seconds / 86_400;
-  if (Math.abs(days) < 30) return format.format(Math.trunc(days), "day");
   const months = days / 30.436875;
-  if (Math.abs(months) < 12) return format.format(Math.trunc(months), "month");
-  return format.format(Math.trunc(months / 12), "year");
+  // Each unit only from one whole of it, so 0 never reads "this month" (review R3).
+  if (Math.abs(months) < 1) return format.format(Math.trunc(days), "day");
+  // A year from 365 days, so a whole calendar year never reads "11 months" (review R13).
+  if (Math.abs(days) < 365) return format.format(Math.trunc(months), "month");
+  // A day of tolerance: 730 days are two years although the mean year is 365.2425 days.
+  const years = Math.max(1, Math.trunc((Math.abs(days) + 1) / 365.2425));
+  return format.format(Math.sign(days) * years, "year");
 }
 
 export type ParsedDate =
@@ -229,11 +257,11 @@ export type ParsedDate =
   | { ok: false; error: "empty" | "invalid" | "range" };
 
 const DATE_RE =
-  /^([+-]\d{6}|\d{4})-(\d{2})-(\d{2})[T ](\d{2}):(\d{2})(?::(\d{2})(?:[.,](\d{1,9}))?)?\s*(Z|[+-]\d{2}:?\d{2})?$/i;
+  /^([+-]\d{6}|\d{4})-(\d{2})-(\d{2})[T ](\d{2}):(\d{2})(?::(\d{2})(?:[.,](\d{1,9}))?)?\s*(Z|[+-]\d{2}:\d{2}(?::\d{2})?|[+-]\d{4}(?:\d{2})?)?$/i;
 
 /**
  * A date and time, `YYYY-MM-DD HH:MM[:SS[.fraction]]` (or with `T`), read in the zone unless it ends
- * with `Z` or an offset (THINK 5).
+ * with `Z` or an offset, `±hh:mm[:ss]` or `±hhmm[ss]` (THINK 5).
  */
 export function parseDate(text: string, zone: string): ParsedDate {
   const trimmed = text.trim();
@@ -270,15 +298,20 @@ export function parseDate(text: string, zone: string): ParsedDate {
   if (suffix !== undefined) {
     let offset = 0;
     if (suffix.toUpperCase() !== "Z") {
-      const digits = suffix.replace(":", "");
+      // Also with seconds, as the local mean time of the zones before 1900 (+00:49:56 in Rome).
+      const digits = suffix.replace(/:/g, "");
       const sign = digits.startsWith("-") ? -1 : 1;
       const hours = Number(digits.slice(1, 3));
       const minutes = Number(digits.slice(3, 5));
-      if (hours > 23 || minutes > 59) return { ok: false, error: "invalid" };
-      offset = sign * (hours * 3_600_000 + minutes * 60_000);
+      const seconds = Number(digits.slice(5, 7) || "0");
+      if (hours > 23 || minutes > 59 || seconds > 59) return { ok: false, error: "invalid" };
+      offset = sign * (hours * 3_600_000 + minutes * 60_000 + seconds * 1_000);
     }
     result = { ms: wallMs - offset, kind: "exact" };
   } else {
+    // The offsets are read a day around the wall time, whose zone time is up to 14 hours further:
+    // it needs two days from the limits (review R1); hasDate below decides for every input (R14).
+    if (Math.abs(wallMs) > 8_640_000_000_000_000 - 2 * DAY_MS) return { ok: false, error: "range" };
     result = wallToInstant(wallMs, zone);
   }
   const ns = toNs(result.ms);
@@ -298,16 +331,17 @@ function wallToInstant(
   const before = zoneOffsetMs(zone, wallMs - DAY_MS);
   const after = zoneOffsetMs(zone, wallMs + DAY_MS);
   const solutions = [...new Set([wallMs - before, wallMs - after])]
-    .filter((ms) => ms + zoneOffsetMs(zone, ms) === wallMs)
+    .filter((ms) => Number.isFinite(ms) && ms + zoneOffsetMs(zone, ms) === wallMs)
     .sort((a, b) => a - b);
   if (solutions.length === 0) return { ms: wallMs - before, kind: "gap" };
   return { ms: solutions[0]!, kind: solutions.length > 1 ? "overlap" : "exact" };
 }
 
-/** The zone of the computer, or UTC when Intl does not say. */
+/** The zone of the computer, or UTC when Intl does not say or cannot use it (review R7). */
 export function localZone(): string {
   try {
-    return Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC";
+    const zone = Intl.DateTimeFormat().resolvedOptions().timeZone;
+    return zone && isZone(zone) ? zone : "UTC";
   } catch {
     return "UTC";
   }

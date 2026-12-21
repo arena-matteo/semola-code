@@ -1532,6 +1532,15 @@
           active={current.panelVisible && current.activePanelTab === "epoch"}
           copy={(text) => navigator.clipboard.writeText(text)}
           say={(text, error) => say(text, error)}
+          pickZone={async (zones, current) => {
+            const picked = await quickPick(
+              t("epoch.zone"),
+              zones.map((zone) => ({ id: zone, label: zone })),
+              current,
+            );
+            closePick();
+            return picked;
+          }}
         />
       {/snippet}
       {#snippet terminalTabsSnippet()}

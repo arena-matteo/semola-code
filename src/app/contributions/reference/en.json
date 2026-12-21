@@ -637,5 +637,6 @@
   "epoch.ownOffset": "The offset written in the date is used, not the time zone.",
   "epoch.copy": "Copy {what}",
   "epoch.copied": "Copied: {what}",
-  "epoch.copyFailed": "The clipboard refused the text: select it and copy by hand."
+  "epoch.copyFailed": "The clipboard refused the text: select it and copy by hand.",
+  "epoch.rfc.none": "RFC 2822 cannot write this date: it needs a year from 1900 and an offset in whole minutes."
 }

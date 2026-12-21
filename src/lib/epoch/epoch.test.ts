@@ -7,6 +7,7 @@ import {
   isoInZone,
   isoUtc,
   isZone,
+  localZone,
   parseDate,
   parseEpoch,
   relative,
@@ -109,12 +110,12 @@ describe("units and dates", () => {
     expect(isoUtc(ns, unit)).toBe(text);
   });
 
-  it("has no date outside the range of Date", () => {
-    const limit = 8_640_000_000_000_000n * 1_000_000n;
-    expect(hasDate(limit)).toBe(true);
-    expect(hasDate(-limit)).toBe(true);
-    expect(hasDate(limit + 1n)).toBe(false);
-    expect(hasDate(-limit - 1n)).toBe(false);
+  it("has no date outside the range of Date, a day kept from each limit (review R2)", () => {
+    const edge = 8_640_000_000_000_000n * 1_000_000n - 3n * 86_400n * S;
+    expect(hasDate(edge)).toBe(true);
+    expect(hasDate(-edge)).toBe(true);
+    expect(hasDate(edge + 1n)).toBe(false);
+    expect(hasDate(-edge - 1n)).toBe(false);
   });
 
   it("writes the date in a zone with its offset", () => {
@@ -142,7 +143,7 @@ describe("units and dates", () => {
     expect(relative(now - 3n * day, now, "en")).toBe("3 days ago");
     expect(relative(now - 3n * day, now, "it")).toBe("3 giorni fa");
     expect(relative(now + 2n * 3_600n * S, now, "en")).toBe("in 2 hours");
-    expect(relative(now - 400n * day, now, "en")).toBe("last year");
+    expect(relative(now - 400n * day, now, "en")).toBe("1 year ago");
     expect(relative(now, now, "en")).toBe("now");
   });
 });
@@ -244,5 +245,157 @@ describe("zoneList", () => {
     } finally {
       intl.supportedValuesOf = original;
     }
+  });
+});
+
+describe("review round 1", () => {
+  const LIMIT = 8_640_000_000_000_000n * 1_000_000n;
+
+  it("R1: a date at the edges of the range is out of range, without throwing", () => {
+    for (const [text, zone] of [
+      ["+275760-09-13 00:00", "UTC"],
+      ["+275760-09-12 12:00", "Europe/Rome"],
+      ["-271821-04-20 00:00", "UTC"],
+      ["-271821-04-20 12:00", "America/New_York"],
+    ]) {
+      expect(parseDate(text!, zone!)).toEqual({ ok: false, error: "range" });
+    }
+  });
+
+  it("R2: an instant with a date gives a date in every zone", () => {
+    for (const ns of [LIMIT, -LIMIT, LIMIT - 259_200_000_000_000n, -LIMIT + 259_200_000_000_000n]) {
+      if (!hasDate(ns)) continue;
+      for (const zone of ["Europe/Rome", "America/New_York", "Pacific/Kiritimati", "UTC"]) {
+        expect(isoInZone(ns, "s", zone)).not.toContain("NaN");
+        expect(rfc2822InZone(ns, zone) ?? "").not.toMatch(/NaN|undefined/);
+      }
+    }
+    expect(hasDate(LIMIT)).toBe(false);
+    expect(hasDate(LIMIT - 259_200_000_000_000n)).toBe(true);
+    expect(hasDate(LIMIT - 172_800_000_000_000n)).toBe(false);
+  });
+
+  it("R3: 30 days away is said in days, and never 'this month' or 'this year'", () => {
+    const now = 1_700_000_000n * S;
+    const day = 86_400n * S;
+    expect(relative(now + 30n * day, now, "en")).toBe("in 30 days");
+    expect(relative(now - 30n * day, now, "en")).toBe("30 days ago");
+    expect(relative(now - 31n * day, now, "en")).toBe("1 month ago");
+    expect(relative(now - 360n * day, now, "en")).toBe("11 months ago");
+    expect(relative(now - 366n * day, now, "en")).toBe("1 year ago");
+  });
+});
+
+describe("review round 2", () => {
+  afterEach(() => vi.restoreAllMocks());
+
+  it("R7: a local zone Intl cannot format falls back to UTC", () => {
+    vi.spyOn(Intl.DateTimeFormat.prototype, "resolvedOptions").mockReturnValue({
+      timeZone: "Etc/Unknown",
+    } as Intl.ResolvedDateTimeFormatOptions);
+    expect(localZone()).toBe("UTC");
+  });
+});
+
+describe("review round 4", () => {
+  it("R9: says amounts, never calendar words, beyond the seconds", () => {
+    const now = 1_700_000_000n * S;
+    const hour = 3_600n * S;
+    const day = 24n * hour;
+    expect(relative(now + 47n * hour, now, "en")).toBe("in 1 day");
+    expect(relative(now - 700n * day, now, "en")).toBe("1 year ago");
+    expect(relative(now - 59n * day, now, "en")).toBe("1 month ago");
+    expect(relative(now - 400n * day, now, "it")).toBe("1 anno fa");
+    expect(relative(now - 2n * hour, now, "en")).toBe("2 hours ago");
+    expect(relative(now, now, "en")).toBe("now");
+    expect(relative(now - 5n * S, now, "en")).toBe("5 seconds ago");
+  });
+});
+
+describe("review round 6", () => {
+  it("R13: one year away, 365 days or more, reads as a year", () => {
+    const now = 1_700_000_000n * S;
+    const day = 86_400n * S;
+    expect(relative(now - 365n * day, now, "en")).toBe("1 year ago");
+    expect(relative(now + 365n * day, now, "en")).toBe("in 1 year");
+    expect(relative(now - 364n * day, now, "en")).toBe("11 months ago");
+    expect(relative(now - 730n * day, now, "en")).toBe("2 years ago");
+  });
+});
+
+describe("review round 8", () => {
+  const LIMIT = 8_640_000_000_000_000n * 1_000_000n;
+  const DAY = 86_400n * S;
+
+  it("R14: every date shown can be typed back, near the limits too", () => {
+    for (const ns of [LIMIT - 3n * DAY, -LIMIT + 3n * DAY, LIMIT - 3n * DAY - 1n * S]) {
+      expect(hasDate(ns)).toBe(true);
+      expect(parseDate(isoUtc(ns, "s"), "UTC")).toMatchObject({ ok: true, ns });
+      for (const zone of ["Europe/Rome", "America/New_York", "Pacific/Kiritimati"]) {
+        expect(parseDate(isoInZone(ns, "s", zone), "UTC")).toMatchObject({ ok: true, ns });
+        expect(
+          parseDate(isoInZone(ns, "s", zone).replace(/[+-]\d\d:\d\d(:\d\d)?$/, ""), zone),
+        ).toMatchObject({
+          ok: true,
+          ns,
+        });
+      }
+    }
+  });
+
+  it.each(["0.500", "1.500", "1,500", "0,500", "0 500", "012,345,678"])(
+    "R15: refuses %s, which is not a thousands grouping",
+    (text) => {
+      expect(parseEpoch(text, "auto")).toEqual({ ok: false, error: "invalid" });
+    },
+  );
+
+  it("R15: still reads real groupings", () => {
+    expect(parseEpoch("1 500", "auto")).toMatchObject({ ok: true, ns: 1500n * S });
+    expect(parseEpoch("1_500", "auto")).toMatchObject({ ok: true, ns: 1500n * S });
+    expect(parseEpoch("1.500.000", "auto")).toMatchObject({ ok: true, ns: 1_500_000n * S });
+  });
+
+  it("R16, R17, R18: RFC 2822 only from 1900, with any number of year digits and whole minutes", () => {
+    const at = (iso: string) => BigInt(Date.parse(iso)) * 1_000_000n;
+    expect(rfc2822InZone(at("1900-01-01T00:00:00Z"), "UTC")).toBe(
+      "Mon, 01 Jan 1900 00:00:00 +0000",
+    );
+    expect(rfc2822InZone(at("+012000-01-01T00:00:00Z"), "UTC")).toBe(
+      "Sat, 01 Jan 12000 00:00:00 +0000",
+    );
+    expect(rfc2822InZone(at("1899-12-31T23:59:59Z"), "UTC")).toBeNull();
+    expect(rfc2822InZone(at("0068-01-01T00:00:00Z"), "UTC")).toBeNull();
+    expect(rfc2822InZone(-LIMIT + 3n * DAY, "UTC")).toBeNull();
+    // Monrovia kept -00:44:30 until 1972: an offset with seconds cannot be written.
+    expect(rfc2822InZone(at("1950-06-01T12:00:00Z"), "Africa/Monrovia")).toBeNull();
+    expect(rfc2822InZone(at("1980-06-01T12:00:00Z"), "Africa/Monrovia")).toBe(
+      "Sun, 01 Jun 1980 12:00:00 +0000",
+    );
+  });
+
+  it("R19: before 1600 a zone keeps its offset of 1600, whatever the calendar", () => {
+    const year1000 = BigInt(Date.UTC(1000, 0, 1)) * 1_000_000n;
+    expect(zoneOffsetMs("Europe/Rome", Date.UTC(1000, 0, 1))).toBe(
+      zoneOffsetMs("Europe/Rome", Date.UTC(1600, 0, 1)),
+    );
+    expect(isoInZone(year1000, "s", "Europe/Rome")).toBe("1000-01-01T00:49:56+00:49:56");
+    expect(parseDate("1000-01-01 00:49:56", "Europe/Rome")).toMatchObject({
+      ok: true,
+      ns: year1000,
+    });
+  });
+
+  it("R14: reads offsets with seconds, as the local mean time before 1900", () => {
+    const ns = BigInt(Date.UTC(1800, 0, 1, 12)) * 1_000_000n;
+    const shown = isoInZone(ns, "s", "Europe/Rome");
+    expect(shown).toBe("1800-01-01T12:49:56+00:49:56");
+    expect(parseDate(shown, "UTC")).toMatchObject({ ok: true, ns });
+    expect(parseDate("1800-01-01 12:49:56", "Europe/Rome")).toMatchObject({ ok: true, ns });
+    expect(parseDate("1800-01-01T12:49:56+004956", "UTC")).toMatchObject({ ok: true, ns });
+    expect(parseDate("1800-01-01T12:49:56+00:49:60", "UTC")).toEqual({
+      ok: false,
+      error: "invalid",
+    });
   });
 });

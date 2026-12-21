@@ -1,0 +1,21 @@
+{
+  "schema": 1,
+  "task_id": "m1-epoch-converter",
+  "plan_path": "WORKFLOW_HANDOFFS/m1-epoch-converter/plan.r1.approved.json",
+  "plan_sha256": "b0a67fa456202e457720c33bee826f598d6076a52cbc9c8fb2edcdafb1a06dd6",
+  "step_id": "S5",
+  "criterion_ref": "AC5",
+  "command": ".venv/bin/python skills/independent-review/check_review.py check m1-epoch-converter",
+  "cwd": ".",
+  "started_at": "2026-12-21T20:57:16Z",
+  "duration_seconds": 0.108,
+  "exit_code": 1,
+  "timed_out": false,
+  "output_tail": "REVIEW: FAIL\n  PROBLEM: R20 (Relative time can say one month fewer than the calendar months passed (59 days, 1 January to 1 March, reads \"1 month ago\"): months have no tolerance, unlike years after R13.) is important and open\n  NOTE: limit of round 1: The app was not run by the reviewer: the drop-down clipping was found from the CSS; the date errors were reproduced in node.\n  NOTE: limit of round 2: The app was not run by the reviewer.\n  NOTE: limit of round 2: src/lib/ui/dropdown-place.ts and its test were in the same diff but are not listed in this round (they were committed during the step when it was opened, see the S5 report); round 3 lists them.\n  NOTE: limit of round 3: The app was not run by the reviewer: R8 depends on how WebKit scrolls for scrollIntoView and was not reproduced.\n  NOTE: limit of round 4: The app was not run by the reviewer.\n  NOTE: limit of round 5: The app was not run by the reviewer: R11 and R12 depend on WebKitGTK behavior and were not reproduced.\n  NOTE: limit of round 6: The app was not run by the reviewer.\n  NOTE: limit of round 7: No file of this round was reviewed.\n  NOTE: limit of round 8: The app was not run by the reviewer.\n  NOTE: limit of round 9: The app was not run by the reviewer: R19 depends on the calendar of the webview ICU and was not reproduced.\n  NOTE: limit of round 10: The app was not run by the reviewer.\n",
+  "output_sha256": "01602fd918b4d9edd5e2df41f2854b0ab28076b0d6a49f03620d781faefd1636",
+  "match": {
+    "exit_code": 0,
+    "regex": "REVIEW: PASS"
+  },
+  "match_result": false
+}

@@ -140,4 +140,23 @@ describe("Epoch in the workbench", () => {
       "2026-07-04 12:00",
     );
   });
+
+  it("picks the zone in the quick pick, searching it by name", async () => {
+    const { commands } = render();
+    await commands.run("epoch.open", "palette");
+    await settle();
+    q<HTMLButtonElement>("#epoch-zone")!.click();
+    await settle();
+    const box = q<HTMLInputElement>('[role="dialog"][aria-label="Time zone"] input')!;
+    expect(box).not.toBeNull();
+    box.value = "rome";
+    box.dispatchEvent(new Event("input", { bubbles: true }));
+    await settle();
+    box.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true }));
+    await settle();
+    expect(q('[role="dialog"][aria-label="Time zone"]')).toBeNull();
+    expect(q("#epoch-zone")!.dataset.value).toBe("Europe/Rome");
+    type(q<HTMLInputElement>('input[aria-label="Epoch value"]')!, "1700000000");
+    expect(q('[data-row="isoZone"] output')!.textContent).toBe("2023-11-14T23:13:20+01:00");
+  });
 });

@@ -1,0 +1,49 @@
+{
+  "record_version": "1.0",
+  "task_id": "m1-epoch-converter",
+  "round": 4,
+  "created_at": "2026-12-21T19:55:11Z",
+  "plan": {
+    "path": "WORKFLOW_HANDOFFS/m1-epoch-converter/plan.r1.approved.json",
+    "from_revision": 1
+  },
+  "reviewer": {
+    "kind": "tool",
+    "name": "/code-review high (Claude Code skill, forked context apart from the session that wrote the work)"
+  },
+  "compared": "the uncommitted corrections of R1-R8 against 354be50 (git diff incl. the two new files), every listed file read whole",
+  "limits": [
+    "The app was not run by the reviewer."
+  ],
+  "files": [
+    {
+      "path": "src/lib/ui/Dropdown.svelte",
+      "sha256": "fb38e1c5581d0d1f2b389d64baf0dc1721796b4e81f9ef8aaad977aa09ae52a6",
+      "reviewed": true
+    },
+    {
+      "path": "src/lib/ui/dropdown-place.test.ts",
+      "sha256": "940e668356bf0736fe4c1180f3dbd9280a73c0004003872273660b4fb71bd042",
+      "reviewed": true
+    }
+  ],
+  "excluded": [],
+  "findings": [
+    {
+      "id": "R8",
+      "severity": "important",
+      "path": "src/lib/ui/Dropdown.svelte",
+      "summary": "scrollIntoView of the active option can scroll a container around the drop-down, and the scroll handler of R6 then closes the list as it opens or while moving with the arrows.",
+      "status": "fixed",
+      "check": "src/lib/ui/dropdown-place.test.ts: R8"
+    },
+    {
+      "id": "R9",
+      "severity": "important",
+      "path": "src/lib/epoch/epoch.ts",
+      "summary": "Relative time uses the calendar words of numeric \"auto\" (tomorrow, last month, last year) for amounts truncated from elapsed time, so 47 hours ahead reads \"tomorrow\" and 700 days ago \"last year\".",
+      "status": "open"
+    }
+  ],
+  "acceptance": null
+}

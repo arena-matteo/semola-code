@@ -637,5 +637,6 @@
   "epoch.ownOffset": "Si usa lo scostamento scritto nella data, non il fuso orario.",
   "epoch.copy": "Copia {what}",
   "epoch.copied": "Copiato: {what}",
-  "epoch.copyFailed": "Gli appunti hanno rifiutato il testo: selezionalo e copialo a mano."
+  "epoch.copyFailed": "Gli appunti hanno rifiutato il testo: selezionalo e copialo a mano.",
+  "epoch.rfc.none": "RFC 2822 non può scrivere questa data: servono un anno dal 1900 e uno scostamento in minuti interi."
 }

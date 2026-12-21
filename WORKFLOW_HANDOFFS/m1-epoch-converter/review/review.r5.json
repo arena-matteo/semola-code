@@ -1,0 +1,63 @@
+{
+  "record_version": "1.0",
+  "task_id": "m1-epoch-converter",
+  "round": 5,
+  "created_at": "2026-12-21T20:03:07Z",
+  "plan": {
+    "path": "WORKFLOW_HANDOFFS/m1-epoch-converter/plan.r1.approved.json",
+    "from_revision": 1
+  },
+  "reviewer": {
+    "kind": "tool",
+    "name": "/code-review high (Claude Code skill, forked context apart from the session that wrote the work)"
+  },
+  "compared": "the uncommitted corrections of R1-R9 against 354be50 (git diff incl. the two new files), every listed file read whole",
+  "limits": [
+    "The app was not run by the reviewer: R11 and R12 depend on WebKitGTK behavior and were not reproduced."
+  ],
+  "files": [
+    {
+      "path": "src/lib/epoch/epoch.test.ts",
+      "sha256": "3e0b8d292e9dd579e78ba9b4129754b21552fc2ff0b9bcb7429d385f19b4622f",
+      "reviewed": true
+    },
+    {
+      "path": "src/lib/epoch/epoch.ts",
+      "sha256": "60b7a6457fe8a3c45d3dfc2d8133fc295afa658f4e9ab883407941b25d7d147d",
+      "reviewed": true
+    }
+  ],
+  "excluded": [],
+  "findings": [
+    {
+      "id": "R9",
+      "severity": "important",
+      "path": "src/lib/epoch/epoch.ts",
+      "summary": "Relative time uses the calendar words of numeric \"auto\" (tomorrow, last month, last year) for amounts truncated from elapsed time, so 47 hours ahead reads \"tomorrow\" and 700 days ago \"last year\".",
+      "status": "fixed",
+      "check": "src/lib/epoch/epoch.test.ts: review round 4 > R9"
+    },
+    {
+      "id": "R10",
+      "severity": "important",
+      "path": "src/lib/epoch/EpochView.svelte",
+      "summary": "While Now is paused, Relative is measured from the paused instant instead of the present, for the rest of the session.",
+      "status": "open"
+    },
+    {
+      "id": "R11",
+      "severity": "important",
+      "path": "src/lib/ui/Dropdown.svelte",
+      "summary": "The list fixed on the window stays at its old place when the button moves without a scroll or resize (a shortcut moves the panel, the panel is hidden and shown).",
+      "status": "open"
+    },
+    {
+      "id": "R12",
+      "severity": "important",
+      "path": "src/lib/ui/Dropdown.svelte",
+      "summary": "Wheeling past the end of a long list scrolls the panel around it, and the scroll closes the list.",
+      "status": "open"
+    }
+  ],
+  "acceptance": null
+}

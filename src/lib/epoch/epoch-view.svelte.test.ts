@@ -24,6 +24,10 @@ function render(over: { active?: boolean; copy?: (text: string) => Promise<void>
       copied.push(text);
     },
     say: (text: string, error?: boolean) => said.push([text, error]),
+    pickZone: async (zones: readonly string[], current: string) => {
+      offered.push([zones, current]);
+      return nextZone;
+    },
     now: () => clock,
     ...over,
   });
@@ -44,11 +48,20 @@ function type(input: HTMLInputElement, text: string) {
   flushSync();
 }
 
-/** Opens a drop-down and clicks the option with the value. */
-function choose(id: string, value: string) {
-  q<HTMLButtonElement>(`#${id}`).click();
-  flushSync();
-  q<HTMLElement>(`#${id}-list [data-value="${CSS.escape(value)}"]`).click();
+/** The zone the next pick answers (null: cancelled), and what the picks were offered. */
+let nextZone: string | null = null;
+const offered: [readonly string[], string][] = [];
+
+/** Picks a zone through the zone button, or a unit through its toggle. */
+async function choose(id: string, value: string) {
+  if (id === "epoch-unit") {
+    q<HTMLButtonElement>(`[data-unit="${value}"]`).click();
+    flushSync();
+    return;
+  }
+  nextZone = value;
+  q<HTMLButtonElement>("#epoch-zone").click();
+  await vi.waitFor(() => expect(q("#epoch-zone").dataset.value).toBe(value));
   flushSync();
 }
 
@@ -70,9 +83,9 @@ afterEach(() => {
 });
 
 describe("EpochView", () => {
-  it("converts an epoch with its detected unit in UTC and in the zone", () => {
+  it("converts an epoch with its detected unit in UTC and in the zone", async () => {
     render();
-    choose("epoch-zone", "Europe/Rome");
+    await choose("epoch-zone", "Europe/Rome");
     type(field("Epoch value"), "1700000000123");
     expect(note("epoch-to-date-note")).toBe("Read as ms");
     expect(value("isoUtc")).toBe("2023-11-14T22:13:20.123Z");
@@ -85,10 +98,10 @@ describe("EpochView", () => {
     expect(q('[data-row="isoZone"] .label').textContent).toBe("ISO 8601, Europe/Rome");
   });
 
-  it("follows the chosen unit and says when the input is wrong", () => {
+  it("follows the chosen unit and says when the input is wrong", async () => {
     render();
     type(field("Epoch value"), "-1");
-    choose("epoch-unit", "ns");
+    await choose("epoch-unit", "ns");
     expect(note("epoch-to-date-note")).toBe("");
     expect(value("isoUtc")).toBe("1969-12-31T23:59:59.999999999Z");
     expect(value("to-s")).toBe("-1");
@@ -106,9 +119,9 @@ describe("EpochView", () => {
     expect(value("to-ns")).toBe("9".repeat(25));
   });
 
-  it("converts a date in the zone and names a time moved by summer time", () => {
+  it("converts a date in the zone and names a time moved by summer time", async () => {
     render();
-    choose("epoch-zone", "Europe/Rome");
+    await choose("epoch-zone", "Europe/Rome");
     type(field("Date and time"), "2026-03-29 02:30");
     expect(note("epoch-from-date-note")).toBe(
       "This time does not exist in Europe/Rome (the clocks moved forward): it was moved to 2026-03-29T03:30:00+02:00.",
@@ -125,15 +138,32 @@ describe("EpochView", () => {
     expect(note("epoch-from-date-note")).toContain("YYYY-MM-DD");
   });
 
-  it("offers UTC first and starts on the local zone", () => {
+  it("offers UTC first in the zone pick and starts on the local zone; Esc keeps the zone", async () => {
     render();
     expect(zoneButton().dataset.value).toBe(Intl.DateTimeFormat().resolvedOptions().timeZone);
     expect(q("label[for=epoch-zone]").textContent).toBe("Time zone");
+    nextZone = null;
+    offered.length = 0;
     zoneButton().click();
+    await vi.waitFor(() => expect(offered).toHaveLength(1));
+    const [zones, current] = offered[0]!;
+    expect(zones[0]).toBe("UTC");
+    expect(zones).toContain("America/New_York");
+    expect(current).toBe(zoneButton().dataset.value);
     flushSync();
-    const options = [...target.querySelectorAll<HTMLElement>("#epoch-zone-list [role=option]")];
-    expect(options[0]!.dataset.value).toBe("UTC");
-    expect(options.map((o) => o.dataset.value)).toContain("America/New_York");
+    expect(zoneButton().dataset.value).toBe(current);
+  });
+
+  it("chooses the unit with toggle buttons, one pressed", async () => {
+    render();
+    const pressed = () =>
+      [...target.querySelectorAll<HTMLElement>('[role="group"][aria-label="Unit"] button')]
+        .filter((b) => b.getAttribute("aria-pressed") === "true")
+        .map((b) => b.dataset.unit);
+    expect(pressed()).toEqual(["auto"]);
+    await choose("epoch-unit", "us");
+    expect(pressed()).toEqual(["us"]);
+    expect(target.querySelector("select, [role=listbox]")).toBeNull();
   });
 
   it("ticks every second while shown, and pauses", () => {
@@ -199,9 +229,9 @@ describe("EpochView", () => {
     expect(q('[data-row="to-ms"] .label').textContent).toBe("Millisecondi");
   });
 
-  it("keeps the zone, the fields and the pause for the session", () => {
+  it("keeps the zone, the fields and the pause for the session", async () => {
     render();
-    choose("epoch-zone", "America/New_York");
+    await choose("epoch-zone", "America/New_York");
     type(field("Epoch value"), "1700000000");
     q<HTMLButtonElement>("button.pause").click();
     flushSync();
@@ -240,5 +270,33 @@ describe("EpochView", () => {
     expect(q("#epoch-to-date-note").classList.contains("error")).toBe(true);
     type(field("Epoch value"), "12");
     expect(q("#epoch-to-date-note").classList.contains("error")).toBe(false);
+  });
+
+  it("R4: a paused Now keeps its instant when the tab is shown again", () => {
+    render();
+    q<HTMLButtonElement>("button.pause").click();
+    flushSync();
+    expect(value("now-s")).toBe("1700000000");
+    if (app) unmount(app);
+    target.remove();
+    clock += 10_000;
+    vi.setSystemTime(clock);
+    render();
+    expect(value("now-s")).toBe("1700000000");
+    q<HTMLButtonElement>("button.pause").click();
+    flushSync();
+    expect(value("now-s")).toBe("1700000010");
+  });
+
+  it("R10: Relative is measured from the present also while Now is paused", () => {
+    render();
+    q<HTMLButtonElement>("button.pause").click();
+    flushSync();
+    clock += 3_600_000;
+    vi.advanceTimersByTime(3_600_000);
+    flushSync();
+    type(field("Epoch value"), String((NOW + 3_600_000 - 1_800_000) / 1000));
+    expect(value("relative")).toBe("30 minutes ago");
+    expect(value("now-s")).toBe("1700000000");
   });
 });
