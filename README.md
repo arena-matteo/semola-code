@@ -83,7 +83,7 @@ The window follows the VS Code layout:
 - **Activity bar** (far left): Explorer, Search and [Outline](#outline), each icon in its theme color (`semola.iconExplorer`, `semola.iconSearch`, `semola.iconOutline`). Clicking the active view hides or shows the side bar; clicking another view switches to it. The gear at the bottom opens the [settings editor](#settings).
 - **Side bar**: the content of the selected view.
 - **Editor area**: tabs; for now a Welcome tab, which shows the data directory, or the open file, plus the Settings tab while it is open.
-- **Panel** (bottom): Terminal and Output, chosen with the two icons in the column at its left (see [Terminal](#terminal)). Up and Down move between the icons, Enter selects.
+- **Panel** (bottom): Terminal, Output and [Epoch](#epoch-converter), chosen with the three icons in the column at its left (see [Terminal](#terminal)). Up and Down move between the icons, Enter selects.
 - **Status bar**: whether the data directory is portable, the items of the file in the active tab (see [Editor](#editor)), plus buttons to show or hide the side bar and the panel.
 
 The side bar and the panel are resized by dragging the bar between regions. With the keyboard, focus the bar with Tab, then:
@@ -483,6 +483,18 @@ The **Outline** view shows the structure of the file in the active tab. Open it 
 - **Commands** (category Outline in the palette): **Focus on Outline View** (shows the view, also with the side bar hidden, and moves the keyboard to the tree), **Collapse All**, **Toggle Follow Cursor**.
 
 **Log events.** `outline.build {language, family, nodes, ms, truncated}` (when the size or the file changes) and `outline.jump {kind}`; never the labels or the text.
+
+## Epoch converter
+
+The **Epoch** tab of the bottom panel (the clock, third icon in the panel's column, or **Epoch: Open Converter** in the palette) converts times since 1970-01-01T00:00:00Z.
+
+- **Time zone** at the top: UTC first, then the zones the system knows; the computer's zone is chosen at the start. Where the system gives no list, only UTC and the computer's zone are offered.
+- **Epoch → date.** Type a whole number, with a sign if needed; spaces, `_`, commas or dots between groups of three digits are allowed. With **Auto** the unit comes from the number of digits (up to 11 seconds, 12–14 milliseconds, 15–17 microseconds, 18 or more nanoseconds) and is shown under the field; the drop-down next to it chooses it. The tab gives ISO 8601 in UTC and in the zone, an RFC 2822-like date in the zone, the time relative to now and the value in the four units (seconds and milliseconds rounded down). All the arithmetic is in whole nanoseconds, so 19-digit values and negative values are exact; values beyond about ±275,000 years get only the units.
+- **Date → epoch.** Type `YYYY-MM-DD HH:MM`, with seconds and up to nine decimals if needed (`T` may replace the space). The date is read in the zone, unless it ends with `Z` or an offset such as `+01:00`. A time the clocks skipped (spring forward) is moved forward by the gap; one they repeated (fall back) is taken the first time; the tab says which.
+- **Now**: the current time in the four units, every second while the tab is shown; **Pause** stops it.
+- Each value has a copy button; the status bar says what was copied.
+- The zone, the fields and the pause stay while the app is open, also when the panel closes; nothing is saved.
+- **Log events**: `epoch.open` and `epoch.convert {direction, unit}`; never the values.
 
 ## Terminal
 

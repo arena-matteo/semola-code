@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { flushSync, mount, unmount } from "svelte";
 import EpochView from "./EpochView.svelte";
+import { epochState, resetEpochState } from "./state.svelte";
 import { setCurrentLocale } from "../i18n/state.svelte";
 
 const logEvent = vi.hoisted(() => vi.fn(async () => {}));
@@ -57,6 +58,7 @@ beforeEach(() => {
   vi.useFakeTimers();
   clock = NOW;
   logEvent.mockClear();
+  resetEpochState();
   setCurrentLocale("en");
 });
 
@@ -195,5 +197,21 @@ describe("EpochView", () => {
     type(field("Valore epoch"), "1700000000");
     expect(note("epoch-to-date-note")).toBe("Letto come s");
     expect(q('[data-row="to-ms"] .label').textContent).toBe("Millisecondi");
+  });
+
+  it("keeps the zone, the fields and the pause for the session", () => {
+    render();
+    choose("epoch-zone", "America/New_York");
+    type(field("Epoch value"), "1700000000");
+    q<HTMLButtonElement>("button.pause").click();
+    flushSync();
+    if (app) unmount(app);
+    target.remove();
+    render();
+    expect(zoneButton().dataset.value).toBe("America/New_York");
+    expect(field("Epoch value").value).toBe("1700000000");
+    expect(value("isoZone")).toBe("2023-11-14T17:13:20-05:00");
+    expect(q("button.pause").getAttribute("aria-pressed")).toBe("true");
+    expect(epochState.zone).toBe("America/New_York");
   });
 });

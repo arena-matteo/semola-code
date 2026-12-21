@@ -853,6 +853,8 @@ HIGH-risk triggers: none expected
 
 #### T31 `m1-epoch-converter` — Epoch converter
 
+> **Delivered (2026-12-21)**: the Epoch tab of the bottom panel, with the command Epoch: Open Converter; the zone and the fields last for the session. It was also the first task reviewed with the independent review of method 2.1.0.
+
 Risk: **not a HIGH-risk candidate (Planner computes LOW/MEDIUM)**. Features: EP-01. Expected plan size: 4 steps. Branch: `feat/m1-epoch-converter`.
 
 ```text

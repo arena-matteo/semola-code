@@ -21,6 +21,7 @@
     type Unit,
     type UnitChoice,
   } from "./epoch";
+  import { epochState } from "./state.svelte";
 
   interface Props {
     /** Whether the tab is shown: the clock runs only then. */
@@ -34,21 +35,15 @@
   }
   let { active, copy, say, now = Date.now }: Props = $props();
 
-  const local = localZone();
-  const zones = zoneList(local);
-  let zone = $state(local);
+  const s = epochState;
+  const zones = zoneList(localZone());
 
-  let epochText = $state("");
-  let unitChoice = $state<UnitChoice>("auto");
-  let dateText = $state("");
-
-  let paused = $state(false);
   // The effect below sets it from `now` as soon as the tab is shown.
   let present = $state(nowNs(Date.now()));
   let timer: ReturnType<typeof setInterval> | undefined;
 
   $effect(() => {
-    if (!active || paused) return;
+    if (!active || s.paused) return;
     present = nowNs(now());
     timer = setInterval(() => (present = nowNs(now())), 1000);
     return () => clearInterval(timer);
@@ -58,7 +53,7 @@
   const unitLabel = (unit: Unit): string => t(`epoch.unit.${unit}`);
   const unitName = (unit: Unit): string => t(`epoch.unit.name.${unit}`);
 
-  const parsed = $derived(parseEpoch(epochText, unitChoice));
+  const parsed = $derived(parseEpoch(s.epochText, s.unitChoice));
   const forward = $derived.by(() => {
     if (!parsed.ok) return null;
     const { ns, unit } = parsed;
@@ -68,21 +63,25 @@
       units,
       rows: [
         { id: "isoUtc", label: t("epoch.isoUtc"), value: isoUtc(ns, unit) },
-        { id: "isoZone", label: t("epoch.isoZone", { zone }), value: isoInZone(ns, unit, zone) },
-        { id: "rfc", label: t("epoch.rfc", { zone }), value: rfc2822InZone(ns, zone) },
+        {
+          id: "isoZone",
+          label: t("epoch.isoZone", { zone: s.zone }),
+          value: isoInZone(ns, unit, s.zone),
+        },
+        { id: "rfc", label: t("epoch.rfc", { zone: s.zone }), value: rfc2822InZone(ns, s.zone) },
         { id: "relative", label: t("epoch.relative"), value: relative(ns, present, getLocale()) },
       ],
     };
   });
 
-  const reverse = $derived(parseDate(dateText, zone));
+  const reverse = $derived(parseDate(s.dateText, s.zone));
   const reverseNote = $derived.by(() => {
     if (!reverse.ok) return null;
     if (reverse.ownOffset) return t("epoch.ownOffset");
     if (reverse.kind === "gap") {
-      return t("epoch.gap", { zone, time: isoInZone(reverse.ns, "s", zone) });
+      return t("epoch.gap", { zone: s.zone, time: isoInZone(reverse.ns, "s", s.zone) });
     }
-    if (reverse.kind === "overlap") return t("epoch.overlap", { zone });
+    if (reverse.kind === "overlap") return t("epoch.overlap", { zone: s.zone });
     return null;
   });
 
@@ -144,8 +143,8 @@
       <Dropdown
         id="epoch-zone"
         options={zones.map((name) => ({ value: name, label: name }))}
-        value={zone}
-        onchange={(next) => (zone = next)}
+        value={s.zone}
+        onchange={(next) => (s.zone = next)}
       />
     </div>
   </div>
@@ -162,7 +161,7 @@
           placeholder={t("epoch.value.placeholder")}
           aria-invalid={!parsed.ok && parsed.error === "invalid"}
           aria-describedby="epoch-to-date-note"
-          bind:value={epochText}
+          bind:value={s.epochText}
           onchange={() => logConvert("toDate")}
         />
         <label class="hidden-label" for="epoch-unit">{t("epoch.unit")}</label>
@@ -173,8 +172,8 @@
               { value: "auto", label: t("epoch.unit.auto") },
               ...UNITS.map((unit) => ({ value: unit, label: unitLabel(unit) })),
             ]}
-            value={unitChoice}
-            onchange={(next) => (unitChoice = next as UnitChoice)}
+            value={s.unitChoice}
+            onchange={(next) => (s.unitChoice = next as UnitChoice)}
           />
         </div>
       </div>
@@ -217,7 +216,7 @@
         placeholder={t("epoch.date.placeholder")}
         aria-invalid={!reverse.ok && reverse.error !== "empty"}
         aria-describedby="epoch-from-date-note"
-        bind:value={dateText}
+        bind:value={s.dateText}
         onchange={() => logConvert("fromDate")}
       />
       <p
@@ -243,10 +242,10 @@
         <button
           type="button"
           class="pause"
-          aria-pressed={paused}
-          onclick={() => (paused = !paused)}
+          aria-pressed={s.paused}
+          onclick={() => (s.paused = !s.paused)}
         >
-          {paused ? t("epoch.resume") : t("epoch.pause")}
+          {s.paused ? t("epoch.resume") : t("epoch.pause")}
         </button>
       </div>
       {@render unitRows(presentUnits, "now")}
