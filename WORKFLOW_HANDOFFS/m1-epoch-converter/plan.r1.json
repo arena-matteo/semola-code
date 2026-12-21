@@ -1,0 +1,306 @@
+{
+  "schema_version": "2.0",
+  "task_id": "m1-epoch-converter",
+  "handoff_id": "m1-epoch-converter.plan.r1",
+  "revision": 1,
+  "created_at": "2026-12-21T18:45:02Z",
+  "stage": "plan",
+  "producer": "Planner",
+  "consumer": "Executor",
+  "predecessor": null,
+  "intent": {
+    "objective": "An Epoch tab in the bottom panel converts s, ms, µs and ns since 1970 to dates in a chosen time zone and back, with unit detection, a live \"now\" and copy buttons; it is also the first trial of the independent review of method 2.1.0.",
+    "task_class": "substantial"
+  },
+  "scope": {
+    "allowed_paths": [
+      "src",
+      "docs/architecture/layers.json",
+      "README.md",
+      "CHANGELOG.md",
+      "docs/ARCHITECTURE.md",
+      "docs/FEATURES.md",
+      "docs/ROADMAP.md",
+      "WORKFLOW_HANDOFFS/m1-epoch-converter"
+    ],
+    "exclusions": [
+      "Convert selection as epoch (T55 m2-epoch-selection)",
+      "Any back-end, IPC contract, file write or dependency change",
+      "Saving the chosen zone or unit across restarts",
+      "Promotion to main"
+    ],
+    "constraints": [
+      "BigInt nanoseconds; no Temporal; Intl.supportedValuesOf only behind feature detection",
+      "Values never logged",
+      "IT and EN strings (parity test), reference catalogs updated",
+      "Existing tests stay unchanged, except the reference catalogs and the panel tabs",
+      "Verification commands are single exact commands",
+      "Every edited file must be inside the current step's paths",
+      "Merge only after green CI on the three systems, the owner's check and the review",
+      "No-reply identity only"
+    ]
+  },
+  "context": {
+    "facts": [
+      {
+        "id": "F1",
+        "statement": "KB §l fixes the arithmetic, the outputs and the placement; the panel has two tabs today; a new feature folder needs an entry in layers.json approved by the owner.",
+        "source_ref": "A2",
+        "locator": "Evidence"
+      }
+    ],
+    "assumptions": [],
+    "blocking_unknowns": []
+  },
+  "artifacts": [
+    {
+      "id": "A1",
+      "path": "WORKFLOW_HANDOFFS/m1-epoch-converter/REQUEST.md",
+      "purpose": "Owner request and roadmap text"
+    },
+    {
+      "id": "A2",
+      "path": "WORKFLOW_HANDOFFS/m1-epoch-converter/THINK.md",
+      "purpose": "Evidence, decisions and the owner's check"
+    }
+  ],
+  "acceptance_criteria": [
+    {
+      "id": "AC1",
+      "condition": "THINK 1-5, 11: the model converts, detects and formats as decided, with the table tests; lib/epoch is a feature module.",
+      "verification": {
+        "kind": "command",
+        "instruction": "npm run verify",
+        "expected_result": "exit 0",
+        "match": {
+          "exit_code": 0
+        }
+      }
+    },
+    {
+      "id": "AC2",
+      "condition": "THINK 6-10: the Epoch tab, the command, the zone list, live now, copy, log events and strings.",
+      "verification": {
+        "kind": "command",
+        "instruction": "npm run verify",
+        "expected_result": "exit 0",
+        "match": {
+          "exit_code": 0
+        }
+      }
+    },
+    {
+      "id": "AC3",
+      "condition": "THINK 11: end-to-end test in the workbench; README, CHANGELOG, ARCHITECTURE, FEATURES and ROADMAP updated.",
+      "verification": {
+        "kind": "command",
+        "instruction": "npm run verify",
+        "expected_result": "exit 0",
+        "match": {
+          "exit_code": 0
+        }
+      }
+    },
+    {
+      "id": "AC4",
+      "condition": "THINK \"Owner's check\": every point answered by the owner and recorded in evidence/S4.owner.txt; what the owner asks to correct is corrected.",
+      "verification": {
+        "kind": "command",
+        "instruction": "npm run verify",
+        "expected_result": "exit 0",
+        "match": {
+          "exit_code": 0
+        }
+      }
+    },
+    {
+      "id": "AC5",
+      "condition": "THINK 12: the independent review is recorded and passes; important findings fixed or rejected with a reason.",
+      "verification": {
+        "kind": "command",
+        "instruction": ".venv/bin/python skills/independent-review/check_review.py check m1-epoch-converter",
+        "expected_result": "REVIEW: PASS",
+        "match": {
+          "exit_code": 0,
+          "regex": "REVIEW: PASS"
+        }
+      }
+    },
+    {
+      "id": "AC6",
+      "condition": "PR into env/dev, CI green on the three systems on the last commit, review closed after the last report, squash-merge.",
+      "verification": {
+        "kind": "command",
+        "instruction": "gh run list --branch feat/m1-epoch-converter --workflow CI --limit 1 --json conclusion --jq .[0].conclusion",
+        "expected_result": "success",
+        "match": {
+          "exit_code": 0,
+          "regex": "^success"
+        }
+      }
+    }
+  ],
+  "approval": {
+    "status": "pending",
+    "evidence": null
+  },
+  "payload": {
+    "summary": "Epoch converter in the bottom panel (KB §l): model with BigInt nanoseconds, view, command, tests, docs; owner's check; independent review recorded with check_review.py (first trial of method 2.1.0); CI and squash-merge into env/dev. Risk MEDIUM: module layers change. Rollback: revert of the squash commit.",
+    "decision_record": "A2",
+    "risk": {
+      "level": "MEDIUM",
+      "triggers": [
+        "module layers change (docs/architecture/layers.json)"
+      ]
+    },
+    "steps": [
+      {
+        "id": "S1",
+        "action": "THINK 1-5, 11: docs/architecture/layers.json (lib/epoch: feature); src/lib/epoch/epoch.ts and its table tests.",
+        "paths": [
+          "docs/architecture/layers.json",
+          "src",
+          "WORKFLOW_HANDOFFS/m1-epoch-converter/evidence"
+        ],
+        "depends_on": [],
+        "acceptance_refs": [
+          "AC1"
+        ],
+        "verification": {
+          "kind": "command",
+          "instruction": "npm run verify",
+          "expected_result": "exit 0",
+          "match": {
+            "exit_code": 0
+          }
+        }
+      },
+      {
+        "id": "S2",
+        "action": "THINK 6-10: EpochView.svelte, contributions (command, EN/IT strings), the Epoch tab in Panel.svelte and layout/model.ts, Workbench wiring, tests of the view.",
+        "paths": [
+          "src",
+          "WORKFLOW_HANDOFFS/m1-epoch-converter/evidence"
+        ],
+        "depends_on": [
+          "S1"
+        ],
+        "acceptance_refs": [
+          "AC2"
+        ],
+        "verification": {
+          "kind": "command",
+          "instruction": "npm run verify",
+          "expected_result": "exit 0",
+          "match": {
+            "exit_code": 0
+          }
+        }
+      },
+      {
+        "id": "S3",
+        "action": "THINK 11: end-to-end test in the mounted workbench; README.md, CHANGELOG.md, docs/ARCHITECTURE.md, docs/FEATURES.md (EP-01), docs/ROADMAP.md (T31).",
+        "paths": [
+          "src",
+          "WORKFLOW_HANDOFFS/m1-epoch-converter/evidence",
+          "README.md",
+          "CHANGELOG.md",
+          "docs/ARCHITECTURE.md",
+          "docs/FEATURES.md",
+          "docs/ROADMAP.md"
+        ],
+        "depends_on": [
+          "S2"
+        ],
+        "acceptance_refs": [
+          "AC3"
+        ],
+        "verification": {
+          "kind": "command",
+          "instruction": "npm run verify",
+          "expected_result": "exit 0",
+          "match": {
+            "exit_code": 0
+          }
+        }
+      },
+      {
+        "id": "S4",
+        "action": "THINK \"Owner's check\": the owner checks every point in the debug build; answers recorded in evidence/S4.owner.txt; corrections the owner asks for, with tests.",
+        "paths": [
+          "src",
+          "WORKFLOW_HANDOFFS/m1-epoch-converter/evidence",
+          "README.md",
+          "CHANGELOG.md"
+        ],
+        "depends_on": [
+          "S3"
+        ],
+        "acceptance_refs": [
+          "AC4"
+        ],
+        "verification": {
+          "kind": "command",
+          "instruction": "npm run verify",
+          "expected_result": "exit 0",
+          "match": {
+            "exit_code": 0
+          }
+        }
+      },
+      {
+        "id": "S5",
+        "action": "THINK 12: independent review recorded in review/ with check_review.py; corrections with tests.",
+        "paths": [
+          "src",
+          "WORKFLOW_HANDOFFS/m1-epoch-converter/evidence",
+          "README.md",
+          "CHANGELOG.md",
+          "docs/ARCHITECTURE.md",
+          "docs/FEATURES.md",
+          "docs/ROADMAP.md",
+          "WORKFLOW_HANDOFFS/m1-epoch-converter/review"
+        ],
+        "depends_on": [
+          "S4"
+        ],
+        "acceptance_refs": [
+          "AC5"
+        ],
+        "verification": {
+          "kind": "command",
+          "instruction": ".venv/bin/python skills/independent-review/check_review.py check m1-epoch-converter",
+          "expected_result": "REVIEW: PASS",
+          "match": {
+            "exit_code": 0,
+            "regex": "REVIEW: PASS"
+          }
+        }
+      },
+      {
+        "id": "S6",
+        "action": "PR into env/dev with the trial of the review described; CI green on the three systems on the last commit; after the report of this step check_review.py close; squash-merge.",
+        "paths": [
+          "WORKFLOW_HANDOFFS/m1-epoch-converter/evidence",
+          "WORKFLOW_HANDOFFS/m1-epoch-converter/review"
+        ],
+        "depends_on": [
+          "S5"
+        ],
+        "acceptance_refs": [
+          "AC6"
+        ],
+        "verification": {
+          "kind": "command",
+          "instruction": "gh run list --branch feat/m1-epoch-converter --workflow CI --limit 1 --json conclusion --jq .[0].conclusion",
+          "expected_result": "success",
+          "match": {
+            "exit_code": 0,
+            "regex": "^success"
+          }
+        }
+      }
+    ]
+  },
+  "next_action": "Owner reviews and approves the exact plan revision with wf approve."
+}
