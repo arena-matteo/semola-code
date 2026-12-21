@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "method_version": "2.0.0",
+  "method_version": "2.1.0",
   "layout": {
     "agents": "agents",
     "instructions": "instructions",
@@ -16,12 +16,12 @@
     "reasoning_effort": {}
   },
   "installed_at": "2026-12-08T13:08:40Z",
-  "updated_at": "2026-12-08T13:08:40Z",
+  "updated_at": "2026-12-18T10:52:13Z",
   "files": {
     "agents/executor.agent.md": {
       "source": "agents/executor.agent.md",
-      "sha256": "db50b2d56b56e00b6ffa90933ff22cd1388749e2b5ffb5bb8519566fddfaa956",
-      "template_sha256": "db50b2d56b56e00b6ffa90933ff22cd1388749e2b5ffb5bb8519566fddfaa956"
+      "sha256": "7576d598eaf127b3e084343e5a4ec49a93ca932c50e47adfb2504b591c8fbfc5",
+      "template_sha256": "7576d598eaf127b3e084343e5a4ec49a93ca932c50e47adfb2504b591c8fbfc5"
     },
     "agents/mcp-agent.agent.md": {
       "source": "agents/mcp-agent.agent.md",
@@ -30,8 +30,8 @@
     },
     "agents/planner.agent.md": {
       "source": "agents/planner.agent.md",
-      "sha256": "66d0421669df9d2ab7aff225cc89890a0bdeb22162e244d6182992a3bf56bd9e",
-      "template_sha256": "66d0421669df9d2ab7aff225cc89890a0bdeb22162e244d6182992a3bf56bd9e"
+      "sha256": "82aaeeb6aead86d5c9177824de6d61359eba4e69a67646786c7e19a2bdd300ba",
+      "template_sha256": "82aaeeb6aead86d5c9177824de6d61359eba4e69a67646786c7e19a2bdd300ba"
     },
     "agents/prompter.agent.md": {
       "source": "agents/prompter.agent.md",
@@ -60,13 +60,13 @@
     },
     "skills/adoption-upgrade/SKILL.md": {
       "source": "skills/adoption-upgrade/SKILL.md",
-      "sha256": "b2079245e5739f32cd0660cfbc5dba276127de2a0e9517a9bf8aba559eab1f85",
-      "template_sha256": "b2079245e5739f32cd0660cfbc5dba276127de2a0e9517a9bf8aba559eab1f85"
+      "sha256": "61d9c50ca514294ce856d5acbd8a760d3408931935bb606574458b84e902ac60",
+      "template_sha256": "61d9c50ca514294ce856d5acbd8a760d3408931935bb606574458b84e902ac60"
     },
     "skills/agent-workflow/SKILL.md": {
       "source": "skills/agent-workflow/SKILL.md",
-      "sha256": "83ab187ee0f73183e61306e491f9e2e254830ae07eeb5de423163d836b9fd75e",
-      "template_sha256": "83ab187ee0f73183e61306e491f9e2e254830ae07eeb5de423163d836b9fd75e"
+      "sha256": "7fa00fd3d3ff277fbb0b45c2ea887989bb790103690e5c6e7673f4f5381beda6",
+      "template_sha256": "7fa00fd3d3ff277fbb0b45c2ea887989bb790103690e5c6e7673f4f5381beda6"
     },
     "skills/agent-workflow/handoff.example.json": {
       "source": "skills/agent-workflow/handoff.example.json",
@@ -120,8 +120,8 @@
     },
     "skills/agent-workflow/references/validation.md": {
       "source": "skills/agent-workflow/references/validation.md",
-      "sha256": "2e2fb7e8e2879d8d58dd2dcafba30649bf86238eb5d6b7ae5ee5e113ab325e6b",
-      "template_sha256": "2e2fb7e8e2879d8d58dd2dcafba30649bf86238eb5d6b7ae5ee5e113ab325e6b"
+      "sha256": "589e6c5e3053b4dbf5e25098f986d62a6233220bbfe193f864978fb0b28da407",
+      "template_sha256": "589e6c5e3053b4dbf5e25098f986d62a6233220bbfe193f864978fb0b28da407"
     },
     "skills/agent-workflow/templates/brief.template.json": {
       "source": "skills/agent-workflow/templates/brief.template.json",
@@ -148,6 +148,11 @@
       "sha256": "9e9efb99439d450939d5b116258908e25945412c7948b330c477023e19791cb3",
       "template_sha256": "9e9efb99439d450939d5b116258908e25945412c7948b330c477023e19791cb3"
     },
+    "skills/agent-workflow/tests/test_check_review.py": {
+      "source": "skills/agent-workflow/tests/test_check_review.py",
+      "sha256": "9d4e1484f4a4a4285e5ead072c1d44c8f8db204036532bb275e6b0e0387c6eb4",
+      "template_sha256": "9d4e1484f4a4a4285e5ead072c1d44c8f8db204036532bb275e6b0e0387c6eb4"
+    },
     "skills/agent-workflow/tests/test_common.py": {
       "source": "skills/agent-workflow/tests/test_common.py",
       "sha256": "caa4c0606dc74432510ddcfd6691d359224e7c1a1274d35c2dfea80f2dc9a51d",
@@ -165,8 +170,8 @@
     },
     "skills/agent-workflow/tests/test_install.py": {
       "source": "skills/agent-workflow/tests/test_install.py",
-      "sha256": "b3deb5f091cfc3669dc575d4cf0896d886cfe055a4e350658a6bb70948471988",
-      "template_sha256": "b3deb5f091cfc3669dc575d4cf0896d886cfe055a4e350658a6bb70948471988"
+      "sha256": "0f27a88ca8a7691c884d55c3d93dc253f9f6d11cd3f402358de121a95cf06a09",
+      "template_sha256": "0f27a88ca8a7691c884d55c3d93dc253f9f6d11cd3f402358de121a95cf06a09"
     },
     "skills/agent-workflow/tests/test_layout.py": {
       "source": "skills/agent-workflow/tests/test_layout.py",
@@ -295,8 +300,8 @@
     },
     "skills/agent-workflow/wflib/inst_plan.py": {
       "source": "skills/agent-workflow/wflib/inst_plan.py",
-      "sha256": "a9a4eebba7c9c8171bc3a9c3bb463182378a37ad7c3e02598dc5cfb4bb645e0f",
-      "template_sha256": "a9a4eebba7c9c8171bc3a9c3bb463182378a37ad7c3e02598dc5cfb4bb645e0f"
+      "sha256": "928a88f02ffde69955bec4b73b4ce88165f5c55b1584f9b767459ec029fdd5d4",
+      "template_sha256": "928a88f02ffde69955bec4b73b4ce88165f5c55b1584f9b767459ec029fdd5d4"
     },
     "skills/agent-workflow/wflib/inst_registry.py": {
       "source": "skills/agent-workflow/wflib/inst_registry.py",
@@ -410,8 +415,8 @@
     },
     "skills/approval-gate/SKILL.md": {
       "source": "skills/approval-gate/SKILL.md",
-      "sha256": "22f60ff88281e98b554e8eec86c8b6a4b9b0062a32390a7e414945056b074ba3",
-      "template_sha256": "22f60ff88281e98b554e8eec86c8b6a4b9b0062a32390a7e414945056b074ba3"
+      "sha256": "24d720a14067c8bc9f8309bcdf4f3f9994744b94fb9a5ea88a965f458be9e77b",
+      "template_sha256": "24d720a14067c8bc9f8309bcdf4f3f9994744b94fb9a5ea88a965f458be9e77b"
     },
     "skills/ask-questions/SKILL.md": {
       "source": "skills/ask-questions/SKILL.md",
@@ -430,8 +435,8 @@
     },
     "skills/change-assurance/SKILL.md": {
       "source": "skills/change-assurance/SKILL.md",
-      "sha256": "4f3b3519eadf87bb66f10592ba33c0be4fe919c2ac99f4e85fefd30d49b3e34a",
-      "template_sha256": "4f3b3519eadf87bb66f10592ba33c0be4fe919c2ac99f4e85fefd30d49b3e34a"
+      "sha256": "9274a0d2457ab2e7d7b39579690535849e470542ac59985a4088b8158f10939e",
+      "template_sha256": "9274a0d2457ab2e7d7b39579690535849e470542ac59985a4088b8158f10939e"
     },
     "skills/change-assurance/certify_change.py": {
       "source": "skills/change-assurance/certify_change.py",
@@ -460,13 +465,28 @@
     },
     "skills/create-plan/SKILL.md": {
       "source": "skills/create-plan/SKILL.md",
-      "sha256": "35c2969edc104304c7080d9026b13e1350f77105bf4eed7e47865aa4f52e23ef",
-      "template_sha256": "35c2969edc104304c7080d9026b13e1350f77105bf4eed7e47865aa4f52e23ef"
+      "sha256": "b4c15385b69e2e5cc1a7455f86fc11a2079c11f617e9e3f5acd951c9287d58c4",
+      "template_sha256": "b4c15385b69e2e5cc1a7455f86fc11a2079c11f617e9e3f5acd951c9287d58c4"
     },
     "skills/feedback-loop/SKILL.md": {
       "source": "skills/feedback-loop/SKILL.md",
       "sha256": "38bb4ea999a21575b177e663db3d3f6d60a47c3e14848f3519eddd5cc083e437",
       "template_sha256": "38bb4ea999a21575b177e663db3d3f6d60a47c3e14848f3519eddd5cc083e437"
+    },
+    "skills/independent-review/SKILL.md": {
+      "source": "skills/independent-review/SKILL.md",
+      "sha256": "e3fde931b95d96efde5ea3da17d4252ab1992b864549eb95f0cecedd22205893",
+      "template_sha256": "e3fde931b95d96efde5ea3da17d4252ab1992b864549eb95f0cecedd22205893"
+    },
+    "skills/independent-review/check_review.py": {
+      "source": "skills/independent-review/check_review.py",
+      "sha256": "c13f347c64986b1f62f7ee0a83114ca2c8dd768f3cb79bea444f65e5235a351f",
+      "template_sha256": "c13f347c64986b1f62f7ee0a83114ca2c8dd768f3cb79bea444f65e5235a351f"
+    },
+    "skills/independent-review/review-record.example.json": {
+      "source": "skills/independent-review/review-record.example.json",
+      "sha256": "b43ccd845a9d14e16ecebf9fd1b5a1610d8c30b8f026993928c7cabdc50d6eee",
+      "template_sha256": "b43ccd845a9d14e16ecebf9fd1b5a1610d8c30b8f026993928c7cabdc50d6eee"
     },
     "skills/model-selection/SKILL.md": {
       "source": "skills/model-selection/SKILL.md",
@@ -513,6 +533,13 @@
       "from": "1.5.2",
       "to": "2.0.0",
       "backup": "20261208T130840Z",
+      "operation": "upgrade"
+    },
+    {
+      "at": "2026-12-18T10:52:13Z",
+      "from": "2.0.0",
+      "to": "2.1.0",
+      "backup": "20261218T105213Z",
       "operation": "upgrade"
     }
   ]

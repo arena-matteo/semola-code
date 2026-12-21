@@ -12,8 +12,8 @@ belong in `agents/`, `instructions/` and `skills/`.
 - Agent workflow: Promptizer → Prompter → Planner → Executor. Handoffs are **manual only**: no agent
   invokes another agent or session automatically. The MCP Agent is optional; the user invokes it,
   and it supplies external evidence only.
-- Method version: agent-workflow **2.0.0** (`.agent-workflow/install.json`; upgraded from 1.5.2 by
-  `agent-workflow-2-upgrade`). Canonical handoffs are versioned JSON envelopes stored under
+- Method version: agent-workflow **2.1.0** (`.agent-workflow/install.json`; upgraded from 1.5.2 by
+  `agent-workflow-2-upgrade`, from 2.0.0 by `agent-workflow-2-1`). Canonical handoffs are versioned JSON envelopes stored under
   `WORKFLOW_HANDOFFS/<task-slug>/`: schema 2.0 (`skills/agent-workflow/handoff.schema.v2.json`) for new
   artifacts, started from `skills/agent-workflow/templates/`; schema 1.0 artifacts (frozen
   `handoff.schema.json`) stay valid and mixed chains validate. Markdown files are the human review view.
@@ -53,7 +53,15 @@ belong in `agents/`, `instructions/` and `skills/`.
     no direct pushes to either (`.githooks/pre-push`).
   - Every task, fix or change PR gets a code review before the merge (`/code-review` or an equivalent
     independent review): confirmed serious findings are reported to the owner and fixed first. Every plan
-    has this step. Promotions are excluded (rule 7 of `CONTRIBUTING.md`).
+    has this step, also at LOW risk: stricter than the method. Promotions are excluded (rule 7 of
+    `CONTRIBUTING.md`). Plans written since method 2.1.0 record it with
+    `skills/independent-review/check_review.py` (`skills/independent-review/SKILL.md`):
+    - reviewer: `/code-review`, which runs apart from the session that wrote the work; this rule of the
+      owner lets the Executor start it. Otherwise a fresh session or a person, started by the owner;
+    - an important finding is fixed, or rejected with a reason; here it is never settled as `accepted`;
+    - the first change on a task delivered before method 2.1.0 starts its first round with
+      `--from-revision <revision of the first plan of that change, not of a later replan>`: the earlier
+      work is not reviewed again.
   - Details: `CONTRIBUTING.md`.
 - Workflow validator: Python ≥ 3.11 + `jsonschema` ≥ 4.23 in a git-ignored `.venv`:
   `.venv/bin/python skills/agent-workflow/validate_handoff.py <handoff.json> --check-files`.

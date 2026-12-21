@@ -1,0 +1,30 @@
+{
+  "record_version": "1.0",
+  "task_id": "example-orders",
+  "round": 2,
+  "created_at": "2026-01-02T11:00:00Z",
+  "plan": {"path": "WORKFLOW_HANDOFFS/example-orders/plan.r1.approved.json", "from_revision": 1},
+  "reviewer": {"kind": "agent", "name": "reviewer in a new session (synthetic example)"},
+  "compared": "correction of F1: commits 1111111..2222222",
+  "limits": ["The payment provider was not called."],
+  "files": [
+    {"path": "src/orders/totals.py", "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855", "reviewed": true},
+    {"path": "src/orders/old_totals.py", "sha256": null}
+  ],
+  "excluded": [
+    {"path": "docs/api.generated.json", "reason": "generated from src/orders by the build"}
+  ],
+  "findings": [
+    {
+      "id": "F1", "severity": "important", "path": "src/orders/totals.py",
+      "summary": "A discount above 100% gives a negative total.",
+      "status": "fixed", "check": "tests/orders/test_totals.py::test_discount_above_100"
+    },
+    {
+      "id": "F2", "severity": "minor", "path": "src/orders/totals.py",
+      "summary": "The rounding rule is written twice.",
+      "status": "rejected", "reason": "The two rules differ by contract (see the decision record)."
+    }
+  ],
+  "acceptance": null
+}

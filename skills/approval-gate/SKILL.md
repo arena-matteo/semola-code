@@ -29,6 +29,10 @@ A plan that matches a BLOCK condition is not approvable: a secret or sensitive v
 
 Record in `approval.evidence` (a single object) `source_ref`, `statement`, and `approved_revision` (schema 2.0 also `approved_sha256` and `approved_by`, written by `wf approve`). When several approvers are required, the statement lists each approver and what they confirmed; the Executor preflight proceeds only when all are named.
 
+## Independent review by level
+
+The level also decides whether the plan needs a review step (`skills/independent-review/SKILL.md`): LOW optional; MEDIUM by default, left out only with a reason in `payload.summary`; HIGH always. A HIGH plan without it goes back to the Planner, and the approver of a MEDIUM plan without it confirms the reason. Plans approved before method 2.1.0 are not affected.
+
 ## Process
 
 1. Planner produces the pending plan revision and lists the computed risk level with the matched triggers in the human-readable plan and in `payload.risk` (2.0).

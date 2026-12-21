@@ -189,6 +189,7 @@ class _Planner:
                 self.layout = requested or Layout.from_dict(self.legacy["layout"])
             elif requested is not None:
                 self.layout = requested
+                self._warn_about_another_copy()
             elif found:
                 self.layout = Layout.from_dict(self.legacy["layout"])
                 self.notes.append(
@@ -206,6 +207,15 @@ class _Planner:
         self.efforts = dict(opts.reasoning_effort if opts.reasoning_effort is not None else (saved.get("reasoning_effort") or {}))
         self.policy = opts.model_policy or saved.get("model_policy") or ("preferred" if self.models else None)
         self.index = LegacyIndex(self.source, self.layout)
+
+    def _warn_about_another_copy(self) -> None:
+        """Adopting in other folders than an earlier install leaves two copies of the method: say so before ``--apply``."""
+        probe = detect_legacy(self.target, self.source)
+        skills = probe["categories"]["skills"]["dir"]
+        if skills is not None and skills != self.layout.dir_of("skills"):
+            self.findings.append(
+                "an earlier install of the method was found in %s (%s); this adoption would add a second copy in %s: use `wf upgrade` instead" % (
+                    skills, probe["label"], self.layout.dir_of("skills")))
 
     def _effective_options(self) -> Dict[str, Any]:
         return {

@@ -7,6 +7,8 @@ description: Adopt the agent-workflow method in an existing, partially implement
 
 Both operations are done by the `wf` command line, which is **dry-run by default**. `--apply`, `rollback` and `uninstall` change the method files themselves and are **human-only**: agents may run the read-only commands (`wf detect`, `wf adopt` / `wf upgrade` without `--apply`, `wf doctor`, `wf adopt-task`) and help interpret the report, but never apply. Both work for any kind of project (software of any stack, infrastructure, data, documents...): detection is a neutral, extensible registry and never assumes a domain. Full option list: `wf <command> -h`; human guides: `ADOPTION_GUIDE.md`, `UPGRADE_GUIDE.md`.
 
+Which one: a project that never had the method is adopted; a project with any earlier version, also one before 1.5.0 or copied by hand, is upgraded. `wf detect` recommends one of the two. If `wf adopt` reports an earlier install in other folders, do not apply it: it would add a second copy.
+
 ## 1. Adopt the method in an existing project (brownfield)
 
 Run the commands of the template you want to install (`python <template>/skills/agent-workflow/wf.py ...`).
@@ -23,7 +25,7 @@ Coexistence: existing `.github/copilot-instructions.md`, `AGENTS.md`, `CLAUDE.md
 
 ## 2. Upgrade a project that already uses the method
 
-1. `wf detect --target <project>` identifies the layout and the version: exact when `.agent-workflow/install.json` exists or the files match the hashes of 1.5.2, otherwise an approximate label for older versions. Customized files are listed.
+1. `wf detect --target <project>` identifies the layout and the version: exact when `.agent-workflow/install.json` exists or the files match the hashes of 1.5.2 or 2.0.0, otherwise an approximate label for older versions. Customized files are listed.
 2. Run the **new** template's command: `python <new template>/skills/agent-workflow/wf.py upgrade --target <project>`. The dry-run classifies every file: add, replace (pristine old copy), keep (customized, template unchanged), conflict, legacy-replace (unknown old content, backed up), obsolete (e.g. `skills/promptizer/`, `skills/context-budget-tracking-v2/`).
 3. Repeat with `--apply` (human). Everything replaced or removed is saved under `.agent-workflow/backup/<timestamp>/` with a journal; `install.json` and `base.zip` are rewritten last.
 4. Conflicts (you changed the file and the template changed too): your file stays and the new version is written as `<name>.new`. Merge by hand (an agent can propose the merge from the diff), then delete the `.new` file; or rerun with `--on-conflict replace` (backup kept) or `merge` (git merge-file when a base copy exists). `wf doctor` lists leftovers.

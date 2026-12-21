@@ -25,6 +25,10 @@ description: Coordinate Promptizer, Prompter, Planner, Executor, and optional MC
 4. **Executor:** implement only the next authorized plan step (or the steps of an approved LOW-risk batch). Read before editing, make a small change, run the narrowest relevant deterministic check, and record PASS, FAIL, or BLOCKED with evidence. Continue only after PASS. At failure, repair from actual output and rerun the same focused check; stop at five correction cycles or sooner if progress is speculative.
 5. **MCP Agent:** only when external information is required. Send one bounded request specifying operation, source, desired output, and why it is needed. Return evidence, exact failure, and caveats; never choose implementation or alter local files.
 
+## Independent Review
+
+Work of MEDIUM or HIGH risk is reviewed before it is integrated by someone or something that did not write it: an ordinary plan step, checked by a command (`skills/independent-review/SKILL.md`).
+
 ## Change Control Path
 
 A fix, change request, or evolution of something already prompted, planned, or implemented is a **change**, not a new task: keep the task slug and follow `skills/change-assurance/SKILL.md` (change brief, `CRn`/`REGn` criteria, impact analysis and a new plan revision, baseline/post regression runs, `certify_change.py`). `NOT_CERTIFIED` is never reported as done. Pure questions and isolated changes with no prior delivered work do not need this path.
@@ -42,6 +46,7 @@ If another document conflicts with this file, the references it names, the hando
 | Any `wf` command | `references/tooling.md` |
 | Optional guard hooks / agent files per harness | `references/hooks.md` |
 | Adopt the method in an existing project or upgrade an older version | `skills/adoption-upgrade/SKILL.md` |
+| The review step of a plan | `skills/independent-review/SKILL.md` |
 | A failed step, a late change, risk and approval, context thresholds | `skills/feedback-loop`, `skills/change-assurance`, `skills/approval-gate`, `skills/context-budget-tracking` |
 
 ## Stop and Scope Rules
