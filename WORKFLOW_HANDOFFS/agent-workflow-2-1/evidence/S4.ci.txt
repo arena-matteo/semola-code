@@ -1,0 +1,11 @@
+CI of PR #88 at 3a50087ac70535e79924b5b6d29c01eef2b7e3c0 (run 50856194804), read 2026-12-21:
+  actionlint: success
+  changes: success
+  handoffs: success
+  msrv: success
+  perf (linux): skipped
+  verify (macos-latest): cancelled
+  verify (ubuntu-22.04): success
+  verify (windows-latest): success
+verify (macos-latest) never started: queued 15 minutes and cancelled, twice (17:18-17:33 and 17:33-17:48 UTC).
+Owner waiver, 2026-12-21: "ok, autorizzo la deroga macOS, fai il merge". The pull request changes no app code.
