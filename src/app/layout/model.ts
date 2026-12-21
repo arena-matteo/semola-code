@@ -2,7 +2,7 @@
 // The store (store.ts) wraps it; components read the store and call its actions.
 
 export type ActivityView = "explorer" | "search" | "outline";
-export type PanelTab = "terminal" | "output";
+export type PanelTab = "terminal" | "output" | "epoch";
 
 export interface LayoutState {
   sidebarVisible: boolean;

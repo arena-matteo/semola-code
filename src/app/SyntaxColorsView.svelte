@@ -29,7 +29,7 @@
   import type { ThemeFamily } from "./style/bundled-themes";
   import type { Palette } from "./style/themes";
   import { contrast } from "./style/tokens";
-  import Dropdown from "./Dropdown.svelte";
+  import Dropdown from "../lib/ui/Dropdown.svelte";
   import { familyLabel } from "./commands/theme";
   import { exportPalette, importPalette } from "./style/palette-import";
   import {

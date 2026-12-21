@@ -1,0 +1,199 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { flushSync, mount, unmount } from "svelte";
+import EpochView from "./EpochView.svelte";
+import { setCurrentLocale } from "../i18n/state.svelte";
+
+const logEvent = vi.hoisted(() => vi.fn(async () => {}));
+vi.mock("../log", () => ({ logEvent }));
+
+/** 2023-11-14T22:13:20Z */
+const NOW = 1_700_000_000_000;
+
+let app: Record<string, unknown> | null = null;
+let target: HTMLElement;
+
+function render(over: { active?: boolean; copy?: (text: string) => Promise<void> } = {}) {
+  target = document.createElement("div");
+  document.body.append(target);
+  const said: [string, boolean | undefined][] = [];
+  const copied: string[] = [];
+  const state = $state({
+    active: true,
+    copy: async (text: string) => {
+      copied.push(text);
+    },
+    say: (text: string, error?: boolean) => said.push([text, error]),
+    now: () => clock,
+    ...over,
+  });
+  app = mount(EpochView, { target, props: state });
+  flushSync();
+  return { state, said, copied };
+}
+
+let clock = NOW;
+const q = <T extends HTMLElement>(s: string) => target.querySelector<T>(s)!;
+const field = (label: string) => q<HTMLInputElement>(`input[aria-label="${label}"]`);
+const value = (row: string) => q(`[data-row="${row}"] output`).textContent;
+const note = (id: string) => q(`#${id}`).textContent!.trim();
+
+function type(input: HTMLInputElement, text: string) {
+  input.value = text;
+  input.dispatchEvent(new Event("input", { bubbles: true }));
+  flushSync();
+}
+
+/** Opens a drop-down and clicks the option with the value. */
+function choose(id: string, value: string) {
+  q<HTMLButtonElement>(`#${id}`).click();
+  flushSync();
+  q<HTMLElement>(`#${id}-list [data-value="${CSS.escape(value)}"]`).click();
+  flushSync();
+}
+
+const zoneButton = () => q<HTMLButtonElement>("#epoch-zone");
+
+beforeEach(() => {
+  vi.useFakeTimers();
+  clock = NOW;
+  logEvent.mockClear();
+  setCurrentLocale("en");
+});
+
+afterEach(() => {
+  if (app) unmount(app);
+  app = null;
+  target?.remove();
+  vi.useRealTimers();
+});
+
+describe("EpochView", () => {
+  it("converts an epoch with its detected unit in UTC and in the zone", () => {
+    render();
+    choose("epoch-zone", "Europe/Rome");
+    type(field("Epoch value"), "1700000000123");
+    expect(note("epoch-to-date-note")).toBe("Read as ms");
+    expect(value("isoUtc")).toBe("2023-11-14T22:13:20.123Z");
+    expect(value("isoZone")).toBe("2023-11-14T23:13:20.123+01:00");
+    expect(value("rfc")).toBe("Tue, 14 Nov 2023 23:13:20 +0100");
+    expect(value("relative")).toBe("now");
+    expect(value("to-s")).toBe("1700000000");
+    expect(value("to-us")).toBe("1700000000123000");
+    expect(value("to-ns")).toBe("1700000000123000000");
+    expect(q('[data-row="isoZone"] .label').textContent).toBe("ISO 8601, Europe/Rome");
+  });
+
+  it("follows the chosen unit and says when the input is wrong", () => {
+    render();
+    type(field("Epoch value"), "-1");
+    choose("epoch-unit", "ns");
+    expect(note("epoch-to-date-note")).toBe("");
+    expect(value("isoUtc")).toBe("1969-12-31T23:59:59.999999999Z");
+    expect(value("to-s")).toBe("-1");
+    type(field("Epoch value"), "12.5");
+    expect(field("Epoch value").getAttribute("aria-invalid")).toBe("true");
+    expect(note("epoch-to-date-note")).toContain("Write a whole number");
+    expect(target.querySelector('[data-row="isoUtc"]')).toBeNull();
+  });
+
+  it("gives only the units outside the years of Date", () => {
+    render();
+    type(field("Epoch value"), "9".repeat(25));
+    expect(target.querySelector('[data-row="isoUtc"]')).toBeNull();
+    expect(target.textContent).toContain("only the units are given");
+    expect(value("to-ns")).toBe("9".repeat(25));
+  });
+
+  it("converts a date in the zone and names a time moved by summer time", () => {
+    render();
+    choose("epoch-zone", "Europe/Rome");
+    type(field("Date and time"), "2026-03-29 02:30");
+    expect(note("epoch-from-date-note")).toBe(
+      "This time does not exist in Europe/Rome (the clocks moved forward): it was moved to 2026-03-29T03:30:00+02:00.",
+    );
+    expect(value("from-s")).toBe(String(Date.UTC(2026, 2, 29, 1, 30) / 1000));
+    type(field("Date and time"), "2026-10-25 02:30");
+    expect(note("epoch-from-date-note")).toContain("happens twice");
+    type(field("Date and time"), "2023-11-14T22:13:20.5Z");
+    expect(note("epoch-from-date-note")).toBe(
+      "The offset written in the date is used, not the time zone.",
+    );
+    expect(value("from-ns")).toBe("1700000000500000000");
+    type(field("Date and time"), "yesterday");
+    expect(note("epoch-from-date-note")).toContain("YYYY-MM-DD");
+  });
+
+  it("offers UTC first and starts on the local zone", () => {
+    render();
+    expect(zoneButton().dataset.value).toBe(Intl.DateTimeFormat().resolvedOptions().timeZone);
+    expect(q("label[for=epoch-zone]").textContent).toBe("Time zone");
+    zoneButton().click();
+    flushSync();
+    const options = [...target.querySelectorAll<HTMLElement>("#epoch-zone-list [role=option]")];
+    expect(options[0]!.dataset.value).toBe("UTC");
+    expect(options.map((o) => o.dataset.value)).toContain("America/New_York");
+  });
+
+  it("ticks every second while shown, and pauses", () => {
+    const { state } = render();
+    expect(value("now-s")).toBe("1700000000");
+    clock += 1000;
+    vi.advanceTimersByTime(1000);
+    flushSync();
+    expect(value("now-s")).toBe("1700000001");
+    const pause = q<HTMLButtonElement>("button.pause");
+    pause.click();
+    flushSync();
+    expect(pause.textContent!.trim()).toBe("Resume");
+    expect(pause.getAttribute("aria-pressed")).toBe("true");
+    clock += 5000;
+    vi.advanceTimersByTime(5000);
+    flushSync();
+    expect(value("now-s")).toBe("1700000001");
+    pause.click();
+    flushSync();
+    expect(value("now-s")).toBe("1700000006");
+    state.active = false;
+    flushSync();
+    clock += 3000;
+    vi.advanceTimersByTime(3000);
+    flushSync();
+    expect(value("now-s")).toBe("1700000006");
+  });
+
+  it("copies a value and says so, or says the clipboard refused", async () => {
+    const { said, copied } = render();
+    type(field("Epoch value"), "1700000000");
+    q<HTMLButtonElement>('[data-row="isoUtc"] button.copy').click();
+    await vi.waitFor(() => expect(said).toHaveLength(1));
+    expect(copied).toEqual(["2023-11-14T22:13:20Z"]);
+    expect(said[0]).toEqual(["Copied: ISO 8601, UTC", undefined]);
+    if (app) unmount(app);
+    target.remove();
+    const refused = render({ copy: () => Promise.reject(new Error("denied")) });
+    q<HTMLButtonElement>('[data-row="now-ms"] button.copy').click();
+    await vi.waitFor(() => expect(refused.said).toHaveLength(1));
+    expect(refused.said[0]![1]).toBe(true);
+  });
+
+  it("logs a conversion without its value", () => {
+    render();
+    type(field("Epoch value"), "1700000000");
+    field("Epoch value").dispatchEvent(new Event("change", { bubbles: true }));
+    type(field("Date and time"), "2023-11-14 22:13");
+    field("Date and time").dispatchEvent(new Event("change", { bubbles: true }));
+    expect(logEvent.mock.calls).toEqual([
+      ["epoch.convert", { direction: "toDate", unit: "s" }],
+      ["epoch.convert", { direction: "fromDate", unit: "ns" }],
+    ]);
+    expect(JSON.stringify(logEvent.mock.calls)).not.toContain("1700000000");
+  });
+
+  it("speaks Italian", () => {
+    setCurrentLocale("it");
+    render();
+    type(field("Valore epoch"), "1700000000");
+    expect(note("epoch-to-date-note")).toBe("Letto come s");
+    expect(q('[data-row="to-ms"] .label').textContent).toBe("Millisecondi");
+  });
+});

@@ -16,6 +16,7 @@
   "panel.terminal": "Terminale",
   "panel.output": "Output",
   "panel.output.empty": "Ancora nessun output.",
+  "panel.epoch": "Epoch",
   "status.locale": "IT",
   "status.locale.error": "Impossibile salvare l'impostazione della lingua: {error}",
   "status.locale.notObject": "settings.json non contiene un oggetto JSON",

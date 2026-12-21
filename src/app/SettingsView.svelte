@@ -9,7 +9,7 @@
   // search, changes saved at once through the settings store, reset to default, and the way to
   // settings.json for what has no control here.
   import { onMount, tick, untrack } from "svelte";
-  import Dropdown from "./Dropdown.svelte";
+  import Dropdown from "../lib/ui/Dropdown.svelte";
   import { t } from "../lib/i18n";
   import { describeIssue, showValue } from "../lib/settings/describe";
   import {

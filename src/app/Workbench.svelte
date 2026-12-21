@@ -72,6 +72,8 @@
   import { OutlineController, jumpTo } from "../lib/outline/controller";
   import { outlineCommands } from "../lib/outline/commands";
   import { outlineOptions, setFollowCursor } from "../lib/outline/options.svelte";
+  import EpochView from "../lib/epoch/EpochView.svelte";
+  import { epochCommands } from "../lib/epoch/commands";
   import { COLOR_TEXT_SETTING, setColorText } from "../lib/terminal/options.svelte";
   import Sidebar from "./Sidebar.svelte";
   import Explorer from "../lib/explorer/Explorer.svelte";
@@ -1142,6 +1144,12 @@
         followCursor: () => outlineOptions.followCursor,
         setFollowCursor: (on) => void saveFollowCursor(on),
       }),
+      epochCommands({
+        open: () => {
+          actions.selectPanelTab("epoch");
+          void log("epoch.open", {});
+        },
+      }),
       layoutCommands(() => actions, openPalette),
       terminalCommands({
         terminalShown: () => current.panelVisible && current.activePanelTab === "terminal",
@@ -1519,6 +1527,13 @@
           e2eInput={info?.e2eTerminalInput}
         />
       {/snippet}
+      {#snippet epochSnippet()}
+        <EpochView
+          active={current.panelVisible && current.activePanelTab === "epoch"}
+          copy={(text) => navigator.clipboard.writeText(text)}
+          say={(text, error) => say(text, error)}
+        />
+      {/snippet}
       {#snippet terminalTabsSnippet()}
         <TerminalTabs
           bind:this={terminalTabs}
@@ -1554,6 +1569,7 @@
           hidden={!current.panelVisible}
           terminal={terminalOpened ? terminalSnippet : undefined}
           terminalTabs={terminalOpened ? terminalTabsSnippet : undefined}
+          epoch={epochSnippet}
           onselect={(tab) => actions.selectPanelTab(tab)}
           onclose={() => actions.toggle("panel", "button")}
         />
