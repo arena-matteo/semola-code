@@ -173,8 +173,8 @@ npm run perf:check      # budgets (warn-only until 3 green runs, then failing)
 2. The first commit holds the task's workflow artifacts: `docs(workflow): add <slug> brief, prompt and plan`. Then `plan.rN.approved.json`, once the human approves.
 3. One approved step = one Executor invocation = one atomic Conventional Commit, for example `feat(explorer): add create-entry command`. The step's report JSON goes in the same commit.
 4. The repository hooks stay active (`core.hooksPath=.githooks`). Commits and pushes use only the no-reply identity. No force-push.
-5. After the last step: push the branch and open a PR. The PR body lists the task's acceptance criteria as a checklist, each with its evidence (report paths, CI links). The PR gets a code review before the merge (CONTRIBUTING §Workflow rules, rule 7). Squash-merge into `env/dev` once the review's serious findings are fixed, CI is green and the owner approves. The squash subject is the task's Conventional Commit summary.
-   - Promotion to `main` (PROD) is a separate pull request `env/dev` → `main`, merged with a merge commit when the owner decides; then `env/dev` is fast-forwarded to `main` (CONTRIBUTING §Branches).
+5. After the last step: push the branch and open a PR. The PR body lists the task's acceptance criteria as a checklist, each with its evidence (report paths, CI links). The PR gets a code review before the merge (CONTRIBUTING §Workflow rules, rule 7). Squash-merge into `env/dev` once the review's serious findings are fixed (or deferred by the owner under rule 7), CI is green and the owner approves. The squash subject is the task's Conventional Commit summary.
+   - Promotion to `main` (PROD) is a separate pull request `env/dev` → `main`, merged with a merge commit when the owner decides and `check_review.py pending` exits 0 (no deferred or unsettled review finding); then `env/dev` is fast-forwarded to `main` (CONTRIBUTING §Branches).
 6. Any later fix to a merged task: new `fix/<slug>` branch from `env/dev` (from `main` for a PROD hotfix, merged back into `env/dev` afterwards), same slug, `skills/change-assurance/SKILL.md` path (baseline → change → post → certify).
 
 

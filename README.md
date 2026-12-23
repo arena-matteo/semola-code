@@ -70,7 +70,7 @@ GitHub Actions runs `.github/workflows/ci.yml` on every pull request to `main` o
 
 **Cost.** Since 2026-12-11 the repository is public, so runs on GitHub's standard runners cost no Actions minutes. Before, a full pull-request run cost about 55 billed minutes, mostly Windows, and the quota ran out until 2027-01-01; while it was out, every CI job was reproduced locally and merges were recorded as owner exceptions. Pushes still run Linux only, to keep runs short.
 
-**Merge rule.** A pull request is merged only after its CI run is green: task pull requests into `env/dev` by squash, promotions `env/dev` → `main` by a merge commit. GitHub protects `main` and `env/dev` (pull request required, no force push, no deletion); a green run is not yet a required check, so it is a working rule.
+**Merge rule.** A pull request is merged only after its CI run is green: task pull requests into `env/dev` by squash, promotions `env/dev` → `main` by a merge commit, and only when `check_review.py pending` finds no deferred or unsettled review finding ([CONTRIBUTING.md](CONTRIBUTING.md), Branches). GitHub protects `main` and `env/dev` (pull request required, no force push, no deletion); a green run is not yet a required check, so it is a working rule.
 
 The release workflow also measures each package on its own OS (see [docs/PERFORMANCE.md](docs/PERFORMANCE.md)). To measure locally: `pip install psutil==7.2.2`, a release build, then `npm run perf:check -- -- src-tauri/target/release/semola-code`.
 
@@ -707,7 +707,7 @@ Work runs through the agent workflow in [`agents/`](agents/), [`skills/`](skills
 Promptizer → Prompter → Planner → Executor, with manual handoffs only.
 
 - Project rules: [project-context.md](project-context.md)
-- Template guide: [agent-workflow-docs/QUICKSTART.md](agent-workflow-docs/QUICKSTART.md)
+- Template guide: [agent-workflow-docs/QUICKSTART.md](agent-workflow-docs/QUICKSTART.md); complete user guide: [agent-workflow-docs/docs/USER_GUIDE.md](agent-workflow-docs/docs/USER_GUIDE.md)
 - Audit trail per task: `WORKFLOW_HANDOFFS/<task-slug>/`
 - Contribution rules (commits, branches, hooks): [CONTRIBUTING.md](CONTRIBUTING.md)
 

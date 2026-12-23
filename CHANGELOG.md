@@ -202,10 +202,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Keys, to match VS Code: Go to Line is Ctrl+G on macOS too (Cmd+G is Find Next); Select Line moves from Alt+L to Ctrl/Cmd+L (Alt+L is Find in Selection); on Linux, Copy Line Up/Down moves to Ctrl+Shift+Alt+Up/Down (Shift+Alt+Up/Down add cursors).
 - The current line is no longer highlighted under a selection, so selections stay visible.
 - Opening another file adds a tab instead of replacing the open file, so it no longer asks to discard unsaved changes; the window-close question names how many files have unsaved changes.
-- Development method: agent-workflow upgraded from 1.5.2 to 2.0.0 (`skills/`, `agents/`, `instructions/`, `agent-workflow-docs/`):
+- Development method: agent-workflow upgraded from 1.5.2 to 2.0.0, then to 2.1.0 and 2.2.1 (`skills/`, `agents/`, `instructions/`, `agent-workflow-docs/`):
   - the `wf` command line (`skills/agent-workflow/wf.py`) runs the step flow (`wf step`, `wf check`, `wf report`) and shows task status;
   - new plans use envelope schema 2.0, whose approval, written by the owner with `wf approve`, is bound to the plan content; existing schema 1.0 records stay valid (the validator gives the same result on all of them);
-  - CI also runs the method's own tests in the `handoffs` job.
+  - CI also runs the method's own tests in the `handoffs` job;
+  - every task pull request gets an independent review, recorded with the task and checked by `skills/independent-review/check_review.py`; from 2.2.1 an important finding cannot be accepted as it is, and `check_review.py pending` must find nothing before a promotion to `main`.
 
 ### Fixed
 
