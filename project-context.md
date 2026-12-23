@@ -54,7 +54,8 @@ belong in `agents/`, `instructions/` and `skills/`.
     before the merge, `.venv/bin/python skills/independent-review/check_review.py pending` must exit 0 on the head
     commit of that PR, with nothing uncommitted (again if `env/dev` moves). No hotfixes from `main` for now: an
     urgent fix takes the same path (why, and what if one is needed: Branches in `CONTRIBUTING.md`);
-    every file is merged in the form that the review read; no direct pushes to either (`.githooks/pre-push`).
+    every file is merged in the form that the review read (CI job `reviewed-files`, repeated by hand right before
+    the merge: Branches in `CONTRIBUTING.md`); no direct pushes to either (`.githooks/pre-push`).
   - Every task, fix or change PR gets a code review before the merge (`/code-review` or an equivalent
     independent review), before the owner's own check: confirmed serious findings are reported to the owner and
     fixed first, or deferred by the owner as below. Every plan has this step, also at LOW risk: stricter than the method. Promotions are excluded (rule 7 of
@@ -69,7 +70,8 @@ belong in `agents/`, `instructions/` and `skills/`.
     - from round 3, an important finding caused by a correction asks for a different approach, not another patch;
     - from round 6, only the owner may defer an important pre-existing finding that does not stop the feature from
       being used: it gets an issue in this GitHub repository and blocks the promotion until it is fixed;
-    - a security problem is never deferred: it is fixed before the merge; the
+    - a security problem is never deferred: it is fixed before the merge, in its own task when it is in work
+      delivered earlier; the
       public texts of the task describe it only in general terms, the details stay in a private advisory
       (`SECURITY.md`);
     - the first change on a task delivered before method 2.1.0 starts its first round with
