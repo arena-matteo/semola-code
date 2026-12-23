@@ -1,0 +1,303 @@
+{
+  "schema_version": "2.0",
+  "task_id": "sonarqube-promotion-check",
+  "handoff_id": "sonarqube-promotion-check.plan.r1",
+  "revision": 1,
+  "created_at": "2026-12-23T17:56:05Z",
+  "stage": "plan",
+  "producer": "Planner",
+  "consumer": "Executor",
+  "predecessor": null,
+  "intent": {
+    "objective": "Before a promotion to main, check that SonarQube has analysed the exact commit, that its quality gate has passed and that every open bug or vulnerability is fixed or has a written reason.",
+    "task_class": "substantial"
+  },
+  "scope": {
+    "allowed_paths": [
+      "scripts/ci/check_sonarqube.py",
+      "scripts/ci/test_check_sonarqube.py",
+      "scripts/ci/sonarqube_reasons.json",
+      ".github/workflows/ci.yml",
+      "CONTRIBUTING.md",
+      "README.md",
+      "project-context.md",
+      "CHANGELOG.md",
+      "WORKFLOW_HANDOFFS/sonarqube-promotion-check"
+    ],
+    "exclusions": [
+      "The app: src, src-tauri, its tests and build",
+      "Any correction of a finding: its own task, by change-assurance",
+      "Protected paths: skills/, agents/, instructions/, .githooks/",
+      "Settings of SonarQube and GitHub, and the promotion to main"
+    ],
+    "constraints": [
+      "Standard library only; no token; third-party actions pinned by SHA; read-only permissions",
+      "Starts after PR #91 is merged, with env/dev merged into this branch",
+      "A reason is decided by the owner; a real defect or a security problem gets none",
+      "The trial PR into main is never merged",
+      "Merge only after every CI job is green on the last commit",
+      "No-reply identity only"
+    ]
+  },
+  "context": {
+    "facts": [
+      {
+        "id": "F1",
+        "statement": "SonarQube answers 0 issues for a project that does not exist, and the gate of env/dev is NONE: a naive check would pass.",
+        "source_ref": "A1",
+        "locator": "Evidence"
+      },
+      {
+        "id": "F2",
+        "statement": "The first analysis of env/dev has 40 vulnerabilities and 12 bugs open; the queries need no credentials.",
+        "source_ref": "A1",
+        "locator": "Evidence"
+      }
+    ],
+    "assumptions": [
+      "U1: the gate of env/dev is computed from its second analysis on; otherwise the owner chooses the new code period in SonarQube."
+    ],
+    "blocking_unknowns": []
+  },
+  "artifacts": [
+    {
+      "id": "A1",
+      "path": "WORKFLOW_HANDOFFS/sonarqube-promotion-check/THINK.r1.md",
+      "purpose": "Request, evidence, decisions, limits and rollback"
+    }
+  ],
+  "acceptance_criteria": [
+    {
+      "id": "AC1",
+      "condition": "THINK 1-3: the script passes only when the last analysis is of the given commit, the gate is OK and every open bug, vulnerability and hotspot has a reason; a gate not computed, another commit, a wrong project or branch, no answer, an unexpected answer, several pages, a new analysis meanwhile, a new finding and a bad reasons file have a test, with recorded answers and no network; the CI runs it on pull requests into main.",
+      "verification": {
+        "kind": "command",
+        "instruction": ".venv/bin/python -m unittest discover -s scripts/ci -p 'test_*.py' && test -f scripts/ci/test_check_sonarqube.py && grep -qF 'scripts/ci/check_sonarqube.py' .github/workflows/ci.yml && grep -qE '^  sonarqube:' .github/workflows/ci.yml && npx prettier --check .github/workflows/ci.yml",
+        "expected_result": "exit 0: the tests of scripts/ci pass, the new ones included, and the CI has the job",
+        "match": {
+          "exit_code": 0
+        }
+      }
+    },
+    {
+      "id": "AC2",
+      "condition": "THINK 6: the project texts describe the check, the reasons and their limits.",
+      "verification": {
+        "kind": "command",
+        "instruction": "for f in CONTRIBUTING.md README.md project-context.md CHANGELOG.md; do grep -qF 'check_sonarqube.py' $f || exit 1; done && npx prettier --check scripts/ci/sonarqube_reasons.json",
+        "expected_result": "exit 0: every text names the check",
+        "match": {
+          "exit_code": 0
+        }
+      }
+    },
+    {
+      "id": "AC3",
+      "condition": "THINK 5: the open findings are read one by one; those that are not defects have a reason decided by the owner; those to fix are listed for their own task.",
+      "verification": {
+        "kind": "command",
+        "instruction": "git fetch -q origin && { .venv/bin/python scripts/ci/check_sonarqube.py \"$(git rev-parse origin/env/dev)\"; test $? -le 1; } && test -s WORKFLOW_HANDOFFS/sonarqube-promotion-check/evidence/S3.findings.txt && test -s WORKFLOW_HANDOFFS/sonarqube-promotion-check/evidence/S3.owner-check.txt",
+        "expected_result": "exit 0: the present analysis was judged with the reasons (the check itself says 0 or 1, never 2), and the list and the owner's answers are recorded",
+        "match": {
+          "exit_code": 0
+        }
+      }
+    },
+    {
+      "id": "AC4",
+      "condition": "THINK 4: the job fails on GitHub for the right reason, on a trial pull request into main that is then closed.",
+      "verification": {
+        "kind": "command",
+        "instruction": "gh run view \"$(gh run list --branch chore/sonarqube-promotion-check --workflow CI --event pull_request --commit \"$(git rev-parse HEAD)\" --limit 1 --json databaseId --jq '.[0].databaseId')\" --log-failed | grep -qE '^sonarqube.*the last analysis of env/dev is of'",
+        "expected_result": "exit 0: on the present commit the job failed because another commit was analysed",
+        "match": {
+          "exit_code": 0
+        }
+      }
+    },
+    {
+      "id": "AC5",
+      "condition": "The work is reviewed by a separate context and recorded; important findings are settled.",
+      "verification": {
+        "kind": "command",
+        "instruction": ".venv/bin/python skills/independent-review/check_review.py check sonarqube-promotion-check",
+        "expected_result": "exit 0: every file reviewed in its present form, no important finding open",
+        "match": {
+          "exit_code": 0
+        }
+      }
+    },
+    {
+      "id": "AC6",
+      "condition": "PR into env/dev with every job green on the last commit; squash-merge.",
+      "verification": {
+        "kind": "command",
+        "instruction": "git fetch -q origin && .venv/bin/python scripts/ci/check_reviewed_files.py origin/env/dev && test \"$(gh run list --branch chore/sonarqube-promotion-check --workflow CI --event pull_request --limit 1 --json headSha,conclusion --jq '.[0].headSha + \" \" + .[0].conclusion')\" = \"$(git rev-parse HEAD) success\"",
+        "expected_result": "exit 0: the files to merge are the reviewed ones and the latest CI run is green on the present commit",
+        "match": {
+          "exit_code": 0
+        }
+      }
+    }
+  ],
+  "approval": {
+    "status": "pending",
+    "evidence": null
+  },
+  "payload": {
+    "summary": "A script and a CI job that judge the SonarQube analysis of the commit to promote; the reasons kept in the repository; the texts; a first pass on the 52 open findings with the owner; a trial that must fail on GitHub; the recorded review; CI and squash-merge into env/dev. The findings to fix stay open for their own task, so the check is expected to be red until then. Risk MEDIUM. Rollback: revert of the squash commit.",
+    "decision_record": "A1",
+    "risk": {
+      "level": "MEDIUM",
+      "triggers": [
+        "2-10 files (8)",
+        "Configuration of the CI",
+        "Reads an outside service"
+      ]
+    },
+    "steps": [
+      {
+        "id": "S1",
+        "action": "THINK 1-3: write the script with its tests, an empty reasons file and the job sonarqube in ci.yml.",
+        "paths": [
+          "scripts/ci/check_sonarqube.py",
+          "scripts/ci/test_check_sonarqube.py",
+          "scripts/ci/sonarqube_reasons.json",
+          ".github/workflows/ci.yml"
+        ],
+        "depends_on": [],
+        "acceptance_refs": [
+          "AC1"
+        ],
+        "verification": {
+          "kind": "command",
+          "instruction": ".venv/bin/python -m unittest discover -s scripts/ci -p 'test_*.py' && test -f scripts/ci/test_check_sonarqube.py && grep -qF 'scripts/ci/check_sonarqube.py' .github/workflows/ci.yml && grep -qE '^  sonarqube:' .github/workflows/ci.yml && npx prettier --check .github/workflows/ci.yml",
+          "expected_result": "exit 0: the tests of scripts/ci pass, the new ones included, and the CI has the job",
+          "match": {
+            "exit_code": 0
+          }
+        }
+      },
+      {
+        "id": "S2",
+        "action": "THINK 6: update the texts.",
+        "paths": [
+          "CONTRIBUTING.md",
+          "README.md",
+          "project-context.md",
+          "CHANGELOG.md"
+        ],
+        "depends_on": [
+          "S1"
+        ],
+        "acceptance_refs": [
+          "AC2"
+        ],
+        "verification": {
+          "kind": "command",
+          "instruction": "for f in CONTRIBUTING.md README.md project-context.md CHANGELOG.md; do grep -qF 'check_sonarqube.py' $f || exit 1; done && npx prettier --check scripts/ci/sonarqube_reasons.json",
+          "expected_result": "exit 0: every text names the check",
+          "match": {
+            "exit_code": 0
+          }
+        }
+      },
+      {
+        "id": "S3",
+        "action": "THINK 5: read each open finding in the code, propose the two groups to the owner, record the answers, write the reasons; the findings to fix go in evidence/S3.findings.txt.",
+        "paths": [
+          "scripts/ci/sonarqube_reasons.json",
+          "WORKFLOW_HANDOFFS/sonarqube-promotion-check/evidence"
+        ],
+        "depends_on": [
+          "S2"
+        ],
+        "acceptance_refs": [
+          "AC3"
+        ],
+        "verification": {
+          "kind": "command",
+          "instruction": "git fetch -q origin && { .venv/bin/python scripts/ci/check_sonarqube.py \"$(git rev-parse origin/env/dev)\"; test $? -le 1; } && test -s WORKFLOW_HANDOFFS/sonarqube-promotion-check/evidence/S3.findings.txt && test -s WORKFLOW_HANDOFFS/sonarqube-promotion-check/evidence/S3.owner-check.txt",
+          "expected_result": "exit 0: the present analysis was judged with the reasons (the check itself says 0 or 1, never 2), and the list and the owner's answers are recorded",
+          "match": {
+            "exit_code": 0
+          }
+        }
+      },
+      {
+        "id": "S4",
+        "action": "THINK 4: push the branch with S1-S3 committed, open the draft trial PR into main; when the job is red for the right reason, record it, close the PR and cancel what is still queued.",
+        "paths": [
+          "WORKFLOW_HANDOFFS/sonarqube-promotion-check/evidence"
+        ],
+        "depends_on": [
+          "S3"
+        ],
+        "acceptance_refs": [
+          "AC4"
+        ],
+        "verification": {
+          "kind": "command",
+          "instruction": "gh run view \"$(gh run list --branch chore/sonarqube-promotion-check --workflow CI --event pull_request --commit \"$(git rev-parse HEAD)\" --limit 1 --json databaseId --jq '.[0].databaseId')\" --log-failed | grep -qE '^sonarqube.*the last analysis of env/dev is of'",
+          "expected_result": "exit 0: on the present commit the job failed because another commit was analysed",
+          "match": {
+            "exit_code": 0
+          }
+        }
+      },
+      {
+        "id": "S5",
+        "action": "Independent review with /code-review on the listed files, recorded in review/, and its corrections.",
+        "paths": [
+          "scripts/ci/check_sonarqube.py",
+          "scripts/ci/test_check_sonarqube.py",
+          "scripts/ci/sonarqube_reasons.json",
+          ".github/workflows/ci.yml",
+          "CONTRIBUTING.md",
+          "README.md",
+          "project-context.md",
+          "CHANGELOG.md",
+          "WORKFLOW_HANDOFFS/sonarqube-promotion-check/review",
+          "WORKFLOW_HANDOFFS/sonarqube-promotion-check/evidence"
+        ],
+        "depends_on": [
+          "S4"
+        ],
+        "acceptance_refs": [
+          "AC5"
+        ],
+        "verification": {
+          "kind": "command",
+          "instruction": ".venv/bin/python skills/independent-review/check_review.py check sonarqube-promotion-check",
+          "expected_result": "exit 0: every file reviewed in its present form, no important finding open",
+          "match": {
+            "exit_code": 0
+          }
+        }
+      },
+      {
+        "id": "S6",
+        "action": "PR into env/dev with its criteria and evidence; every job green. After the report of this step close the review, push, wait for the CI on that last commit too, then squash-merge at that exact commit.",
+        "paths": [
+          "WORKFLOW_HANDOFFS/sonarqube-promotion-check/evidence",
+          "WORKFLOW_HANDOFFS/sonarqube-promotion-check/review"
+        ],
+        "depends_on": [
+          "S5"
+        ],
+        "acceptance_refs": [
+          "AC6"
+        ],
+        "verification": {
+          "kind": "command",
+          "instruction": "git fetch -q origin && .venv/bin/python scripts/ci/check_reviewed_files.py origin/env/dev && test \"$(gh run list --branch chore/sonarqube-promotion-check --workflow CI --event pull_request --limit 1 --json headSha,conclusion --jq '.[0].headSha + \" \" + .[0].conclusion')\" = \"$(git rev-parse HEAD) success\"",
+          "expected_result": "exit 0: the files to merge are the reviewed ones and the latest CI run is green on the present commit",
+          "match": {
+            "exit_code": 0
+          }
+        }
+      }
+    ]
+  },
+  "next_action": "Human reviews the exact revision and approves it with `wf approve`."
+}
