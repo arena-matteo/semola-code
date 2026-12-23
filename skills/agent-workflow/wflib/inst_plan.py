@@ -32,6 +32,7 @@ from wflib.inst_model import (
 from wflib.inst_scan import scan_artifacts
 from wflib.inst_state import (
     BaseStore,
+    LEGACY_MARKERS,
     LegacyIndex,
     Source,
     check_target,
@@ -45,12 +46,15 @@ from wflib.inst_state import (
     requested_layout,
     state_layout,
 )
-from wflib.layout import CATEGORIES, GITHUB, Layout, installed_path, render_bytes, template_path
+from wflib.layout import CANDIDATE_DIRS, CATEGORIES, GITHUB, Layout, installed_path, render_bytes, template_path
 
 PROTECTED_TOP = (".git", WORKFLOW_DIR)
 
 
 # --------------------------------------------------------------------------- optional collaborators
+
+SECOND_COPY = "an earlier install of the method was found"  # `wf adopt --apply` refuses a plan with this finding
+
 
 def load_agent_renderer() -> Tuple[Optional[Callable[..., str]], str]:
     """``render_agent`` of the optional ``render_agents`` module and a problem text when it is unavailable."""
@@ -192,6 +196,7 @@ class _Planner:
                 self._warn_about_another_copy()
             elif found:
                 self.layout = Layout.from_dict(self.legacy["layout"])
+                self._warn_about_another_copy()
                 self.notes.append(
                     "an earlier install was detected (%s, %s layout); `wf upgrade` also handles customized files" % (
                         self.legacy["label"], self.layout.name))
@@ -208,14 +213,51 @@ class _Planner:
         self.policy = opts.model_policy or saved.get("model_policy") or ("preferred" if self.models else None)
         self.index = LegacyIndex(self.source, self.layout)
 
+    def _method_files(self, category: str, place: str) -> List[str]:
+        """The files with a name of the method, of any version, that a folder holds."""
+        names = {name for version in self.source.known_versions() for name in self.source.known_files(version)} | set(self.source.entries)
+        return [name[len(category) + 1:] for name in sorted(names)
+                if name.startswith(category + "/") and (self.target / place / name[len(category) + 1:]).is_file()]
+
+    def _other_places(self, category: str) -> List[str]:
+        """The usual folders with files of the method that are not those of the adopted folder.
+
+        They are recognised by names, whatever the version or the changes. A project may have its own ``executor.agent.md``:
+        next to the main file of the agents, or of the instructions, another name is needed. A folder whose files all lead to
+        the adopted one, by links at any level, is not another copy; one different file is enough to be one, also when the main
+        file is a link.
+        """
+        def real(place: str, name: str) -> str:
+            return os.path.realpath(str(self.target / place / name))
+
+        adopted = self.layout.dir_of(category)
+        found = []
+        for place in CANDIDATE_DIRS[category]:
+            if not (self.target / place / LEGACY_MARKERS[category]).is_file():
+                continue
+            files = self._method_files(category, place)
+            if (category == "skills" or len(files) > 1) and any(real(place, name) != real(adopted, name) for name in files):
+                found.append(place)
+        return found
+
     def _warn_about_another_copy(self) -> None:
-        """Adopting in other folders than an earlier install leaves two copies of the method: say so before ``--apply``."""
-        probe = detect_legacy(self.target, self.source)
-        skills = probe["categories"]["skills"]["dir"]
-        if skills is not None and skills != self.layout.dir_of("skills"):
-            self.findings.append(
-                "an earlier install of the method was found in %s (%s); this adoption would add a second copy in %s: use `wf upgrade` instead" % (
-                    skills, probe["label"], self.layout.dir_of("skills")))
+        """Adopting in other folders than an earlier install leaves two copies of the method: say so before ``--apply``.
+
+        The skills are certainly of the method: ``--apply`` refuses. Agents and instructions are recognised by common
+        names, and may be of the project: a warning.
+        """
+        elsewhere = {category: self._other_places(category) for category in CATEGORIES}
+        places = "; ".join("%s in %s" % (category, " and ".join(found)) for category, found in elsewhere.items() if found)
+        if not places:
+            return
+        writes = "This adoption writes to " + ", ".join(self.layout.dir_of(category) for category in CATEGORIES)
+        if elsewhere.get("skills"):
+            self.findings.append("%s: %s. %s and would leave two copies. Before a `wf upgrade`, read what to name in it: "
+                                 "\"An earlier copy in other folders\" in ADOPTION_GUIDE.md" % (
+                                     SECOND_COPY, places, writes))
+        else:
+            self.warnings.append("files that look like the method are also in other folders (%s). %s and does not touch them: if they are an earlier "
+                                 "copy, see \"An earlier copy in other folders\" in ADOPTION_GUIDE.md" % (places, writes))
 
     def _effective_options(self) -> Dict[str, Any]:
         return {

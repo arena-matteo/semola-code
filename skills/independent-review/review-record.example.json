@@ -1,5 +1,5 @@
 {
-  "record_version": "1.0",
+  "record_version": "1.1",
   "task_id": "example-orders",
   "round": 2,
   "created_at": "2026-01-02T11:00:00Z",
@@ -16,15 +16,16 @@
   ],
   "findings": [
     {
-      "id": "F1", "severity": "important", "path": "src/orders/totals.py",
+      "id": "F1", "severity": "important", "origin": "pre-existing", "path": "src/orders/totals.py",
       "summary": "A discount above 100% gives a negative total.",
       "status": "fixed", "check": "tests/orders/test_totals.py::test_discount_above_100"
     },
     {
-      "id": "F2", "severity": "minor", "path": "src/orders/totals.py",
-      "summary": "The rounding rule is written twice.",
+      "id": "F2", "severity": "minor", "origin": "correction", "from": "F1", "path": "src/orders/totals.py",
+      "summary": "The correction of F1 writes the rounding rule twice.",
       "status": "rejected", "reason": "The two rules differ by contract (see the decision record)."
     }
   ],
+  "approach_change": null,
   "acceptance": null
 }
