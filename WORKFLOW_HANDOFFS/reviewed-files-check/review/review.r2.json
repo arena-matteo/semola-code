@@ -1,0 +1,308 @@
+{
+  "record_version": "1.1",
+  "task_id": "reviewed-files-check",
+  "round": 2,
+  "created_at": "2026-12-23T11:13:07Z",
+  "plan": {
+    "path": "WORKFLOW_HANDOFFS/reviewed-files-check/plan.r1.approved.json",
+    "from_revision": 1
+  },
+  "reviewer": {
+    "kind": "tool",
+    "name": "code-review (medium, minor and pre-existing findings included) in a separate context"
+  },
+  "compared": "The corrections of round 1 (git diff HEAD) and the whole change of the listed files, against the approved criteria",
+  "limits": [
+    "Departures from THINK decision 1, made by the corrections of F1 and F3: only the rounds that the change adds count, not those it modifies; the task records are the folder WORKFLOW_HANDOFFS alone, not the list of check_review.py"
+  ],
+  "files": [
+    {
+      "path": ".github/workflows/ci.yml",
+      "sha256": "45bce27ebc606b6680b961f8e9a32de96aace51fecc20958621daa3b4e66fb56"
+    },
+    {
+      "path": "CONTRIBUTING.md",
+      "sha256": "6edf30e279632292dffea8e2897da37e60b253aa361b0997745de07e5f65109a"
+    },
+    {
+      "path": "README.md",
+      "sha256": "89fd832f9258851d04065035f5b438a1624c7e29f7556ff32706a585f9d42a07"
+    },
+    {
+      "path": "scripts/ci/check_reviewed_files.py",
+      "sha256": "259c8e23fbdfcee9c954a1ecacd91b48fb94a3260728a84dcffc11b420cd2fd3"
+    },
+    {
+      "path": "scripts/ci/test_check_reviewed_files.py",
+      "sha256": "613d4661ecfee98666645bbd7ecbd92e52eb17b0a1acaddf12f6b8a7e5056d66"
+    }
+  ],
+  "excluded": [],
+  "findings": [
+    {
+      "id": "F1",
+      "severity": "important",
+      "path": "scripts/ci/check_reviewed_files.py",
+      "line": 90,
+      "summary": "A file can pass on a round of an earlier, already merged change of the same task: every round of the folder is replayed, not only those of this change.",
+      "origin": "pre-existing",
+      "status": "fixed",
+      "check": "test_an_earlier_round_of_the_same_folder_does_not_count, red before the correction; what is left is F15"
+    },
+    {
+      "id": "F2",
+      "severity": "important",
+      "path": "scripts/ci/check_reviewed_files.py",
+      "line": 93,
+      "summary": "An exclusion written for an earlier, merged change keeps exempting the file in every later change that adds a round to the same folder.",
+      "origin": "pre-existing",
+      "status": "fixed",
+      "check": "test_an_earlier_exclusion_does_not_count, red before the correction; what is left is F15"
+    },
+    {
+      "id": "F3",
+      "severity": "important",
+      "path": "scripts/ci/check_reviewed_files.py",
+      "line": 112,
+      "summary": "Committed files in a __pycache__ folder and the hook state files are dropped without a word, while the texts name only the task records.",
+      "origin": "pre-existing",
+      "status": "fixed",
+      "check": "test_only_the_task_records_are_left_out, red before the correction"
+    },
+    {
+      "id": "F4",
+      "severity": "minor",
+      "path": "README.md",
+      "line": 61,
+      "summary": "The row of the handoffs job does not say that it runs the tests of scripts/ci and of the workflow tooling.",
+      "origin": "pre-existing",
+      "status": "fixed",
+      "check": "The row names the tests; round 2 read it"
+    },
+    {
+      "id": "F5",
+      "severity": "minor",
+      "path": "CONTRIBUTING.md",
+      "line": 60,
+      "summary": "The text leaves out two limits: a change of the file mode alone and a later change to an excluded file pass.",
+      "origin": "pre-existing",
+      "status": "fixed",
+      "check": "The limits are in the text and in the docstring; round 2 read them, what is left is F20"
+    },
+    {
+      "id": "F6",
+      "severity": "minor",
+      "path": "CONTRIBUTING.md",
+      "line": 61,
+      "summary": "The check by hand before a task merge is not tied to the commit that gets merged.",
+      "origin": "pre-existing",
+      "status": "fixed",
+      "check": "The command names the checked commit; round 2 read it, what it causes is F14"
+    },
+    {
+      "id": "F7",
+      "severity": "minor",
+      "path": ".github/workflows/ci.yml",
+      "line": 283,
+      "summary": "The job does not run when a pull request opened against main is retargeted to env/dev.",
+      "origin": "pre-existing",
+      "status": "fixed",
+      "check": "The limit is in the text; round 2 read it"
+    },
+    {
+      "id": "F8",
+      "severity": "minor",
+      "path": ".github/workflows/ci.yml",
+      "line": 301,
+      "summary": "When the merge commit does not belong to the expected head, the job fails without saying why.",
+      "origin": "pre-existing",
+      "status": "fixed",
+      "check": "The job prints the reason and exits 2; round 2 read it"
+    },
+    {
+      "id": "F9",
+      "severity": "minor",
+      "path": ".github/workflows/ci.yml",
+      "line": 302,
+      "summary": "The job judges a pull request with that pull request's own copy of the check, and the limits do not say so.",
+      "origin": "pre-existing",
+      "status": "fixed",
+      "check": "The limit is in the text and in the docstring; round 2 read it, what is left is F19"
+    },
+    {
+      "id": "F10",
+      "severity": "minor",
+      "path": "scripts/ci/check_reviewed_files.py",
+      "line": 127,
+      "summary": "For a file joined by git the printed advice does not work: env/dev must be merged into the branch first.",
+      "origin": "pre-existing",
+      "status": "fixed",
+      "check": "Message and text say to merge the target branch first; round 2 read them"
+    },
+    {
+      "id": "F11",
+      "severity": "minor",
+      "path": "scripts/ci/check_reviewed_files.py",
+      "line": 101,
+      "summary": "When a change touches two review folders, a file passes if it matches the last round of either one.",
+      "origin": "pre-existing",
+      "status": "fixed",
+      "check": "test_two_reviews_that_disagree, red before the correction; what it causes is F18 and F22"
+    },
+    {
+      "id": "F12",
+      "severity": "minor",
+      "path": "scripts/ci/check_reviewed_files.py",
+      "line": 124,
+      "summary": "For a submodule the message gives a digest that no round can hold.",
+      "origin": "pre-existing",
+      "status": "fixed",
+      "check": "test_a_submodule_can_only_be_excluded, red before the correction"
+    },
+    {
+      "id": "F13",
+      "severity": "minor",
+      "path": "docs/ROADMAP.md",
+      "line": 176,
+      "summary": "The git flow of a task leaves out the check by hand before the merge (file outside the scope of this plan).",
+      "origin": "pre-existing",
+      "status": "open"
+    },
+    {
+      "id": "F14",
+      "severity": "important",
+      "path": "CONTRIBUTING.md",
+      "line": 61,
+      "summary": "The merge command gives no message: GitHub copies those of the commits into the squash, with every [skip ci], and the CI does not run on it.",
+      "origin": "correction",
+      "from": "F6",
+      "status": "open"
+    },
+    {
+      "id": "F15",
+      "severity": "important",
+      "path": "scripts/ci/check_reviewed_files.py",
+      "line": 83,
+      "summary": "A round merged earlier counts as added by this change when it is moved or copied to another path.",
+      "origin": "pre-existing",
+      "status": "open"
+    },
+    {
+      "id": "F16",
+      "severity": "important",
+      "path": "scripts/ci/check_reviewed_files.py",
+      "line": 131,
+      "summary": "A text file changed after its review passes when only its line endings changed: the digest folds CR and CRLF, also where that changes what the file does.",
+      "origin": "pre-existing",
+      "status": "open"
+    },
+    {
+      "id": "F17",
+      "severity": "minor",
+      "path": "README.md",
+      "line": 57,
+      "summary": "The table of the CI jobs has no row for changes, although it is a required check.",
+      "origin": "pre-existing",
+      "status": "open"
+    },
+    {
+      "id": "F18",
+      "severity": "minor",
+      "path": "scripts/ci/check_reviewed_files.py",
+      "line": 111,
+      "summary": "When two review folders disagree, the message is wrong and its advice does not help.",
+      "origin": "correction",
+      "from": "F11",
+      "status": "open"
+    },
+    {
+      "id": "F19",
+      "severity": "minor",
+      "path": "CONTRIBUTING.md",
+      "line": 60,
+      "summary": "The limit about a pull request that changes the check names too few files: the job in ci.yml and wflib are missing.",
+      "origin": "correction",
+      "from": "F9",
+      "status": "open"
+    },
+    {
+      "id": "F20",
+      "severity": "minor",
+      "path": "CONTRIBUTING.md",
+      "line": 60,
+      "summary": "A change of the mode alone goes unnoticed only on a file that was reviewed; the texts say always.",
+      "origin": "correction",
+      "from": "F5",
+      "status": "open"
+    },
+    {
+      "id": "F21",
+      "severity": "minor",
+      "path": "scripts/ci/test_check_reviewed_files.py",
+      "line": 214,
+      "summary": "A new test fails where the global git ignore file lists __pycache__/ or *.log.",
+      "origin": "correction",
+      "from": "F3",
+      "status": "open"
+    },
+    {
+      "id": "F22",
+      "severity": "minor",
+      "path": "scripts/ci/check_reviewed_files.py",
+      "line": 113,
+      "summary": "A file read in its present form is refused when another folder lists the same digest with reviewed false.",
+      "origin": "correction",
+      "from": "F11",
+      "status": "open"
+    },
+    {
+      "id": "F23",
+      "severity": "minor",
+      "path": "scripts/ci/check_reviewed_files.py",
+      "line": 142,
+      "summary": "The advice sends to a procedure whose start command does not list some of the refused files.",
+      "origin": "correction",
+      "from": "F1",
+      "status": "open"
+    },
+    {
+      "id": "F24",
+      "severity": "minor",
+      "path": "scripts/ci/check_reviewed_files.py",
+      "line": 131,
+      "summary": "A rename that changes only upper and lower case, reviewed on a disk that ignores case, is refused.",
+      "origin": "pre-existing",
+      "status": "open"
+    },
+    {
+      "id": "F25",
+      "severity": "minor",
+      "path": "scripts/ci/check_reviewed_files.py",
+      "line": 74,
+      "summary": "Two corrections depart from THINK decision 1 (only added rounds count; an own list of task records) and no record says so.",
+      "origin": "correction",
+      "from": "F1",
+      "status": "open"
+    },
+    {
+      "id": "F26",
+      "severity": "minor",
+      "path": "scripts/ci/check_reviewed_files.py",
+      "line": 63,
+      "summary": "The check by hand is blocked by an untracked hook-state.json, where the guard hooks are enabled.",
+      "origin": "pre-existing",
+      "status": "open"
+    },
+    {
+      "id": "F27",
+      "severity": "minor",
+      "path": "scripts/ci/test_check_reviewed_files.py",
+      "line": 216,
+      "summary": "No test covers two review folders that agree, or a change with two tasks.",
+      "origin": "correction",
+      "from": "F11",
+      "status": "open"
+    }
+  ],
+  "acceptance": null
+}

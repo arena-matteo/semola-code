@@ -1,0 +1,269 @@
+{
+  "schema_version": "2.0",
+  "task_id": "reviewed-files-check",
+  "handoff_id": "reviewed-files-check.plan.r1.approved",
+  "revision": 1,
+  "created_at": "2026-12-23T10:37:14Z",
+  "stage": "plan",
+  "producer": "Planner",
+  "consumer": "Executor",
+  "predecessor": null,
+  "intent": {
+    "objective": "Make the CI fail when a pull request into env/dev would merge a file in a form that its review did not read, and settle the minor findings G29-G36.",
+    "task_class": "substantial"
+  },
+  "scope": {
+    "allowed_paths": [
+      "scripts/ci/check_reviewed_files.py",
+      "scripts/ci/test_check_reviewed_files.py",
+      ".github/workflows/ci.yml",
+      "CONTRIBUTING.md",
+      "README.md",
+      "SECURITY.md",
+      "project-context.md",
+      "CHANGELOG.md",
+      "WORKFLOW_HANDOFFS/reviewed-files-check"
+    ],
+    "exclusions": [
+      "The app: src, src-tauri, its tests and build",
+      "Protected paths: skills/, agents/, instructions/, .githooks/",
+      "Task records of other tasks, the closed review of agent-workflow-2-2-1 and T31 included",
+      "Settings of GitHub, and the promotion to main"
+    ],
+    "constraints": [
+      "Standard library only; third-party actions pinned by SHA; read-only permissions",
+      "Merge only after every CI job is green on the last commit",
+      "No-reply identity only"
+    ]
+  },
+  "context": {
+    "facts": [
+      {
+        "id": "F1",
+        "statement": "On real history the prototype passes PR #88 and finds one file of PR #89 that no round read.",
+        "source_ref": "A1",
+        "locator": "Evidence"
+      },
+      {
+        "id": "F2",
+        "statement": "T31 passes on its own branch, but merged with env/dev three files differ from the reviewed ones.",
+        "source_ref": "A1",
+        "locator": "Evidence"
+      }
+    ],
+    "assumptions": [],
+    "blocking_unknowns": []
+  },
+  "artifacts": [
+    {
+      "id": "A1",
+      "path": "WORKFLOW_HANDOFFS/reviewed-files-check/THINK.r1.md",
+      "purpose": "Request, evidence, decisions, limits and rollback"
+    }
+  ],
+  "acceptance_criteria": [
+    {
+      "id": "AC1",
+      "condition": "THINK 1-3: the script passes on reviewed files and fails on a file changed after its last review, in no round, or not reviewed in its last form; deletions, renames, exclusions, replaced folders, record-only changes, a file joined by the merge, an out-of-date branch, uncommitted files and unreadable rounds have a test; the CI runs it on pull requests into env/dev.",
+      "verification": {
+        "kind": "command",
+        "instruction": ".venv/bin/python -m unittest discover -s scripts/ci -p 'test_*.py' && test -f scripts/ci/test_check_reviewed_files.py && grep -qF 'scripts/ci/check_reviewed_files.py' .github/workflows/ci.yml && grep -qE '^  reviewed-files:' .github/workflows/ci.yml",
+        "expected_result": "exit 0: the tests of scripts/ci pass, the new ones included, and the CI has the job",
+        "match": {
+          "exit_code": 0
+        }
+      }
+    },
+    {
+      "id": "AC2",
+      "condition": "THINK 5: the project texts describe the check with its exceptions and limits, and settle G29-G36.",
+      "verification": {
+        "kind": "command",
+        "instruction": "for f in CONTRIBUTING.md README.md project-context.md CHANGELOG.md; do grep -qF 'reviewed-files' $f || exit 1; done && grep -qF 'check_review.py pending' SECURITY.md && npx prettier --check .github/workflows/ci.yml",
+        "expected_result": "exit 0: the texts name the job, SECURITY.md names the promotion gate, ci.yml is well formatted",
+        "match": {
+          "exit_code": 0
+        }
+      }
+    },
+    {
+      "id": "AC3",
+      "condition": "THINK 4: before the review the job fails on GitHub, for the right reason.",
+      "verification": {
+        "kind": "command",
+        "instruction": "gh run view \"$(gh run list --branch chore/reviewed-files-check --workflow CI --event pull_request --commit \"$(git rev-parse HEAD)\" --limit 1 --json databaseId --jq '.[0].databaseId')\" --log-failed | grep -qE '^reviewed-files.*in no review round'",
+        "expected_result": "exit 0: on the present commit the job failed because the files are in no review round",
+        "match": {
+          "exit_code": 0
+        }
+      }
+    },
+    {
+      "id": "AC4",
+      "condition": "The work is reviewed by a separate context and recorded; important findings are settled.",
+      "verification": {
+        "kind": "command",
+        "instruction": ".venv/bin/python skills/independent-review/check_review.py check reviewed-files-check",
+        "expected_result": "exit 0: every file reviewed in its present form, no important finding open",
+        "match": {
+          "exit_code": 0
+        }
+      }
+    },
+    {
+      "id": "AC5",
+      "condition": "PR into env/dev with all jobs green, reviewed-files included, on the last commit; squash-merge.",
+      "verification": {
+        "kind": "command",
+        "instruction": "git fetch -q origin && .venv/bin/python scripts/ci/check_reviewed_files.py origin/env/dev && test \"$(gh run list --branch chore/reviewed-files-check --workflow CI --event pull_request --limit 1 --json headSha,conclusion --jq '.[0].headSha + \" \" + .[0].conclusion')\" = \"$(git rev-parse HEAD) success\"",
+        "expected_result": "exit 0: the files to merge are the reviewed ones and the latest CI run is green on the present commit",
+        "match": {
+          "exit_code": 0
+        }
+      }
+    }
+  ],
+  "approval": {
+    "status": "approved",
+    "evidence": {
+      "source_ref": "wf approve WORKFLOW_HANDOFFS/reviewed-files-check/plan.r1.json",
+      "statement": "Approvo il piano r1: controllo in CI sul risultato dell'unione, correzioni G29-G36, rischio medio",
+      "approved_revision": 1,
+      "approved_sha256": "651032ecdad436661e2eca3b715ad6b0625b1e63a3bc891732c18c7ca12ba87e",
+      "approved_by": "semola",
+      "approved_at": "2026-12-23T10:37:14Z"
+    }
+  },
+  "payload": {
+    "summary": "A script and a CI job that compare the result of the merge with the digests of the review rounds; the texts, with G29-G36; a trial that must fail on GitHub; the recorded review; CI and squash-merge into env/dev. No check by hand of the owner: the app does not change. Risk MEDIUM. Rollback: revert of the squash commit.",
+    "decision_record": "A1",
+    "risk": {
+      "level": "MEDIUM",
+      "triggers": [
+        "2-10 files (8)",
+        "Configuration of the CI"
+      ]
+    },
+    "steps": [
+      {
+        "id": "S1",
+        "action": "THINK 1-3: write the script with its tests, and the job reviewed-files in ci.yml.",
+        "paths": [
+          "scripts/ci/check_reviewed_files.py",
+          "scripts/ci/test_check_reviewed_files.py",
+          ".github/workflows/ci.yml"
+        ],
+        "depends_on": [],
+        "acceptance_refs": [
+          "AC1"
+        ],
+        "verification": {
+          "kind": "command",
+          "instruction": ".venv/bin/python -m unittest discover -s scripts/ci -p 'test_*.py' && test -f scripts/ci/test_check_reviewed_files.py && grep -qF 'scripts/ci/check_reviewed_files.py' .github/workflows/ci.yml && grep -qE '^  reviewed-files:' .github/workflows/ci.yml",
+          "expected_result": "exit 0: the tests of scripts/ci pass, the new ones included, and the CI has the job",
+          "match": {
+            "exit_code": 0
+          }
+        }
+      },
+      {
+        "id": "S2",
+        "action": "THINK 5: update the texts and settle G29-G36.",
+        "paths": [
+          "CONTRIBUTING.md",
+          "README.md",
+          "SECURITY.md",
+          "project-context.md",
+          "CHANGELOG.md"
+        ],
+        "depends_on": [
+          "S1"
+        ],
+        "acceptance_refs": [
+          "AC2"
+        ],
+        "verification": {
+          "kind": "command",
+          "instruction": "for f in CONTRIBUTING.md README.md project-context.md CHANGELOG.md; do grep -qF 'reviewed-files' $f || exit 1; done && grep -qF 'check_review.py pending' SECURITY.md && npx prettier --check .github/workflows/ci.yml",
+          "expected_result": "exit 0: the texts name the job, SECURITY.md names the promotion gate, ci.yml is well formatted",
+          "match": {
+            "exit_code": 0
+          }
+        }
+      },
+      {
+        "id": "S3",
+        "action": "THINK 4: push the branch with S1 and S2 committed and open a draft PR into env/dev; when the run ends, the job must be red because the files are in no review round.",
+        "paths": [
+          "WORKFLOW_HANDOFFS/reviewed-files-check/evidence"
+        ],
+        "depends_on": [
+          "S2"
+        ],
+        "acceptance_refs": [
+          "AC3"
+        ],
+        "verification": {
+          "kind": "command",
+          "instruction": "gh run view \"$(gh run list --branch chore/reviewed-files-check --workflow CI --event pull_request --commit \"$(git rev-parse HEAD)\" --limit 1 --json databaseId --jq '.[0].databaseId')\" --log-failed | grep -qE '^reviewed-files.*in no review round'",
+          "expected_result": "exit 0: on the present commit the job failed because the files are in no review round",
+          "match": {
+            "exit_code": 0
+          }
+        }
+      },
+      {
+        "id": "S4",
+        "action": "Independent review with /code-review on the listed files, recorded in review/, and its corrections.",
+        "paths": [
+          "scripts/ci/check_reviewed_files.py",
+          "scripts/ci/test_check_reviewed_files.py",
+          ".github/workflows/ci.yml",
+          "CONTRIBUTING.md",
+          "README.md",
+          "SECURITY.md",
+          "project-context.md",
+          "CHANGELOG.md",
+          "WORKFLOW_HANDOFFS/reviewed-files-check/review"
+        ],
+        "depends_on": [
+          "S3"
+        ],
+        "acceptance_refs": [
+          "AC4"
+        ],
+        "verification": {
+          "kind": "command",
+          "instruction": ".venv/bin/python skills/independent-review/check_review.py check reviewed-files-check",
+          "expected_result": "exit 0: every file reviewed in its present form, no important finding open",
+          "match": {
+            "exit_code": 0
+          }
+        }
+      },
+      {
+        "id": "S5",
+        "action": "Mark the PR ready with its criteria and evidence; every job green. After the report of this step close the review, push, wait for the CI on that last commit too, then squash-merge at that exact commit.",
+        "paths": [
+          "WORKFLOW_HANDOFFS/reviewed-files-check/evidence",
+          "WORKFLOW_HANDOFFS/reviewed-files-check/review"
+        ],
+        "depends_on": [
+          "S4"
+        ],
+        "acceptance_refs": [
+          "AC5"
+        ],
+        "verification": {
+          "kind": "command",
+          "instruction": "git fetch -q origin && .venv/bin/python scripts/ci/check_reviewed_files.py origin/env/dev && test \"$(gh run list --branch chore/reviewed-files-check --workflow CI --event pull_request --limit 1 --json headSha,conclusion --jq '.[0].headSha + \" \" + .[0].conclusion')\" = \"$(git rev-parse HEAD) success\"",
+          "expected_result": "exit 0: the files to merge are the reviewed ones and the latest CI run is green on the present commit",
+          "match": {
+            "exit_code": 0
+          }
+        }
+      }
+    ]
+  },
+  "next_action": "Human reviews the exact revision and approves it with `wf approve`."
+}

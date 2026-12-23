@@ -1,0 +1,20 @@
+{
+  "schema": 1,
+  "task_id": "reviewed-files-check",
+  "plan_path": "WORKFLOW_HANDOFFS/reviewed-files-check/plan.r1.approved.json",
+  "plan_sha256": "60b5d64394e6bfe1d1d8ddafbf65af45c0ed5dcf6f4557acd88722b39d1033eb",
+  "step_id": "S1",
+  "criterion_ref": "AC1",
+  "command": ".venv/bin/python -m unittest discover -s scripts/ci -p 'test_*.py' && test -f scripts/ci/test_check_reviewed_files.py && grep -qF 'scripts/ci/check_reviewed_files.py' .github/workflows/ci.yml && grep -qE '^  reviewed-files:' .github/workflows/ci.yml",
+  "cwd": ".",
+  "started_at": "2026-12-23T10:39:15Z",
+  "duration_seconds": 15.862,
+  "exit_code": 0,
+  "timed_out": false,
+  "output_tail": "...........................\n----------------------------------------------------------------------\nRan 27 tests in 15.727s\n\nOK\n",
+  "output_sha256": "12367b745cd34c920049c976daea4c0e719e8bb2a992ee68603af78860fa022d",
+  "match": {
+    "exit_code": 0
+  },
+  "match_result": true
+}

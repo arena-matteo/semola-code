@@ -1,0 +1,266 @@
+{
+  "record_version": "1.1",
+  "task_id": "reviewed-files-check",
+  "round": 3,
+  "created_at": "2026-12-23T11:18:39Z",
+  "plan": {
+    "path": "WORKFLOW_HANDOFFS/reviewed-files-check/plan.r1.approved.json",
+    "from_revision": 1
+  },
+  "reviewer": {
+    "kind": "tool",
+    "name": "code-review (medium, minor and pre-existing findings included) in a separate context"
+  },
+  "compared": "The corrections of round 2 (git diff HEAD) and the whole change of the listed files, against the approved criteria",
+  "limits": [
+    "Departures from THINK decision 1 made by the corrections of F11, F15 and F16, besides those in round 2: every folder that names a file must agree; a round equal to a merged one does not count; a text file that holds a CR is refused",
+    "F28 is minor by the reviewer, who notes that F16, judged by the wrong result alone, was important: no tracked text file holds a CR and git normalizes CRLF, so only a lone CR gets through; the owner is told"
+  ],
+  "files": [
+    {
+      "path": "CONTRIBUTING.md",
+      "sha256": "93ff7d4da6b08ab8b55cb932a7ae96cc969d5023bcb02513be82ddf6634dec6b"
+    },
+    {
+      "path": "README.md",
+      "sha256": "1b2702dfdcb27153b33173cf8a087ad6d0c2c727611d418d6d3f0b943218bc96"
+    },
+    {
+      "path": "scripts/ci/check_reviewed_files.py",
+      "sha256": "a401f8e3a5a40d741bc72efd085be5c82250e998485757221f047a123de69246"
+    },
+    {
+      "path": "scripts/ci/test_check_reviewed_files.py",
+      "sha256": "e3b99aaee0676ae3728aaa62212b430d6fdd2978af6efccc208e68108d9a801f"
+    }
+  ],
+  "excluded": [],
+  "findings": [
+    {
+      "id": "F13",
+      "severity": "minor",
+      "path": "docs/ROADMAP.md",
+      "line": 176,
+      "summary": "The git flow of a task leaves out the check by hand before the merge (file outside the scope of this plan).",
+      "origin": "pre-existing",
+      "status": "open"
+    },
+    {
+      "id": "F14",
+      "severity": "important",
+      "path": "CONTRIBUTING.md",
+      "line": 61,
+      "summary": "The merge command gives no message: GitHub copies those of the commits into the squash, with every [skip ci], and the CI does not run on it.",
+      "origin": "correction",
+      "from": "F6",
+      "status": "fixed",
+      "check": "The command gives subject and body, and the text says why; round 3 read it"
+    },
+    {
+      "id": "F15",
+      "severity": "important",
+      "path": "scripts/ci/check_reviewed_files.py",
+      "line": 83,
+      "summary": "A round merged earlier counts as added by this change when it is moved or copied to another path.",
+      "origin": "pre-existing",
+      "status": "fixed",
+      "check": "test_an_earlier_round_that_was_moved_does_not_count, red before the correction; what is left is F29"
+    },
+    {
+      "id": "F16",
+      "severity": "important",
+      "path": "scripts/ci/check_reviewed_files.py",
+      "line": 131,
+      "summary": "A text file changed after its review passes when only its line endings changed: the digest folds CR and CRLF, also where that changes what the file does.",
+      "origin": "pre-existing",
+      "status": "fixed",
+      "check": "test_line_endings_that_the_digest_does_not_see; what is left is F28"
+    },
+    {
+      "id": "F17",
+      "severity": "minor",
+      "path": "README.md",
+      "line": 57,
+      "summary": "The table of the CI jobs has no row for changes, although it is a required check.",
+      "origin": "pre-existing",
+      "status": "fixed",
+      "check": "The row is there and matches ci.yml; round 3 read it"
+    },
+    {
+      "id": "F18",
+      "severity": "minor",
+      "path": "scripts/ci/check_reviewed_files.py",
+      "line": 111,
+      "summary": "When two review folders disagree, the message is wrong and its advice does not help.",
+      "origin": "correction",
+      "from": "F11",
+      "status": "fixed",
+      "check": "test_two_reviews_that_disagree, red before the correction"
+    },
+    {
+      "id": "F19",
+      "severity": "minor",
+      "path": "CONTRIBUTING.md",
+      "line": 60,
+      "summary": "The limit about a pull request that changes the check names too few files: the job in ci.yml and wflib are missing.",
+      "origin": "correction",
+      "from": "F9",
+      "status": "fixed",
+      "check": "Text and docstring name the job and wflib; round 3 read them"
+    },
+    {
+      "id": "F20",
+      "severity": "minor",
+      "path": "CONTRIBUTING.md",
+      "line": 60,
+      "summary": "A change of the mode alone goes unnoticed only on a file that was reviewed; the texts say always.",
+      "origin": "correction",
+      "from": "F5",
+      "status": "fixed",
+      "check": "Text and docstring say a reviewed file; round 3 read them"
+    },
+    {
+      "id": "F21",
+      "severity": "minor",
+      "path": "scripts/ci/test_check_reviewed_files.py",
+      "line": 214,
+      "summary": "A new test fails where the global git ignore file lists __pycache__/ or *.log.",
+      "origin": "correction",
+      "from": "F3",
+      "status": "fixed",
+      "check": "Round 3 ran the tests with such an ignore file"
+    },
+    {
+      "id": "F22",
+      "severity": "minor",
+      "path": "scripts/ci/check_reviewed_files.py",
+      "line": 113,
+      "summary": "A file read in its present form is refused when another folder lists the same digest with reviewed false.",
+      "origin": "correction",
+      "from": "F11",
+      "status": "fixed",
+      "check": "test_two_tasks_that_agree, red before the correction"
+    },
+    {
+      "id": "F23",
+      "severity": "minor",
+      "path": "scripts/ci/check_reviewed_files.py",
+      "line": 142,
+      "summary": "The advice sends to a procedure whose start command does not list some of the refused files.",
+      "origin": "correction",
+      "from": "F1",
+      "status": "fixed",
+      "check": "Message and text name the files that start does not list; round 3 read them"
+    },
+    {
+      "id": "F24",
+      "severity": "minor",
+      "path": "scripts/ci/check_reviewed_files.py",
+      "line": 131,
+      "summary": "A rename that changes only upper and lower case, reviewed on a disk that ignores case, is refused.",
+      "origin": "pre-existing",
+      "status": "open"
+    },
+    {
+      "id": "F25",
+      "severity": "minor",
+      "path": "scripts/ci/check_reviewed_files.py",
+      "line": 74,
+      "summary": "Two corrections depart from THINK decision 1 (only added rounds count; an own list of task records) and no record says so.",
+      "origin": "correction",
+      "from": "F1",
+      "status": "fixed",
+      "check": "The limits of rounds 2 and 3 record the departures"
+    },
+    {
+      "id": "F26",
+      "severity": "minor",
+      "path": "scripts/ci/check_reviewed_files.py",
+      "line": 63,
+      "summary": "The check by hand is blocked by an untracked hook-state.json, where the guard hooks are enabled.",
+      "origin": "pre-existing",
+      "status": "open"
+    },
+    {
+      "id": "F27",
+      "severity": "minor",
+      "path": "scripts/ci/test_check_reviewed_files.py",
+      "line": 216,
+      "summary": "No test covers two review folders that agree, or a change with two tasks.",
+      "origin": "correction",
+      "from": "F11",
+      "status": "fixed",
+      "check": "test_two_tasks_that_agree covers two folders that agree and two tasks"
+    },
+    {
+      "id": "F28",
+      "severity": "minor",
+      "path": "scripts/ci/check_reviewed_files.py",
+      "line": 155,
+      "summary": "A text file reviewed with a lone CR and then changed to LF passes without a new review, and the advice of the check leads there.",
+      "origin": "correction",
+      "from": "F16",
+      "status": "open"
+    },
+    {
+      "id": "F29",
+      "severity": "minor",
+      "path": "scripts/ci/check_reviewed_files.py",
+      "line": 84,
+      "summary": "A round merged earlier still counts as new when it is moved and edited at the same time.",
+      "origin": "correction",
+      "from": "F15",
+      "status": "open"
+    },
+    {
+      "id": "F30",
+      "severity": "minor",
+      "path": "scripts/ci/check_reviewed_files.py",
+      "line": 71,
+      "summary": "A changed submodule commit is not seen when .gitmodules sets ignore = all for it.",
+      "origin": "pre-existing",
+      "status": "open"
+    },
+    {
+      "id": "F31",
+      "severity": "minor",
+      "path": "WORKFLOW_HANDOFFS/reviewed-files-check/review/review.r2.json",
+      "line": 17,
+      "summary": "The recorded departures from THINK decision 1 leave out those of F11, F15 and F16.",
+      "origin": "correction",
+      "from": "F25",
+      "status": "open"
+    },
+    {
+      "id": "F32",
+      "severity": "minor",
+      "path": "CONTRIBUTING.md",
+      "line": 59,
+      "summary": "The text does not say that the job refuses every changed text file that holds a carriage return.",
+      "origin": "correction",
+      "from": "F16",
+      "status": "open"
+    },
+    {
+      "id": "F33",
+      "severity": "minor",
+      "path": "scripts/ci/check_reviewed_files.py",
+      "line": 161,
+      "summary": "The closing message does not fit a change without a review, nor a file refused only for its carriage returns.",
+      "origin": "correction",
+      "from": "F18",
+      "status": "open"
+    },
+    {
+      "id": "F34",
+      "severity": "minor",
+      "path": "scripts/ci/check_reviewed_files.py",
+      "line": 154,
+      "summary": "A symbolic link whose target name holds a CR is refused with a wrong reason.",
+      "origin": "correction",
+      "from": "F16",
+      "status": "open"
+    }
+  ],
+  "acceptance": null
+}

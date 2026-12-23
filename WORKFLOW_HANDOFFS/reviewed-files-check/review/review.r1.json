@@ -1,0 +1,173 @@
+{
+  "record_version": "1.1",
+  "task_id": "reviewed-files-check",
+  "round": 1,
+  "created_at": "2026-12-23T11:08:39Z",
+  "plan": {
+    "path": "WORKFLOW_HANDOFFS/reviewed-files-check/plan.r1.approved.json",
+    "from_revision": 1
+  },
+  "reviewer": {
+    "kind": "tool",
+    "name": "code-review (medium, minor and pre-existing findings included) in a separate context"
+  },
+  "compared": "What git diff origin/env/dev...HEAD changes in the listed files, against the approved criteria",
+  "limits": [
+    "The reviewer marked F4 as pre-existing without a severity: recorded as minor"
+  ],
+  "files": [
+    {
+      "path": ".github/workflows/ci.yml",
+      "sha256": "e9f9e4393d5cbe575c8118770ed2171d40c13789753a4fda33428ef1d5a13a79"
+    },
+    {
+      "path": "CHANGELOG.md",
+      "sha256": "9ac136f4bdaa66c81829c2feff3a46943835d5e0817271d4e6c606301fadae8f"
+    },
+    {
+      "path": "CONTRIBUTING.md",
+      "sha256": "b6dd7612122ffae7756a3062e5d4527e9d50b2b4358d0eab55d8671a994de9cd"
+    },
+    {
+      "path": "README.md",
+      "sha256": "74ac3209507ded7d2a5feb3c47f743499ad2b591ef08907c705f8c95b7c39f0c"
+    },
+    {
+      "path": "SECURITY.md",
+      "sha256": "c962a533053342313e9f9b0df44e72103e36537f2c0d198e8bd1465610f82300"
+    },
+    {
+      "path": "project-context.md",
+      "sha256": "4a57572ed54b942d53d440fc84b9dd2c9626c4bb5c0c71c2eff03b44b67ad39d"
+    },
+    {
+      "path": "scripts/ci/check_reviewed_files.py",
+      "sha256": "2353e3b07b767b4ca60e54a4429c01ee0abf9857a276f88acaaa6fde0a9759d3"
+    },
+    {
+      "path": "scripts/ci/test_check_reviewed_files.py",
+      "sha256": "bec4b2fa56b49e6f14c43f053d5e4074c02ab77c76025ab3ca02d589897c65db"
+    }
+  ],
+  "excluded": [],
+  "findings": [
+    {
+      "id": "F1",
+      "severity": "important",
+      "path": "scripts/ci/check_reviewed_files.py",
+      "line": 90,
+      "summary": "A file can pass on a round of an earlier, already merged change of the same task: every round of the folder is replayed, not only those of this change.",
+      "origin": "pre-existing",
+      "status": "open"
+    },
+    {
+      "id": "F2",
+      "severity": "important",
+      "path": "scripts/ci/check_reviewed_files.py",
+      "line": 93,
+      "summary": "An exclusion written for an earlier, merged change keeps exempting the file in every later change that adds a round to the same folder.",
+      "origin": "pre-existing",
+      "status": "open"
+    },
+    {
+      "id": "F3",
+      "severity": "important",
+      "path": "scripts/ci/check_reviewed_files.py",
+      "line": 112,
+      "summary": "Committed files in a __pycache__ folder and the hook state files are dropped without a word, while the texts name only the task records.",
+      "origin": "pre-existing",
+      "status": "open"
+    },
+    {
+      "id": "F4",
+      "severity": "minor",
+      "path": "README.md",
+      "line": 61,
+      "summary": "The row of the handoffs job does not say that it runs the tests of scripts/ci and of the workflow tooling.",
+      "origin": "pre-existing",
+      "status": "open"
+    },
+    {
+      "id": "F5",
+      "severity": "minor",
+      "path": "CONTRIBUTING.md",
+      "line": 60,
+      "summary": "The text leaves out two limits: a change of the file mode alone and a later change to an excluded file pass.",
+      "origin": "pre-existing",
+      "status": "open"
+    },
+    {
+      "id": "F6",
+      "severity": "minor",
+      "path": "CONTRIBUTING.md",
+      "line": 61,
+      "summary": "The check by hand before a task merge is not tied to the commit that gets merged.",
+      "origin": "pre-existing",
+      "status": "open"
+    },
+    {
+      "id": "F7",
+      "severity": "minor",
+      "path": ".github/workflows/ci.yml",
+      "line": 283,
+      "summary": "The job does not run when a pull request opened against main is retargeted to env/dev.",
+      "origin": "pre-existing",
+      "status": "open"
+    },
+    {
+      "id": "F8",
+      "severity": "minor",
+      "path": ".github/workflows/ci.yml",
+      "line": 301,
+      "summary": "When the merge commit does not belong to the expected head, the job fails without saying why.",
+      "origin": "pre-existing",
+      "status": "open"
+    },
+    {
+      "id": "F9",
+      "severity": "minor",
+      "path": ".github/workflows/ci.yml",
+      "line": 302,
+      "summary": "The job judges a pull request with that pull request's own copy of the check, and the limits do not say so.",
+      "origin": "pre-existing",
+      "status": "open"
+    },
+    {
+      "id": "F10",
+      "severity": "minor",
+      "path": "scripts/ci/check_reviewed_files.py",
+      "line": 127,
+      "summary": "For a file joined by git the printed advice does not work: env/dev must be merged into the branch first.",
+      "origin": "pre-existing",
+      "status": "open"
+    },
+    {
+      "id": "F11",
+      "severity": "minor",
+      "path": "scripts/ci/check_reviewed_files.py",
+      "line": 101,
+      "summary": "When a change touches two review folders, a file passes if it matches the last round of either one.",
+      "origin": "pre-existing",
+      "status": "open"
+    },
+    {
+      "id": "F12",
+      "severity": "minor",
+      "path": "scripts/ci/check_reviewed_files.py",
+      "line": 124,
+      "summary": "For a submodule the message gives a digest that no round can hold.",
+      "origin": "pre-existing",
+      "status": "open"
+    },
+    {
+      "id": "F13",
+      "severity": "minor",
+      "path": "docs/ROADMAP.md",
+      "line": 176,
+      "summary": "The git flow of a task leaves out the check by hand before the merge (file outside the scope of this plan).",
+      "origin": "pre-existing",
+      "status": "open"
+    }
+  ],
+  "acceptance": null
+}

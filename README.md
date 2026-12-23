@@ -56,9 +56,11 @@ GitHub Actions runs `.github/workflows/ci.yml` on every pull request to `main` o
 
 | Job | What it does | Runs on |
 | --- | --- | --- |
+| `changes` | looks at which files a pull request changes: with records and documentation alone, `verify` runs on Ubuntu only | Ubuntu 22.04 |
 | `verify (<os>)` | `npm ci`, `npm run verify`, then a debug build (`npm run tauri build -- --debug --no-bundle`); on Ubuntu also the explorer and terminal end-to-end checks (`scripts/e2e/explorer.py`, `scripts/e2e/terminal.py --keys` and `--input`, under Xvfb) and their tests; on Windows and macOS the terminal check with `--input` | pull requests and manual runs: Ubuntu 22.04, Windows, macOS; pushes to `main` or `env/dev`: Ubuntu 22.04 only |
 | `msrv` | `cargo check` with Rust 1.94, the declared minimum | Ubuntu 22.04 |
-| `handoffs` | validates the workflow handoffs added or changed in the run (`scripts/ci/validate_changed_handoffs.py`) | Ubuntu 22.04 |
+| `handoffs` | validates the workflow handoffs added or changed in the run (`scripts/ci/validate_changed_handoffs.py`); also runs the tests of `scripts/ci`, of the workflow tooling and of the change certifier | Ubuntu 22.04 |
+| `reviewed-files` | compares the files to merge with the ones that the review of the pull request read (`scripts/ci/check_reviewed_files.py`; [CONTRIBUTING.md](CONTRIBUTING.md#branches)) | pull requests to `env/dev`: Ubuntu 22.04 |
 | `actionlint` | checks the workflow files | Ubuntu 22.04 |
 | `perf (linux)` | release build, packages, then `npm run perf:check` on the tar.gz binary under Xvfb (budgets in [docs/PERFORMANCE.md](docs/PERFORMANCE.md); warnings only for now) | pushes to `main` and manual runs: Ubuntu 22.04 |
 
@@ -70,11 +72,11 @@ GitHub Actions runs `.github/workflows/ci.yml` on every pull request to `main` o
 
 **Cost.** Since 2026-12-11 the repository is public, so runs on GitHub's standard runners cost no Actions minutes. Before, a full pull-request run cost about 55 billed minutes, mostly Windows, and the quota ran out until 2027-01-01; while it was out, every CI job was reproduced locally and merges were recorded as owner exceptions. Pushes still run Linux only, to keep runs short.
 
-**Merge rule.** A pull request is merged only after its CI run is green: task pull requests into `env/dev` by squash, promotions `env/dev` → `main` by a merge commit. A promotion is merged only if `check_review.py pending` finds no deferred or unsettled review finding on the commit to merge ([CONTRIBUTING.md](CONTRIBUTING.md), Branches). GitHub protects `main` and `env/dev` (pull request required, no force push, no deletion); it also requires the checks `changes`, `actionlint`, `handoffs`, `msrv` and `verify (ubuntu-22.04)`, except for administrators. A green run on Windows and macOS is a working rule.
+**Merge rule.** A pull request is merged only after its CI run is green: task pull requests into `env/dev` by squash, promotions `env/dev` → `main` by a merge commit. A promotion is merged only if `check_review.py pending` finds no deferred or unsettled review finding on the commit to merge ([CONTRIBUTING.md](CONTRIBUTING.md), Branches). GitHub protects `main` and `env/dev` (pull request required, no force push, no deletion); it also requires the checks `changes`, `actionlint`, `handoffs`, `msrv` and `verify (ubuntu-22.04)`. It does not enforce them on administrators, so nothing stops the owner, who is one, from merging without them: for the owner every check is a working rule. For everyone, green runs on Windows and macOS and of `reviewed-files` are working rules too.
 
 The release workflow also measures each package on its own OS (see [docs/PERFORMANCE.md](docs/PERFORMANCE.md)). To measure locally: `pip install psutil==7.2.2`, a release build, then `npm run perf:check -- -- src-tauri/target/release/semola-code`.
 
-To run CI by hand on a branch, use the Actions tab ("Run workflow"), or `gh workflow run CI --ref <branch>`. Commits that only record workflow files may carry `[skip ci]` in their message.
+To run CI by hand on a branch, use the Actions tab ("Run workflow"), or `gh workflow run CI --ref <branch>`. Commits that only record workflow files may carry `[skip ci]` in their message, but never the last commit of a pull request nor the message of a squash merge: GitHub would not run the CI there, and the required checks would be missing.
 
 ## Workbench
 
