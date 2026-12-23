@@ -1,0 +1,180 @@
+{
+  "record_version": "1.1",
+  "task_id": "agent-workflow-2-2-1",
+  "round": 1,
+  "created_at": "2026-12-23T08:16:46Z",
+  "plan": {
+    "path": "WORKFLOW_HANDOFFS/agent-workflow-2-2-1/plan.r1.approved.json",
+    "from_revision": 1
+  },
+  "reviewer": {
+    "kind": "tool",
+    "name": "code-review (medium) in a separate context"
+  },
+  "compared": "The changes since env/dev of project-context.md, CONTRIBUTING.md, README.md, docs/ROADMAP.md, CHANGELOG.md and .agent-workflow/install.json, plus .agent-workflow/review.json, against the installed method; the 26 files of the method and of its documentation compared byte by byte with tag v2.2.1",
+  "limits": [
+    "The files of the method and of its documentation were only compared with the tag: they were reviewed in agent-workflow",
+    ".agent-workflow/base.zip and upgrade-report.md, written by wf upgrade, were not read; doctor finds every installed file unmodified"
+  ],
+  "files": [
+    {
+      "path": ".agent-workflow/base.zip",
+      "sha256": "b4d15c9052ed41afee733197dd54961e4808778a7f12dc4543b195be2b9f363c"
+    },
+    {
+      "path": ".agent-workflow/install.json",
+      "sha256": "d19d0a4fa5faefe491ee0c75f56c299f0ca1fdbaa352455f129880ffc2684a14"
+    },
+    {
+      "path": ".agent-workflow/upgrade-report.md",
+      "sha256": "a6a7de5d0b2c590edbd33c628159f37cb69de1f671193a3dc4dfe44291d83c3b"
+    },
+    {
+      "path": "CHANGELOG.md",
+      "sha256": "ac2317a35acba9bfb97c967894f53c86129858698efbd95e0f492e3ab1e0dd7b"
+    },
+    {
+      "path": "CONTRIBUTING.md",
+      "sha256": "2a0483d235b89fddc18e1c340c9d15a9aa7b017f35865a897b6178d990a226de"
+    },
+    {
+      "path": "README.md",
+      "sha256": "b1f3cd7ad802aaceb60a085aa07534b580a06a1930cba1aa34b9b97fbe282b75"
+    },
+    {
+      "path": "agent-workflow-docs/ADOPTION_GUIDE.md",
+      "sha256": "28153bde95540f031f779d52eece65e5e8dce5b601e4a9d365de31496adf761c"
+    },
+    {
+      "path": "agent-workflow-docs/ARCHITECTURE.md",
+      "sha256": "721e4ab8e93c08c7e3f40915b2be8338488c3d0bb51a0f3fdec75fe7fb2dae6d"
+    },
+    {
+      "path": "agent-workflow-docs/CHANGELOG.md",
+      "sha256": "c503e61f13f14662891123612f70550200700cbd8921081201412d3a3aa53d69"
+    },
+    {
+      "path": "agent-workflow-docs/INDEX.md",
+      "sha256": "88ed5cf7e41ff7f8856a123a18ba2c5671510118507d1ea02005ac3d42aa2e75"
+    },
+    {
+      "path": "agent-workflow-docs/QUICKSTART.md",
+      "sha256": "e444e350dca103d696129779a57d0b2734f4d2e722d9564a4ff50b56b3b66267"
+    },
+    {
+      "path": "agent-workflow-docs/README.md",
+      "sha256": "a4c693eadfb9a15d7d69dd2a65126baa44ca7ad52d2ca7b8bc806bfaf91c5ac1"
+    },
+    {
+      "path": "agent-workflow-docs/UPGRADE_GUIDE.md",
+      "sha256": "78c685748919089f59d53788b0843c5d54e9a7d2367f815936cd2b1fc3a515f8"
+    },
+    {
+      "path": "agent-workflow-docs/VERSION",
+      "sha256": "fe650098093fad42070e8a2cacfb216a6c416af57bd26dd6ff479fef69f8bc71"
+    },
+    {
+      "path": "agent-workflow-docs/docs/USER_GUIDE.md",
+      "sha256": "97d94da5938fca9ed2f806857326cfa9330bde2e759ab6b90eace19dff7feeb1"
+    },
+    {
+      "path": "agent-workflow-docs/project-context.example.md",
+      "sha256": "1564f42f50f1010d93a7141f239a4b48c3b1148fad6a0b4e022ae6803e2e9437"
+    },
+    {
+      "path": "agents/executor.agent.md",
+      "sha256": "4c4ce08aa03dcae3d829d5e219f605793973c06c4002996ef9d30b4f99a85a98"
+    },
+    {
+      "path": "agents/planner.agent.md",
+      "sha256": "4b12cab2670d00302de6b1482ff6e254d607767d12e94d18090717aaa973d204"
+    },
+    {
+      "path": "docs/ROADMAP.md",
+      "sha256": "267af8b2e03180b8dabac307b7cd6ca9882bde32f7182b12daf58aeff0bb8752"
+    },
+    {
+      "path": "project-context.md",
+      "sha256": "25b325b67e6e3fbbbbb527c3e601ca2fb80cc498f2cb5a525622c05542cbfef7"
+    },
+    {
+      "path": "skills/adoption-upgrade/SKILL.md",
+      "sha256": "fbbd7a4a20feedd972836b0c85561676521a9a4706b7ac45f0de7ed23516588a"
+    },
+    {
+      "path": "skills/agent-workflow/SKILL.md",
+      "sha256": "9da9579f599d4a27cad4af949246c153d9e04906de784d0aa9dc5a52d68c6542"
+    },
+    {
+      "path": "skills/agent-workflow/references/validation.md",
+      "sha256": "488b280884315e69035c4111bfd31c9212b72bf6443c05da45fd9dca9c0bcc56"
+    },
+    {
+      "path": "skills/agent-workflow/tests/test_check_review.py",
+      "sha256": "2a85f3e526572ff78f410e95f135dcc6c4dcbc66cf5f8f0da71fd5e0accdee4b"
+    },
+    {
+      "path": "skills/agent-workflow/tests/test_install.py",
+      "sha256": "854cda67c6e4ae323c3d86617e0884320b5fbf9ad12a7f63ba8d3addb19511c4"
+    },
+    {
+      "path": "skills/agent-workflow/wflib/inst_plan.py",
+      "sha256": "da5b7a3947b7370a07f673d632e8eecc5fc927077c17873877148ab50ac75626"
+    },
+    {
+      "path": "skills/agent-workflow/wflib/install.py",
+      "sha256": "3b425a1ef181289749a68d081bc46c5256140672f2c88ec81eedb2a0fab865e1"
+    },
+    {
+      "path": "skills/approval-gate/SKILL.md",
+      "sha256": "af5d87e9d1c551570c6ea71da47a38a5c1ccd6b61428bff4d9d628eabd2db8ef"
+    },
+    {
+      "path": "skills/create-plan/SKILL.md",
+      "sha256": "45fb9350d7ed6e73974bcbc38492aeef9b453dea7e962703eb2725798590e048"
+    },
+    {
+      "path": "skills/independent-review/SKILL.md",
+      "sha256": "f05e44677be388c6c945e82cd38b53b9ee66fd20ae3160a1ff4379a052c22a29"
+    },
+    {
+      "path": "skills/independent-review/check_review.py",
+      "sha256": "98b9b971f8332b42e6199eed57701b5c21830f03f7f99146d46828362738d7dd"
+    },
+    {
+      "path": "skills/independent-review/review-record.example.json",
+      "sha256": "0dff759a8c2c8a03974a6d59388cee1b8da97d5e1031f067d1e9b19b1a9d98de"
+    }
+  ],
+  "excluded": [],
+  "findings": [
+    {
+      "id": "G1",
+      "severity": "important",
+      "path": "CONTRIBUTING.md",
+      "line": 75,
+      "summary": "Rule 7 sends a deferred finding to a GitHub issue without an exception for security, while this repository is public and security problems are never reported in a public issue.",
+      "origin": "pre-existing",
+      "status": "open"
+    },
+    {
+      "id": "G2",
+      "severity": "important",
+      "path": "CONTRIBUTING.md",
+      "line": 60,
+      "summary": "A hotfix reaches main without the promotion gate, so a deferred finding can reach PROD.",
+      "origin": "pre-existing",
+      "status": "open"
+    },
+    {
+      "id": "G3",
+      "severity": "important",
+      "path": "CONTRIBUTING.md",
+      "line": 59,
+      "summary": "The gate runs before the promotion pull request is opened, not on the commit that is merged: work merged into env/dev meanwhile is promoted without it.",
+      "origin": "pre-existing",
+      "status": "open"
+    }
+  ],
+  "acceptance": null
+}

@@ -1,0 +1,188 @@
+{
+  "record_version": "1.1",
+  "task_id": "agent-workflow-2-2-1",
+  "round": 6,
+  "created_at": "2026-12-23T09:36:46Z",
+  "plan": {
+    "path": "WORKFLOW_HANDOFFS/agent-workflow-2-2-1/plan.r1.approved.json",
+    "from_revision": 1
+  },
+  "reviewer": {
+    "kind": "tool",
+    "name": "code-review (medium, minor and pre-existing findings included) in a separate context"
+  },
+  "compared": "The corrections up to round 5 in CONTRIBUTING.md, against the installed method, SECURITY.md, .githooks and the other project texts",
+  "limits": [],
+  "files": [
+    {
+      "path": "CONTRIBUTING.md",
+      "sha256": "76f3ec51c16951624cb05b22bbb7c3ba638b8707ddb04e46969aedf7667dc501"
+    }
+  ],
+  "excluded": [],
+  "findings": [
+    {
+      "id": "G13",
+      "severity": "important",
+      "path": "CONTRIBUTING.md",
+      "line": 58,
+      "summary": "The task pull request rules do not ask for a check on the merged commit nor for a new round after the closing: a reviewed file changed after close reaches env/dev, and then main, unreviewed.",
+      "origin": "pre-existing",
+      "status": "fixed",
+      "check": "The rule asks for a new round after a change that follows the closing; round 6 read it. How that round can still miss the file is G20"
+    },
+    {
+      "id": "G14",
+      "severity": "minor",
+      "path": "CONTRIBUTING.md",
+      "line": 59,
+      "summary": "The fast-forward command pushes the local main, which may be missing or old; it fails without harm.",
+      "origin": "pre-existing",
+      "status": "fixed",
+      "check": "The command fetches and pushes origin/main; round 6 read it"
+    },
+    {
+      "id": "G15",
+      "severity": "minor",
+      "path": "CONTRIBUTING.md",
+      "line": 59,
+      "summary": "The prescribed title of a promotion uses the type release, which the commit convention does not allow.",
+      "origin": "pre-existing",
+      "status": "fixed",
+      "check": "chore(release) is a type that .githooks/commit-msg allows"
+    },
+    {
+      "id": "G16",
+      "severity": "minor",
+      "path": "CONTRIBUTING.md",
+      "line": 59,
+      "summary": "The merge command of a promotion names neither the pull request nor the checked commit.",
+      "origin": "correction",
+      "from": "G11",
+      "status": "fixed",
+      "check": "The command names the pull request and the head commit; gh pr merge --help lists --match-head-commit"
+    },
+    {
+      "id": "G17",
+      "severity": "minor",
+      "path": "CONTRIBUTING.md",
+      "line": 61,
+      "summary": "The reason for suspending hotfixes names only unreviewed work, while the rounds found other gaps too.",
+      "origin": "correction",
+      "from": "G10",
+      "status": "fixed",
+      "check": "The reason names every kind of gap found; round 6 read it"
+    },
+    {
+      "id": "G18",
+      "severity": "minor",
+      "path": "CONTRIBUTING.md",
+      "line": 62,
+      "summary": "The cost of having no hotfixes does not mention a security fix, visible in env/dev while the promotion waits.",
+      "origin": "correction",
+      "from": "G10",
+      "status": "fixed",
+      "check": "The cost for security fixes is stated; its wrong moment is G21"
+    },
+    {
+      "id": "G19",
+      "severity": "minor",
+      "path": "CONTRIBUTING.md",
+      "line": 63,
+      "summary": "The text does not say that the work to bring hotfixes back must itself be promoted before it can be used.",
+      "origin": "correction",
+      "from": "G10",
+      "status": "fixed",
+      "check": "The text says that the way back needs a promotion; round 6 read it"
+    },
+    {
+      "id": "G20",
+      "severity": "important",
+      "path": "CONTRIBUTING.md",
+      "line": 59,
+      "summary": "The rule for a change after the closing can still let a file through unreviewed: if the change is committed before the new step, the new round does not list the file and the check passes.",
+      "origin": "correction",
+      "from": "G13",
+      "status": "open"
+    },
+    {
+      "id": "G21",
+      "severity": "important",
+      "path": "CONTRIBUTING.md",
+      "line": 65,
+      "summary": "The text says that a security fix is public once in env/dev, while it is public from the first push of its branch, so its advice comes too late.",
+      "origin": "correction",
+      "from": "G18",
+      "status": "open"
+    },
+    {
+      "id": "G22",
+      "severity": "minor",
+      "path": "CONTRIBUTING.md",
+      "line": 62,
+      "summary": "The text does not say what to do when env/dev moves between the merge of a promotion and the fast-forward.",
+      "origin": "pre-existing",
+      "status": "open"
+    },
+    {
+      "id": "G23",
+      "severity": "minor",
+      "path": "README.md",
+      "line": 73,
+      "summary": "README says that a green run is not a required check, while GitHub requires some checks.",
+      "origin": "pre-existing",
+      "status": "open"
+    },
+    {
+      "id": "G24",
+      "severity": "minor",
+      "path": "CONTRIBUTING.md",
+      "line": 61,
+      "summary": "The commit that was checked is ambiguous: the closing record makes a new head that CI has not run on.",
+      "origin": "correction",
+      "from": "G13",
+      "status": "open"
+    },
+    {
+      "id": "G25",
+      "severity": "minor",
+      "path": "CONTRIBUTING.md",
+      "line": 61,
+      "summary": "--match-head-commit protects the head only, not a move of env/dev.",
+      "origin": "correction",
+      "from": "G13",
+      "status": "open"
+    },
+    {
+      "id": "G26",
+      "severity": "minor",
+      "path": "CONTRIBUTING.md",
+      "line": 65,
+      "summary": "For a security fix the text stops at the promotion, while users need a release.",
+      "origin": "correction",
+      "from": "G18",
+      "status": "open"
+    },
+    {
+      "id": "G27",
+      "severity": "minor",
+      "path": "project-context.md",
+      "line": 52,
+      "summary": "The rules on closing and merging are only in CONTRIBUTING.md.",
+      "origin": "correction",
+      "from": "G13",
+      "status": "open"
+    },
+    {
+      "id": "G28",
+      "severity": "minor",
+      "path": "CONTRIBUTING.md",
+      "line": 81,
+      "summary": "Rule 7 does not say where the fix goes when a review finds a security problem in work delivered earlier.",
+      "origin": "correction",
+      "from": "G1",
+      "status": "open"
+    }
+  ],
+  "acceptance": null
+}
