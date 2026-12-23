@@ -1,0 +1,217 @@
+{
+  "record_version": "1.1",
+  "task_id": "agent-workflow-2-2-1",
+  "round": 7,
+  "created_at": "2026-12-23T09:53:46Z",
+  "plan": {
+    "path": "WORKFLOW_HANDOFFS/agent-workflow-2-2-1/plan.r1.approved.json",
+    "from_revision": 1
+  },
+  "reviewer": {
+    "kind": "tool",
+    "name": "code-review (medium, minor and pre-existing findings included) in a separate context"
+  },
+  "compared": "The corrections up to round 6 in the three listed files, against the installed method, SECURITY.md, .githooks, docs/ROADMAP.md and CHANGELOG.md",
+  "limits": [
+    "The reviewer marked G29-G32 as pre-existing without a severity: the Executor recorded them as minor, because none is a wrong result of this work or stops it; the owner is told"
+  ],
+  "files": [
+    {
+      "path": "CONTRIBUTING.md",
+      "sha256": "5809aca408f2e0f1d4409e64c421b737638b07d16838021e2f597811ebb4b07f"
+    },
+    {
+      "path": "README.md",
+      "sha256": "521feb1133fec0ad7a43e75c16ba1682582454bcd66bb1e3eb9aabebd026a86b"
+    },
+    {
+      "path": "project-context.md",
+      "sha256": "8ecaf10576fd4d6c72a86614d9e1b96573780b683b5935dc59ec00480cae738d"
+    }
+  ],
+  "excluded": [],
+  "findings": [
+    {
+      "id": "G20",
+      "severity": "important",
+      "path": "CONTRIBUTING.md",
+      "line": 59,
+      "summary": "The rule for a change after the closing can still let a file through unreviewed: if the change is committed before the new step, the new round does not list the file and the check passes.",
+      "origin": "correction",
+      "from": "G13",
+      "status": "fixed",
+      "check": "The manual procedure is gone; the text states the principle and the limit, with the link to agent-workflow#20; round 7 read it"
+    },
+    {
+      "id": "G21",
+      "severity": "important",
+      "path": "CONTRIBUTING.md",
+      "line": 65,
+      "summary": "The text says that a security fix is public once in env/dev, while it is public from the first push of its branch, so its advice comes too late.",
+      "origin": "correction",
+      "from": "G18",
+      "status": "fixed",
+      "check": "The text says public from the first push of the branch and points to SECURITY.md; round 7 read it"
+    },
+    {
+      "id": "G22",
+      "severity": "minor",
+      "path": "CONTRIBUTING.md",
+      "line": 62,
+      "summary": "The text does not say what to do when env/dev moves between the merge of a promotion and the fast-forward.",
+      "origin": "pre-existing",
+      "status": "fixed",
+      "check": "The text says never to force and that the next promotion joins the histories; round 7 read it"
+    },
+    {
+      "id": "G23",
+      "severity": "minor",
+      "path": "README.md",
+      "line": 73,
+      "summary": "README says that a green run is not a required check, while GitHub requires some checks.",
+      "origin": "pre-existing",
+      "status": "fixed",
+      "check": "gh api repos/arena-matteo/semola-code/branches/<main and env/dev> lists the five checks, enforcement non_admins"
+    },
+    {
+      "id": "G24",
+      "severity": "minor",
+      "path": "CONTRIBUTING.md",
+      "line": 61,
+      "summary": "The commit that was checked is ambiguous: the closing record makes a new head that CI has not run on.",
+      "origin": "correction",
+      "from": "G13",
+      "status": "fixed",
+      "check": "The ambiguous sentence is gone"
+    },
+    {
+      "id": "G25",
+      "severity": "minor",
+      "path": "CONTRIBUTING.md",
+      "line": 61,
+      "summary": "--match-head-commit protects the head only, not a move of env/dev.",
+      "origin": "correction",
+      "from": "G13",
+      "status": "fixed",
+      "check": "The merge command of a task is gone, with its implied guarantee"
+    },
+    {
+      "id": "G26",
+      "severity": "minor",
+      "path": "CONTRIBUTING.md",
+      "line": 65,
+      "summary": "For a security fix the text stops at the promotion, while users need a release.",
+      "origin": "correction",
+      "from": "G18",
+      "status": "fixed",
+      "check": "The advice is gone; SECURITY.md ends with a release"
+    },
+    {
+      "id": "G27",
+      "severity": "minor",
+      "path": "project-context.md",
+      "line": 52,
+      "summary": "The rules on closing and merging are only in CONTRIBUTING.md.",
+      "origin": "correction",
+      "from": "G13",
+      "status": "fixed",
+      "check": "project-context.md states the principle; round 7 read it"
+    },
+    {
+      "id": "G28",
+      "severity": "minor",
+      "path": "CONTRIBUTING.md",
+      "line": 81,
+      "summary": "Rule 7 does not say where the fix goes when a review finds a security problem in work delivered earlier.",
+      "origin": "correction",
+      "from": "G1",
+      "status": "fixed",
+      "check": "Rule 7 names its own task and rule 5; round 7 read it"
+    },
+    {
+      "id": "G29",
+      "severity": "minor",
+      "path": "README.md",
+      "line": 77,
+      "summary": "[skip ci] is allowed on record commits, but as the last commit of a pull request, or in a squash message, it stops the required CI.",
+      "origin": "pre-existing",
+      "status": "open"
+    },
+    {
+      "id": "G30",
+      "severity": "minor",
+      "path": "SECURITY.md",
+      "line": 18,
+      "summary": "SECURITY.md does not mention that the branch of a fix is public at once, nor the promotion and its gate before the release.",
+      "origin": "pre-existing",
+      "status": "open"
+    },
+    {
+      "id": "G31",
+      "severity": "minor",
+      "path": "CONTRIBUTING.md",
+      "line": 65,
+      "summary": "The list of the protections of GitHub leaves out the required checks that README names.",
+      "origin": "pre-existing",
+      "status": "open"
+    },
+    {
+      "id": "G32",
+      "severity": "minor",
+      "path": "CONTRIBUTING.md",
+      "line": 60,
+      "summary": "The text does not say that pending leaves out the minor findings still open.",
+      "origin": "pre-existing",
+      "status": "open"
+    },
+    {
+      "id": "G33",
+      "severity": "minor",
+      "path": "CONTRIBUTING.md",
+      "line": 59,
+      "summary": "Every file is merged as reviewed does not name the exceptions: task records and files excluded with a reason.",
+      "origin": "correction",
+      "from": "G20",
+      "status": "open"
+    },
+    {
+      "id": "G34",
+      "severity": "minor",
+      "path": "README.md",
+      "line": 73,
+      "summary": "The required checks do not stop the owner, who is an administrator: the text says it only in general.",
+      "origin": "correction",
+      "from": "G23",
+      "status": "open"
+    },
+    {
+      "id": "G35",
+      "severity": "minor",
+      "path": "CONTRIBUTING.md",
+      "line": 59,
+      "summary": "The text names only changes after the closing, while the method also misses edits made outside a step before it.",
+      "origin": "correction",
+      "from": "G20",
+      "status": "open"
+    },
+    {
+      "id": "G36",
+      "severity": "minor",
+      "path": "project-context.md",
+      "line": 72,
+      "summary": "The security rule leaves out that a fix to delivered work goes in its own task.",
+      "origin": "correction",
+      "from": "G28",
+      "status": "open"
+    }
+  ],
+  "acceptance": null,
+  "approach_change": {
+    "summary": "Principles instead of procedures: the manual procedure after the closing and the advice on when to merge a security fix are removed. The text states what must hold and that no command checks it yet; a check in the CI, with its own plan before T31, will do it. SECURITY.md stays the only place for security fixes.",
+    "approved_by": "semola",
+    "findings": [
+      "G20",
+      "G21"
+    ]
+  }
+}

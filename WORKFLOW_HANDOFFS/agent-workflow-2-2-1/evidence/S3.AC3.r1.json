@@ -1,0 +1,20 @@
+{
+  "schema": 1,
+  "task_id": "agent-workflow-2-2-1",
+  "plan_path": "WORKFLOW_HANDOFFS/agent-workflow-2-2-1/plan.r1.approved.json",
+  "plan_sha256": "5b40ed749aafe6e3dd331a821b53cb06a782ddc5ece1e988a6eb5ac69c757488",
+  "step_id": "S3",
+  "criterion_ref": "AC3",
+  "command": ".venv/bin/python skills/independent-review/check_review.py check agent-workflow-2-2-1 && .venv/bin/python skills/independent-review/check_review.py pending",
+  "cwd": ".",
+  "started_at": "2026-12-23T09:56:24Z",
+  "duration_seconds": 0.511,
+  "exit_code": 0,
+  "timed_out": false,
+  "output_tail": "REVIEW: PASS\n  NOTE: limit of round 1: The files of the method and of its documentation were only compared with the tag: they were reviewed in agent-workflow\n  NOTE: limit of round 1: .agent-workflow/base.zip and upgrade-report.md, written by wf upgrade, were not read; doctor finds every installed file unmodified\n  NOTE: limit of round 5: The final list of the reviewer was empty although its text named findings: the seven below come from the full list in its transcript, which it had filtered (pre-existing and minor ones)\n  NOTE: limit of round 5: The reviewer did not run git push or gh\n  NOTE: limit of round 7: The reviewer marked G29-G32 as pre-existing without a severity: the Executor recorded them as minor, because none is a wrong result of this work or stops it; the owner is told\n  NOTE: approach changed in round 4: The exception for hotfixes on a main without the new method is removed instead of being completed: until main has method 2.2.1 an urgent fix goes through env/dev and a normal promotion, so no --root and no second checkout. Afterwards a hotfix needs both check (reviewed in its present form) and pending (nothing deferred) on the head commit, in the project folder., approved by semola\n  NOTE: approach changed in round 5: Hotfixes are suspended: one path to main, through env/dev and a promotion, so every rule of the hotfix gate is removed. The text says why, what it costs and that bringing them back becomes urgent work if one is needed. The promotion gate asks for a clean working tree on the head commit., approved by semola\n  NOTE: approach changed in round 7: Principles instead of procedures: the manual procedure after the closing and the advice on when to merge a security fix are removed. The text states what must hold and that no command checks it yet; a check in the CI, with its own plan before T31, will do it. SECURITY.md stays the only place for security fixes., approved by semola\n  NOTE: minor, open: G29 ([skip ci] is allowed on record commits, but as the last commit of a pull request, or in a squash message, it stops the required CI.)\n  NOTE: minor, open: G30 (SECURITY.md does not mention that the branch of a fix is public at once, nor the promotion and its gate before the release.)\n  NOTE: minor, open: G31 (The list of the protections of GitHub leaves out the required checks that README names.)\n  NOTE: minor, open: G32 (The text does not say that pending leaves out the minor findings still open.)\n  NOTE: minor, open: G33 (Every file is merged as reviewed does not name the exceptions: task records and files excluded with a reason.)\n  NOTE: minor, open: G34 (The required checks do not stop the owner, who is an administrator: the text says it only in general.)\n  NOTE: minor, open: G35 (The text names only changes after the closing, while the method also misses edits made outside a step before it.)\n  NOTE: minor, open: G36 (The security rule leaves out that a fix to delivered work goes in its own task.)\nPENDING: none\n",
+  "output_sha256": "11ccbcc35a6324308b8e1c631a7a917cf80f20d65623d271c202cb93e9ba7cd8",
+  "match": {
+    "exit_code": 0
+  },
+  "match_result": true
+}

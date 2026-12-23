@@ -206,7 +206,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - the `wf` command line (`skills/agent-workflow/wf.py`) runs the step flow (`wf step`, `wf check`, `wf report`) and shows task status;
   - new plans use envelope schema 2.0, whose approval, written by the owner with `wf approve`, is bound to the plan content; existing schema 1.0 records stay valid (the validator gives the same result on all of them);
   - CI also runs the method's own tests in the `handoffs` job;
-  - every task pull request gets an independent review, recorded with the task and checked by `skills/independent-review/check_review.py`; from 2.2.1 an important finding cannot be accepted as it is, and `check_review.py pending` must find nothing before a promotion to `main`.
+  - every task pull request gets an independent review, recorded with the task and checked by `skills/independent-review/check_review.py`; from 2.2.1 an important finding cannot be accepted as it is, and `check_review.py pending` must find nothing before a promotion is merged into `main`;
+  - hotfixes from `main` are suspended: an urgent fix goes through `env/dev` and a promotion too (reasons in `CONTRIBUTING.md`, Branches).
 
 ### Fixed
 
