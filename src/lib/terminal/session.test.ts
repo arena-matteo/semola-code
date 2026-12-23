@@ -268,4 +268,32 @@ describe("a slow start (CR-003)", () => {
     expect(started[0].handle.writes).toEqual([]);
     expect(started[0].handle.kills).toBe(1);
   });
+
+  it("keeps the answers to an ended shell from starting the next one or reaching it", async () => {
+    const { spawn, started, calls } = slowSpawn();
+    const term = new Terminal({ cols: 80, rows: 24 });
+    const s = new TerminalSession(term, { exited, spawn, log });
+    const answers: string[] = [];
+    term.onData((data) => {
+      answers.push(data);
+      s.input(data);
+    });
+    const start = s.start();
+    calls[0].finish();
+    await start;
+    // The shell's last output holds two questions; it ends before xterm has read them.
+    calls[0].emit({ kind: "data", data: "\x1b[c\x1b[6n" });
+    calls[0].emit({ kind: "exit", code: 0 });
+    await new Promise<void>((resolve) => term.write("", resolve));
+    expect(answers).toHaveLength(2);
+    expect(calls).toHaveLength(1);
+    expect(s.state).toBe("exited");
+
+    s.input("x");
+    expect(calls).toHaveLength(2);
+    calls[1].finish();
+    await vi.waitFor(() => expect(s.state).toBe("running"));
+    expect(started[1].handle.writes).toEqual([]);
+    term.dispose();
+  });
 });

@@ -45,6 +45,8 @@ export class TerminalSession {
   private starts = 0;
   /** Input that came while the shell was starting: sent, in order, once it runs (CR-003). */
   private waiting = "";
+  /** The end line is on the screen, so xterm has read all of the ended shell's output. */
+  private settled = true;
 
   constructor(
     private readonly screen: Screen,
@@ -105,7 +107,10 @@ export class TerminalSession {
       this.handle = null;
       this.current = "exited";
       this.options.ended?.(true);
-      this.screen.write(`\r\n\x1b[2m${this.options.exited(event.code)}\x1b[0m\r\n`);
+      this.settled = false;
+      this.screen.write(`\r\n\x1b[2m${this.options.exited(event.code)}\x1b[0m\r\n`, () => {
+        this.settled = true;
+      });
     };
     try {
       handle = await this.spawn({ ...(cwd === undefined ? {} : { cwd }), cols, rows }, onEvent);
@@ -143,7 +148,8 @@ export class TerminalSession {
    * key starts a new one. */
   input(data: string): void {
     if (this.current === "exited") {
-      void this.start();
+      // Until then it may be xterm's answer to the ended shell, not a key.
+      if (this.settled) void this.start();
       return;
     }
     if (this.current === "starting") {

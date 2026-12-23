@@ -1,0 +1,20 @@
+CR-003, step T4, finding F1 of review r1 (/code-review high, 2026-12-23).
+
+Test with the real xterm: "keeps the answers to an ended shell from starting the next one or reaching it".
+The shell's last output holds two questions (ESC[c, ESC[6n) and it ends before xterm reads them.
+
+Code of T2 (202c930):
+     × keeps the answers to an ended shell from starting the next one or reaching it 18ms
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+AssertionError: expected [ …(2) ] to have a length of 1 but got 2
+      Tests  1 failed | 12 skipped (13)
+
+Code of env/dev (3c4df00):
+     × keeps the answers to an ended shell from starting the next one or reaching it 14ms
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+AssertionError: expected [ …(2) ] to have a length of 1 but got 2
+      Tests  1 failed | 12 skipped (13)
+
+So the new shell that starts by itself was there before CR-003; CR-003 added that the second
+answer reached it. Correction: after the end, a key starts a new shell only once the end line is
+on the screen, that is once xterm has read, and answered, all the output of the ended shell.
