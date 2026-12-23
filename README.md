@@ -56,9 +56,10 @@ GitHub Actions runs `.github/workflows/ci.yml` on every pull request to `main` o
 
 | Job | What it does | Runs on |
 | --- | --- | --- |
+| `changes` | looks at which files a pull request changes: with records and documentation alone, `verify` runs on Ubuntu only | Ubuntu 22.04 |
 | `verify (<os>)` | `npm ci`, `npm run verify`, then a debug build (`npm run tauri build -- --debug --no-bundle`); on Ubuntu also the explorer and terminal end-to-end checks (`scripts/e2e/explorer.py`, `scripts/e2e/terminal.py --keys` and `--input`, under Xvfb) and their tests; on Windows and macOS the terminal check with `--input` | pull requests and manual runs: Ubuntu 22.04, Windows, macOS; pushes to `main` or `env/dev`: Ubuntu 22.04 only |
 | `msrv` | `cargo check` with Rust 1.94, the declared minimum | Ubuntu 22.04 |
-| `handoffs` | validates the workflow handoffs added or changed in the run (`scripts/ci/validate_changed_handoffs.py`) | Ubuntu 22.04 |
+| `handoffs` | validates the workflow handoffs added or changed in the run (`scripts/ci/validate_changed_handoffs.py`); also runs the tests of `scripts/ci`, of the workflow tooling and of the change certifier | Ubuntu 22.04 |
 | `reviewed-files` | compares the files to merge with the ones that the review of the pull request read (`scripts/ci/check_reviewed_files.py`; [CONTRIBUTING.md](CONTRIBUTING.md#branches)) | pull requests to `env/dev`: Ubuntu 22.04 |
 | `actionlint` | checks the workflow files | Ubuntu 22.04 |
 | `perf (linux)` | release build, packages, then `npm run perf:check` on the tar.gz binary under Xvfb (budgets in [docs/PERFORMANCE.md](docs/PERFORMANCE.md); warnings only for now) | pushes to `main` and manual runs: Ubuntu 22.04 |

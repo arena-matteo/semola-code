@@ -1,0 +1,186 @@
+{
+  "record_version": "1.1",
+  "task_id": "reviewed-files-check",
+  "round": 4,
+  "created_at": "2026-12-23T11:23:01Z",
+  "plan": {
+    "path": "WORKFLOW_HANDOFFS/reviewed-files-check/plan.r1.approved.json",
+    "from_revision": 1
+  },
+  "reviewer": {
+    "kind": "tool",
+    "name": "code-review (medium, minor and pre-existing findings included) in a separate context"
+  },
+  "compared": "The corrections of round 3 (git diff HEAD) and the whole change of the listed files, against the approved criteria",
+  "limits": [
+    "F28 stays open: the digest of a review cannot show it, so only the message asks for a new review; it is a stated limit"
+  ],
+  "files": [
+    {
+      "path": "CONTRIBUTING.md",
+      "sha256": "8bac3e56cffc57fec104a9dbb771585a5a98ed7a9626ec397829a3cc211911b4"
+    },
+    {
+      "path": "scripts/ci/check_reviewed_files.py",
+      "sha256": "eea408fd9f6a128152e1b2426ccd0d1f6961b378ce133fe4b0488c545aa990b3"
+    },
+    {
+      "path": "scripts/ci/test_check_reviewed_files.py",
+      "sha256": "fe9ba9562fca8a0ba172b1a41f895cea53d2041eb725823e739bbf76de5985a1"
+    }
+  ],
+  "excluded": [],
+  "findings": [
+    {
+      "id": "F13",
+      "severity": "minor",
+      "path": "docs/ROADMAP.md",
+      "line": 176,
+      "summary": "The git flow of a task leaves out the check by hand before the merge (file outside the scope of this plan).",
+      "origin": "pre-existing",
+      "status": "open"
+    },
+    {
+      "id": "F24",
+      "severity": "minor",
+      "path": "scripts/ci/check_reviewed_files.py",
+      "line": 131,
+      "summary": "A rename that changes only upper and lower case, reviewed on a disk that ignores case, is refused.",
+      "origin": "pre-existing",
+      "status": "open"
+    },
+    {
+      "id": "F26",
+      "severity": "minor",
+      "path": "scripts/ci/check_reviewed_files.py",
+      "line": 63,
+      "summary": "The check by hand is blocked by an untracked hook-state.json, where the guard hooks are enabled.",
+      "origin": "pre-existing",
+      "status": "open"
+    },
+    {
+      "id": "F28",
+      "severity": "minor",
+      "path": "scripts/ci/check_reviewed_files.py",
+      "line": 155,
+      "summary": "A text file reviewed with a lone CR and then changed to LF passes without a new review, and the advice of the check leads there.",
+      "origin": "correction",
+      "from": "F16",
+      "status": "open"
+    },
+    {
+      "id": "F29",
+      "severity": "minor",
+      "path": "scripts/ci/check_reviewed_files.py",
+      "line": 84,
+      "summary": "A round merged earlier still counts as new when it is moved and edited at the same time.",
+      "origin": "correction",
+      "from": "F15",
+      "status": "fixed",
+      "check": "Stated as a limit in the docstring; round 4 read it"
+    },
+    {
+      "id": "F30",
+      "severity": "minor",
+      "path": "scripts/ci/check_reviewed_files.py",
+      "line": 71,
+      "summary": "A changed submodule commit is not seen when .gitmodules sets ignore = all for it.",
+      "origin": "pre-existing",
+      "status": "fixed",
+      "check": "test_a_submodule_can_only_be_excluded with ignore = all, red before the correction"
+    },
+    {
+      "id": "F31",
+      "severity": "minor",
+      "path": "WORKFLOW_HANDOFFS/reviewed-files-check/review/review.r2.json",
+      "line": 17,
+      "summary": "The recorded departures from THINK decision 1 leave out those of F11, F15 and F16.",
+      "origin": "correction",
+      "from": "F25",
+      "status": "fixed",
+      "check": "The limits of round 3 record the departures"
+    },
+    {
+      "id": "F32",
+      "severity": "minor",
+      "path": "CONTRIBUTING.md",
+      "line": 59,
+      "summary": "The text does not say that the job refuses every changed text file that holds a carriage return.",
+      "origin": "correction",
+      "from": "F16",
+      "status": "fixed",
+      "check": "The text and the docstring state the rule; round 4 read them, what is left is F36 and F37"
+    },
+    {
+      "id": "F33",
+      "severity": "minor",
+      "path": "scripts/ci/check_reviewed_files.py",
+      "line": 161,
+      "summary": "The closing message does not fit a change without a review, nor a file refused only for its carriage returns.",
+      "origin": "correction",
+      "from": "F18",
+      "status": "fixed",
+      "check": "The message fits both cases; round 4 read it"
+    },
+    {
+      "id": "F34",
+      "severity": "minor",
+      "path": "scripts/ci/check_reviewed_files.py",
+      "line": 154,
+      "summary": "A symbolic link whose target name holds a CR is refused with a wrong reason.",
+      "origin": "correction",
+      "from": "F16",
+      "status": "open"
+    },
+    {
+      "id": "F35",
+      "severity": "minor",
+      "path": "CONTRIBUTING.md",
+      "line": 61,
+      "summary": "If env/dev moves between the check by hand and the merge command, git can join files that nobody reviewed: the command is tied only to the head.",
+      "origin": "correction",
+      "from": "F6",
+      "status": "open"
+    },
+    {
+      "id": "F36",
+      "severity": "minor",
+      "path": "CONTRIBUTING.md",
+      "line": 60,
+      "summary": "The text announces three limits, while the docstring of the script names two more.",
+      "origin": "correction",
+      "from": "F28",
+      "status": "open"
+    },
+    {
+      "id": "F37",
+      "severity": "minor",
+      "path": "CONTRIBUTING.md",
+      "line": 59,
+      "summary": "The text does not say that carriage returns are looked for in the committed content: a .bat file with CRLF on disk passes.",
+      "origin": "correction",
+      "from": "F32",
+      "status": "open"
+    },
+    {
+      "id": "F38",
+      "severity": "minor",
+      "path": "scripts/ci/check_reviewed_files.py",
+      "line": 133,
+      "summary": "A binary file without a NUL byte at the beginning is taken for text: if it holds a CR, the advice to use line feeds would damage it.",
+      "origin": "correction",
+      "from": "F16",
+      "status": "open"
+    },
+    {
+      "id": "F39",
+      "severity": "minor",
+      "path": "scripts/ci/check_reviewed_files.py",
+      "line": 151,
+      "summary": "In the check by hand, a changed submodule with ignore = all whose folder is missing from the disk counts as deleted.",
+      "origin": "pre-existing",
+      "status": "open"
+    }
+  ],
+  "acceptance": null
+}

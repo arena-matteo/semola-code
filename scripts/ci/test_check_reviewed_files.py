@@ -16,6 +16,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import check_reviewed_files as crf  # noqa: E402
 
 TASK = "WORKFLOW_HANDOFFS/t"
+CHANGED = "not the form read by the last round of " + TASK + "/review"
 LINES = "".join(f"line {n}\n" for n in range(1, 21))
 
 
@@ -46,21 +47,22 @@ class CheckReviewedFilesTest(unittest.TestCase):
         path.write_text(text, encoding="utf-8", newline="")
 
     def commit(self, message: str) -> None:
-        self.git("add", "-A")
+        self.git("-c", "core.excludesFile=", "add", "-A")
         self.git("commit", "-q", "-m", message)
 
     def entry(self, rel: str, **extra: object) -> dict:
         return {"path": rel, "sha256": crf.cr.digest(self.root, rel), **extra}
 
-    def round(self, number: int, files: list[dict], excluded: list[dict] | None = None, folder: str = "review") -> None:
-        slug = TASK.split("/")[1]
+    def round(self, number: int, files: list[dict], excluded: list[dict] | None = None, folder: str = "review",
+              task: str = TASK) -> None:
+        slug = task.split("/")[1]
         record = {
             "record_version": "1.1", "task_id": slug, "round": number, "created_at": "2026-12-23T10:00:00Z",
-            "plan": {"path": f"{TASK}/plan.r1.approved.json", "from_revision": 1},
+            "plan": {"path": f"{task}/plan.r1.approved.json", "from_revision": 1},
             "reviewer": {"kind": "tool", "name": "a reviewer"}, "compared": "the listed files", "limits": [],
             "files": files, "excluded": excluded or [], "findings": [], "acceptance": None,
         }
-        self.write(f"{TASK}/{folder}/review.r{number}.json", json.dumps(record))
+        self.write(f"{task}/{folder}/review.r{number}.json", json.dumps(record))
 
     def run_main(self, base: str = "dev") -> tuple[int, str]:
         out = io.StringIO()
@@ -94,7 +96,7 @@ class CheckReviewedFilesTest(unittest.TestCase):
         self.expect(0)
         self.write("new.txt", "one\n")  # the form of round 1 again
         self.commit("back")
-        self.expect(1, f"FAIL new.txt: {crf.CHANGED}")
+        self.expect(1, f"FAIL new.txt: {CHANGED}")
 
     def test_only_task_records(self) -> None:
         self.write(f"{TASK}/THINK.md", "text\n")
@@ -150,7 +152,7 @@ class CheckReviewedFilesTest(unittest.TestCase):
         self.expect(0)
         self.write("new.txt", "changed\n")
         self.commit("after the closing")
-        self.expect(1, f"FAIL new.txt: {crf.CHANGED}")
+        self.expect(1, f"FAIL new.txt: {CHANGED}")
 
     def test_a_file_not_reviewed_in_its_last_form(self) -> None:
         self.write("new.txt", "one\n")
@@ -182,6 +184,85 @@ class CheckReviewedFilesTest(unittest.TestCase):
         self.commit("second change")
         self.expect(1, f"FAIL new.txt: {crf.NO_ROUND}", f"reviews: {TASK}/review-2")
 
+    def second_change(self, **first_round: list[dict]) -> None:
+        """A change of the same task, after the first one was merged: it adds round 2 to the same folder."""
+        self.write("new.txt", "one\n")
+        self.round(1, first_round.get("files", [self.entry("new.txt")]), first_round.get("excluded"))
+        self.commit("first change")
+        self.git("checkout", "-q", "dev")
+        self.git("merge", "-q", "--ff-only", "work")
+        self.write("new.txt", "two\n")
+        self.commit("later")
+        self.git("checkout", "-q", "-b", "second")
+        self.write("new.txt", "one\n")
+        self.write("other.txt", "x\n")
+        self.round(2, [self.entry("other.txt")])
+
+    def test_an_earlier_round_of_the_same_folder_does_not_count(self) -> None:
+        self.second_change()
+        self.commit("second change")
+        self.expect(1, f"FAIL new.txt: {crf.NO_ROUND}")
+        self.round(1, [self.entry("new.txt"), self.entry("other.txt")])  # nor does it when it is edited now
+        self.commit("edit a merged round")
+        self.expect(1, f"FAIL new.txt: {crf.NO_ROUND}")
+
+    def test_an_earlier_exclusion_does_not_count(self) -> None:
+        self.second_change(files=[], excluded=[{"path": "new.txt", "reason": "generated"}])
+        self.commit("second change")
+        self.expect(1, f"FAIL new.txt: {crf.NO_ROUND}")
+
+    def test_an_earlier_round_that_was_moved_does_not_count(self) -> None:
+        self.second_change()
+        (self.root / TASK / "review/review.r2.json").unlink()
+        (self.root / "other.txt").unlink()
+        (self.root / TASK / "review").rename(self.root / TASK / "review-old")
+        self.commit("second change, with the old review under another name")
+        self.expect(1, f"FAIL new.txt: {crf.NO_ROUND}", "reviews: none")
+
+    def test_line_endings_that_the_digest_does_not_see(self) -> None:
+        self.write(".gitattributes", "* text=auto eol=lf\n*.bat text eol=crlf\n")
+        self.write("hook.sh", "# guard\nexit 1\n")
+        self.write("run.bat", "echo\r\n")  # git stores it with LF
+        self.round(1, [self.entry(name) for name in (".gitattributes", "hook.sh", "run.bat")])
+        self.commit("reviewed")
+        self.expect(0, "3 changed file(s)")
+        self.write("hook.sh", "# guard\rexit 1\n")  # exit 1 is now part of the comment
+        self.commit("after the review")
+        out = self.expect(1, "FAIL hook.sh: " + crf.CARRIAGE)
+        self.assertNotIn("run.bat", out)
+
+    def test_only_the_task_records_are_left_out(self) -> None:
+        self.write("src/__pycache__/a.py", "x\n")
+        self.write(".agent-workflow/hook.log", "x\n")
+        self.commit("files that are easy to miss")
+        self.expect(1, "FAIL src/__pycache__/a.py", "FAIL .agent-workflow/hook.log")
+
+    def test_two_reviews_that_disagree(self) -> None:
+        self.reviewed_change()
+        self.write("new.txt", "two\n")
+        self.round(1, [self.entry("new.txt")], folder="review-2")
+        self.commit("a second review, the first not declared replaced")
+        self.expect(1, f"FAIL new.txt: not the form read by the last round of {TASK}/review (")
+        self.write("new.txt", "one\n")
+        self.commit("back")
+        self.expect(1, f"FAIL new.txt: not the form read by the last round of {TASK}/review-2 (")
+
+    def test_two_tasks_that_agree(self) -> None:
+        self.write("new.txt", "one\n")
+        self.round(1, [self.entry("new.txt", reviewed=False)])
+        self.round(1, [self.entry("new.txt")], task="WORKFLOW_HANDOFFS/u")
+        self.commit("two tasks, one of them read the file")
+        self.expect(0, f"reviews: {TASK}/review, WORKFLOW_HANDOFFS/u/review")
+
+    def test_a_submodule_can_only_be_excluded(self) -> None:
+        self.write(".gitmodules", '[submodule "sub"]\n\tpath = sub\n\turl = ./sub\n\tignore = all\n')
+        self.round(1, [self.entry(".gitmodules")])
+        self.git("add", "-A")
+        self.git("update-index", "--add", "--cacheinfo", "160000," + self.git("rev-parse", "HEAD") + ",sub")
+        (self.root / "sub").mkdir()
+        self.git("commit", "-q", "-m", "submodule")
+        self.expect(1, f"FAIL sub: {crf.NO_ROUND}", "a folder has no digest: list it in excluded with a reason")
+
     def test_a_replaced_folder_does_not_count(self) -> None:
         self.reviewed_change()
         self.write("new.txt", "two\n")
@@ -193,7 +274,7 @@ class CheckReviewedFilesTest(unittest.TestCase):
         self.assertNotIn("review,", out)
         self.write("new.txt", "one\n")  # only the replaced review read this form
         self.commit("back")
-        self.expect(1, f"FAIL new.txt: {crf.CHANGED}")
+        self.expect(1, f"FAIL new.txt: {CHANGED}-2")
 
     # ------------------------------------------------------------------ the result of the merge
 
@@ -212,7 +293,7 @@ class CheckReviewedFilesTest(unittest.TestCase):
         self.expect(2, "dev is not part of the checked-out commit")  # the branch alone is not judged
         self.git("checkout", "-q", "dev")
         self.git("merge", "-q", "--no-ff", "-m", "what GitHub prepares", "work")
-        self.expect(1, f"FAIL shared.txt: {crf.CHANGED}", base="HEAD^1")
+        self.expect(1, f"FAIL shared.txt: {CHANGED}", base="HEAD^1")
 
     def test_files_changed_only_by_the_other_branch_are_not_ours(self) -> None:
         self.reviewed_change()

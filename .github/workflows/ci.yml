@@ -298,7 +298,10 @@ jobs:
         env:
           HEAD_SHA: ${{ github.event.pull_request.head.sha }}
         run: |
-          test "$(git rev-parse --verify 'HEAD^2')" = "$HEAD_SHA"
+          if [ "$(git rev-parse --verify 'HEAD^2')" != "$HEAD_SHA" ]; then
+            echo "The checked-out merge commit is not of $HEAD_SHA: push again, or close and reopen the pull request."
+            exit 2
+          fi
           python scripts/ci/check_reviewed_files.py 'HEAD^1'
 
   actionlint:

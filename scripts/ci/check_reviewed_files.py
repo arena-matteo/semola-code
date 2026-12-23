@@ -4,16 +4,22 @@
 Usage: check_reviewed_files.py BASE
 
 BASE is the branch to merge into. Every file that differs between BASE and the checked-out commit,
-except the task records, must have the digest recorded by the last review round that names it, in a
-review folder where this change adds or modifies a round. In CI the checked-out commit is the result
-of the merge, so a file that git joined from two versions counts as changed after its review.
+except the task records, must have the digest recorded by the last review round that names it, among
+the rounds that this change adds: those merged earlier read earlier work. If the change adds rounds to
+more than one review folder, those that name the file must agree. In CI the checked-out commit is the
+result of the merge, so a file that git joined from two versions counts as changed after its review.
+A changed text file that holds a carriage return is refused, because the digest does not show it.
 
 By hand, right before a merge: git fetch origin && check_reviewed_files.py origin/env/dev
 
 Exit codes: 0 every file is as reviewed, 1 some are not, 2 nothing can be judged (BASE is not part of
 the checked-out commit, uncommitted files, a round that cannot be read).
 
-It does not judge the findings: skills/independent-review/check_review.py does.
+Not noticed: a change of the mode of a reviewed file, a later change to a file that the review
+excluded, a carriage return replaced by a line feed after the review, a merged round that is moved and
+edited, and a change that weakens the check itself: this script, its job in ci.yml,
+skills/independent-review/check_review.py or skills/agent-workflow/wflib.
+It does not judge the findings: check_review.py does.
 """
 
 from __future__ import annotations
@@ -31,7 +37,7 @@ ROUND = re.compile(r"review\.r.*\.json")
 STEP_MARKER = ".active-step.json"  # of the workflow, never committed
 
 NO_ROUND = "in no review round"
-CHANGED = "changed after its last review"
+CARRIAGE = "it holds carriage returns, which the digest of a review does not tell from line feeds"
 NOT_READ = "not reviewed in its last form"
 
 
@@ -64,22 +70,36 @@ def require_clean(root: Path) -> None:
 
 def changed_paths(root: Path, base: str) -> dict[str, str]:
     """Each path that differs between BASE and HEAD, with its git status; a rename is a D and an A."""
-    fields = git(root, "diff-tree", "-r", "-z", "--no-renames", "--name-status", base, "HEAD").split("\0")
+    fields = git(root, "diff-tree", "-r", "-z", "--no-renames", "--ignore-submodules=none", "--name-status", base, "HEAD").split("\0")
     return dict(zip(fields[1::2], fields[0::2]))
 
 
-def rounds_of_change(root: Path, changed: dict[str, str]) -> tuple[dict[str, list[dict]], dict[str, str], list[str]]:
-    """What the reviews of this change say: files read, files excluded with the reason, and the folders used."""
-    touched = {
-        (root / path).parent
-        for path, status in changed.items()
-        if path.startswith(cr.WORKFLOW_DIR + "/") and status != "D" and ROUND.fullmatch(Path(path).name)
+def is_record(path: str) -> bool:
+    return path.startswith(cr.WORKFLOW_DIR + "/")
+
+
+def record_blobs(root: Path, commit: str) -> dict[str, str]:
+    """The task records of a commit, each with the id of its content."""
+    entries = git(root, "ls-tree", "-r", "-z", commit, "--", cr.WORKFLOW_DIR + "/").split("\0")
+    split = [entry.split("\t", 1) for entry in entries if entry]
+    return {path: head.split(" ")[2] for head, path in split}
+
+
+def rounds_of_change(root: Path, base: str, changed: dict[str, str]) -> tuple[dict[str, list[dict]], dict[str, str], list[str]]:
+    """What the rounds added by this change say: files read, files excluded with the reason, and the folders used."""
+    merged = set(record_blobs(root, base).values())  # a round moved or copied from there is not a new one
+    added = {
+        root / path
+        for path, blob in record_blobs(root, "HEAD").items()
+        if changed.get(path) == "A" and ROUND.fullmatch(Path(path).name) and blob not in merged
     }
+    touched = {path.parent for path in added}
     read: dict[str, list[dict]] = {}
     excluded: dict[str, str] = {}
     used: list[str] = []
-    base = root / cr.WORKFLOW_DIR
-    for task in sorted({base / folder.relative_to(base).parts[0] for folder in touched if folder != base}):
+    records_dir = root / cr.WORKFLOW_DIR
+    names = {folder.relative_to(records_dir).parts[0] for folder in touched if folder != records_dir}
+    for task in sorted(records_dir / name for name in names):
         folders, unreadable = cr.review_folders(task)
         if unreadable:
             raise cr.Blocked("; ".join(unreadable))
@@ -87,30 +107,44 @@ def rounds_of_change(root: Path, changed: dict[str, str]) -> tuple[dict[str, lis
         for folder in folders:
             if folder not in touched or folder in replaced:
                 continue
-            files, left_out = cr.replay(cr.load_rounds(folder, task.name))
+            records = cr.load_rounds(folder, task.name)  # all of them, so that a lost round is noticed
+            files, left_out = cr.replay([r for r in records if folder / f"review.r{r['round']}.json" in added])
+            where = folder.relative_to(root).as_posix()
             for path, item in files.items():
-                read.setdefault(path, []).append(item)
+                read.setdefault(path, []).append({**item, "folder": where})
             excluded.update(left_out)
-            used.append(folder.relative_to(root).as_posix())
+            used.append(where)
     return read, excluded, used
 
 
 def problem(items: list[dict], digest: str | None) -> str | None:
-    """Why no review read the file in this form, or None when one did."""
-    same = [item for item in items if item["sha256"] == digest]
-    if any(item.get("reviewed", True) for item in same):
-        return None
-    if same:
-        return NOT_READ
-    return CHANGED if items else NO_ROUND
+    """Why the file was not reviewed in this form, or None when every review that names it read it so."""
+    if not items:
+        return NO_ROUND
+    others = [item["folder"] for item in items if item["sha256"] != digest]
+    if others:
+        return "not the form read by the last round of " + ", ".join(others)
+    return None if any(item.get("reviewed", True) for item in items) else NOT_READ
+
+
+def hidden_line_endings(root: Path, path: str) -> bool:
+    """Whether the committed text holds a CR: cr.digest folds it, so a change of it alone would not show."""
+    data = subprocess.run(["git", "cat-file", "blob", "HEAD:" + path], cwd=root, capture_output=True, check=True).stdout
+    return b"\0" not in data[:8192] and b"\r" in data
+
+
+def describe(digest: str | None) -> str:
+    if digest == cr.FOLDER:
+        return "a folder has no digest: list it in excluded with a reason"
+    return f"sha256 now: {digest or 'null, deleted'}"
 
 
 def check(root: Path, base: str) -> int:
     commit = require_base(root, base)
     require_clean(root)
     changed = changed_paths(root, commit)
-    work = cr.own_work(changed)
-    read, excluded, used = rounds_of_change(root, changed)
+    work = sorted(path for path in changed if not is_record(path))
+    read, excluded, used = rounds_of_change(root, commit, changed)
     print(f"{len(work)} changed file(s) outside the task records; reviews: {', '.join(used) or 'none'}")
     problems = 0
     for path in work:
@@ -119,13 +153,17 @@ def check(root: Path, base: str) -> int:
             print(f"NOTE {path}: excluded by the review ({excluded[path]})")
             continue
         why = problem(read.get(path, []), digest)
+        if not why and digest is not None and hidden_line_endings(root, path):
+            why = CARRIAGE + "; use line feeds and review it again, or list it in excluded with a reason"
         if why:
             problems += 1
-            print(f"FAIL {path}: {why} (sha256 now: {digest or 'null, deleted'})")
+            print(f"FAIL {path}: {why} ({describe(digest)})")
     if problems:
         print(
-            f"{problems} file(s) would be merged in a form that no review read. Review them and record a new round "
-            "that names them with this sha256 (skills/independent-review/SKILL.md, Procedure)."
+            f"{problems} file(s) cannot be merged as they are. If the target branch moved, merge it into the branch first; "
+            "then review them and record, in the review folder of the task (in each one named above, if any), a new round "
+            "that names them with their sha256 (by hand those that `check_review.py start` does not list), or let the owner declare "
+            "the folder replaced (skills/independent-review/SKILL.md, Procedure and Promotion gate)."
         )
         return 1
     print("Every file is as reviewed.")
