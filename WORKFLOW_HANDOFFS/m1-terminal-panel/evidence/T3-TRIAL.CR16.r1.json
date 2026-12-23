@@ -1,0 +1,20 @@
+{
+  "schema": 1,
+  "task_id": "m1-terminal-panel",
+  "plan_path": "WORKFLOW_HANDOFFS/m1-terminal-panel/plan.r7.approved.json",
+  "plan_sha256": "0ab34be923eb93ab922d48b8a796beb3baccbd4c229eb9f88b2da6a7ce95d219",
+  "step_id": "T3-TRIAL",
+  "criterion_ref": "CR16",
+  "command": "test \"$(gh run view \"$(gh run list --branch trial/terminal-slow-today --workflow CI --limit 1 --json databaseId --jq '.[0].databaseId')\" --json jobs --jq '.jobs[] | select(.name == \"verify (windows-latest)\") | .steps[] | select(.name == \"Terminal end-to-end check, input (Windows)\") | .conclusion')\" = failure && test \"$(gh run view \"$(gh run list --branch trial/terminal-slow-fixed --workflow CI --limit 1 --json databaseId --jq '.[0].databaseId')\" --json jobs --jq '.jobs[] | select(.name == \"verify (windows-latest)\") | .steps[] | select(.name == \"Terminal end-to-end check, input (Windows)\") | .conclusion')\" = success",
+  "cwd": ".",
+  "started_at": "2026-12-23T14:12:48Z",
+  "duration_seconds": 5.879,
+  "exit_code": 0,
+  "timed_out": false,
+  "output_tail": "",
+  "output_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "match": {
+    "exit_code": 0
+  },
+  "match_result": true
+}
