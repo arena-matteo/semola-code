@@ -43,6 +43,8 @@ export class TerminalSession {
   private readonly spawn: Spawn;
   private readonly log: typeof logEvent;
   private starts = 0;
+  /** Input that came while the shell was starting: sent, in order, once it runs (CR-003). */
+  private waiting = "";
 
   constructor(
     private readonly screen: Screen,
@@ -72,6 +74,7 @@ export class TerminalSession {
     const restart = this.starts > 0;
     const run = ++this.starts;
     this.current = "starting";
+    this.waiting = "";
     this.options.ended?.(false);
     // Rust may send output (even the end) before the spawn call returns: what is written
     // meanwhile is acknowledged once the handle is known.
@@ -86,6 +89,7 @@ export class TerminalSession {
     };
     let handle: TerminalHandle | null = null;
     const cwd = this.options.cwd;
+    const { cols, rows } = this.screen;
     const onEvent = (event: TerminalEvent) => {
       if (this.current === "disposed" || run !== this.starts) return;
       if (event.kind === "data") {
@@ -104,10 +108,7 @@ export class TerminalSession {
       this.screen.write(`\r\n\x1b[2m${this.options.exited(event.code)}\x1b[0m\r\n`);
     };
     try {
-      handle = await this.spawn(
-        { ...(cwd === undefined ? {} : { cwd }), cols: this.screen.cols, rows: this.screen.rows },
-        onEvent,
-      );
+      handle = await this.spawn({ ...(cwd === undefined ? {} : { cwd }), cols, rows }, onEvent);
     } catch (e) {
       if (this.disposed()) return;
       this.current = "exited";
@@ -129,20 +130,31 @@ export class TerminalSession {
     if (ended) return;
     this.handle = spawned;
     this.current = "running";
+    // What came meanwhile, before `ready` types anything. It may hold xterm's answer to a
+    // question of the shell: the Windows console shows nothing until it knows the cursor's place.
+    if (this.screen.cols !== cols || this.screen.rows !== rows)
+      this.resize(this.screen.cols, this.screen.rows);
+    if (this.waiting) this.input(this.waiting);
+    this.waiting = "";
     announce();
   }
 
-  /** Typed input or a paste: to the shell, or after the end any key starts a new one. */
+  /** Typed input, a paste or an answer of xterm: to the shell, once it runs; after the end any
+   * key starts a new one. */
   input(data: string): void {
     if (this.current === "exited") {
       void this.start();
+      return;
+    }
+    if (this.current === "starting") {
+      this.waiting += data;
       return;
     }
     if (this.current !== "running" || !this.handle) return;
     void this.handle.write(data).catch(() => undefined);
   }
 
-  /** The screen's new size in cells. */
+  /** The screen's new size in cells (while the shell starts, `start` looks at it by itself). */
   resize(cols: number, rows: number): void {
     if (this.current !== "running" || !this.handle) return;
     void this.handle.resize(cols, rows).catch(() => undefined);

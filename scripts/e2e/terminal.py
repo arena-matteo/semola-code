@@ -21,8 +21,9 @@ with its quotes, does not match; the marker leaves out the word semola, which th
 as a user name). --input also wants `terminal.testInput`, --keys the Toggle Terminal command.
 
 Each check is printed as PASS or FAIL; the exit code is 1 when any fails (3 when the app does not
-start or log in time, or xdotool is missing). With --out the checks and the events are written as
-JSON. Standard library only.
+start or log in time, or xdotool is missing). When a check fails, the app's last events and the
+last lines of the terminal's log follow, with escape sequences visible. With --out
+the checks and the events are written as JSON. Standard library only.
 """
 
 from __future__ import annotations
@@ -49,6 +50,7 @@ MARKER = "e2e-term-ok"
 INPUT_VARIABLE = "SEMOLA_E2E_TERMINAL_INPUT"
 TOGGLE = "workbench.action.terminal.toggleTerminal"
 OUT = re.compile(r" OUT (\".*\")\s*$")
+LAST = 40  # how many events and log lines a failure shows
 ANSI = re.compile(r"\x1b(?:\[[0-9;?]*[ -/]*[@-~]|\][^\x07\x1b]*(?:\x07|\x1b\\)|[@-Z\\-_])")
 
 
@@ -169,7 +171,22 @@ def run(mode: str, command: list[str], timeout: float, base: Path) -> dict:
         smoke.stop(proc)
     if not seen:
         raise RuntimeError("no log events: the app did not start or log in time")
-    return {"checks": checks(mode, seen, terminal_output(data)), "events": seen}
+    result = {"checks": checks(mode, seen, terminal_output(data)), "events": seen}
+    if not all(c["pass"] for c in result["checks"]):
+        result["report"] = report(seen, data)
+    return result
+
+
+def report(seen: list[tuple[str, dict]], data: Path) -> str:
+    """What a failed run leaves to look at: the last events, and the last raw lines of each
+    terminal's log, whose texts are JSON, so escape sequences show. ASCII, for any console."""
+    lines = [f"last events ({min(len(seen), LAST)} of {len(seen)}):"]
+    lines += [f"  {name} {json.dumps(fields)}" for name, fields in seen[-LAST:]]
+    for log in sorted((data / "logs" / "terminal").glob("*.log")):
+        raw = log.read_text(encoding="utf-8", errors="replace").splitlines()
+        lines.append(f"{log.name} ({min(len(raw), LAST)} of {len(raw)} lines):")
+        lines += [f"  {line}" for line in raw[-LAST:]]
+    return "\n".join(lines).encode("ascii", "backslashreplace").decode("ascii")
 
 
 def checks(mode: str, seen: list[tuple[str, dict]], output: str) -> list[dict]:
@@ -250,6 +267,8 @@ def main(argv: list[str]) -> int:
         print(f"terminal e2e FAIL: {e}")
         return 3
     print(table(a["mode"], result))
+    if "report" in result:
+        print(result["report"])
     if a["out"]:
         a["out"].write_text(json.dumps(result, indent=2) + "\n", encoding="utf-8")
     return 0 if all(c["pass"] for c in result["checks"]) else 1

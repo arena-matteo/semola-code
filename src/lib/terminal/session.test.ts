@@ -1,3 +1,4 @@
+import { Terminal } from "@xterm/xterm";
 import { describe, expect, it, vi } from "vitest";
 import type { SpawnOptions, TerminalEvent, TerminalHandle } from "../ipc/terminal";
 import { TerminalSession, type Screen, type Spawn } from "./session";
@@ -160,5 +161,111 @@ describe("terminal session", () => {
     expect(ready2).toHaveBeenCalledTimes(1);
     b.input("echo hi\r");
     expect(late.started[0].handle.writes).toEqual(["echo hi\r"]);
+  });
+});
+
+/** A spawn that returns only when told, as on a slow computer. */
+function slowSpawn() {
+  const { spawn: fast, started } = fakeSpawn();
+  const calls: { emit: (e: TerminalEvent) => void; finish: () => void; fail: () => void }[] = [];
+  const spawn: Spawn = (options, onEvent) =>
+    new Promise((resolve, reject) => {
+      calls.push({
+        emit: onEvent,
+        finish: () => void fast(options, onEvent).then(resolve),
+        fail: () => reject(new Error("no pty")),
+      });
+    });
+  return { spawn, started, calls };
+}
+
+describe("a slow start (CR-003)", () => {
+  const log = async () => undefined;
+
+  it("answers the console's question that came before the spawn returned", async () => {
+    // The Windows console asks where the cursor is and shows nothing until xterm's answer comes.
+    const { spawn, started, calls } = slowSpawn();
+    const term = new Terminal({ cols: 80, rows: 24 });
+    const order: string[] = [];
+    const s = new TerminalSession(term, {
+      exited,
+      spawn,
+      log,
+      ready: () => {
+        order.push(...started[0].handle.writes);
+        s.input("echo hi\r");
+      },
+    });
+    term.onData((data) => s.input(data));
+    const start = s.start();
+    const shown = new Promise<void>((resolve) => {
+      calls[0].emit({ kind: "data", data: "\x1b[6n" });
+      term.write("", resolve);
+    });
+    await shown;
+    expect(s.state).toBe("starting");
+    calls[0].finish();
+    await start;
+    expect(started[0].handle.writes).toEqual(["\x1b[1;1R", "echo hi\r"]);
+    expect(order).toEqual(["\x1b[1;1R"]);
+    term.dispose();
+  });
+
+  it("sends what was typed meanwhile, in order and once", async () => {
+    const { spawn, started, calls } = slowSpawn();
+    const s = new TerminalSession(new FakeScreen(), { exited, spawn, log });
+    const start = s.start();
+    s.input("l");
+    s.input("s\r");
+    calls[0].finish();
+    await start;
+    s.input("x");
+    expect(started[0].handle.writes).toEqual(["ls\r", "x"]);
+  });
+
+  it("sends the size only when it changed meanwhile", async () => {
+    const changed = slowSpawn();
+    const screen = new FakeScreen();
+    const a = new TerminalSession(screen, { exited, spawn: changed.spawn, log });
+    const start = a.start();
+    screen.cols = 100;
+    screen.rows = 30;
+    a.resize(100, 30);
+    changed.calls[0].finish();
+    await start;
+    expect(changed.started[0].handle.sizes).toEqual([[100, 30]]);
+
+    const same = slowSpawn();
+    const b = new TerminalSession(new FakeScreen(), { exited, spawn: same.spawn, log });
+    const other = b.start();
+    same.calls[0].finish();
+    await other;
+    expect(same.started[0].handle.sizes).toEqual([]);
+  });
+
+  it("passes nothing on to the next shell after a failed start", async () => {
+    const { spawn, started, calls } = slowSpawn();
+    const s = new TerminalSession(new FakeScreen(), { exited, spawn, log });
+    const start = s.start();
+    s.input("typed for the first");
+    calls[0].fail();
+    await start;
+    expect(s.state).toBe("exited");
+    s.input("a");
+    calls[1].finish();
+    await vi.waitFor(() => expect(s.state).toBe("running"));
+    expect(started[0].handle.writes).toEqual([]);
+  });
+
+  it("sends nothing when the view is closed meanwhile", async () => {
+    const { spawn, started, calls } = slowSpawn();
+    const s = new TerminalSession(new FakeScreen(), { exited, spawn, log });
+    const start = s.start();
+    s.input("ls\r");
+    s.dispose();
+    calls[0].finish();
+    await start;
+    expect(started[0].handle.writes).toEqual([]);
+    expect(started[0].handle.kills).toBe(1);
   });
 });
