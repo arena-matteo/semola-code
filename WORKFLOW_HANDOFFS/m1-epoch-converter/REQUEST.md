@@ -25,3 +25,9 @@ HIGH-risk triggers: none expected
 ## Proposed by the Planner, decided by approving the plan
 
 Not in the roadmap text: the accepted input forms and the detection ranges (THINK 3), the handling of a time that does not exist or exists twice (THINK 5), the zone kept only for the session (THINK 6), the command in the palette (THINK 8).
+
+## Revision 2 (2026-12-25): R20 corrected here, not deferred
+
+Told that the four defects of relative time (R3, R9, R13, R20) come from the same calculation, that counting calendar months corrects R20 in a prototype, and that a deferred R20 would block every promotion:
+
+> si, prepara il piano r2 con la correzione di R20
