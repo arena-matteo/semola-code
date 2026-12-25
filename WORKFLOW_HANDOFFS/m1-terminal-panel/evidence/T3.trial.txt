@@ -1,0 +1,34 @@
+CR-003, step T3: the proof on Windows (2026-12-23)
+
+Two trial branches, never merged, CI started by hand (workflow_dispatch). Both hold the commit of
+T2 (202c930) and a delay of 1.5 s after the spawn call in src/lib/ipc/terminal.ts, so that every
+computer is a slow one.
+
+1. trial/terminal-slow-today (c9e63e9): session.ts and session.test.ts as in env/dev (3c4df00).
+   Run 51351174251, verify (windows-latest): step "Terminal end-to-end check, input (Windows)" FAILURE.
+
+     PASS  terminal.spawn in the workspace folder
+     FAIL  the shell answered e2e-term-ok  (0 characters of output)
+     PASS  terminal.testInput typed the line once  ({"bytes": 19})
+     raw log of the terminal (2 of 2 lines):
+       14:09:52.059 OUT "\u001b[6n"
+       14:09:53.558 IN "echo e2e\"-term-\"ok\r"
+
+   The console asks for the cursor's place; the only input written is the test's line, 1.5 s later.
+   xterm's answer (ESC[row;columnR) was never written, and the console showed nothing more until
+   the check stopped at its limit of 90 s. These are the signs of the two failures of 2026-12-23
+   (runs 51320985011 and 51328444795, first attempts): 0 characters, spawn and testInput logged.
+
+   verify (ubuntu-22.04) of the same run: "Terminal end-to-end check, keys (Linux, Xvfb)" FAILURE.
+   The keys typed by xdotool during the delay never reached the shell (raw log: the prompt, no IN
+   line). Same defect: on every system what is typed while the shell starts was lost.
+
+2. trial/terminal-slow-fixed (6dd3fc7): session.ts of T2.
+   Run 51351181468, verify (windows-latest): the same step SUCCESS (260 characters of output,
+   3 passed, 0 failed). verify (ubuntu-22.04): both terminal checks, keys and input, SUCCESS.
+
+Not run: verify (macos-latest) of both runs was still waiting for a runner; the runs were
+cancelled, since the trial is about Windows.
+
+Limit: the two failures of the morning left no raw log, so their cause is inferred: the same signs,
+only on slow starts, from a defect now shown on the same system.

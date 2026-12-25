@@ -1,0 +1,295 @@
+{
+  "record_version": "1.1",
+  "change_id": "CR-003",
+  "task_id": "m1-terminal-panel",
+  "kind": "fix",
+  "trigger": {
+    "source": "Windows CI, 2026-12-23: runs 51320985011 (attempt 1) and 51328444795 (attempt 1)",
+    "description": "The terminal shows nothing when the app starts slowly: the answer to the console's question is dropped while the shell is starting."
+  },
+  "baseline_plan": {
+    "path": "WORKFLOW_HANDOFFS/m1-terminal-panel/plan.r6.approved.json",
+    "revision": 6,
+    "sha256": "984d5db575723055b10d38e579c82299f0905967b72a1a0cd0963aa4e4c14b2f"
+  },
+  "new_plan": {
+    "path": "WORKFLOW_HANDOFFS/m1-terminal-panel/plan.r7.approved.json",
+    "revision": 7
+  },
+  "contingencies": {
+    "mode": "as_written"
+  },
+  "impact": {
+    "affected_paths": [
+      "src/lib/terminal",
+      "scripts/e2e",
+      "CHANGELOG.md",
+      "docs/ARCHITECTURE.md"
+    ],
+    "expected_collateral": [
+      "WORKFLOW_HANDOFFS/m1-terminal-panel/evidence",
+      "WORKFLOW_HANDOFFS/m1-terminal-panel/review",
+      "WORKFLOW_HANDOFFS/m1-terminal-panel/REQUEST.md"
+    ],
+    "invariants": [
+      "The back end, the IPC contract, the dependencies, layers.json and CI unchanged",
+      "The key that restarts an ended shell is not sent to it",
+      "Tabs, keys, folder, exit message, colors and resize of a running shell as in CR-001 and CR-002",
+      "Output acknowledged once shown, also before the spawn call returns"
+    ]
+  },
+  "insertion": {
+    "policy": "new_milestone",
+    "anchor_step": null,
+    "rationale": "Every step of revision 6 is complete; T1-T8 follow R8."
+  },
+  "replan": [
+    {
+      "step_id": "T1-BASE",
+      "disposition": "added",
+      "role": "baseline",
+      "reason": "Freeze the baseline before the correction."
+    },
+    {
+      "step_id": "T2-CHANGE",
+      "disposition": "added",
+      "role": "change",
+      "reason": "The correction with its tests, the check's report and the docs."
+    },
+    {
+      "step_id": "T3-TRIAL",
+      "disposition": "added",
+      "role": "change",
+      "reason": "The proof on Windows; no product change on the branch."
+    },
+    {
+      "step_id": "T4-REVIEW",
+      "disposition": "added",
+      "role": "change",
+      "reason": "Independent review and its corrections."
+    },
+    {
+      "step_id": "T5-CHECK",
+      "disposition": "added",
+      "role": "change",
+      "reason": "Pull request and CI."
+    },
+    {
+      "step_id": "T6-VERIFY",
+      "disposition": "added",
+      "role": "verify",
+      "reason": "Re-verify the reopened steps after the last change step."
+    },
+    {
+      "step_id": "T7-POST",
+      "disposition": "added",
+      "role": "post",
+      "reason": "Re-run the same suite."
+    },
+    {
+      "step_id": "T8-CERT",
+      "disposition": "added",
+      "role": "certify",
+      "reason": "Certify CR-003."
+    },
+    {
+      "step_id": "S1",
+      "disposition": "reopened",
+      "reason": "Its paths include an affected path."
+    },
+    {
+      "step_id": "S2",
+      "disposition": "reopened",
+      "reason": "Its paths include an affected path."
+    },
+    {
+      "step_id": "S3",
+      "disposition": "reopened",
+      "reason": "Its paths include an affected path."
+    },
+    {
+      "step_id": "S4",
+      "disposition": "reopened",
+      "reason": "Its paths include an affected path."
+    },
+    {
+      "step_id": "N2-CHANGE",
+      "disposition": "reopened",
+      "reason": "Its paths include an affected path."
+    },
+    {
+      "step_id": "N3-CHANGE",
+      "disposition": "reopened",
+      "reason": "Its paths include an affected path."
+    },
+    {
+      "step_id": "P3-CHANGE",
+      "disposition": "reopened",
+      "reason": "Its paths include an affected path."
+    },
+    {
+      "step_id": "P4-CHANGE",
+      "disposition": "reopened",
+      "reason": "Its paths include an affected path."
+    },
+    {
+      "step_id": "P6-VERIFY",
+      "disposition": "reopened",
+      "reason": "Its paths include an affected path."
+    },
+    {
+      "step_id": "Q2-CHANGE",
+      "disposition": "reopened",
+      "reason": "Its paths include an affected path."
+    },
+    {
+      "step_id": "Q3-CHANGE",
+      "disposition": "reopened",
+      "reason": "Its paths include an affected path."
+    },
+    {
+      "step_id": "Q4-CHANGE",
+      "disposition": "reopened",
+      "reason": "Its paths include an affected path."
+    },
+    {
+      "step_id": "R2-CHANGE",
+      "disposition": "reopened",
+      "reason": "Its paths include an affected path."
+    },
+    {
+      "step_id": "R3-REVIEW",
+      "disposition": "reopened",
+      "reason": "Its paths include an affected path."
+    },
+    {
+      "step_id": "R4-CHANGE",
+      "disposition": "reopened",
+      "reason": "Its paths include an affected path."
+    },
+    {
+      "step_id": "R6-VERIFY",
+      "disposition": "reopened",
+      "reason": "Its paths include an affected path."
+    }
+  ],
+  "reverification": [
+    {
+      "step_id": "S1",
+      "by_step": "T6-VERIFY"
+    },
+    {
+      "step_id": "S2",
+      "by_step": "T6-VERIFY"
+    },
+    {
+      "step_id": "S3",
+      "by_step": "T6-VERIFY"
+    },
+    {
+      "step_id": "S4",
+      "by_step": "T6-VERIFY"
+    },
+    {
+      "step_id": "N2-CHANGE",
+      "by_step": "T6-VERIFY"
+    },
+    {
+      "step_id": "N3-CHANGE",
+      "by_step": "T6-VERIFY"
+    },
+    {
+      "step_id": "P3-CHANGE",
+      "by_step": "T6-VERIFY"
+    },
+    {
+      "step_id": "P4-CHANGE",
+      "by_step": "T6-VERIFY"
+    },
+    {
+      "step_id": "P6-VERIFY",
+      "by_step": "T6-VERIFY"
+    },
+    {
+      "step_id": "Q2-CHANGE",
+      "by_step": "T6-VERIFY"
+    },
+    {
+      "step_id": "Q3-CHANGE",
+      "by_step": "T6-VERIFY"
+    },
+    {
+      "step_id": "Q4-CHANGE",
+      "by_step": "T6-VERIFY"
+    },
+    {
+      "step_id": "R2-CHANGE",
+      "by_step": "T6-VERIFY"
+    },
+    {
+      "step_id": "R3-REVIEW",
+      "by_step": "T6-VERIFY"
+    },
+    {
+      "step_id": "R4-CHANGE",
+      "by_step": "T6-VERIFY"
+    },
+    {
+      "step_id": "R6-VERIFY",
+      "by_step": "T6-VERIFY"
+    }
+  ],
+  "regression": {
+    "suite_id": "terminal-panel",
+    "command": "bash WORKFLOW_HANDOFFS/m1-terminal-panel/change/checks/run_suite.r7.sh",
+    "baseline_run": "WORKFLOW_HANDOFFS/m1-terminal-panel/change/runs/baseline.r7.json",
+    "post_run": "WORKFLOW_HANDOFFS/m1-terminal-panel/change/runs/post.r7.json",
+    "coverage_map": [
+      {
+        "path": "src/lib/terminal",
+        "checks": [
+          "src/lib/terminal/session.test.ts > terminal session > starts in the working folder at the screen's size and logs the open",
+          "src/lib/terminal/session.test.ts > terminal session > writes output and acknowledges it once written; sends input and sizes",
+          "src/lib/terminal/session.test.ts > terminal session > acknowledges output that came before the spawn returned",
+          "src/lib/terminal/session.test.ts > terminal session > after the end shows the line, and the next key starts a new shell (owner's decision)",
+          "src/lib/terminal/session.test.ts > terminal session > kill ends the shell through Rust; dispose kills and writes nothing more",
+          "src/lib/terminal/session.test.ts > terminal session > shows why the shell could not start, and a key tries again",
+          "src/lib/terminal/session.test.ts > terminal session > is ready once per shell, after it runs and has shown output, in either order",
+          "src/lib/terminal/theme.test.ts > terminal colors > take the panel, accent and selection tokens and the scheme's ANSI set",
+          "src/lib/terminal/terminal-view.test.ts > TerminalView > follows the theme and disposes xterm when unmounted",
+          "src/app/terminal-workbench.test.ts > several terminals in the workbench (CR-001) > shows the tabs with the Terminal tab only, and Clear and Kill act on the active one",
+          "src/app/terminal-workbench.test.ts > several terminals in the workbench (CR-001) > closing the last one hides the panel; showing it again opens a new one",
+          "src/lib/terminal/terminal-view.test.ts > TerminalView > loads xterm with its addons on mount and starts the shell in the folder",
+          "src/lib/terminal/commands.test.ts > terminal commands > Toggle Terminal shows and focuses it, or hides the panel when the terminal has the keyboard",
+          "verify"
+        ]
+      },
+      {
+        "path": "scripts/e2e",
+        "checks": [
+          "scripts/e2e/test_terminal.py"
+        ]
+      },
+      {
+        "path": "CHANGELOG.md",
+        "checks": [
+          "verify"
+        ]
+      },
+      {
+        "path": "docs/ARCHITECTURE.md",
+        "checks": [
+          "verify"
+        ]
+      }
+    ]
+  },
+  "change_criteria": [
+    "CR15",
+    "CR16",
+    "CR17",
+    "CR18",
+    "REG4"
+  ],
+  "rollback": "Revert the squash commit of the CR-003 pull request in env/dev (git revert) and push through a PR with green CI; today's behavior returns. No data or setting is involved."
+}

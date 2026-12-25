@@ -1,0 +1,20 @@
+{
+  "schema": 1,
+  "task_id": "m1-terminal-panel",
+  "plan_path": "WORKFLOW_HANDOFFS/m1-terminal-panel/plan.r7.approved.json",
+  "plan_sha256": "0ab34be923eb93ab922d48b8a796beb3baccbd4c229eb9f88b2da6a7ce95d219",
+  "step_id": "T8-CERT",
+  "criterion_ref": "CR17",
+  "command": ".venv/bin/python skills/independent-review/check_review.py check m1-terminal-panel",
+  "cwd": ".",
+  "started_at": "2026-12-25T20:01:20Z",
+  "duration_seconds": 0.453,
+  "exit_code": 0,
+  "timed_out": false,
+  "output_tail": "REVIEW: PASS\n  NOTE: limit of round 1: The reviewer ran no check on Windows; evidence/T3.trial.txt has the one of step T3\n  NOTE: limit of round 2: The reviewer ran no check on Windows; the CI of the pull request does\n  NOTE: only the work since plan revision 7 was required\n",
+  "output_sha256": "116a70b6d165e28b919cd4490601c80cd1c5958544298f5dcd6097af7ea2a554",
+  "match": {
+    "exit_code": 0
+  },
+  "match_result": true
+}

@@ -1,0 +1,17 @@
+{
+  "record_version": "1.1",
+  "task_id": "m1-terminal-panel",
+  "closed_at": "2026-12-25T20:05:11Z",
+  "last_round": 2,
+  "reports": [
+    "report.T1-BASE.r1.json",
+    "report.T2-CHANGE.r1.json",
+    "report.T3-TRIAL.r1.json",
+    "report.T4-REVIEW.r1.json",
+    "report.T5-CHECK.r1.json",
+    "report.T6-VERIFY.r1.json",
+    "report.T7-POST.r1.json",
+    "report.T8-CERT.r1.json"
+  ],
+  "deferred": []
+}
