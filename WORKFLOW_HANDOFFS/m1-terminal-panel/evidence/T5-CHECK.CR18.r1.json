@@ -1,0 +1,20 @@
+{
+  "schema": 1,
+  "task_id": "m1-terminal-panel",
+  "plan_path": "WORKFLOW_HANDOFFS/m1-terminal-panel/plan.r7.approved.json",
+  "plan_sha256": "0ab34be923eb93ab922d48b8a796beb3baccbd4c229eb9f88b2da6a7ce95d219",
+  "step_id": "T5-CHECK",
+  "criterion_ref": "CR18",
+  "command": "git fetch -q origin && .venv/bin/python scripts/ci/check_reviewed_files.py origin/env/dev && test \"$(gh run list --branch change/m1-terminal-panel-early-input --workflow CI --event pull_request --limit 1 --json headSha,conclusion --jq '.[0].headSha + \" \" + .[0].conclusion')\" = \"$(git rev-parse HEAD) success\"",
+  "cwd": ".",
+  "started_at": "2026-12-25T19:36:14Z",
+  "duration_seconds": 2.807,
+  "exit_code": 0,
+  "timed_out": false,
+  "output_tail": "6 changed file(s) outside the task records; reviews: WORKFLOW_HANDOFFS/m1-terminal-panel/review\nEvery file is as reviewed.\n",
+  "output_sha256": "4e547c831175131e88f93fa35001369afc5eeb2f31d6636cf602236640564d43",
+  "match": {
+    "exit_code": 0
+  },
+  "match_result": true
+}

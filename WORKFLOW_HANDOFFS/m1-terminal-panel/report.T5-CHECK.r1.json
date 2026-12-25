@@ -1,0 +1,444 @@
+{
+  "schema_version": "2.0",
+  "task_id": "m1-terminal-panel",
+  "handoff_id": "m1-terminal-panel.report.T5-CHECK.r1",
+  "revision": 1,
+  "created_at": "2026-12-25T19:36:19Z",
+  "stage": "report",
+  "producer": "Executor",
+  "consumer": "User",
+  "predecessor": {
+    "path": "WORKFLOW_HANDOFFS/m1-terminal-panel/plan.r7.approved.json",
+    "handoff_id": "m1-terminal-panel.plan.r7.approved",
+    "revision": 7,
+    "sha256": "0ab34be923eb93ab922d48b8a796beb3baccbd4c229eb9f88b2da6a7ce95d219"
+  },
+  "intent": {
+    "objective": "The integrated terminal in the bottom panel (TM-01): xterm.js 6 with fit, search, web-links and unicode11 (no WebGL), loaded lazily on first show, connected to the PTY back end with flow control; the active root as working folder; theme colors; copy, paste and app shortcuts as in VS Code; an exit message after which a key opens a new shell; commands toggle, clear, kill, find; links opened in the browser through a new open_url command; an end-to-end test with real keys on Linux and, through a debug-only start option, on the three CI systems.",
+    "task_class": "substantial"
+  },
+  "scope": {
+    "allowed_paths": [
+      "src",
+      "src-tauri",
+      "scripts/e2e",
+      ".github/workflows/ci.yml",
+      "package.json",
+      "docs/architecture/layers.json",
+      "package-lock.json",
+      "README.md",
+      "CHANGELOG.md",
+      "docs/ARCHITECTURE.md",
+      "docs/DEPENDENCIES.md",
+      "docs/FEATURES.md",
+      "docs/ROADMAP.md",
+      "WORKFLOW_HANDOFFS/m1-terminal-panel"
+    ],
+    "exclusions": [
+      "Shell profiles: path, args, env (m2-terminal-profiles)",
+      "Terminals side by side, split (owner, 2026-12-16)",
+      "Terminals restored after a restart of the app",
+      "The WebGL renderer",
+      "Shell integration (command decorations, cwd tracking)",
+      "Coloring inside full-screen programs (vim, less, top)",
+      "Knowing what a program's text means: the coloring goes by the text's shape",
+      "Colors of files and folders in the explorer (m1-file-icons)"
+    ],
+    "constraints": [
+      "xterm and its addons loaded only on the first show of the terminal (startup budget)",
+      "The front end never chooses the program; only the working folder (the active root)",
+      "Owner: exit message, then any key opens a new shell",
+      "Owner: keys as VS Code (Ctrl+Shift+C/V, Cmd+C/V on macOS; Ctrl+C to the shell; only the listed app commands bypass the shell)",
+      "Owner: e2e with xdotool on Linux and the debug-only start option on the three CI systems",
+      "SEMOLA_E2E_TERMINAL_INPUT read only under cfg(debug_assertions); release builds cannot type into the terminal",
+      "open_url accepts only http and https and logs the host only; the web page keeps no opener permission",
+      "@xterm packages pinned, listed in docs/DEPENDENCIES.md",
+      "IT and EN strings (parity test), reference catalogs updated",
+      "src/lib/terminal added to docs/architecture/layers.json as a feature module (owner's approval through this plan)",
+      "Verification commands are single exact commands",
+      "Every edited file must be inside the current step's paths",
+      "Merge only after green CI on the three systems and the owner's check",
+      "No-reply identity only",
+      "CR-001 (revision 3), owner: several terminals as tabs like the editor's file tabs, inside the terminal section; no split; a terminal whose shell ended stays open with today's message; choose the folder, rename, and move between terminals from the keyboard",
+      "CR-001: src/, docs and CHANGELOG only: no back end, IPC contract, core, layers.json or dependency change",
+      "CR-001: the existing tests of the terminal, the workbench layout and the panel stay unchanged, except the reference catalogs",
+      "CR-001: docs/ROADMAP.md added to the scope for the notes on T50 (owner's approval through this plan)",
+      "CR-001 (revision 4), owner: the Terminal | Output switch becomes a narrow column at the left of the panel, two icons with their names as tooltips; nothing else of revision 3 changes",
+      "CR-002 (revision 5), owner: the typed command and the output are colored with the chosen palette and theme, on by default, turned off by a setting",
+      "CR-002: the text itself never changes: what is copied, found, logged and sent to the shell is the same with and without colors",
+      "CR-002: text a program has already colored keeps its own color; a color never changes its hue (green stays green)",
+      "CR-002: no new dependency, no back end or IPC change; the existing tests of the terminal stay unchanged, except the reference catalogs and tests that count the settings",
+      "CR-002 (revision 6), owner: an independent review before every merge; the eleven defects it found in the coloring are fixed before PR #84 is merged; each gets a test that fails on the code of revision 5; only src/lib/terminal and docs change; no existing test is changed; no dependency, IPC, core or layers.json change",
+      "CR-003 (revision 7), owner: the silent terminal on Windows is handled on its own, before T31; only src/lib/terminal, scripts/e2e, CHANGELOG.md and docs/ARCHITECTURE.md change; no existing test is changed; no back end, IPC, dependency, layers.json or CI change; the two trial branches are never merged and are deleted after the trial"
+    ]
+  },
+  "context": {
+    "facts": [],
+    "assumptions": [],
+    "blocking_unknowns": []
+  },
+  "artifacts": [
+    {
+      "id": "PLAN",
+      "path": "WORKFLOW_HANDOFFS/m1-terminal-panel/plan.r7.approved.json",
+      "purpose": "Approved plan executed by this report",
+      "sha256": "0ab34be923eb93ab922d48b8a796beb3baccbd4c229eb9f88b2da6a7ce95d219"
+    }
+  ],
+  "acceptance_criteria": [
+    {
+      "id": "AC1",
+      "condition": "THINK 1, 2, 7: lib/terminal in docs/architecture/layers.json as feature; the five @xterm packages pinned and in docs/DEPENDENCIES.md; src/lib/terminal with session.ts (start, write and ack, input, resize, exit message and restart by a key, kill), keys.ts (owner's key policy per OS), theme.ts, TerminalView.svelte with fit, unicode11, web-links, search and the find bar, loaded by dynamic import; gateway open_url (http/https, opener from Rust) with contract test and bindings; tests; npm run verify passes.",
+      "verification": {
+        "kind": "command",
+        "instruction": "npm run verify",
+        "expected_result": "exit 0",
+        "match": {
+          "exit_code": 0
+        }
+      }
+    },
+    {
+      "id": "AC2",
+      "condition": "THINK 3: the Terminal tab shows the terminal, started on its first show in the active root and kept while hidden; commands toggleTerminal (Ctrl+`), clear, kill, focusFind with EN/IT texts in src/lib/terminal/contributions and the reference catalogs; log events; tests (panel, commands, keys without clashes); npm run verify passes.",
+      "verification": {
+        "kind": "command",
+        "instruction": "npm run verify",
+        "expected_result": "exit 0",
+        "match": {
+          "exit_code": 0
+        }
+      }
+    },
+    {
+      "id": "AC3",
+      "condition": "THINK 4: SEMOLA_E2E_TERMINAL_INPUT read only in debug builds into AppInfo.e2eTerminalInput and typed once by the front end; scripts/e2e/terminal.py (--keys with xdotool, --input) with unit tests; CI runs --keys and --input on Linux and --input on macOS and Windows; the script passes locally on Linux in both modes; npm run verify passes.",
+      "verification": {
+        "kind": "command",
+        "instruction": "npm run verify",
+        "expected_result": "exit 0",
+        "match": {
+          "exit_code": 0
+        }
+      }
+    },
+    {
+      "id": "AC4",
+      "condition": "THINK 6: README, docs/ARCHITECTURE.md, docs/FEATURES.md, CHANGELOG.md updated; npm run verify passes.",
+      "verification": {
+        "kind": "command",
+        "instruction": "npm run verify",
+        "expected_result": "exit 0",
+        "match": {
+          "exit_code": 0
+        }
+      }
+    },
+    {
+      "id": "AC5",
+      "condition": "THINK 5: the owner's check in the debug build recorded point by point; PR into env/dev; CI green on Ubuntu, macOS and Windows with the terminal e2e; squash-merge.",
+      "verification": {
+        "kind": "command",
+        "instruction": "gh run list --branch feat/m1-terminal-panel --workflow CI --limit 1 --json conclusion --jq .[0].conclusion",
+        "expected_result": "success",
+        "match": {
+          "exit_code": 0,
+          "regex": "^success"
+        }
+      }
+    },
+    {
+      "id": "CR1",
+      "condition": "CR-001 THINK r3 1: the terminal takes its new width at once when the side bar appears: measured with the app's web engine before and after, recorded in evidence/N2.resize.txt (no ResizeObserver error after); npm run verify passes.",
+      "verification": {
+        "kind": "command",
+        "instruction": "npm run verify",
+        "expected_result": "exit 0",
+        "match": {
+          "exit_code": 0
+        }
+      }
+    },
+    {
+      "id": "CR2",
+      "condition": "CR-001 THINK r3 2, 3, 4: the tabs in the panel's header with + and x, new, select and close terminals, every terminal running while hidden, the exit message as today; commands and keys, EN/IT texts, reference catalogs, log events; tests; npm run verify passes.",
+      "verification": {
+        "kind": "command",
+        "instruction": "npm run verify",
+        "expected_result": "exit 0",
+        "match": {
+          "exit_code": 0
+        }
+      }
+    },
+    {
+      "id": "CR3",
+      "condition": "CR-001 THINK r3 5, 6, 7: the folder choice, rename, next and previous terminal from the keyboard; tests in the mounted workbench; npm run verify passes.",
+      "verification": {
+        "kind": "command",
+        "instruction": "npm run verify",
+        "expected_result": "exit 0",
+        "match": {
+          "exit_code": 0
+        }
+      }
+    },
+    {
+      "id": "CR4",
+      "condition": "CR-001 THINK r3 9: README, CHANGELOG.md, docs/ARCHITECTURE.md, docs/FEATURES.md (TM-02) and docs/ROADMAP.md (T50) updated; npm run verify passes.",
+      "verification": {
+        "kind": "command",
+        "instruction": "npm run verify",
+        "expected_result": "exit 0",
+        "match": {
+          "exit_code": 0
+        }
+      }
+    },
+    {
+      "id": "CR5",
+      "condition": "CR-001: the owner's explicit answer on every point of the check recorded in evidence/N6.owner-check.txt; the PR into env/dev green on Ubuntu, macOS and Windows.",
+      "verification": {
+        "kind": "command",
+        "instruction": "gh run list --branch change/m1-terminal-tabs --workflow CI --limit 1 --json conclusion --jq .[0].conclusion",
+        "expected_result": "success",
+        "match": {
+          "exit_code": 0,
+          "regex": "^success"
+        }
+      }
+    },
+    {
+      "id": "REG1",
+      "condition": "CR-001: the suite terminal-panel has no check that passed before and not after.",
+      "verification": {
+        "kind": "command",
+        "instruction": "bash WORKFLOW_HANDOFFS/m1-terminal-panel/change/checks/run_suite.sh post WORKFLOW_HANDOFFS/m1-terminal-panel/change/runs/post.r3.json",
+        "expected_result": "exit 0, every check PASS",
+        "match": {
+          "exit_code": 0
+        }
+      }
+    },
+    {
+      "id": "CR6",
+      "condition": "CR-001 THINK r4 1, 2: the panel's switch is a vertical column at its left with the Terminal and Output icons, their names as tooltips and accessible names, usable with the keyboard; the terminals' tabs start at its right; seen in the app's web engine; tests; npm run verify passes.",
+      "verification": {
+        "kind": "command",
+        "instruction": "npm run verify",
+        "expected_result": "exit 0",
+        "match": {
+          "exit_code": 0
+        }
+      }
+    },
+    {
+      "id": "REG2",
+      "condition": "CR-001 revision 4: the suite terminal-panel has no check that passed before and not after.",
+      "verification": {
+        "kind": "command",
+        "instruction": "bash WORKFLOW_HANDOFFS/m1-terminal-panel/change/checks/run_suite.sh post WORKFLOW_HANDOFFS/m1-terminal-panel/change/runs/post.r4.json",
+        "expected_result": "exit 0, every check PASS",
+        "match": {
+          "exit_code": 0
+        }
+      }
+    },
+    {
+      "id": "CR7",
+      "condition": "CR-002 THINK r5 1, 2: the terminal's sixteen colors come from the palette and the theme by hue, else today's color; they follow a change of theme, scheme or palette at once; tests on the twelve bundled themes; npm run verify passes.",
+      "verification": {
+        "kind": "command",
+        "instruction": "npm run verify",
+        "expected_result": "exit 0",
+        "match": {
+          "exit_code": 0
+        }
+      }
+    },
+    {
+      "id": "CR8",
+      "condition": "CR-002 THINK r5 3, 4, 5, 6: the typed command and the uncolored output are colored in the visible lines, wrapped lines included, never in full-screen programs; the setting terminal.colorText turns it off and on at once; the speed measured in the app's web engine, recorded in evidence/Q3.speed.txt; tests; npm run verify passes.",
+      "verification": {
+        "kind": "command",
+        "instruction": "npm run verify",
+        "expected_result": "exit 0",
+        "match": {
+          "exit_code": 0
+        }
+      }
+    },
+    {
+      "id": "CR9",
+      "condition": "CR-002 THINK r5 8: README, CHANGELOG.md, docs/ARCHITECTURE.md and docs/FEATURES.md updated; npm run verify passes.",
+      "verification": {
+        "kind": "command",
+        "instruction": "npm run verify",
+        "expected_result": "exit 0",
+        "match": {
+          "exit_code": 0
+        }
+      }
+    },
+    {
+      "id": "CR10",
+      "condition": "CR-002: the owner's explicit answer on every point of the check recorded in evidence/Q5.owner-check.txt; the PR into env/dev green on Ubuntu, macOS and Windows.",
+      "verification": {
+        "kind": "command",
+        "instruction": "gh run list --branch change/m1-terminal-colors --workflow CI --limit 1 --json conclusion --jq .[0].conclusion",
+        "expected_result": "success",
+        "match": {
+          "exit_code": 0,
+          "regex": "^success"
+        }
+      }
+    },
+    {
+      "id": "CR11",
+      "condition": "CR-002 THINK r6 1-7: the eleven defects found by the review are fixed in src/lib/terminal, each with a test that failed on the code of revision 5 (evidence/R2.defects.txt) and passes now; the random sequence passes; longest pass measured under 16 ms, also with a line as long as the scrollback; no existing test changed; npm run verify passes.",
+      "verification": {
+        "kind": "command",
+        "instruction": "npm run verify",
+        "expected_result": "exit 0",
+        "match": {
+          "exit_code": 0
+        }
+      }
+    },
+    {
+      "id": "CR12",
+      "condition": "CR-002 THINK r6 8: the second review of PR #84 is recorded in evidence/R3.review.txt; every confirmed defect of the coloring is fixed with its test, or put to the owner; npm run verify passes.",
+      "verification": {
+        "kind": "command",
+        "instruction": "npm run verify",
+        "expected_result": "exit 0",
+        "match": {
+          "exit_code": 0
+        }
+      }
+    },
+    {
+      "id": "CR13",
+      "condition": "CR-002 THINK r6 10: docs/ARCHITECTURE.md, README and CHANGELOG describe how a command is recognized; npm run verify passes.",
+      "verification": {
+        "kind": "command",
+        "instruction": "npm run verify",
+        "expected_result": "exit 0",
+        "match": {
+          "exit_code": 0
+        }
+      }
+    },
+    {
+      "id": "CR14",
+      "condition": "CR-002 THINK r6 9: the owner's explicit answer on each point, recorded in evidence/R5.owner-check.txt; PR #84 green on Ubuntu, macOS and Windows.",
+      "verification": {
+        "kind": "command",
+        "instruction": "gh run list --branch change/m1-terminal-colors --workflow CI --limit 1 --json conclusion --jq .[0].conclusion",
+        "expected_result": "success",
+        "match": {
+          "exit_code": 0,
+          "regex": "^success"
+        }
+      }
+    },
+    {
+      "id": "REG3",
+      "condition": "CR-002 revision 6: the suite terminal-panel has no check that passed before and not after.",
+      "verification": {
+        "kind": "command",
+        "instruction": "bash WORKFLOW_HANDOFFS/m1-terminal-panel/change/checks/run_suite.sh post WORKFLOW_HANDOFFS/m1-terminal-panel/change/runs/post.r6.json",
+        "expected_result": "exit 0, every check PASS",
+        "match": {
+          "exit_code": 0
+        }
+      }
+    },
+    {
+      "id": "CR15",
+      "condition": "CR-003 THINK r7 1, 2, 3, 5, 6: input and size that arrive while the shell is starting reach it once it runs, in order; the tests of the defect failed on the code before (evidence/T2.before.txt); terminal.py prints events and raw log when it fails; CHANGELOG.md and docs/ARCHITECTURE.md updated; no existing test changed; the tests of terminal.py and npm run verify pass.",
+      "verification": {
+        "kind": "command",
+        "instruction": "python3 scripts/e2e/test_terminal.py && npm run verify",
+        "expected_result": "exit 0",
+        "match": {
+          "exit_code": 0
+        }
+      }
+    },
+    {
+      "id": "CR16",
+      "condition": "CR-003 THINK r7 4: on Windows, with the spawn call delayed, the end-to-end check fails on today's code with the console's question in the raw log and no answer written, and passes with the correction; recorded in evidence/T3.trial.txt; the two trial branches deleted.",
+      "verification": {
+        "kind": "command",
+        "instruction": "test \"$(gh run view \"$(gh run list --branch trial/terminal-slow-today --workflow CI --limit 1 --json databaseId --jq '.[0].databaseId')\" --json jobs --jq '.jobs[] | select(.name == \"verify (windows-latest)\") | .steps[] | select(.name == \"Terminal end-to-end check, input (Windows)\") | .conclusion')\" = failure && test \"$(gh run view \"$(gh run list --branch trial/terminal-slow-fixed --workflow CI --limit 1 --json databaseId --jq '.[0].databaseId')\" --json jobs --jq '.jobs[] | select(.name == \"verify (windows-latest)\") | .steps[] | select(.name == \"Terminal end-to-end check, input (Windows)\") | .conclusion')\" = success",
+        "expected_result": "exit 0: with the delay, the Windows check fails on today's code and passes with the correction",
+        "match": {
+          "exit_code": 0
+        }
+      }
+    },
+    {
+      "id": "CR17",
+      "condition": "CR-003 THINK r7 7: the changed files are reviewed by a separate context and recorded; important findings are settled.",
+      "verification": {
+        "kind": "command",
+        "instruction": ".venv/bin/python skills/independent-review/check_review.py check m1-terminal-panel",
+        "expected_result": "exit 0: every file reviewed in its present form, no important finding open",
+        "match": {
+          "exit_code": 0
+        }
+      }
+    },
+    {
+      "id": "CR18",
+      "condition": "CR-003: PR into env/dev with every job green, on the commit to merge; squash-merge.",
+      "verification": {
+        "kind": "command",
+        "instruction": "git fetch -q origin && .venv/bin/python scripts/ci/check_reviewed_files.py origin/env/dev && test \"$(gh run list --branch change/m1-terminal-panel-early-input --workflow CI --event pull_request --limit 1 --json headSha,conclusion --jq '.[0].headSha + \" \" + .[0].conclusion')\" = \"$(git rev-parse HEAD) success\"",
+        "expected_result": "exit 0: the files to merge are the reviewed ones and the latest CI run is green on the present commit",
+        "match": {
+          "exit_code": 0
+        }
+      }
+    },
+    {
+      "id": "REG4",
+      "condition": "CR-003: the suite terminal-panel has no check that passed before and not after.",
+      "verification": {
+        "kind": "command",
+        "instruction": "bash WORKFLOW_HANDOFFS/m1-terminal-panel/change/checks/run_suite.r7.sh post WORKFLOW_HANDOFFS/m1-terminal-panel/change/runs/post.r7.json",
+        "expected_result": "exit 0, every check PASS",
+        "match": {
+          "exit_code": 0
+        }
+      }
+    }
+  ],
+  "approval": {
+    "status": "pending",
+    "evidence": null
+  },
+  "payload": {
+    "plan_ref": "PLAN",
+    "step_id": "T5-CHECK",
+    "status": "PASS",
+    "correction_cycles": 0,
+    "changed_paths": [
+      "WORKFLOW_HANDOFFS/m1-terminal-panel/evidence/T5-CHECK.CR18.r1.json"
+    ],
+    "results": [
+      {
+        "criterion_ref": "CR18",
+        "status": "PASS",
+        "evidence": "exit_code=0; output_sha256=4e547c831175131e88f93fa35001369afc5eeb2f31d6636cf602236640564d43 PR #91, run 51363828427 on 417ec96: every job green on Ubuntu, Windows and macOS, terminal checks included. macOS passed at the fourth attempt; in the first three GitHub found no machine (cancelled with 0 steps). SonarQube on the pull request: gate OK, no new problem.",
+        "evidence_ref": {
+          "path": "WORKFLOW_HANDOFFS/m1-terminal-panel/evidence/T5-CHECK.CR18.r1.json",
+          "sha256": "703291bbf606b0e27aafe12980ae55092ac0f47ef561ec1da7a8d57ca3b74c71"
+        }
+      }
+    ],
+    "next_step": "T6-VERIFY"
+  },
+  "next_action": "Human reviews the report; the next step starts only on an explicit go-ahead."
+}
