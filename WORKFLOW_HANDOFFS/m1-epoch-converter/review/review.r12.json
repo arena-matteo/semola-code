@@ -1,0 +1,41 @@
+{
+  "record_version": "1.1",
+  "task_id": "m1-epoch-converter",
+  "round": 12,
+  "created_at": "2026-12-29T17:50:13Z",
+  "plan": {
+    "path": "WORKFLOW_HANDOFFS/m1-epoch-converter/plan.r2.approved.json",
+    "from_revision": 1
+  },
+  "reviewer": {
+    "kind": "tool",
+    "name": "/code-review high with the round files as explicit targets (Claude Code skill, forked context apart from the session that wrote the work)"
+  },
+  "compared": "The two files listed, whole, and their difference from 4573ac4 (the correction of R21)",
+  "limits": [
+    "The app was not run by the reviewer, nor a screen reader."
+  ],
+  "files": [
+    {
+      "path": "src/lib/epoch/EpochView.svelte",
+      "sha256": "469ea4c2ae331c4c1c4e08bc83f755e08f804d61e01cf3695287873e39d2fcb4"
+    },
+    {
+      "path": "src/lib/epoch/epoch-view.svelte.test.ts",
+      "sha256": "d8a110f881f7c5fee14e52f94c0aff8538d9a6a69ffbd64b1a1f33e78f6b7f31"
+    }
+  ],
+  "excluded": [],
+  "findings": [
+    {
+      "id": "R21",
+      "severity": "important",
+      "origin": "pre-existing",
+      "path": "src/lib/epoch/EpochView.svelte",
+      "status": "fixed",
+      "summary": "A screen reader keeps announcing the values that the clock changes: every value is an <output>, a polite live region, and the four of Now change each second (Relative follows the clock too).",
+      "check": "src/lib/epoch/epoch-view.svelte.test.ts: R21: what the clock changes is not announced, what the user's typing changes is"
+    }
+  ],
+  "acceptance": null
+}

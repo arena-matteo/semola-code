@@ -311,4 +311,15 @@ describe("EpochView", () => {
     await choose("epoch-zone", "Europe/Rome");
     expect(value("relative")).toBe("1 month ago");
   });
+
+  it("R21: what the clock changes is not announced, what the user's typing changes is", () => {
+    render();
+    type(field("Epoch value"), "1700000000");
+    type(field("Date and time"), "2023-11-14 22:13");
+    // An <output> is a polite live region unless it says otherwise.
+    const quiet = [...target.querySelectorAll<HTMLElement>("[data-row]")]
+      .filter((row) => row.querySelector("output")?.getAttribute("aria-live") === "off")
+      .map((row) => row.dataset.row);
+    expect(quiet).toEqual(["relative", "now-s", "now-ms", "now-us", "now-ns"]);
+  });
 });

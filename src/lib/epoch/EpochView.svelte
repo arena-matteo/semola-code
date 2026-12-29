@@ -167,7 +167,10 @@
   {#each UNITS as unit (unit)}
     <div class="row" data-row="{prefix}-{unit}">
       <span class="label">{unitName(unit)}</span>
-      <output class="value">{@render partsOf(numberParts(units[unit].toString()))}</output>
+      <!-- An output is a live region: what the clock changes would be read out every second (R21). -->
+      <output class="value" aria-live={prefix === "now" ? "off" : undefined}>
+        {@render partsOf(numberParts(units[unit].toString()))}
+      </output>
       {@render copyButton(unitName(unit), units[unit].toString())}
     </div>
   {/each}
@@ -233,7 +236,9 @@
           {#each forward.rows as row (row.id)}
             <div class="row" data-row={row.id}>
               <span class="label">{row.label}</span>
-              <output class="value">{@render partsOf(row.parts)}</output>
+              <output class="value" aria-live={row.id === "relative" ? "off" : undefined}>
+                {@render partsOf(row.parts)}
+              </output>
               {#if row.value !== null}{@render copyButton(row.label, row.value)}{/if}
             </div>
           {/each}
