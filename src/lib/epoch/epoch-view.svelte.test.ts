@@ -299,4 +299,16 @@ describe("EpochView", () => {
     expect(value("relative")).toBe("30 minutes ago");
     expect(value("now-s")).toBe("1700000000");
   });
+
+  it("R20: Relative counts the months in the chosen zone", async () => {
+    // Midnight of 15 March to midnight of 15 April in Rome: an hour short of a month in UTC.
+    clock = Date.parse("2024-04-15T00:00:00+02:00");
+    vi.setSystemTime(clock);
+    render();
+    type(field("Epoch value"), String(Date.parse("2024-03-15T00:00:00+01:00") / 1000));
+    await choose("epoch-zone", "UTC");
+    expect(value("relative")).toBe("30 days ago");
+    await choose("epoch-zone", "Europe/Rome");
+    expect(value("relative")).toBe("1 month ago");
+  });
 });

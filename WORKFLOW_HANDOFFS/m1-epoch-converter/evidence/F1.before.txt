@@ -1,0 +1,23 @@
+R20, step F1: the new cases on the code before the correction (epoch.ts as in 7a713ad).
+
+ × src/lib/epoch/epoch.test.ts > relative time counts whole calendar months (R20, THINK r2 1) > from 2023-01-01T00:00:00Z to 2023-03-01T00:00:00Z in UTC 48ms
+ ✓ src/lib/epoch/epoch.test.ts > relative time counts whole calendar months (R20, THINK r2 1) > from 2023-01-01T00:00:00Z to 2023-02-28T23:59:59Z in UTC 1ms
+ × src/lib/epoch/epoch.test.ts > relative time counts whole calendar months (R20, THINK r2 1) > from 2023-02-01T00:00:00Z to 2023-03-01T00:00:00Z in UTC 2ms
+ × src/lib/epoch/epoch.test.ts > relative time counts whole calendar months (R20, THINK r2 1) > from 2023-01-01T00:00:00Z to 2023-01-31T23:00:00Z in UTC 1ms
+ × src/lib/epoch/epoch.test.ts > relative time counts whole calendar months (R20, THINK r2 1) > from 2024-01-31T10:00:00Z to 2024-02-29T10:00:00Z in UTC 1ms
+ ✓ src/lib/epoch/epoch.test.ts > relative time counts whole calendar months (R20, THINK r2 1) > from 2024-01-31T10:00:00Z to 2024-02-29T09:59:59Z in UTC 0ms
+ ✓ src/lib/epoch/epoch.test.ts > relative time counts whole calendar months (R20, THINK r2 1) > from 2024-02-29T00:00:00Z to 2025-02-28T00:00:00Z in UTC 0ms
+ ✓ src/lib/epoch/epoch.test.ts > relative time counts whole calendar months (R20, THINK r2 1) > from 2000-01-01T00:00:00Z to 2026-01-01T00:00:00Z in UTC 1ms
+ ✓ src/lib/epoch/epoch.test.ts > relative time counts whole calendar months (R20, THINK r2 1) > from 2025-01-01T00:00:00Z to 2025-12-31T23:59:59Z in UTC 1ms
+ ✓ src/lib/epoch/epoch.test.ts > relative time counts whole calendar months (R20, THINK r2 1) > from 1969-06-15T00:00:00Z to 1970-06-15T00:00:00Z in UTC 1ms
+ ✓ src/lib/epoch/epoch.test.ts > relative time counts whole calendar months (R20, THINK r2 1) > from 2024-03-15T00:00:00+01:00 to 2024-04-15T00:00:00+02:00 in Europe/Rome 0ms
+ × src/lib/epoch/epoch.test.ts > relative time counts whole calendar months (R20, THINK r2 1) > from 2024-03-14T23:00:00Z to 2024-04-14T22:00:00Z in UTC 1ms
+ × src/lib/epoch/epoch.test.ts > relative time counts whole calendar months (R20, THINK r2 1) > is exact to the nanosecond 1ms
+ ✓ src/lib/epoch/epoch.test.ts > relative time counts whole calendar months (R20, THINK r2 1) > says an amount at the limits of the dates, in every zone 1ms
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 6 ⎯⎯⎯⎯⎯⎯⎯
+AssertionError: expected '1 month ago' to be '2 months ago' // Object.is equality
+AssertionError: expected '28 days ago' to be '1 month ago' // Object.is equality
+AssertionError: expected '1 month ago' to be '30 days ago' // Object.is equality
+AssertionError: expected '29 days ago' to be '1 month ago' // Object.is equality
+AssertionError: expected '1 month ago' to be '30 days ago' // Object.is equality
+      Tests  6 failed | 8 passed | 86 skipped (100)

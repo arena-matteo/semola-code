@@ -88,7 +88,7 @@
         row("isoUtc", t("epoch.isoUtc"), isoUtc(ns, unit), isoParts),
         row("isoZone", t("epoch.isoZone", { zone: s.zone }), isoInZone(ns, unit, s.zone), isoParts),
         row("rfc", t("epoch.rfc", { zone: s.zone }), rfc2822InZone(ns, s.zone), rfcParts),
-        row("relative", t("epoch.relative"), relative(ns, clock, getLocale()), (text) => [
+        row("relative", t("epoch.relative"), relative(ns, clock, getLocale(), s.zone), (text) => [
           { text, kind: "name" },
         ]),
       ],

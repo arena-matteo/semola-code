@@ -278,7 +278,8 @@ describe("review round 1", () => {
   it("R3: 30 days away is said in days, and never 'this month' or 'this year'", () => {
     const now = 1_700_000_000n * S;
     const day = 86_400n * S;
-    expect(relative(now + 30n * day, now, "en")).toBe("in 30 days");
+    // 14 November to 14 December: a whole month since R20.
+    expect(relative(now + 30n * day, now, "en")).toBe("in 1 month");
     expect(relative(now - 30n * day, now, "en")).toBe("30 days ago");
     expect(relative(now - 31n * day, now, "en")).toBe("1 month ago");
     expect(relative(now - 360n * day, now, "en")).toBe("11 months ago");
@@ -317,7 +318,8 @@ describe("review round 6", () => {
     const now = 1_700_000_000n * S;
     const day = 86_400n * S;
     expect(relative(now - 365n * day, now, "en")).toBe("1 year ago");
-    expect(relative(now + 365n * day, now, "en")).toBe("in 1 year");
+    // 13 November 2024, as 2024 has a leap day: eleven whole months since R20.
+    expect(relative(now + 365n * day, now, "en")).toBe("in 11 months");
     expect(relative(now - 364n * day, now, "en")).toBe("11 months ago");
     expect(relative(now - 730n * day, now, "en")).toBe("2 years ago");
   });
@@ -397,5 +399,52 @@ describe("review round 8", () => {
       ok: false,
       error: "invalid",
     });
+  });
+});
+
+describe("relative time counts whole calendar months (R20, THINK r2 1)", () => {
+  const at = (iso: string): bigint => BigInt(Date.parse(iso)) * 1_000_000n;
+
+  it.each([
+    // R20: 59 days, less than two mean months.
+    ["2023-01-01T00:00:00Z", "2023-03-01T00:00:00Z", "UTC", "2 months ago", "in 2 months"],
+    ["2023-01-01T00:00:00Z", "2023-02-28T23:59:59Z", "UTC", "1 month ago", "in 1 month"],
+    // The shortest and the longest month.
+    ["2023-02-01T00:00:00Z", "2023-03-01T00:00:00Z", "UTC", "1 month ago", "in 1 month"],
+    ["2023-01-01T00:00:00Z", "2023-01-31T23:00:00Z", "UTC", "30 days ago", "in 30 days"],
+    // A day that the last month does not have counts as its last day.
+    ["2024-01-31T10:00:00Z", "2024-02-29T10:00:00Z", "UTC", "1 month ago", "in 1 month"],
+    ["2024-01-31T10:00:00Z", "2024-02-29T09:59:59Z", "UTC", "28 days ago", "in 28 days"],
+    ["2024-02-29T00:00:00Z", "2025-02-28T00:00:00Z", "UTC", "1 year ago", "in 1 year"],
+    // Years, across the leap days.
+    ["2000-01-01T00:00:00Z", "2026-01-01T00:00:00Z", "UTC", "26 years ago", "in 26 years"],
+    ["2025-01-01T00:00:00Z", "2025-12-31T23:59:59Z", "UTC", "11 months ago", "in 11 months"],
+    ["1969-06-15T00:00:00Z", "1970-06-15T00:00:00Z", "UTC", "1 year ago", "in 1 year"],
+    // Midnight to midnight in Rome: one hour less than a month in UTC.
+    [
+      "2024-03-15T00:00:00+01:00",
+      "2024-04-15T00:00:00+02:00",
+      "Europe/Rome",
+      "1 month ago",
+      "in 1 month",
+    ],
+    ["2024-03-14T23:00:00Z", "2024-04-14T22:00:00Z", "UTC", "30 days ago", "in 30 days"],
+  ])("from %s to %s in %s", (first, second, zone, past, future) => {
+    expect(relative(at(first), at(second), "en", zone)).toBe(past);
+    expect(relative(at(second), at(first), "en", zone)).toBe(future);
+  });
+
+  it("is exact to the nanosecond", () => {
+    const first = at("2023-01-01T00:00:00Z") + 1n;
+    expect(relative(first, at("2023-02-01T00:00:00Z"), "en")).toBe("30 days ago");
+    expect(relative(first, at("2023-02-01T00:00:00Z") + 1n, "en")).toBe("1 month ago");
+  });
+
+  it("says an amount at the limits of the dates, in every zone", () => {
+    const limit = 8_640_000_000_000_000n * 1_000_000n - 3n * 86_400n * S;
+    for (const zone of ["UTC", "Pacific/Kiritimati", "America/New_York"]) {
+      expect(relative(limit, 0n, "en", zone)).toMatch(/^in 27\d,\d{3} years$/);
+      expect(relative(-limit, 0n, "en", zone)).toMatch(/^27\d,\d{3} years ago$/);
+    }
   });
 });

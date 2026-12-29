@@ -223,8 +223,34 @@ export function rfc2822InZone(ns: bigint, zone: string): string | null {
   return `${DAYS[f.weekday]}, ${pad(f.day)} ${MONTHS[f.month - 1]} ${f.year} ${time} ${offsetText(offset, false)}`;
 }
 
-/** "3 days ago" or "in 2 hours" in the app's language, from the instant and the present. */
-export function relative(ns: bigint, nowNs: bigint, locale: string): string {
+/** The wall time of an instant in the zone, in nanoseconds, as if the zone were UTC. */
+function wallNs(ns: bigint, zone: string): bigint {
+  return ns + BigInt(zoneOffsetMs(zone, msOf(ns))) * NS_PER.ms;
+}
+
+/**
+ * Whole calendar months from a wall time to a later one: 1 January to 1 March is two, whatever the
+ * days. A day that the last month does not have counts as its last day (31 January to 28 February).
+ */
+function monthsBetween(from: bigint, to: bigint): number {
+  const a = utcFields(msOf(from));
+  const b = utcFields(msOf(to));
+  const months = (b.year - a.year) * 12 + b.month - a.month;
+  // Near the limits of Date the month may end outside them, so its days come from a year of the
+  // same kind (the calendar repeats every 400 years) and no instant is made from the day.
+  const year = 2000 + (b.year % 400);
+  const lastDay = new Date(Date.UTC(year, b.month, 0)).getUTCDate();
+  const day = Math.min(a.day, lastDay);
+  const reached = b.day > day || (b.day === day && floorMod(to, DAY_NS) >= floorMod(from, DAY_NS));
+  return reached ? months : months - 1;
+}
+
+/**
+ * "3 days ago" or "in 2 hours" in the app's language, from the instant and the present. Months and
+ * years are those of the calendar in the zone: mean lengths were wrong by one near whole months
+ * (review R3, R13, R20).
+ */
+export function relative(ns: bigint, nowNs: bigint, locale: string, zone = "UTC"): string {
   const seconds = Number(floorDiv(ns - nowNs, NS_PER.s));
   const abs = Math.abs(seconds);
   // "now" for the seconds; beyond them amounts, as calendar words ("tomorrow", "last year") would
@@ -234,15 +260,13 @@ export function relative(ns: bigint, nowNs: bigint, locale: string): string {
     return new Intl.RelativeTimeFormat(locale, { numeric: "auto" }).format(seconds, "second");
   if (abs < 3_600) return format.format(Math.trunc(seconds / 60), "minute");
   if (abs < 86_400) return format.format(Math.trunc(seconds / 3_600), "hour");
-  const days = seconds / 86_400;
-  const months = days / 30.436875;
-  // Each unit only from one whole of it, so 0 never reads "this month" (review R3).
-  if (Math.abs(months) < 1) return format.format(Math.trunc(days), "day");
-  // A year from 365 days, so a whole calendar year never reads "11 months" (review R13).
-  if (Math.abs(days) < 365) return format.format(Math.trunc(months), "month");
-  // A day of tolerance: 730 days are two years although the mean year is 365.2425 days.
-  const years = Math.max(1, Math.trunc((Math.abs(days) + 1) / 365.2425));
-  return format.format(Math.sign(days) * years, "year");
+  const sign = Math.sign(seconds);
+  const [first, last] = ns < nowNs ? [ns, nowNs] : [nowNs, ns];
+  const months = monthsBetween(wallNs(first, zone), wallNs(last, zone));
+  if (months >= 12) return format.format(sign * Math.trunc(months / 12), "year");
+  if (months >= 1) return format.format(sign * months, "month");
+  // The seconds are rounded down, so a day can be short by a fraction of a second: never 0 days.
+  return format.format(sign * Math.max(1, Number((last - first) / DAY_NS)), "day");
 }
 
 export type ParsedDate =

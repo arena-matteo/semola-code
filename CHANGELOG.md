@@ -10,7 +10,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 
 - Epoch converter (m1-epoch-converter, EP-01): an **Epoch** tab in the bottom panel, the third icon under Terminal and Output, also opened by **Epoch: Open Converter**.
-  - A value in seconds, milliseconds, microseconds or nanoseconds since 1970, with its unit read from the number of digits or chosen, gives ISO 8601 in UTC and in a time zone, an RFC 2822-like date, the time relative to now and the four units; negative values and 19-digit nanoseconds are exact (`BigInt`).
+  - A value in seconds, milliseconds, microseconds or nanoseconds since 1970, with its unit read from the number of digits or chosen, gives ISO 8601 in UTC and in a time zone, an RFC 2822-like date, the time relative to now (in whole calendar months and years of that zone) and the four units; negative values and 19-digit nanoseconds are exact (`BigInt`).
   - A date and time, in the zone or with its own offset, gives the four units; a time skipped or repeated by summer time is moved or taken as the earlier one, and the tab says so.
   - The time zone list comes from the system (UTC first, the computer's zone at the start); a live "now" in the four units ticks every second while the tab is shown, with a pause; every value has a copy button. The zone and the fields last for the session; nothing is saved.
   - Log events `epoch.open` and `epoch.convert {direction, unit}`, never the values.
