@@ -1,0 +1,31 @@
+{
+  "record_version": "1.1",
+  "task_id": "m1-epoch-converter",
+  "round": 13,
+  "created_at": "2026-12-29T18:39:44Z",
+  "plan": {
+    "path": "WORKFLOW_HANDOFFS/m1-epoch-converter/plan.r3.approved.json",
+    "from_revision": 1
+  },
+  "reviewer": {
+    "kind": "tool",
+    "name": "/code-review high with the round files as explicit targets (Claude Code skill, forked context apart from the session that wrote the work)"
+  },
+  "compared": "The two files listed, whole, and their difference from fecfb22 (the finding of SonarQube on PR #92)",
+  "limits": [
+    "The app was not run by the reviewer."
+  ],
+  "files": [
+    {
+      "path": "src/lib/epoch/epoch.test.ts",
+      "sha256": "820c42edf0e78f5c2af63f88d5e14dba78fd4db947db0742b5e75a198a8d5963"
+    },
+    {
+      "path": "src/lib/epoch/epoch.ts",
+      "sha256": "17f092b4314c7f5b7186fa4a59894af5eed48ec60bb92fcbf635f98e433aa42f"
+    }
+  ],
+  "excluded": [],
+  "findings": [],
+  "acceptance": null
+}
