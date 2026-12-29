@@ -1,0 +1,21 @@
+Owner's check of m1-epoch-converter, revision 2 (THINK r2 "Owner's check"), 2026-12-29, in the debug
+build (npm run tauri dev) of bfd7f7b, macOS, in the sandboxed workspace.
+
+Asked, with values worked out for the day (zone Europe/Rome, app in Italian):
+1. Relative time: 1795906800 (29 November) "1 mese fa", 1793228400 (29 October) "2 mesi fa",
+   1766962800 (29 December 2025) "1 anno fa".
+2. The same with Asia/Tokyo: 08:00 of the same day, same relative time.
+3. The unit: 1795906800000 with Auto, then s, then Auto again.
+4. The zone: the search and Enter; Esc keeps the zone.
+5. Light and dark theme.
+
+First answer, to the five points: "mi sembra tutto ok".
+The log then showed conversions in ms, us and ns in both directions and the dark theme, but none in
+seconds, which points 1 and 2 use, and the zone is not logged. The owner was told so and asked to try
+again, or to confirm, points 1, 2 and 4: the first two values with Enter, another zone, Esc.
+
+Second answer: "testato".
+The log shows two conversions in seconds after that request (19:03:40 and 19:03:51).
+
+Outcome: points 1-5 accepted by the owner; no correction asked. The answers are for all the points
+together, not one by one. The log has no error of the Epoch tab and none of the values.
