@@ -19,3 +19,5 @@ The log shows two conversions in seconds after that request (19:03:40 and 19:03:
 
 Outcome: points 1-5 accepted by the owner; no correction asked. The answers are for all the points
 together, not one by one. The log has no error of the Epoch tab and none of the values.
+
+Later the same day, after the report of this step was written, the owner added: "tutto ok".
