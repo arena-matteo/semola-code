@@ -2563,6 +2563,23 @@ class RealTemplateTests(unittest.TestCase):
             with (self.target / installed_path(rel, layout)).open("ab") as stream:
                 stream.write(line)
 
+    def test_every_earlier_version_copied_by_hand_is_recognised(self):
+        source = inst_state.load_source(REAL_ROOT)
+        versions = [version for version in source.known_versions() if version != "1.5.2"]
+        self.assertIn("2.2.0", versions)
+        self.assertNotIn(source.version, versions)
+        for version in versions:
+            with self.subTest(version=version):
+                shutil.rmtree(str(self.target), False, _force_remove)
+                self.target.mkdir()
+                for name in source.known_files(version):
+                    if name.split("/")[0] in ("agents", "instructions", "skills"):
+                        path = self.target / installed_path(name, GITHUB)
+                        path.parent.mkdir(parents=True, exist_ok=True)
+                        path.write_bytes(source.legacy_content(version, name))
+                plan = engine.plan_upgrade(REAL_ROOT, self.target, {})
+                self.assertEqual((plan.legacy["label"], plan.legacy["exact"], plan.legacy["modified"]), (version, True, 0))
+
     def test_a_2_0_0_copied_by_hand_is_recognised_and_upgraded(self):
         for layout, rendered in ((TEMPLATE, False), (GITHUB, False), (GITHUB, True)):
             with self.subTest(layout=layout.name, rendered=rendered):
@@ -2594,6 +2611,272 @@ class RealTemplateTests(unittest.TestCase):
         plan = engine.plan_adopt(REAL_ROOT, self.target, {"layout": "github"})
         self.assertEqual(plan.exit_code, 1)
         self.assertTrue(any("wf upgrade" in item and "skills" in item for item in plan.findings), plan.findings)
+
+    def test_adopting_in_other_folders_is_refused_on_apply_and_changes_nothing(self):
+        self.copy_2_0_0(TEMPLATE)
+        before = snapshot(self.target)
+        code, out, err = run_cli("adopt", "--source", REAL_ROOT, "--target", self.target, "--layout", "github", "--apply")
+        self.assertEqual(code, 1, out + err)
+        self.assertIn("wf upgrade", out + err)
+        self.assertEqual(snapshot(self.target), before)
+        self.assertIn("(refused, nothing applied)", out)
+        self.assertNotIn("Add --apply", out)
+        self.assertIn("REFUSED: nothing was written", out)
+        self.assertNotIn("(applied)", out)
+        code, data, _ = cli_json("adopt", "--source", REAL_ROOT, "--target", self.target, "--layout", "github", "--apply")
+        self.assertEqual(code, 1)
+        self.assertEqual((data["dry_run"], data["refused"]), (True, True))
+        self.assertNotIn("applied", data)
+        self.assertEqual(snapshot(self.target), before)
+
+    def leave_only(self, *categories):
+        for category in ("agents", "instructions", "skills"):
+            if category not in categories:
+                shutil.rmtree(str(self.target / category), False, _force_remove)
+
+    def refused(self, *places, args=("--layout", "github")):
+        before = snapshot(self.target)
+        code, data, _ = cli_json("adopt", "--source", REAL_ROOT, "--target", self.target, *args, "--apply")
+        self.assertEqual((code, data.get("refused")), (1, True), data)
+        self.assertEqual(snapshot(self.target), before)
+        found = [item for item in data["findings"] if item.startswith(engine.SECOND_COPY)]
+        self.assertEqual(len(found), 1, data["findings"])
+        self.assertIn(": %s. This adoption" % "; ".join(places), found[0])
+        self.assertIn("ADOPTION_GUIDE.md", found[0])
+        self.assertNotIn("where it is", found[0])  # no short advice: the guide says what to name
+
+    def warned(self, *places, options=None):
+        """Agents or instructions alone may be of the project: a warning, never a refusal."""
+        plan = engine.plan_adopt(REAL_ROOT, self.target, {"layout": "github"} if options is None else options)
+        self.assertEqual(self.second_copy(plan), [])
+        found = [item for item in plan.warnings if "look like the method" in item]
+        self.assertEqual(len(found), 1 if places else 0, plan.warnings)
+        if places:
+            self.assertIn("(%s)" % "; ".join(places), found[0])
+        return plan
+
+    def test_adopting_next_to_any_leftover_folder_of_the_method_is_noticed(self):
+        for categories in (("agents",), ("instructions",), ("skills",), ("agents", "instructions"), ("agents", "instructions", "skills")):
+            with self.subTest(categories=categories):
+                shutil.rmtree(str(self.target), False, _force_remove)
+                self.target.mkdir()
+                self.copy_2_0_0(TEMPLATE)
+                self.leave_only(*categories)
+                places = ["%s in %s" % (category, category) for category in categories]
+                if "skills" in categories:
+                    self.refused(*places)
+                else:
+                    self.warned(*places)
+
+    def test_a_leftover_folder_is_seen_also_when_the_adopted_place_has_the_method(self):
+        self.copy_2_0_0(TEMPLATE)
+        self.copy_2_0_0(GITHUB)
+        self.refused("agents in agents", "instructions in instructions", "skills in skills")
+        self.leave_only("agents")
+        self.warned("agents in agents")
+        self.warned("agents in .github/agents", options={})
+
+    NAMED = ("--agents-dir", ".github/agents", "--instructions-dir", ".github/instructions", "--skills-dir", ".github/skills", "--context-file")
+
+    def test_an_upgrade_that_names_everything_touches_only_that_copy(self):
+        """The command of ADOPTION_GUIDE.md, "An earlier copy in other folders", as a person types it."""
+        self.copy_2_0_0(GITHUB)
+        own = p("agents", "executor.agent.md")
+        write_files(self.target, {own: "# mine\n", CTX: "rules\n"}, "\n")
+        code, out, err = run_cli("upgrade", "--source", REAL_ROOT, "--target", self.target, *self.NAMED, CTX, "--apply")
+        self.assertEqual(code, 0, out + err)
+        self.assertEqual([path.name for path in (self.target / "agents").iterdir()], ["executor.agent.md"])
+        self.assertEqual((self.target / own).read_text(encoding="utf-8"), "# mine\n")
+        self.assertFalse((self.target / ".github" / CTX).exists())
+        self.assertNotIn(".github/" + CTX, (self.target / ".github" / "agents" / "executor.agent.md").read_text(encoding="utf-8"))
+
+    def test_adopting_in_place_records_the_harness_of_an_earlier_copy(self):
+        adopt = ("adopt", "--source", REAL_ROOT, "--target", self.target, *self.NAMED, ".github/" + CTX, "--harness", "copilot", "--apply")
+        self.assertEqual(run_cli(*adopt)[0], 0)
+        shutil.rmtree(str(self.target / ".agent-workflow"), False, _force_remove)
+        before = snapshot(self.target / ".github")
+        self.assertEqual(run_cli(*adopt)[0], 0)
+        self.assertEqual(snapshot(self.target / ".github"), before)
+        plan = engine.plan_upgrade(REAL_ROOT, self.target, {})
+        self.assertEqual((plan.harness, plan.has_changes), ("copilot", False))
+
+    def test_a_refusal_names_no_version_and_ends_with_the_finding(self):
+        self.copy_2_0_0(TEMPLATE)
+        write_files(self.target, {".github/skills/agent-workflow/SKILL.md": "# very old\n"}, "\n")
+        code, out, err = run_cli("adopt", "--source", REAL_ROOT, "--target", self.target, "--layout", "template", "--apply")
+        self.assertEqual(code, 1, out + err)
+        lines = out.strip().splitlines()
+        finding = [line for line in lines if engine.SECOND_COPY in line]
+        self.assertEqual(len(finding), 1, out)
+        self.assertNotIn("2.0.0", finding[0])  # the version of the other copy
+        self.assertTrue(lines[-1].startswith("REFUSED: nothing was written"), lines[-1])
+        self.assertIn("finding above", lines[-1])
+        self.assertNotIn("wf upgrade", lines[-1])
+
+    def test_agents_of_the_project_do_not_stop_an_adoption_and_are_kept(self):
+        mine = {p(".claude", "agents", name + ".agent.md"): "# mine\n" for name in ("executor", "planner")}
+        write_files(self.target, mine, "\n")
+        code, out, err = run_cli("adopt", "--source", REAL_ROOT, "--target", self.target, "--layout", "github", "--apply")
+        self.assertEqual(code, 0, out + err)
+        self.assertIn("WARNING: files that look like the method", out)
+        for rel in mine:
+            self.assertEqual((self.target / rel).read_text(encoding="utf-8"), "# mine\n")
+
+    def second_copy(self, plan):
+        return [item for item in plan.findings if item.startswith(engine.SECOND_COPY)]
+
+    def test_one_install_in_two_places_is_not_called_two_copies(self):
+        self.copy_2_0_0(TEMPLATE)
+        (self.target / ".github").mkdir()
+        shutil.move(str(self.target / "agents"), str(self.target / ".github" / "agents"))
+        self.refused("instructions in instructions", "skills in skills")
+        self.warned(options={})
+        self.assertEqual(engine.plan_upgrade(REAL_ROOT, self.target, {}).layout.agents, ".github/agents")
+
+    def test_a_file_of_the_project_with_the_name_of_a_marker_is_not_an_install(self):
+        for place in (".github", ".claude"):
+            for options in ({}, {"layout": "github"}, {"layout": "template"}):
+                with self.subTest(place=place, options=options):
+                    shutil.rmtree(str(self.target), False, _force_remove)
+                    write_files(self.target, {place + "/agents/executor.agent.md": "# my own executor agent\n"}, "\n")
+                    self.warned(options=options)
+
+    def test_a_copy_of_this_version_made_by_hand_is_recognised(self):
+        for name in ("agents", "instructions"):
+            shutil.copytree(str(REAL_ROOT / name), str(self.target / name))
+        self.warned("agents in agents", "instructions in instructions")
+
+    def customize(self, *folders):
+        for folder in folders:
+            for path in (self.target / folder).rglob("*.md"):
+                path.write_bytes(path.read_bytes() + b"\nmy rule\n")
+
+    def test_a_customized_or_older_copy_is_recognised_by_its_names(self):
+        self.copy_2_0_0(TEMPLATE)
+        self.customize("agents", "instructions", "skills")
+        self.leave_only("agents", "instructions")
+        self.warned("agents in agents", "instructions in instructions")
+
+    def test_agents_of_another_harness_are_recognised(self):
+        code, out, err = run_cli("adopt", "--source", REAL_ROOT, "--target", self.target, "--layout", "github", "--harness", "copilot", "--apply")
+        self.assertEqual(code, 0, out + err)
+        for rel in (".agent-workflow", ".github/skills", ".github/instructions"):
+            shutil.rmtree(str(self.target / rel), False, _force_remove)
+        self.warned("agents in .github/agents", options={"layout": "template"})
+
+    def test_upgrade_takes_the_first_copy_unless_a_layout_is_named(self):
+        self.copy_2_0_0(TEMPLATE)
+        self.leave_only("agents", "instructions")
+        self.copy_2_0_0(GITHUB)
+        (self.target / ".github" / "instructions" / "mcp-integration.instructions.md").unlink()
+        self.assertEqual(engine.plan_upgrade(REAL_ROOT, self.target, {}).layout.agents, "agents")
+        self.assertEqual(engine.plan_upgrade(REAL_ROOT, self.target, {"layout": "github"}).layout, GITHUB)
+
+    def test_a_leftover_without_its_main_file_is_not_noticed(self):
+        self.copy_2_0_0(TEMPLATE)
+        self.leave_only("agents")
+        (self.target / "agents" / "executor.agent.md").unlink()
+        self.warned()
+
+    def test_a_folder_with_one_link_and_old_files_is_another_copy(self):
+        self.copy_2_0_0(TEMPLATE)
+        self.copy_2_0_0(GITHUB)
+        for category, name in (("skills", "agent-workflow"), ("agents", "planner.agent.md")):
+            path = self.target / category / name
+            shutil.rmtree(str(path), False, _force_remove) if path.is_dir() else path.unlink()
+            try:
+                os.symlink(str(self.target / ".github" / category / name), str(path), target_is_directory=category == "skills")
+            except (OSError, NotImplementedError) as error:
+                self.skipTest("symbolic links not available: %s" % error)
+        self.refused("agents in agents", "instructions in instructions", "skills in skills")
+        shutil.rmtree(str(self.target / "skills"), False, _force_remove)
+        self.warned("agents in agents", "instructions in instructions")
+
+    def test_a_main_skill_whose_file_is_a_link_does_not_hide_old_skills(self):
+        self.copy_2_0_0(GITHUB)
+        main, name = p("skills", "agent-workflow", "SKILL.md"), p("skills", "create-plan", "SKILL.md")
+        (self.target / ".claude" / main).parent.mkdir(parents=True)
+        try:
+            os.symlink(str(self.target / ".github" / main), str(self.target / ".claude" / main))
+        except (OSError, NotImplementedError) as error:
+            self.skipTest("symbolic links not available: %s" % error)
+        self.warned()  # only a link: nothing to say
+        (self.target / ".claude" / name).parent.mkdir()
+        shutil.copyfile(str(self.target / ".github" / name), str(self.target / ".claude" / name))
+        self.refused("skills in .claude/skills")
+
+    def test_a_skill_of_the_project_with_a_name_of_the_method_is_kept_by_the_way_of_the_guide(self):
+        own = ".claude/" + p("skills", "create-plan", "SKILL.md")
+        for harness in ("local", "copilot"):
+            with self.subTest(harness=harness):
+                shutil.rmtree(str(self.target), False, _force_remove)
+                self.target.mkdir()
+                args = ("adopt", "--source", REAL_ROOT, "--target", self.target, "--layout", "github", "--harness", harness, "--apply")
+                self.assertEqual(run_cli(*args)[0], 0)
+                shutil.rmtree(str(self.target / ".agent-workflow"), False, _force_remove)  # as copied by hand
+                (self.target / ".github" / CTX).unlink()
+                write_files(self.target, {own: "# my own skill\n"}, "\n")
+                link = self.target / ".claude" / "skills" / "agent-workflow"
+                try:
+                    os.symlink(str(self.target / ".github" / "skills" / "agent-workflow"), str(link), target_is_directory=True)
+                except (OSError, NotImplementedError) as error:
+                    self.skipTest("symbolic links not available: %s" % error)
+                self.refused("skills in .claude/skills", args=("--layout", "github", "--harness", harness))  # it cannot tell whose they are
+                link.unlink()
+                code, out, err = run_cli(*args)
+                self.assertEqual(code, 0, out + err)
+                os.symlink(str(self.target / ".github" / "skills" / "agent-workflow"), str(link), target_is_directory=True)
+                self.assertEqual((self.target / own).read_bytes(), b"# my own skill\n")
+                self.assertTrue((self.target / ".github" / CTX).is_file())
+                state = json.loads((self.target / ".agent-workflow" / "install.json").read_text(encoding="utf-8"))
+                self.assertEqual(state["harness"], harness)
+                plan = engine.plan_upgrade(REAL_ROOT, self.target, {})
+                self.assertEqual((plan.has_changes, plan.findings), (False, []))
+
+    def test_a_partial_install_in_use_is_upgraded_where_it_is(self):
+        self.copy_2_0_0(TEMPLATE, modify={PLANNER: b"\nmy rule\n"})
+        self.leave_only("agents", "skills")
+        plan = engine.plan_upgrade(REAL_ROOT, self.target, {"agents_dir": "agents", "instructions_dir": "instructions", "skills_dir": "skills", "context_file": CTX})
+        actions = {item.path: item.action for item in plan.actions}
+        self.assertEqual(actions[PLANNER], "conflict-new")
+        self.assertEqual(actions[p("instructions", "create-prompt.instructions.md")], "add")
+
+    def test_links_to_single_files_or_skills_are_no_second_copy(self):
+        self.copy_2_0_0(GITHUB)
+        for category in ("agents", "skills"):
+            (self.target / ".claude" / category).mkdir(parents=True)
+            for path in (self.target / ".github" / category).iterdir():
+                try:
+                    os.symlink(str(path), str(self.target / ".claude" / category / path.name), target_is_directory=path.is_dir())
+                except (OSError, NotImplementedError) as error:
+                    self.skipTest("symbolic links not available: %s" % error)
+        for options in ({"layout": "github"}, {}):
+            with self.subTest(options=options):
+                self.warned(options=options)
+
+    def test_a_whole_install_is_adopted_in_place_without_a_layout(self):
+        for layout in (TEMPLATE, GITHUB):
+            with self.subTest(layout=layout.name):
+                shutil.rmtree(str(self.target), False, _force_remove)
+                self.target.mkdir()
+                self.copy_2_0_0(layout)
+                self.assertEqual(self.second_copy(engine.plan_adopt(REAL_ROOT, self.target, {})), [])
+
+    def test_a_link_to_the_adopted_folder_is_no_second_copy(self):
+        self.copy_2_0_0(GITHUB)
+        (self.target / ".claude").mkdir()
+        try:
+            os.symlink(os.path.join("..", ".github", "skills"), str(self.target / ".claude" / "skills"), target_is_directory=True)
+        except (OSError, NotImplementedError) as error:
+            self.skipTest("symbolic links not available: %s" % error)
+        for options in ({"layout": "github"}, {}):
+            with self.subTest(options=options):
+                self.warned(options=options)
+
+    def test_adopting_where_the_method_is_and_nowhere_else_is_not_refused(self):
+        self.copy_2_0_0(GITHUB)
+        plan = engine.plan_adopt(REAL_ROOT, self.target, {"layout": "github"})
+        self.assertFalse([item for item in plan.findings if item.startswith(engine.SECOND_COPY)], plan.findings)
 
     def test_adopting_next_to_other_agents_is_no_finding(self):
         write_files(self.target, {PLANNER: "# my own agent\n", p(SK, "mine", "SKILL.md"): "# mine\n"}, "\n")

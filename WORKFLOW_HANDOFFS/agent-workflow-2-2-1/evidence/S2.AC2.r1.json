@@ -1,0 +1,20 @@
+{
+  "schema": 1,
+  "task_id": "agent-workflow-2-2-1",
+  "plan_path": "WORKFLOW_HANDOFFS/agent-workflow-2-2-1/plan.r1.approved.json",
+  "plan_sha256": "5b40ed749aafe6e3dd331a821b53cb06a782ddc5ece1e988a6eb5ac69c757488",
+  "step_id": "S2",
+  "criterion_ref": "AC2",
+  "command": "for f in ADOPTION_GUIDE.md ARCHITECTURE.md CHANGELOG.md INDEX.md INTEGRATED_FLOW_EXAMPLE.md OPERATIONS_GUIDE.md QUICKSTART.md README.md UPGRADE_GUIDE.md VERSION project-context.example.md docs/USER_GUIDE.md; do git -C ../agent-workflow show v2.2.1:$f | cmp - agent-workflow-docs/$f || exit 1; done && grep -qF '**2.2.1**' project-context.md && for f in project-context.md CONTRIBUTING.md README.md docs/ROADMAP.md; do grep -qF 'check_review.py pending' $f || exit 1; done && grep -qF '2.2.1' CHANGELOG.md && grep -qF '\"forbid_reservations\": true' .agent-workflow/review.json",
+  "cwd": ".",
+  "started_at": "2026-12-23T08:14:25Z",
+  "duration_seconds": 0.348,
+  "exit_code": 0,
+  "timed_out": false,
+  "output_tail": "",
+  "output_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "match": {
+    "exit_code": 0
+  },
+  "match_result": true
+}

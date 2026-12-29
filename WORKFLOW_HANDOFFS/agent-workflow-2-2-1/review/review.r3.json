@@ -1,0 +1,92 @@
+{
+  "record_version": "1.1",
+  "task_id": "agent-workflow-2-2-1",
+  "round": 3,
+  "created_at": "2026-12-23T08:37:56Z",
+  "plan": {
+    "path": "WORKFLOW_HANDOFFS/agent-workflow-2-2-1/plan.r1.approved.json",
+    "from_revision": 1
+  },
+  "reviewer": {
+    "kind": "tool",
+    "name": "code-review (medium) in a separate context"
+  },
+  "compared": "The corrections of rounds 1 and 2 in the two listed files, against the installed method, SECURITY.md and .githooks/pre-push",
+  "limits": [],
+  "files": [
+    {
+      "path": "CONTRIBUTING.md",
+      "sha256": "08194f154c4ab440e3e5df18054f4d6a9905b4ba2a0a7c8685272a4c8d924e7a"
+    },
+    {
+      "path": "project-context.md",
+      "sha256": "f4c427334403bfdba9057ce05971c462fdf682380b1c678db4574ffbc3a7e6d8"
+    }
+  ],
+  "excluded": [],
+  "findings": [
+    {
+      "id": "G4",
+      "severity": "important",
+      "path": "CONTRIBUTING.md",
+      "line": 60,
+      "summary": "The gate of a hotfix cannot run as written on a branch cut from main before the next promotion: main has no check_review.py yet.",
+      "origin": "correction",
+      "from": "G2",
+      "status": "fixed",
+      "check": "pending <slug> --root <checkout of main> run by hand from env/dev: exit 0 without findings, exit 1 with open ones; what the text still misses is in G6-G8"
+    },
+    {
+      "id": "G5",
+      "severity": "minor",
+      "path": "CONTRIBUTING.md",
+      "line": 75,
+      "summary": "Rule 7 keeps only the review records general on a security problem, not the other public texts of the task (reports, evidence, commits, pull request).",
+      "origin": "correction",
+      "from": "G1",
+      "status": "fixed",
+      "check": "Rule 7 and project-context.md name every public text of the task; round 3 read both"
+    },
+    {
+      "id": "G6",
+      "severity": "important",
+      "path": "CONTRIBUTING.md",
+      "line": 60,
+      "summary": "On a hotfix cut from the present main the gate also passes with an important finding accepted, because main has no .agent-workflow/review.json.",
+      "origin": "correction",
+      "from": "G4",
+      "status": "open"
+    },
+    {
+      "id": "G7",
+      "severity": "important",
+      "path": "CONTRIBUTING.md",
+      "line": 60,
+      "summary": "The review step of a hotfix plan cannot pass there: wf check runs its criterion inside the hotfix checkout, where check_review.py is missing.",
+      "origin": "correction",
+      "from": "G4",
+      "status": "open"
+    },
+    {
+      "id": "G8",
+      "severity": "important",
+      "path": "CONTRIBUTING.md",
+      "line": 60,
+      "summary": "The gate command does not start in a second checkout, because .venv is not in git.",
+      "origin": "correction",
+      "from": "G4",
+      "status": "open"
+    },
+    {
+      "id": "G9",
+      "severity": "important",
+      "path": "CONTRIBUTING.md",
+      "line": 60,
+      "summary": "The gate of a hotfix passes when the hotfix has no review, or changed after it: pending judges only the recorded findings.",
+      "origin": "correction",
+      "from": "G2",
+      "status": "open"
+    }
+  ],
+  "acceptance": null
+}

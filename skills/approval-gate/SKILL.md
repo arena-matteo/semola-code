@@ -31,7 +31,7 @@ Record in `approval.evidence` (a single object) `source_ref`, `statement`, and `
 
 ## Independent review by level
 
-The level also decides whether the plan needs a review step (`skills/independent-review/SKILL.md`): LOW optional; MEDIUM by default, left out only with a reason in `payload.summary`; HIGH always. A HIGH plan without it goes back to the Planner, and the approver of a MEDIUM plan without it confirms the reason. Plans approved before method 2.1.0 are not affected.
+The level also decides whether the plan needs a review step (`skills/independent-review/SKILL.md`): LOW optional; MEDIUM by default, left out only with a reason in `payload.summary`; HIGH always. A HIGH plan without it goes back to the Planner, and the approver of a MEDIUM plan without it confirms the reason. Plans approved before method 2.1.0 are not affected. A plan that promotes work to a higher environment lists `check_review.py pending` among its checks, with `match` `{"exit_code": 0}`.
 
 ## Process
 

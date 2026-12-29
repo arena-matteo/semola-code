@@ -1,0 +1,118 @@
+{
+  "record_version": "1.1",
+  "task_id": "agent-workflow-2-2-1",
+  "round": 4,
+  "created_at": "2026-12-23T09:05:26Z",
+  "plan": {
+    "path": "WORKFLOW_HANDOFFS/agent-workflow-2-2-1/plan.r1.approved.json",
+    "from_revision": 1
+  },
+  "reviewer": {
+    "kind": "tool",
+    "name": "code-review (medium) in a separate context"
+  },
+  "compared": "The corrections up to the new approach in the three listed files, against the installed method, SECURITY.md and .githooks/pre-push",
+  "limits": [],
+  "files": [
+    {
+      "path": "CONTRIBUTING.md",
+      "sha256": "0563b9f7322bae98e068afa805fce4d6699b0d54c3ff90391caa0c700c71e801"
+    },
+    {
+      "path": "docs/ROADMAP.md",
+      "sha256": "130f138334e9e835c932c4e63c7a09fee2fb7ed77c2d356c48af86b33eb668fd"
+    },
+    {
+      "path": "project-context.md",
+      "sha256": "01f02a57323b9a95dbd98d9f1e9f4b0d2ed0c21866c4ba3ebffa5fd1f849434f"
+    }
+  ],
+  "excluded": [],
+  "findings": [
+    {
+      "id": "G6",
+      "severity": "important",
+      "path": "CONTRIBUTING.md",
+      "line": 60,
+      "summary": "On a hotfix cut from the present main the gate also passes with an important finding accepted, because main has no .agent-workflow/review.json.",
+      "origin": "correction",
+      "from": "G4",
+      "status": "fixed",
+      "check": "No hotfix is cut from a main without method 2.2.1, so the case no longer exists; round 4 read the three files"
+    },
+    {
+      "id": "G7",
+      "severity": "important",
+      "path": "CONTRIBUTING.md",
+      "line": 60,
+      "summary": "The review step of a hotfix plan cannot pass there: wf check runs its criterion inside the hotfix checkout, where check_review.py is missing.",
+      "origin": "correction",
+      "from": "G4",
+      "status": "fixed",
+      "check": "No hotfix is cut from a main without method 2.2.1, so the case no longer exists; round 4 read the three files"
+    },
+    {
+      "id": "G8",
+      "severity": "important",
+      "path": "CONTRIBUTING.md",
+      "line": 60,
+      "summary": "The gate command does not start in a second checkout, because .venv is not in git.",
+      "origin": "correction",
+      "from": "G4",
+      "status": "fixed",
+      "check": "No hotfix is cut from a main without method 2.2.1, so the case no longer exists; round 4 read the three files"
+    },
+    {
+      "id": "G9",
+      "severity": "important",
+      "path": "CONTRIBUTING.md",
+      "line": 60,
+      "summary": "The gate of a hotfix passes when the hotfix has no review, or changed after it: pending judges only the recorded findings.",
+      "origin": "correction",
+      "from": "G2",
+      "status": "fixed",
+      "check": "check <slug> exits 1 on a task without a review (run on m0-portable-packaging); a change after the closing is G10"
+    },
+    {
+      "id": "G10",
+      "severity": "important",
+      "path": "CONTRIBUTING.md",
+      "line": 60,
+      "summary": "After the closing of a review, check no longer notices a later change of a reviewed file: a hotfix changed after it passes both commands.",
+      "origin": "correction",
+      "from": "G9",
+      "status": "open"
+    },
+    {
+      "id": "G11",
+      "severity": "important",
+      "path": "CONTRIBUTING.md",
+      "line": 60,
+      "summary": "The gates read the files of the project folder, not the commit: with uncommitted files they can pass on a content that is not in the pull request (promotion and hotfix).",
+      "origin": "correction",
+      "from": "G3",
+      "status": "open"
+    },
+    {
+      "id": "G12",
+      "severity": "important",
+      "path": "CONTRIBUTING.md",
+      "line": 60,
+      "summary": "The hotfix rule does not say what to do when main moves after the two commands: the squash can produce a content that no round reviewed.",
+      "origin": "correction",
+      "from": "G9",
+      "status": "open"
+    }
+  ],
+  "acceptance": null,
+  "approach_change": {
+    "summary": "The exception for hotfixes on a main without the new method is removed instead of being completed: until main has method 2.2.1 an urgent fix goes through env/dev and a normal promotion, so no --root and no second checkout. Afterwards a hotfix needs both check (reviewed in its present form) and pending (nothing deferred) on the head commit, in the project folder.",
+    "approved_by": "semola",
+    "findings": [
+      "G6",
+      "G7",
+      "G8",
+      "G9"
+    ]
+  }
+}

@@ -208,14 +208,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Keys, to match VS Code: Go to Line is Ctrl+G on macOS too (Cmd+G is Find Next); Select Line moves from Alt+L to Ctrl/Cmd+L (Alt+L is Find in Selection); on Linux, Copy Line Up/Down moves to Ctrl+Shift+Alt+Up/Down (Shift+Alt+Up/Down add cursors).
 - The current line is no longer highlighted under a selection, so selections stay visible.
 - Opening another file adds a tab instead of replacing the open file, so it no longer asks to discard unsaved changes; the window-close question names how many files have unsaved changes.
-- Development method: agent-workflow upgraded from 1.5.2 to 2.0.0 (`skills/`, `agents/`, `instructions/`, `agent-workflow-docs/`):
+- Development method: agent-workflow upgraded from 1.5.2 to 2.0.0, then to 2.1.0 and 2.2.1 (`skills/`, `agents/`, `instructions/`, `agent-workflow-docs/`):
   - the `wf` command line (`skills/agent-workflow/wf.py`) runs the step flow (`wf step`, `wf check`, `wf report`) and shows task status;
   - new plans use envelope schema 2.0, whose approval, written by the owner with `wf approve`, is bound to the plan content; existing schema 1.0 records stay valid (the validator gives the same result on all of them);
-  - CI also runs the method's own tests in the `handoffs` job.
+  - CI also runs the method's own tests in the `handoffs` job;
+  - every task pull request gets an independent review, recorded with the task and checked by `skills/independent-review/check_review.py`; from 2.2.1 an important finding cannot be accepted as it is, and `check_review.py pending` must find nothing before a promotion is merged into `main`;
+  - the CI job `reviewed-files` fails when a pull request into `env/dev` would merge a file in a form that its review did not read (`scripts/ci/check_reviewed_files.py`);
+  - hotfixes from `main` are suspended: an urgent fix goes through `env/dev` and a promotion too (reasons in `CONTRIBUTING.md`, Branches).
 
 ### Fixed
 
 - The terminal takes its new width at once when the side bar appears, instead of shrinking for a quarter of a second and filling the log with `ResizeObserver loop` errors (m1-terminal-panel CR-001).
+- A terminal no longer loses what is typed, or its new size, while its shell is starting (m1-terminal-panel CR-003). On Windows, when the app was slow to start, the lost input could be the answer the console waits for before showing anything. A shell that ends right after asking the terminal something no longer starts again by itself.
 - On macOS and Linux, ending a terminal or closing the app now also ends a shell that ignores the hang-up (m1-terminal-backend CR-001): it has half a second to end by itself, then it is ended by force; before, it stayed alive in the background and the panel waited for its end. Programs started from the shell are not forced, so one left running on purpose, such as with `nohup`, stays.
 - On macOS, ending a terminal whose output was not all read could leave the shell stuck, and closing the app could then hang (m1-terminal-backend CR-002): the output is now read to the end and dropped, and closing the app returns as soon as its shells have ended, waiting 3 seconds at most.
 - Saving a file again while a save was still in progress (holding Ctrl+S) no longer fails with "not found" (m0-editor-core CR-001): each write has its own temporary file, and the editor runs one save at a time per document, the newest text always last; saves that wait together become one.

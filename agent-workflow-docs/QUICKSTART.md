@@ -228,5 +228,6 @@ After your first task:
 | Review or approve a plan safely | [approval-gate skill](./skills/approval-gate/SKILL.md) |
 | Check context thresholds | [context-budget-tracking skill](./skills/context-budget-tracking/SKILL.md) |
 | Decide step ordering and independence | [orchestration-guide skill](./skills/orchestration-guide/SKILL.md) |
+| Review the work before integrating it | [independent-review skill](./skills/independent-review/SKILL.md) |
 | Integrate a late fix, CR, or evolution | [change-assurance skill](./skills/change-assurance/SKILL.md) |
 | See the integrated workflow example | [INTEGRATED_FLOW_EXAMPLE.md](./INTEGRATED_FLOW_EXAMPLE.md) |

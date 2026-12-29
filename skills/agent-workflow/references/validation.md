@@ -33,7 +33,7 @@ python skills/agent-workflow/wf.py validate WORKFLOW_HANDOFFS/<task-slug>/plan.r
 4. `wf report <slug> --plan <plan> --step <id> --cycles N` builds the report skeleton (plan digest, `changed_paths` from the baseline, results to fill). Fill statuses and evidence from the real check output; never invent PASS. Reference evidence files with `evidence_ref`.
 5. Validate the report (`--check-files`), then `wf step finish <slug>`. Stop after this step unless the approved plan declares a batch.
 
-A review step (`skills/independent-review/SKILL.md`) is executed in the same way: record the rounds before step 2's check, and run the step last among those that change the work, because any later change to a reviewed file makes its check fail.
+A review step (`skills/independent-review/SKILL.md`) is executed in the same way: record the rounds before step 2's check, and place it after the work and before the human's own trial; corrections asked for by the trial get a further round before `close`, because any later change to a reviewed file makes its check fail. Commit its work only after its report: files committed earlier are not seen.
 
 Report rules: the report keeps the approved plan unchanged and preserves task/criterion IDs; the plan is an indexed artifact with its actual SHA-256; criterion results cover exactly the executed step's `acceptance_refs`; `changed_paths` stay inside the step `paths` (files of the task folder are excluded unless the step lists them); `next_step` is null unless the status is PASS. A blocked preflight never becomes a successful report. Report JSON, Markdown summary, and actual check output must agree. The report is not a new approval.
 

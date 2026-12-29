@@ -25,13 +25,17 @@ Coexistence: existing `.github/copilot-instructions.md`, `AGENTS.md`, `CLAUDE.md
 
 ## 2. Upgrade a project that already uses the method
 
-1. `wf detect --target <project>` identifies the layout and the version: exact when `.agent-workflow/install.json` exists or the files match the hashes of 1.5.2 or 2.0.0, otherwise an approximate label for older versions. Customized files are listed.
+1. `wf detect --target <project>` identifies the layout and the version: exact when `.agent-workflow/install.json` exists or the files match the hashes of 1.5.2, 2.0.0 or 2.1.0, otherwise an approximate label for older versions. Customized files are listed.
 2. Run the **new** template's command: `python <new template>/skills/agent-workflow/wf.py upgrade --target <project>`. The dry-run classifies every file: add, replace (pristine old copy), keep (customized, template unchanged), conflict, legacy-replace (unknown old content, backed up), obsolete (e.g. `skills/promptizer/`, `skills/context-budget-tracking-v2/`).
 3. Repeat with `--apply` (human). Everything replaced or removed is saved under `.agent-workflow/backup/<timestamp>/` with a journal; `install.json` and `base.zip` are rewritten last.
 4. Conflicts (you changed the file and the template changed too): your file stays and the new version is written as `<name>.new`. Merge by hand (an agent can propose the merge from the diff), then delete the `.new` file; or rerun with `--on-conflict replace` (backup kept) or `merge` (git merge-file when a base copy exists). `wf doctor` lists leftovers.
 5. In-flight work is never touched: `WORKFLOW_HANDOFFS/**` stays byte-identical. Schema 1.0 artifacts remain valid (their approvals are not content-bound, so a NOTE is printed when they gate execution). New artifacts use schema 2.0; `wf migrate` turns an unapproved 1.0 draft into a 2.0 revision. Artifacts of very old versions that no schema validates are reported as legacy read-only history.
 6. Verify: `wf doctor`, the project's own checks, then continue with `wf status <slug>` and `wf next <slug>`.
 7. Rollback: `wf rollback --target <project> --apply` restores the state before the last operation byte for byte.
+
+## 3. Clean restart for versions older than 1.5.x
+
+Recommended when `wf detect` reports a version older than 1.5.x (its customized files would be `legacy-replace`). Steps in [UPGRADE_GUIDE.md](../../UPGRADE_GUIDE.md#clean-restart-versions-older-than-15x): a Prompter prompt with the state of the planning, a commit, the removal of the old method files only (`WORKFLOW_HANDOFFS/` and the project context stay), `wf adopt`, then the Planner from that prompt. The agent may write the prompt and list the files to remove from `wf detect`; the human removes them (or confirms that exact list) and runs `--apply`.
 
 ## Rules for agents
 

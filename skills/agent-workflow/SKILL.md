@@ -27,7 +27,7 @@ description: Coordinate Promptizer, Prompter, Planner, Executor, and optional MC
 
 ## Independent Review
 
-Work of MEDIUM or HIGH risk is reviewed before it is integrated by someone or something that did not write it: an ordinary plan step, checked by a command (`skills/independent-review/SKILL.md`).
+Work of MEDIUM or HIGH risk is reviewed before it is integrated by someone or something that did not write it: an ordinary plan step, checked by a command (`skills/independent-review/SKILL.md`). From round 3 a defect caused by a correction asks for a different approach; from round 6 the human may defer a pre-existing defect to an issue, and the work is not promoted unless `check_review.py pending` ends with exit code 0.
 
 ## Change Control Path
 

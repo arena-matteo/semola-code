@@ -1,0 +1,20 @@
+{
+  "schema": 1,
+  "task_id": "agent-workflow-2-2-1",
+  "plan_path": "WORKFLOW_HANDOFFS/agent-workflow-2-2-1/plan.r1.approved.json",
+  "plan_sha256": "5b40ed749aafe6e3dd331a821b53cb06a782ddc5ece1e988a6eb5ac69c757488",
+  "step_id": "S1",
+  "criterion_ref": "AC1",
+  "command": ".venv/bin/python skills/agent-workflow/wf.py selftest && .venv/bin/python skills/agent-workflow/wf.py doctor --target . && grep -q '\"method_version\": \"2.2.1\"' .agent-workflow/install.json",
+  "cwd": ".",
+  "started_at": "2026-12-23T08:11:21Z",
+  "duration_seconds": 40.412,
+  "exit_code": 0,
+  "timed_out": false,
+  "output_tail": "............................................................s.........................................................................................................................................................................................................................................................................................................sss.............................................................................................sssssssssssssssssssssssssssssss.............................................................sss...........sssssssss.......................s.....................................................................................................................................................................................................................................................................................................\n----------------------------------------------------------------------\nRan 886 tests in 36.752s\n\nOK (skipped=48)\nunit tests: 886 run, 0 problem(s)\nconsistency checks: skipped (not a template checkout: VERSION/MANIFEST.json not found)\nselftest: OK\n[ok     ] python: Python 3.13.18\n[ok     ] jsonschema: jsonschema 4.26.0\n[ok     ] install-state: .agent-workflow/install.json: method 2.2.1, template layout, harness local\n[ok     ] files-present: all 101 installed files exist\n[ok     ] files-pristine: no installed file was modified\n[ok     ] leftover-new: no leftover .new files\n[ok     ] references: 103 path references in installed markdown resolve\n[ok     ] context: project context present: project-context.md\n[ok     ] git: git core.autocrlf=unset and .gitattributes keeps WORKFLOW_HANDOFFS on LF\n[ok     ] modules: 7 command modules load\ndoctor: 0 problem(s), 0 warning(s)\n",
+  "output_sha256": "a8b0a3f41164b37cda68a6ad21ace9001117b9506cc642d20712ddc89aef19b2",
+  "match": {
+    "exit_code": 0
+  },
+  "match_result": true
+}

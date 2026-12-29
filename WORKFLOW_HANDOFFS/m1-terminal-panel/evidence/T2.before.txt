@@ -1,0 +1,39 @@
+CR-003, step T2: the new tests on the code of 4687914, before the correction.
+
+$ npx vitest run src/lib/terminal/session.test.ts
+ ✓ src/lib/terminal/session.test.ts > terminal session > starts in the working folder at the screen's size and logs the open 3ms
+ ✓ src/lib/terminal/session.test.ts > terminal session > writes output and acknowledges it once written; sends input and sizes 1ms
+ ✓ src/lib/terminal/session.test.ts > terminal session > acknowledges output that came before the spawn returned 0ms
+ ✓ src/lib/terminal/session.test.ts > terminal session > after the end shows the line, and the next key starts a new shell (owner's decision) 55ms
+ ✓ src/lib/terminal/session.test.ts > terminal session > kill ends the shell through Rust; dispose kills and writes nothing more 1ms
+ ✓ src/lib/terminal/session.test.ts > terminal session > shows why the shell could not start, and a key tries again 51ms
+ ✓ src/lib/terminal/session.test.ts > terminal session > is ready once per shell, after it runs and has shown output, in either order 1ms
+ × src/lib/terminal/session.test.ts > a slow start (CR-003) > answers the console's question that came before the spawn returned 16ms
+ × src/lib/terminal/session.test.ts > a slow start (CR-003) > sends what was typed meanwhile, in order and once 1ms
+ × src/lib/terminal/session.test.ts > a slow start (CR-003) > sends the size only when it changed meanwhile 2ms
+ ✓ src/lib/terminal/session.test.ts > a slow start (CR-003) > passes nothing on to the next shell after a failed start 51ms
+ ✓ src/lib/terminal/session.test.ts > a slow start (CR-003) > sends nothing when the view is closed meanwhile 0ms
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 3 ⎯⎯⎯⎯⎯⎯⎯
+AssertionError: expected [ 'echo hi\r' ] to deeply equal [ '\u001b[1;1R', 'echo hi\r' ]
+AssertionError: expected [ 'x' ] to deeply equal [ 'ls\r', 'x' ]
+AssertionError: expected [] to deeply equal [ [ 100, 30 ] ]
+      Tests  3 failed | 9 passed (12)
+
+$ python3 scripts/e2e/test_terminal.py -v
+test_root_folder_and_full_log_on (__main__.FixtureTest) ... ok
+test_joins_out_lines_without_escapes_and_skips_input (__main__.OutputTest) ... ok
+test_the_typed_line_alone_does_not_match (__main__.OutputTest) ... ok
+test_a_failure_shows_the_events_and_the_raw_log (__main__.RunTest) ... FAIL
+test_a_success_shows_neither (__main__.RunTest) ... ok
+test_a_terminal_started_at_home_fails_that_check (__main__.RunTest) ... ok
+test_an_early_exit (__main__.RunTest) ... ok
+test_input_mode_passes_with_a_correct_app (__main__.RunTest) ... ok
+test_keys_mode_presses_then_types_once_the_shell_has_spoken (__main__.RunTest) ... ok
+test_keys_without_xdotool (__main__.RunTest) ... ok
+test_no_answer_fails_after_the_timeout (__main__.RunTest) ... ok
+test_the_report_is_short_and_plain (__main__.RunTest) ... ERROR
+test_usage (__main__.RunTest) ... ok
+AttributeError: module 'terminal' has no attribute 'report'
+AssertionError: 'terminal.testInput {"bytes": 19}' not found in 'PASS  terminal.spawn in the workspace folder  ({"id": "t1", "shell": "bash", "args": ["-l"], "cwd": "root", "cols": 80, "rows": 24})\nF
+Ran 13 tests in 11.978s
+FAILED (failures=1, errors=1)

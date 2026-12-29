@@ -30,6 +30,7 @@ Keep this file short. It defines durable project architecture and non-negotiable
 - List frozen or protected paths here (generated folders, build caches, large binary assets, vendored code), with their required regression checks, before structural refactoring.
 - Approvers for HIGH-risk plans (see `skills/approval-gate/SKILL.md`): <list of people or roles, or "none: one human acknowledges each trigger">.
 - For late fixes, change requests, or evolutions on delivered work, follow `skills/change-assurance/SKILL.md`; list the project's regression suite commands here so baseline/post runs are repeatable.
+- Independent review (`skills/independent-review/SKILL.md`): <"as the method asks: MEDIUM by default, HIGH always", or a stricter rule such as "every change">; reviewer: <tool, agent or person>; deferred findings (rule 2) go to <issue tracker>; promotions run `check_review.py pending` first; reservations <allowed when a named person signs them, or forbidden by `.agent-workflow/review.json`>.
 - Keep business logic and operational semantics unchanged unless explicitly approved.
 
 ## Verification
