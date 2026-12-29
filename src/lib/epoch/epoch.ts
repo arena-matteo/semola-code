@@ -384,7 +384,8 @@ export function zoneList(local = localZone()): string[] {
   }
   const rest = new Set(zones.filter((z) => z !== "UTC"));
   if (local !== "UTC") rest.add(local);
-  return ["UTC", ...[...rest].sort()];
+  // By code unit, the same in every language of the app: the names are plain ASCII.
+  return ["UTC", ...[...rest].sort((a, b) => (a < b ? -1 : a > b ? 1 : 0))];
 }
 
 /** The present, in nanoseconds (millisecond precision). */

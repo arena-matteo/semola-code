@@ -448,3 +448,11 @@ describe("relative time counts whole calendar months (R20, THINK r2 1)", () => {
     }
   });
 });
+
+it("R22: the zones after UTC are in the order of their code units, the local one among them", () => {
+  const zones = zoneList("Etc/Local_Test");
+  expect(zones[0]).toBe("UTC");
+  const rest = zones.slice(1);
+  expect(rest).toContain("Etc/Local_Test");
+  expect(rest.every((zone, i) => i === 0 || rest[i - 1]! < zone)).toBe(true);
+});
