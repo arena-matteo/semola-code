@@ -14,3 +14,8 @@ First script of the build (vite build), before (env/dev d079cc3) and after:
   after:  1047001 bytes, 301005 with gzip (+1.3 %)
 The sources (20 kB) and @codemirror/autocomplete are chunks of their own, loaded with the first document;
 each keyword list is one too, loaded with its language.
+
+After the corrections of review round 1 (step S4), 21 requests each:
+1 MB, normal lines (python): median 5.0 ms, longest 26.1 ms
+5 MB on one line (javascript): median 5.6 ms, longest 13.0 ms
+(before them, the review measured about 300 ms on the 5 MB line)

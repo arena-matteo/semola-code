@@ -14,6 +14,7 @@ import {
   setCompletionSettings,
 } from "../lib/editor/completion-options";
 import { createDocumentsStore, type DocumentsStore } from "../lib/editor/documents";
+import { highlightedAs } from "../lib/editor/highlight";
 import { setCurrentLocale } from "../lib/i18n/state.svelte";
 import type { AppInfo, ReadResult } from "../lib/ipc/types";
 import { learning } from "../lib/languages";
@@ -127,7 +128,7 @@ const press = (init: KeyboardEventInit) => {
 };
 
 describe("autocomplete in the workbench", () => {
-  it("typing `de` in a Python file offers `def`, and Enter writes it", async () => {
+  it("typing `de` in a Python file offers `def`, and Tab writes it", async () => {
     await open("/w/main.py", "");
     type("de");
     await vi.waitFor(() => expect(shown()[0]).toBe("def"));
@@ -135,7 +136,7 @@ describe("autocomplete in the workbench", () => {
     expect(list()!.querySelector("ul")!.getAttribute("aria-label")).toBe("Completions");
     expect(list()!.querySelector("li")!.textContent).toContain("keyword");
     await patience();
-    press({ key: "Enter", code: "Enter" });
+    press({ key: "Tab", code: "Tab" });
     expect(view().state.doc.toString()).toBe("def");
     expect(list()).toBeNull();
     const logged = JSON.stringify(logEvent.mock.calls);
@@ -213,5 +214,44 @@ describe("autocomplete in the workbench", () => {
     press({ key: " ", code: "Space", ctrlKey: true });
     await vi.waitFor(() => expect(shown()).toContain("select"));
     expect(shown()).not.toContain("def");
+  });
+
+  it("F7: Escape closes the list and leaves the find box open", async () => {
+    await open("/w/main.py", "");
+    await commands.run("actions.find", "palette");
+    await settle();
+    view().focus();
+    type("de");
+    await vi.waitFor(() => expect(shown()).toContain("def"));
+    press({ key: "Escape", code: "Escape" });
+    expect(list()).toBeNull();
+    expect(target.querySelector(".find-widget")).not.toBeNull();
+    press({ key: "Escape", code: "Escape" });
+    expect(target.querySelector(".find-widget")).toBeNull();
+  });
+
+  it("F12: a list left open is closed when the user comes back to the tab", async () => {
+    await open("/w/main.py", "");
+    const first = docs.current()!.id;
+    type("de");
+    await vi.waitFor(() => expect(shown()).toContain("def"));
+    await docs.openPath("/w/other.py");
+    await settle();
+    docs.activate(first);
+    await settle();
+    expect(view().state.doc.toString()).toBe("de");
+    expect(completionStatus(view().state)).toBeNull();
+  });
+
+  it("F13: the last language wins when one loads slower than the next", async () => {
+    await open("/w/main.py", "");
+    const id = docs.current()!.id;
+    docs.setLanguageOverride(id, "vue");
+    flushSync();
+    docs.setLanguageOverride(id, "text");
+    flushSync();
+    for (let i = 0; i < 10; i++) await patience();
+    expect(completedAs(view().state)).toBe("text");
+    expect(highlightedAs(view().state)).toBeNull();
   });
 });

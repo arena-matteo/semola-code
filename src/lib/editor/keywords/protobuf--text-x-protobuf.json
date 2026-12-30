@@ -1,5 +1,5 @@
 {
-  "ignoreCase": true,
+  "ignoreCase": false,
   "words": [
     "bool",
     "bytes",

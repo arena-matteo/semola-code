@@ -874,6 +874,9 @@
         "window"
       ]
     },
+    "lua text/x-lua": {
+      "ignoreCase": false
+    },
     "mathematica text/x-mathematica": {
       "add": [
         "Apply",
@@ -954,6 +957,9 @@
         "true",
         "void"
       ]
+    },
+    "protobuf text/x-protobuf": {
+      "ignoreCase": false
     },
     "python text/x-python": {
       "add": [
@@ -1241,6 +1247,12 @@
         "whileTrue",
         "yourself"
       ]
+    },
+    "stylus text/x-styl": {
+      "ignoreCase": false
+    },
+    "tcl text/x-tcl": {
+      "ignoreCase": false
     },
     "toml text/x-toml": {
       "add": ["true", "false", "inf", "nan"]

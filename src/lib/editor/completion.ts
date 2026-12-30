@@ -26,6 +26,9 @@ export function completionExtensions(): Extension {
   return completionCompartment.of([]);
 }
 
+/** Closes a list; known once the package is loaded. */
+let close: ((view: EditorView) => unknown) | null = null;
+
 // Languages whose first load was logged.
 const logged = new Set<string>();
 
@@ -67,6 +70,7 @@ export async function applyCompletion(
   let extension: Extension;
   try {
     const sources = await import("./completion-sources");
+    close = sources.closeList;
     const setup = await sources.loadSetup(info, highlightKey(info), learning);
     extension = sources.completionFor(setup, (source) => {
       void logEvent("completion.accept", { language: info.id, source });
@@ -83,6 +87,11 @@ export async function applyCompletion(
   });
 }
 
+/** Closes the list, if open: a document is put away without it (review F12). */
+export function closeSuggestions(view: EditorView): void {
+  close?.(view);
+}
+
 /** What the command needs from the workbench. */
 export interface SuggestContext {
   editor(): { view(): EditorView } | null;
@@ -94,11 +103,11 @@ export function suggestCommands(ctx: SuggestContext): CommandHandlers {
   return {
     "editor.action.triggerSuggest": {
       async run() {
-        const { startCompletion } = await import("@codemirror/autocomplete");
+        const { askForList } = await import("./completion-sources");
         const view = ctx.editor()?.view();
         if (!view) return;
         view.focus();
-        startCompletion(view);
+        askForList(view);
       },
       when() {
         const doc = ctx.documents.current();

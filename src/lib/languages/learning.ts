@@ -71,6 +71,8 @@ export interface LanguageLearning {
   suggest(language: string, prefix: string, previous?: string | null, limit?: number): string[];
   /** The words of `language` seen right after `previous`. */
   following(language: string, previous: string): string[];
+  /** Whether `word` is a learned word of `language`. */
+  knows(language: string, word: string): boolean;
   /** Known words of `language` at most 2 edits from `word` (none when `word` is known). */
   nearest(language: string, word: string, limit?: number): string[];
   /** The languages with corrections, most corrected first. */
@@ -291,6 +293,11 @@ export function createLearning(
     following(language, previous) {
       const next = on ? memory.languages[language]?.next : undefined;
       return next && Object.hasOwn(next, previous) ? Object.keys(next[previous]!) : [];
+    },
+
+    knows(language, word) {
+      const model = on ? memory.languages[language] : undefined;
+      return model !== undefined && Object.hasOwn(model.words, word);
     },
 
     nearest(language, word, limit = 5) {

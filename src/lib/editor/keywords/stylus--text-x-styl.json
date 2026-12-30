@@ -1,6 +1,12 @@
 {
-  "ignoreCase": true,
+  "ignoreCase": false,
   "words": [
+    "Block",
+    "Element",
+    "Font",
+    "HTML",
+    "Numbers",
+    "Object",
     "abbr",
     "above",
     "absolute",
@@ -664,6 +670,7 @@
     "opacity",
     "open-quote",
     "optgroup",
+    "optimizeSpeed",
     "optimizespeed",
     "option",
     "orange",

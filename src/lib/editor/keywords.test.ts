@@ -64,6 +64,9 @@ describe("the keyword lists (m1-autocomplete-basic, THINK 1)", () => {
 
   it("know the languages that ignore case", () => {
     expect(listOfLanguage("sql")!.ignoreCase).toBe(true);
-    expect(listOfLanguage("python")!.ignoreCase).toBe(false);
+    // Their modes color capitals too, but the languages tell them apart (review F3).
+    for (const id of ["python", "lua", "tcl", "protocol-buffer", "stylus"]) {
+      expect(listOfLanguage(id)!.ignoreCase, id).toBe(false);
+    }
   });
 });

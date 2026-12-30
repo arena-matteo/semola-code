@@ -318,13 +318,14 @@ All of Linguist's rules (450 Ruby patterns) are translated to JavaScript, none d
 - The setting `files.suggestSaveFormat` (default `true`, in Settings, section Files) turns every suggestion off.
 - Log events: `saveFormat.suggest {language, by, reason}`, `saveFormat.choice {choice}`, `saveFormat.rename {outcome, replace}` (no names or text), and `file.rename` with the path like the other file events.
 
-**Suggestions while typing.** From the second letter of a word the editor offers how to go on. Enter or Tab writes the choice, the arrows move, Esc closes the list; when the word is already complete and there is nothing longer to offer, the list goes away and Enter starts a new line.
+**Suggestions while typing.** From the second letter of a word the editor offers how to go on, the shortest word first: after a choice, one more letter brings the longer ones, as Tab does with the folders in a shell. **Tab** writes the choice, which completes the word and changes nothing else; the arrows move, Esc closes the list. By itself the list has only words that begin with the letters typed, and it closes when the word is one it knows (`do`, `pass`, a name of the file), so that Tab does what it always does; it comes back if the word goes on. **Enter** always starts a new line, also with the list open.
 - What it offers, each entry saying what it is:
-  - the **keywords** of the language, for 214 languages (JSON, YAML, TOML and their relatives have their constants, such as `true`); in the script and the style of an HTML or Vue file, those of JavaScript, TypeScript and CSS. SQL and the other languages that ignore case follow the capitals you type;
+  - the **keywords** of the language, for 214 languages (JSON, YAML, TOML and their relatives have their constants, such as `true`); in the script and the style of an HTML or Vue file, those of JavaScript, TypeScript and CSS (a style with `lang="scss"` or `lang="less"` is read as plain text). SQL and the other languages that ignore case follow the capitals you type;
   - the **words of the file**;
-  - the **names** that belong to the place: the keys a JSON file already has, the tags and attributes an XML file already uses and the tag to close, the tags and attributes of HTML, the properties and values of CSS, Less and Sass;
-  - the **words learned** from the files whose language you corrected (below), those that usually follow the word before first.
-- **Trigger Suggest** (Ctrl+Space; on macOS also Option+Esc) asks for the list at any moment. In plain text and Markdown, in comments and in strings it comes only this way.
+  - the **names** that belong to the place: the keys a JSON file already has (once the quote of the key is typed), the tags and attributes an XML file already uses and the tag to close, the tags and attributes of HTML, the properties and values of CSS, Less and Sass, their rules (`@media`) and the variables of the file (`--name`, `@name`, `$name`);
+  - the **words learned** from the files whose language you corrected (below), those that usually follow the word before first, as long as nothing is typed or the length is the same.
+- **Trigger Suggest** (Ctrl+Space; on macOS also Option+Esc) asks for the list at any moment, also with the words that only contain the letters typed. In plain text, Markdown, JSON5 and JSONiq, in comments and in strings it comes only this way; so it does in the languages without syntax colors, where the editor cannot tell a comment from code.
+- After a `#` in a style sheet the list waits as long as the letters may be a color (`#fee`), so that a color never becomes a word; an id such as `#feedback` comes with Trigger Suggest.
 - It stays off in [large files](#editor) and in documents that cannot be edited.
 - `editor.autocomplete` turns everything off, `editor.learnedSuggestions` only the learned words; both can be set for one language: `{ "[markdown]": { "editor.autocomplete": false } }`.
 

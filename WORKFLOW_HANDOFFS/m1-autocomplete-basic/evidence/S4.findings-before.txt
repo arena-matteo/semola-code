@@ -1,0 +1,530 @@
+m1-autocomplete-basic, step S4: the findings of review round 1, each with a test on the code before the corrections (4ea5f85).
+
+ × src/lib/editor/completion.test.ts > in the editor > F2: Enter after a finished keyword goes to a new line 238ms
+ × src/lib/editor/completion.test.ts > in the editor > F2: the list comes back when the word goes on 217ms
+ × src/lib/editor/completion.test.ts > in the editor > F5: a JSON key takes the place of the one being changed 170ms
+ × src/lib/editor/completion.test.ts > in the editor > F7: Escape that closes the list goes no further, the next one does 115ms
+ × src/lib/editor/completion.test.ts > in the editor > F11: a choice made with the arrows stays while the word goes on 229ms
+ × src/lib/editor/completion.test.ts > in the editor > F12: an open list can be closed before the document is put away 110ms
+ × src/lib/editor/completion.test.ts > findings of the first review > F2: offers by itself only what begins with the letters typed 3ms
+ × src/lib/editor/completion.test.ts > findings of the first review > F3: tells Player from player where the language does 9ms
+ × src/lib/editor/completion.test.ts > findings of the first review > F4: stays out of a string that has no closing quote yet 9ms
+ × src/lib/editor/completion.test.ts > findings of the first review > F6: writes no second colon before the value of a CSS property 3ms
+ × src/lib/editor/completion.test.ts > findings of the first review > F8: offers no tag in the comments and CDATA of XML 9ms
+ × src/lib/editor/completion.test.ts > findings of the first review > F9: offers CSS, not tags, in the style attribute of HTML 3ms
+ × src/lib/editor/completion.test.ts > findings of the first review > F10: stays quiet in the text of JSX and XML 56ms
+ × src/lib/editor/completion.test.ts > findings of the first review > F14: every learned word can be reached 3ms
+ × src/lib/editor/completion.test.ts > findings of the first review > F15: prefers the words near the cursor when there are too many 7ms
+ × src/lib/editor/completion.test.ts > findings of the first review > F16: reads no more than its reach on a line without end 16ms
+ × src/app/completion-workbench.test.ts > autocomplete in the workbench > F7: Escape closes the list and leaves the find box open 189ms
+ × src/app/completion-workbench.test.ts > autocomplete in the workbench > F12: a list left open is closed when the user comes back to the tab 194ms
+ × src/app/completion-workbench.test.ts > autocomplete in the workbench > F13: the last language wins when one loads slower than the next 1052ms
+
+F1 did not show at first, because its test had no learned words; with them, on the same code:
+ × F1: a long unbroken run on the line does not slow a request down 3260ms (expected 3099 to be less than 700)
+
+Review round 2, both on the code with the corrections of round 1:
+ × src/lib/editor/completion.test.ts > in the editor > F17: a JSON key written before another one leaves the other as it is 226ms
+ × src/lib/editor/completion.test.ts > findings of the first review > F18: does not offer a finished name in another case 14ms
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 2 ⎯⎯⎯⎯⎯⎯⎯
+AssertionError: expected '{"name": 1, "name"b": 2}' to be '{"name": 1, "name", "b": 2}' // Object.is equality
+AssertionError: expected { result: { from: 23, …(2) }, …(5) } to be null
+      Tests  2 failed | 46 passed (48)
+
+Review round 3, on the code with the corrections of round 2:
+ × src/lib/editor/completion.test.ts > in the editor > F20, F21, F22: accepting a JSON key changes that key only 172ms
+ × src/lib/editor/completion.test.ts > in the editor > F24: a list asked for by hand closes too when the word is finished 275ms
+ × src/lib/editor/completion.test.ts > in the editor > F25: the half-typed names at the other cursors are not names of the file 1016ms
+ × src/lib/editor/completion.test.ts > findings of the first review > F19: reads a long string with many escaped quotes once 24ms
+ × src/lib/editor/completion.test.ts > findings of the first review > F23: offers a key after a value that ends like the start of one 2ms
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 5 ⎯⎯⎯⎯⎯⎯⎯
+AssertionError: {"name": ", ", "na|: ", "}: expected '{"name": ", ", "name", "}' to be '{"name": ", ", "name": ", "}' // Object.is equality
+AssertionError: expected 'password = 1\npassword' to be 'password = 1\npass\n' // Object.is equality
+AssertionError: expected [] to deeply equal [ 'name' ]
+TypeError: Cannot read properties of null (reading 'labels')
+AssertionError: {"name": 1, "b": ",", na|}: expected [] to include 'name'
+      Tests  5 failed | 49 passed (54)
+
+Review round 4: the tests on the new rule, run on the code with the corrections of round 3
+(some fail there because they describe the rule, not a defect):
+ × src/lib/editor/completion.test.ts > keywords and words of the file > follows the capitals typed in a language that ignores case 22ms
+ × src/lib/editor/completion.test.ts > symbols > offers the keys of a JSON document in the string of a key 16ms
+ × src/lib/editor/completion.test.ts > symbols > offers the JSON keys written after the cursor, and those with escapes 3ms
+ × src/lib/editor/completion.test.ts > symbols > offers in a JSON value its constants, and nothing by itself in a string 5ms
+ × src/lib/editor/completion.test.ts > symbols > offers the open XML tag as soon as </ is typed 1ms
+ × src/lib/editor/completion.test.ts > symbols > offers the properties of CSS, Less and Sass 61ms
+ × src/lib/editor/completion.test.ts > in the editor > F5, F6, F17, F20-F22, F26-F30: a choice completes the word and touches nothing else 168ms
+ × src/lib/editor/completion.test.ts > in the editor > F26, F28: nor does it at the other cursors 221ms
+ × src/lib/editor/completion.test.ts > in the editor > F32, F34, F35: a list asked for by hand comes with a selection, capitals and quick typing 1014ms
+ × src/lib/editor/completion.test.ts > findings of the first review > F19: reads a long string with many escaped quotes once 123ms
+ × src/lib/editor/completion.test.ts > findings of the first review > F23: offers a key after any value, and none in the string of a value 2ms
+ × src/lib/editor/completion.test.ts > findings of the first review > F9: offers CSS, not tags, in the style attribute of HTML 4ms
+⎯⎯⎯⎯⎯⎯ Failed Tests 12 ⎯⎯⎯⎯⎯⎯⎯
+      Tests  12 failed | 43 passed (55)
+
+Review round 5, on the code with the corrections of round 4:
+ × src/lib/editor/completion.test.ts > in the editor > F36: a choice does not replace what is selected 190ms
+ × src/lib/editor/completion.test.ts > in the editor > F40: Escape stops at a list on the screen also while a new one is asked for 218ms
+ × src/lib/editor/completion.test.ts > findings of the first review > F37, F38: knows a finished word also when the list leaves it out 69ms
+ × src/lib/editor/completion.test.ts > findings of the first review > F39, F42: JSON with comments and its relatives 2ms
+ × src/lib/editor/completion.test.ts > findings of the first review > F41: the variable being named is not a finished one 4ms
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 5 ⎯⎯⎯⎯⎯⎯⎯
+AssertionError: expected 'deliver\nde de\nde de\n' to contain 'important text'
+AssertionError: expected "vi.fn()" to be called +0 times, but got 1 times
+AssertionError: expected { result: { from: +0, …(2) }, …(5) } to be null
+      Tests  5 failed | 55 passed (60)
+TypeError: Cannot read properties of null (reading 'labels')
+TypeError: Cannot read properties of null (reading 'labels')
+
+Before round 6, a throwaway test of random situations in 28 languages (not kept in the project):
+67200 requests, 29797 lists, slowest 56.0 ms (css); no error, no repeated or unfinished word,
+no option with text of its own, no list left open on a finished word.
+
+The first pass of round 6, stopped by the owner on 2026-12-30, left three findings; on the same code:
+ × src/lib/editor/completion.test.ts > findings of the first review > F43: a variable declared elsewhere is a finished word in Less and Sass too 35ms
+ × src/lib/editor/completion.test.ts > findings of the first review > F44: JSON5 and JSONiq, whose comments the grammar does not know, wait to be asked 11ms
+ × src/lib/editor/completion.test.ts > findings of the first review > F45: a learned word does not close the list when the learned words are off 2ms
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 3 ⎯⎯⎯⎯⎯⎯⎯
+AssertionError: less: expected { result: { from: 41, …(2) }, …(5) } to be null
+      Tests  3 failed | 60 passed (63)
+AssertionError: expected { result: { from: 19, …(2) }, …(5) } to be null
+AssertionError: expected undefined to deeply equal [ 'config' ]
+
+Review round 6, on the code with the corrections of F36-F45:
+ × src/lib/editor/completion.test.ts > findings of the first review > F46: a finished name of CSS or HTML closes the list 37ms
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+AssertionError: a { color| }: expected { result: { from: 4, …(2) }, …(5) } to be null
+      Tests  1 failed | 64 passed (65)
+
+F47, in a mounted editor, with the rule of round 6 (reach of 100,000 characters) put back:
+ × src/lib/editor/completion.test.ts > in the editor > F47: finds a variable declared far from the cursor 794ms
+ × src/lib/editor/completion.test.ts > findings of the first review > F46: a finished name of CSS or HTML closes the list 30ms
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 2 ⎯⎯⎯⎯⎯⎯⎯
+AssertionError: scss: expected 'b { color: $main-dark }' not to contain 'main-dark'
+AssertionError: a { color| }: expected { result: { from: 4, …(2) }, …(5) } to be null
+      Tests  2 failed | 63 passed (65)
+
+Before round 7, two throwaway tests (not kept in the project), on the corrected code.
+Random situations in 28 languages:
+67200 requests, 29753 lists, slowest 56.3 ms (css)
+
+Every keyword, CSS property and value, HTML tag and attribute, typed whole; the lists left open
+are for names of properties written where a value goes, which are not finished words there:
+24786 finished words, 841 properties, 1375 values, 113 tags, 113 attributes; open lists: 4
+css in "a { color: ": "cy" -> cyclic,cyan
+css in "a { color: ": "font" -> font-face
+scss in "a { color: ": "cy" -> cyclic,cyan
+less in "a { color: ": "cy" -> cyclic,cyan
+
+Review round 7, on the code with the corrections of F46 and F47:
+ × src/lib/editor/completion.test.ts > findings of the first review > F48: a variable the document has is finished, however declared (less, @detached: { a: b }; @detached-x: 1; a { @detached| }) 15ms
+ × src/lib/editor/completion.test.ts > findings of the first review > F48: a variable the document has is finished, however declared (css, @property --main { syntax: '*' } :root { --main-dark: red } a { color: var(--main|) }) 18ms
+ × src/lib/editor/completion.test.ts > findings of the first review > F48: a variable the document has is finished, however declared (css, :root { --main-dark: red } a { color: var(--main) } b { color: var(--main|) }) 25ms
+ × src/lib/editor/completion.test.ts > findings of the first review > F49: also when it is declared far after the cursor (less) 1233ms
+ × src/lib/editor/completion.test.ts > findings of the first review > F49: also when it is declared far after the cursor (css) 1191ms
+ × src/lib/editor/completion.test.ts > findings of the first review > F50: a variable is not offered to itself (scss) 20ms
+ × src/lib/editor/completion.test.ts > findings of the first review > F50: a variable is not offered to itself (less) 15ms
+ × src/lib/editor/completion.test.ts > findings of the first review > F50: a variable is not offered to itself (css) 17ms
+ × src/lib/editor/completion.test.ts > findings of the first review > F51: a longer name with other letters does not finish the variable being named 5ms
+ × src/lib/editor/completion.test.ts > findings of the first review > F52: offers the keys of JSON also before the comma is there 1ms
+⎯⎯⎯⎯⎯⎯ Failed Tests 11 ⎯⎯⎯⎯⎯⎯⎯
+AssertionError: expected { result: { from: 37, …(2) }, …(5) } to be null
+      Tests  11 failed | 66 passed (77)
+AssertionError: expected { result: { from: 41, …(2) }, …(5) } to be null
+AssertionError: expected { result: { from: 75, …(2) }, …(5) } to be null
+AssertionError: expected { result: { from: 67, …(2) }, …(5) } to be null
+AssertionError: expected { result: { from: 28, …(2) }, …(5) } to be null
+AssertionError: expected { result: { from: 42, …(2) }, …(5) } to be null
+AssertionError: expected { result: { from: +0, …(2) }, …(5) } to be null
+AssertionError: expected { result: { from: +0, …(2) }, …(5) } to be null
+AssertionError: expected { result: { from: 8, …(2) }, …(5) } to be null
+TypeError: Cannot read properties of null (reading 'labels')
+AssertionError: {"name": 1
+
+Before round 8, the same two throwaway tests on the corrected code:
+67200 requests, 29753 lists, slowest 56.3 ms (css)
+
+24786 finished words, 841 properties, 1375 values, 113 tags, 113 attributes; open lists: 4
+(the same four names of properties written where a value goes)
+
+Review round 8, on the code with the corrections of F48-F52; the tests ask for the new rule:
+ × src/lib/editor/completion.test.ts > findings of the first review > F41, F43, F47-F51, F53-F57: a variable waits to be asked (css, :root { --main-color: red; --ma|: blue }) 43ms
+ × src/lib/editor/completion.test.ts > findings of the first review > F41, F43, F47-F51, F53-F57: a variable waits to be asked (css, :root { --main-dark: red } a { color: var(--main|) }) 25ms
+ × src/lib/editor/completion.test.ts > findings of the first review > F41, F43, F47-F51, F53-F57: a variable waits to be asked (css, :root { --main-dark: red } a { color: var(--|) }) 18ms
+ × src/lib/editor/completion.test.ts > findings of the first review > F41, F43, F47-F51, F53-F57: a variable waits to be asked (scss, $main-dark: blue; a { color: $main| }) 26ms
+ × src/lib/editor/completion.test.ts > findings of the first review > F41, F43, F47-F51, F53-F57: a variable waits to be asked (scss, $gap-large: 1; a { margin: -$gap; padding: -$gap| }) 21ms
+ × src/lib/editor/completion.test.ts > findings of the first review > F41, F43, F47-F51, F53-F57: a variable waits to be asked (scss, $gap-large: 1; .a-#{$gap|} { }) 20ms
+ × src/lib/editor/completion.test.ts > findings of the first review > F41, F43, F47-F51, F53-F57: a variable waits to be asked (less, @rr-x: 1; .rr-x { } .y-@{rr|} { }) 14ms
+ × src/lib/editor/completion.test.ts > findings of the first review > F41, F43, F47-F51, F53-F57: a variable waits to be asked (less, .size-large { width: @size| }) 14ms
+ × src/lib/editor/completion.test.ts > findings of the first review > F41, F43, F47-F51, F53-F57: a variable waits to be asked (less, @im|) 14ms
+ × src/lib/editor/completion.test.ts > findings of the first review > F41, F43, F47-F51, F53-F57: a variable waits to be asked (html, <style>:root { --main-dark: red } a { color: var(--main|) }</style>) 10ms
+ × src/lib/editor/completion.test.ts > findings of the first review > still gives the variables when asked, never the one at the cursor to itself 7ms
+ × src/lib/editor/completion.test.ts > findings of the first review > goes on by itself with at-rules and with names that only look like variables 6ms
+⎯⎯⎯⎯⎯⎯ Failed Tests 14 ⎯⎯⎯⎯⎯⎯⎯
+      Tests  14 failed | 70 passed (84)
+TypeError: Cannot read properties of null (reading 'labels')
+
+The last of those tests stayed red for a cause of its own: names with two dashes (card--large)
+were read as two words; corrected in the pattern of wordsAround.
+Before round 9, the same two throwaway tests on the corrected code:
+67196 requests, 29753 lists, slowest 57.3 ms (css)
+
+24786 finished words, 841 properties, 1375 values, 113 tags, 113 attributes; open lists: 4
+(the same four names of properties written where a value goes)
+
+Review round 9, on the code with the corrections of F53-F57:
+ × src/lib/editor/completion.test.ts > findings of the first review > F41, F43, F47-F51, F53-F58: a variable waits to be asked (css, :root{--🎨main-dark:2} a{color:var(--🎨main|)}) 41ms
+ × src/lib/editor/completion.test.ts > findings of the first review > F41, F43, F47-F51, F53-F58: a variable waits to be asked (css, :root{--€main-dark:2} a{color:var(--€main|)}) 20ms
+ × src/lib/editor/completion.test.ts > findings of the first review > F41, F43, F47-F51, F53-F58: a variable waits to be asked (css, :root{--a\31 main-dark:2} a{color:var(--a\31 main|)}) 19ms
+ × src/lib/editor/completion.test.ts > findings of the first review > F41, F43, F47-F51, F53-F58: a variable waits to be asked (less, @🎨main-dark:2; a{color:@🎨main|}) 28ms
+ × src/lib/editor/completion.test.ts > findings of the first review > F59: asked at a sign, gives the variables and nothing else (scss, $main-dark: 1; a { color: $|; }) 17ms
+ × src/lib/editor/completion.test.ts > findings of the first review > F59: asked at a sign, gives the variables and nothing else (scss, $main-dark: 1; a{ @include x($|); }) 10ms
+ × src/lib/editor/completion.test.ts > findings of the first review > F59: asked at a sign, gives the variables and nothing else (scss, $main-dark: 1; a{ @include x($m|); }) 2ms
+ × src/lib/editor/completion.test.ts > findings of the first review > F59: asked at a sign, gives the variables and nothing else (css, :root { --main: 1; --🎨: 2; } .card--large { color: var(--|) }) 2ms
+ × src/lib/editor/completion.test.ts > findings of the first review > F59: asked at a sign, gives the variables and nothing else (less, @main-dark: 1; .y-@{other} { } a{color:@{|}}) 14ms
+ × src/lib/editor/completion.test.ts > findings of the first review > F59: asked at a sign, gives the variables and nothing else (vue, <style lang="scss">$main: red; a { color: $|; }</style>) 4ms
+ × src/lib/editor/completion.test.ts > findings of the first review > F60: gives the at-rules, in Less with the variables when asked 3ms
+⎯⎯⎯⎯⎯⎯ Failed Tests 11 ⎯⎯⎯⎯⎯⎯⎯
+      Tests  11 failed | 84 passed (95)
+
+Before round 10, the same two throwaway tests on the corrected code:
+67200 requests, 29565 lists, slowest 57.4 ms (css)
+
+24786 finished words, 841 properties, 1375 values, 113 tags, 113 attributes; open lists: 4
+css in "a { color: ": "cy" -> cyclic,cyan
+css in "a { color: ": "font" -> font-face
+scss in "a { color: ": "cy" -> cyclic,cyan
+less in "a { color: ": "cy" -> cyclic,cyan
+
+Review round 10, on the code with the corrections of F58-F60 (F61 with 10 escapes, not the 40
+of the test, which would not end):
+ × src/lib/editor/completion.test.ts > findings of the first review > F61: names full of escapes do not stop the editor 11986ms
+ × src/lib/editor/completion.test.ts > findings of the first review > F62, F64: tags and standard values are finished words of a style sheet (sass) 22275ms
+ × src/lib/editor/completion.test.ts > findings of the first review > F62, F64: tags and standard values are finished words of a style sheet (scss) 37ms
+ × src/lib/editor/completion.test.ts > findings of the first review > F62, F64: tags and standard values are finished words of a style sheet (css) 24ms
+ × src/lib/editor/completion.test.ts > findings of the first review > F62, F64: tags and standard values are finished words of a style sheet (less) 20ms
+ × src/lib/editor/completion.test.ts > findings of the first review > F62, F64: tags and standard values are finished words of a style sheet (stylus) 45ms
+ × src/lib/editor/completion.test.ts > findings of the first review > F63: a name after a dot or a # is completed, never followed by a property 5ms
+ × src/lib/editor/completion.test.ts > findings of the first review > F65: a hex color is not the start of a word 8ms
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 8 ⎯⎯⎯⎯⎯⎯⎯
+      Tests  8 failed | 95 passed (103)
+
+Before round 11, the same two throwaway tests on the corrected code, and a third one: the values and
+properties of the standard typed whole in the five style languages, with those that leave the list open
+(cy, an attribute of SVG, and the old -webkit-background in Less are left so):
+67020 requests, 29481 lists, slowest 59.7 ms (css)
+
+24786 finished words, 841 properties, 1375 values, 113 tags, 113 attributes; open lists: 3
+css in "a { color: ": "cy" -> cyclic,cyan
+scss in "a { color: ": "cy" -> cyclic,cyan
+less in "a { color: ": "cy" -> cyclic,cyan
+css value (857): 
+css property (1324): 
+scss value (857): 
+scss property (1324): 
+sass value (857): 
+sass property (1324): 
+less value (857): 
+less property (1324): -webkit-background
+stylus value (857): 
+stylus property (1324): cy
+
+After the owner's decisions of 2026-12-30 (only Tab accepts, the shortest first, variables while
+typing), the three throwaway tests again:
+66772 requests, 29388 lists, slowest 58.1 ms (css)
+
+24786 finished words, 841 properties, 1375 values, 113 tags, 113 attributes; open lists: 3
+css in "a { color: ": "cy" -> cyclic,cyan
+scss in "a { color: ": "cy" -> cyclic,cyan
+less in "a { color: ": "cy" -> cyclic,cyan
+css value (857): 
+css property (1324): 
+scss value (857): 
+scss property (1324): 
+sass value (857): 
+sass property (1324): 
+less value (857): 
+less property (1324): -webkit-background
+stylus value (857): 
+stylus property (1324): cy
+
+Review round 11, on the code after the owner's decisions (F69 with 23 escapes, not the 40 of the test;
+F66 is a text, found by searching the repository):
+ × src/lib/editor/completion.test.ts > findings of the first review > F61: names full of escapes do not stop the editor 2167ms
+ × src/lib/editor/completion.test.ts > findings of the first review > F65, F67: a hex color gets no list by itself, a name after a # does 65ms
+ × src/lib/editor/completion.test.ts > findings of the first review > F68: reads the variables of a huge style sheet within reach only 951ms
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 3 ⎯⎯⎯⎯⎯⎯⎯
+AssertionError: \a　: expected 2065.7548349999997 to be less than 1000
+AssertionError: css fe: the given combination of arguments (undefined and string) is invalid for this assertion. You can use an array, a map, an object, a set, a string, or a weakset instead of a stri
+AssertionError: expected 177.22084839999988 to be less than 120
+      Tests  3 failed | 112 skipped (115)
+
+Before round 12, the three throwaway tests on the corrected code (the time of F68 was replaced in
+the test by the distance read):
+66760 requests, 29383 lists, slowest 57.2 ms (css)
+
+24786 finished words, 841 properties, 1375 values, 113 tags, 113 attributes; open lists: 3
+css in "a { color: ": "cy" -> cyclic,cyan
+scss in "a { color: ": "cy" -> cyclic,cyan
+less in "a { color: ": "cy" -> cyclic,cyan
+css value (857): 
+css property (1324): 
+scss value (857): 
+scss property (1324): 
+sass value (857): 
+sass property (1324): 
+less value (857): 
+less property (1324): 
+stylus value (857): 
+stylus property (1324): cy
+
+Review round 12, on the code with the corrections of F66-F69:
+ × src/lib/editor/completion.test.ts > in the editor > F71: a hex color typed letter by letter stays a color 947ms
+ × src/lib/editor/completion.test.ts > findings of the first review > F70: the first variable of a large style sheet does not wait for its whole tree 1230ms
+ × src/lib/editor/completion.test.ts > findings of the first review > F72: an id made of the letters a-f gets its list also after a pseudo-class 13ms
+ × src/lib/editor/completion.test.ts > findings of the first review > F73: with too many names, keeps the nearest 208ms
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 4 ⎯⎯⎯⎯⎯⎯⎯
+AssertionError: css e: expected 'active' to be null
+AssertionError: a { color: var(: expected [ 'charset', 'container', …(83) ] to include '--gap-x'
+AssertionError: #feedback { }
+      Tests  4 failed | 115 skipped (119)
+
+Before round 13, the three throwaway tests on the corrected code:
+67200 requests, 29591 lists, slowest 42.6 ms (css)
+
+24786 finished words, 841 properties, 1375 values, 113 tags, 113 attributes; open lists: 3
+css in "a { color: ": "cy" -> cyclic,cyan
+scss in "a { color: ": "cy" -> cyclic,cyan
+less in "a { color: ": "cy" -> cyclic,cyan
+css value (857): 
+css property (1324): 
+scss value (857): 
+scss property (1324): 
+sass value (857): 
+sass property (1324): 
+less value (857): 
+less property (1324): 
+stylus value (857): 
+stylus property (1324): cy
+
+Review round 13, on the code with the corrections of F70-F73:
+ × src/lib/editor/completion.test.ts > in the editor > F71, F76-F80: a hex color typed letter by letter stays a color 1707ms
+ × src/lib/editor/completion.test.ts > in the editor > F75: the style attribute has its list before the closing quote too 1037ms
+ × src/lib/editor/completion.test.ts > findings of the first review > F65, F67, F72: after a # the list comes when no color can be meant, or when asked 28ms
+ × src/lib/editor/completion.test.ts > findings of the first review > F70: the first variable of a large style sheet does not wait for its whole tree 1693ms
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 4 ⎯⎯⎯⎯⎯⎯⎯
+AssertionError: .default { }
+AssertionError: <p style="color: blue; |"></p>: expected [] to include 'background'
+AssertionError: css: expected { result: { from: 38, …(2) }, …(5) } to be null
+      Tests  4 failed | 115 skipped (119)
+AssertionError: a { color: var(--gap-x, : expected [ 'charset', 'container', …(83) ] to include '--gap-x'
+
+Before round 14, the three throwaway tests on the corrected code:
+67200 requests, 29591 lists, slowest 41.3 ms (css)
+
+24786 finished words, 841 properties, 1375 values, 113 tags, 113 attributes; open lists: 3
+css in "a { color: ": "cy" -> cyclic,cyan
+scss in "a { color: ": "cy" -> cyclic,cyan
+less in "a { color: ": "cy" -> cyclic,cyan
+css value (857): 
+css property (1324): 
+scss value (857): 
+scss property (1324): 
+sass value (857): 
+sass property (1324): 
+less value (857): 
+less property (1324): 
+stylus value (857): 
+stylus property (1324): cy
+
+Review round 14, on the code with the corrections of F74-F80:
+ × src/lib/editor/completion.test.ts > findings of the first review > F81: offers the values of a declaration also before others 35ms
+ × src/lib/editor/completion.test.ts > findings of the first review > F84: the style attribute has its list also while its quote is open 20ms
+ × src/lib/editor/completion.test.ts > findings of the first review > F82, F87: a language without a highlighter waits to be asked 6ms
+ × src/lib/editor/completion.test.ts > findings of the first review > F83, F85: stays quiet in the HTML of PHP, in open comments and open raw strings 59ms
+ × src/lib/editor/completion.test.ts > findings of the first review > F86: a variable used with a sign finds the name declared without it 14ms
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 5 ⎯⎯⎯⎯⎯⎯⎯
+AssertionError: css p {
+AssertionError: <p style="backg|></p>: expected [] to include 'background'
+AssertionError: .default { }
+AssertionError: <p>Hello fun|: expected { result: { from: 9, …(2) }, …(5) } to be null
+      Tests  5 failed | 119 skipped (124)
+AssertionError: config_dir=/etc
+
+Before round 15, the three throwaway tests on the corrected code:
+67200 requests, 29288 lists, slowest 6.0 ms (python)
+
+22344 finished words, 841 properties, 561 values, 113 tags, 113 attributes; open lists: 0
+
+css value (857): 
+css property (1324): 
+scss value (857): 
+scss property (1324): 
+sass value (857): 
+sass property (1324): 
+less value (857): 
+less property (1324): 
+stylus value (857): 
+stylus property (1324): cy
+
+Review round 15, on the code with the corrections of F81-F87:
+ × src/lib/editor/completion.test.ts > findings of the first review > F88, F90: tells a comment or raw text still open from a sign that only looks like one 33ms
+ × src/lib/editor/completion.test.ts > findings of the first review > F89, F94: tells strings and semicolons inside a style attribute 83ms
+ × src/lib/editor/completion.test.ts > findings of the first review > F91: offers the pseudo-classes after a tag of indented Sass 18ms
+ ✓ src/lib/editor/completion.test.ts > findings of the first review > F92: in a string, a variable after its sign finds the name without it 24ms
+ × src/lib/editor/completion.test.ts > findings of the first review > F93, F95: offers the values after a name the engine does not know, or an interpolation 3ms
+ × src/lib/editor/completion.test.ts > findings of the first review > F96: a variable starts at its sign also right after a minus 13ms
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 5 ⎯⎯⎯⎯⎯⎯⎯
+AssertionError: const delta = 1; const p = s.replace(/\/*$/, "");
+AssertionError: <p style="font-family: 'In|'">: expected { result: { from: 24, …(2) }, …(5) } to be null
+      Tests  5 failed | 1 passed | 124 skipped (130)
+AssertionError: expected [ 'hotpink', 'honeydew', 'horizontal' ] to include 'hover'
+AssertionError: css .a {
+AssertionError: $delta = 1
+F92, with its test written again and the old rule for the sign put back:
+ × src/lib/editor/completion.test.ts > findings of the first review > F92: in a string, a variable after its sign finds the name without it 17ms
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+AssertionError: set config_dir 1
+      Tests  1 failed | 129 skipped (130)
+
+Before round 16, the three throwaway tests on the corrected code (the first with the whole suite running beside it):
+65672 requests, 28471 lists, slowest 115.7 ms (go)
+
+22344 finished words, 841 properties, 561 values, 113 tags, 113 attributes; open lists: 0
+
+css value (857): 
+css property (1324): 
+scss value (857): 
+scss property (1324): 
+sass value (857): 
+sass property (1324): 
+less value (857): 
+less property (1324): 
+stylus value (857): 
+stylus property (1324): cy
+
+Review round 16, on the code with the corrections of F88-F96:
+ × src/lib/editor/completion.test.ts > findings of the first review > F97: finds the name after its sign also past another variable or a blank 30ms
+ × src/lib/editor/completion.test.ts > findings of the first review > F98: a conflict marker, or a heredoc named in a comment or a text, opens nothing 41ms
+ × src/lib/editor/completion.test.ts > findings of the first review > F99: a string with two slashes hides nothing of the style sheet 52ms
+ × src/lib/editor/completion.test.ts > findings of the first review > F100: after @page and its colon come the pages, not values 9ms
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 4 ⎯⎯⎯⎯⎯⎯⎯
+AssertionError: var name = 1; var b = '$first $na|';: expected '$na' to be 'na' // Object.is equality
+AssertionError: <?php
+AssertionError: css: expected [ Array(3) ] to include 'color-scheme'
+AssertionError: css: expected [ 'fill', 'fixed', 'field', …(2) ] to deeply equal [ 'first' ]
+      Tests  4 failed | 130 skipped (134)
+
+Before round 17, the three throwaway tests on the corrected code (with the whole suite running beside them):
+65682 requests, 28468 lists, slowest 30.8 ms (shell)
+
+22344 finished words, 841 properties, 561 values, 113 tags, 113 attributes; open lists: 0
+
+css value (857): 
+css property (1324): 
+scss value (857): 
+scss property (1324): 
+sass value (857): 
+sass property (1324): 
+less value (857): 
+less property (1324): 
+stylus value (857): 
+stylus property (1324): cy
+
+Review round 17, on the code with the corrections of F97-F100:
+ × src/lib/editor/completion.test.ts > findings of the first review > F101: finds a name in a Groovy string also after a property 26ms
+ × src/lib/editor/completion.test.ts > findings of the first review > F102: offers the variables inside a closed heredoc as in a string 32ms
+ × src/lib/editor/completion.test.ts > findings of the first review > F103: the markup before a style sheet is not part of its first rule 53ms
+ × src/lib/editor/completion.test.ts > findings of the first review > F104, F105: every colon of @page has the pages, a variable named like it does not 4ms
+ × src/lib/editor/completion.test.ts > findings of the first review > F106: a comment may follow the code with no space 12ms
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 5 ⎯⎯⎯⎯⎯⎯⎯
+AssertionError: def lastName = 1
+AssertionError: <?php $delta = 1; $x = <<<EOT
+AssertionError: html: expected [ 'field' ] to deeply equal [ 'first' ]
+AssertionError: css: expected [ 'left', 'level', 'lemonchiffon' ] to deeply equal [ 'left' ]
+AssertionError: scss: expected [] to include 'display'
+      Tests  5 failed | 134 skipped (139)
+
+Before round 18, the three throwaway tests on the corrected code (with the whole suite running beside them):
+65736 requests, 28500 lists, slowest 27.4 ms (json5)
+
+22344 finished words, 841 properties, 561 values, 113 tags, 113 attributes; open lists: 0
+
+css value (857): 
+css property (1324): 
+scss value (857): 
+scss property (1324): 
+sass value (857): 
+sass property (1324): 
+less value (857): 
+less property (1324): 
+stylus value (857): 
+stylus property (1324): cy
+
+Review round 18, on the code with the corrections of F101-F106:
+ × src/lib/editor/completion.test.ts > findings of the first review > F107, F108: a dollar that is only text in a heredoc opens nothing 111ms
+ × src/lib/editor/completion.test.ts > findings of the first review > F109: two slashes inside a long inline image are not a comment 75ms
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 2 ⎯⎯⎯⎯⎯⎯⎯
+AssertionError: <?php $files = 1; $sh = <<<'SH'
+      Tests  2 failed | 139 skipped (141)
+AssertionError: scss: expected [ 'rest' ] to include 'red'
+
+Before round 19, the three throwaway tests on the corrected code (with the whole suite running beside them):
+64692 requests, 28022 lists, slowest 49.7 ms (yaml)
+
+22344 finished words, 841 properties, 561 values, 113 tags, 113 attributes; open lists: 0
+
+css value (857): 
+css property (1324): 
+scss value (857): 
+scss property (1324): 
+sass value (857): 
+sass property (1324): 
+less value (857): 
+less property (1324): 
+stylus value (857): 
+stylus property (1324): cy
+
+Review round 19, on the code with the corrections of F107-F109:
+ × src/lib/editor/completion.test.ts > findings of the first review > F110: a comment cut by the limit of what is read hides nothing 127ms
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+AssertionError: css 1977: expected [ 'rest', 'required', …(2) ] to include 'red'
+      Tests  1 failed | 141 skipped (142)
+
+Before round 20, the three throwaway tests on the corrected code (with the whole suite running beside them):
+65108 requests, 28188 lists, slowest 31.1 ms (perl)
+
+22344 finished words, 841 properties, 561 values, 113 tags, 113 attributes; open lists: 0
+
+css value (857): 
+css property (1324): 
+scss value (857): 
+scss property (1324): 
+sass value (857): 
+sass property (1324): 
+less value (857): 
+less property (1324): 
+stylus value (857): 
+stylus property (1324): cy
+
+Review round 20, on the code with the correction of F110:
+ × src/lib/editor/completion.test.ts > findings of the first review > F111: a sign that closes no comment hides nothing far down a style sheet 135ms
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+AssertionError: scss // matches **/foo
+      Tests  1 failed | 142 skipped (143)
+
+Before round 21, the three throwaway tests on the corrected code (with the whole suite running beside them):
+65146 requests, 28204 lists, slowest 37.5 ms (json5)
+
+22344 finished words, 841 properties, 561 values, 113 tags, 113 attributes; open lists: 0
+
+css value (857): 
+css property (1324): 
+scss value (857): 
+scss property (1324): 
+sass value (857): 
+sass property (1324): 
+less value (857): 
+less property (1324): 
+stylus value (857): 
+stylus property (1324): cy

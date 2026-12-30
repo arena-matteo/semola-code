@@ -157,7 +157,7 @@
   "completion.symbol": "simbolo",
   "completion.learned": "imparata",
   "settings.editor.autocomplete.title": "Suggerisci mentre scrivi",
-  "settings.editor.autocomplete": "Suggerisce parole chiave, parole del file, nomi di JSON, XML, HTML e CSS e parole imparate mentre scrivi; Invio e Tab accettano, Esc chiude. Nel testo semplice e in Markdown solo con Mostra suggerimenti. Se disattivato: nessun suggerimento. Si può impostare per linguaggio, in un blocco \"[linguaggio]\" di settings.json.",
+  "settings.editor.autocomplete": "Suggerisce parole chiave, parole del file, nomi di JSON, XML, HTML e CSS e parole imparate mentre scrivi; Tab accetta, Invio va sempre a capo, Esc chiude. Nel testo semplice, in Markdown e nei linguaggi senza colori della sintassi solo con Mostra suggerimenti. Se disattivato: nessun suggerimento. Si può impostare per linguaggio, in un blocco \"[linguaggio]\" di settings.json.",
   "settings.editor.learnedSuggestions.title": "Suggerisci le parole imparate",
   "settings.editor.learnedSuggestions": "Include le parole imparate dai file di cui hai corretto il linguaggio. Serve anche \"Impara dalle correzioni del linguaggio\". Si può impostare per linguaggio."
 }

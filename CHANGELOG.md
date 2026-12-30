@@ -10,7 +10,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 
 - Suggestions while typing (m1-autocomplete-basic, AC-01): from the second letter, the keywords of the language, the words of the file, the names of JSON, XML, HTML and CSS, and the words learned from the user's corrections, in one list without repeats.
-  - Enter and Tab accept, Esc closes; **Trigger Suggest** (Ctrl+Space, on macOS also Option+Esc) asks for the list, also in comments, strings, plain text and Markdown, where it does not come by itself.
+  - Tab accepts, Enter always starts a new line, Esc closes; the shortest word comes first; **Trigger Suggest** (Ctrl+Space, on macOS also Option+Esc) asks for the list, also in comments, strings, plain text, Markdown and the languages without syntax colors, where it does not come by itself.
   - Keywords for 214 languages, derived from the installed highlighters by `scripts/languages/keywords.mjs`, with those they lack added by hand; `npm run verify` checks that the lists are up to date.
   - New settings `editor.autocomplete` and `editor.learnedSuggestions` (default true), the first that can be set per language; English and Italian texts.
   - `@codemirror/autocomplete`, already installed through the language packages, is now a direct dependency, loaded with the first document.

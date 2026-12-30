@@ -1,0 +1,211 @@
+{
+  "record_version": "1.1",
+  "task_id": "m1-autocomplete-basic",
+  "round": 15,
+  "created_at": "2026-12-30T18:53:57Z",
+  "plan": {
+    "path": "WORKFLOW_HANDOFFS/m1-autocomplete-basic/plan.r1.approved.json",
+    "from_revision": 1
+  },
+  "reviewer": {
+    "kind": "tool",
+    "name": "/code-review high with the round files as explicit targets (Claude Code skill, forked context apart from the session that wrote the work)"
+  },
+  "compared": "The eight files listed: the corrections of F81-F87, and their whole difference from 4ea5f85",
+  "limits": [
+    "The app was not run by the reviewer; the findings were reproduced with the function of the suggestions."
+  ],
+  "files": [
+    {
+      "path": "CHANGELOG.md",
+      "sha256": "bbface8d3df0bd27e7fc03b2933067ce9ac8b6c5f340b1c516fc3cffc9f5cd96"
+    },
+    {
+      "path": "README.md",
+      "sha256": "0d425aa2722a06523e7cf86a2ccf24a5749121269bd617caf7ff2d730dd5d76f"
+    },
+    {
+      "path": "src/app/contributions/reference/en.json",
+      "sha256": "4dfbe62e72366f3bf1f920ab6ba28bf1762904b048ffed920e7d1d78bb37d56e"
+    },
+    {
+      "path": "src/app/contributions/reference/it.json",
+      "sha256": "fc37a150800e37743c1e95a4911820127feac014982ed4c5840c42085ca1f47b"
+    },
+    {
+      "path": "src/lib/editor/completion-sources.ts",
+      "sha256": "fe1279f76365ad5ccb2f1c30d2b6a7c5a74d9ddce93d6c93514287fdc16216c6"
+    },
+    {
+      "path": "src/lib/editor/completion.test.ts",
+      "sha256": "def0702eb0ed4db929455e310bdb0934fda0f0e609659e25e8dc7c6d6ae6c03e"
+    },
+    {
+      "path": "src/lib/editor/contributions/locales/en.json",
+      "sha256": "2141daef8656a42eb9c2f06bf3da2bd271840145d9df77bf497146b9f4d795c3"
+    },
+    {
+      "path": "src/lib/editor/contributions/locales/it.json",
+      "sha256": "34af75f5d278cf3142c2eb19da6558f46469d880989a08c74c67fd489b6a5652"
+    }
+  ],
+  "excluded": [],
+  "findings": [
+    {
+      "id": "F81",
+      "severity": "important",
+      "origin": "pre-existing",
+      "path": "src/lib/editor/completion-sources.ts",
+      "status": "fixed",
+      "summary": "In a declaration followed by another one the list has the pseudo-classes and not the values of CSS (`color: re` without `red`).",
+      "check": "src/lib/editor/completion.test.ts: F81: offers the values"
+    },
+    {
+      "id": "F82",
+      "severity": "important",
+      "origin": "pre-existing",
+      "path": "src/lib/editor/completion-sources.ts",
+      "status": "fixed",
+      "summary": "In the style sheets without a highlighter (PostCSS, SugarSS) a hex color becomes a word.",
+      "check": "src/lib/editor/completion.test.ts: F82, F87: a language without a highlighter"
+    },
+    {
+      "id": "F83",
+      "severity": "important",
+      "origin": "pre-existing",
+      "path": "src/lib/editor/completion-sources.ts",
+      "status": "fixed",
+      "summary": "In a PHP file without a tag of PHP yet, the prose of the HTML gets the keywords of PHP.",
+      "check": "src/lib/editor/completion.test.ts: F83, F85: stays quiet"
+    },
+    {
+      "id": "F84",
+      "severity": "important",
+      "origin": "pre-existing",
+      "path": "src/lib/editor/completion-sources.ts",
+      "status": "fixed",
+      "summary": "The style attribute has no list, or a wrong one, until its last quote is typed.",
+      "check": "src/lib/editor/completion.test.ts: F84: the style attribute"
+    },
+    {
+      "id": "F85",
+      "severity": "important",
+      "origin": "pre-existing",
+      "path": "src/lib/editor/completion-sources.ts",
+      "status": "fixed",
+      "summary": "In Java and PHP comments and Go raw strings not closed yet the list opens by itself.",
+      "check": "src/lib/editor/completion.test.ts: F83, F85: stays quiet"
+    },
+    {
+      "id": "F86",
+      "severity": "important",
+      "origin": "pre-existing",
+      "path": "src/lib/editor/completion-sources.ts",
+      "status": "fixed",
+      "summary": "In shell, Perl, Tcl and Dockerfile a variable used with `$` does not find the name declared without it.",
+      "check": "src/lib/editor/completion.test.ts: F86: a variable used with a sign"
+    },
+    {
+      "id": "F87",
+      "severity": "important",
+      "origin": "pre-existing",
+      "path": "src/lib/editor/completion-sources.ts",
+      "status": "fixed",
+      "summary": "In the languages without a highlighter the list opens by itself in comments and strings.",
+      "check": "src/lib/editor/completion.test.ts: F82, F87: a language without a highlighter"
+    },
+    {
+      "id": "F88",
+      "severity": "important",
+      "origin": "correction",
+      "from": "F85",
+      "path": "src/lib/editor/completion-sources.ts",
+      "status": "open",
+      "summary": "After a `/*` that is not a comment (regular expression, text of HTML around PHP or a script, heredoc) the list does not come by itself."
+    },
+    {
+      "id": "F89",
+      "severity": "important",
+      "origin": "correction",
+      "from": "F84",
+      "path": "src/lib/editor/completion-sources.ts",
+      "status": "open",
+      "summary": "Inside a quoted string of a style attribute the list opens by itself."
+    },
+    {
+      "id": "F90",
+      "severity": "important",
+      "origin": "correction",
+      "from": "F85",
+      "path": "src/lib/editor/completion-sources.ts",
+      "status": "open",
+      "summary": "In a PHP heredoc not closed yet the list opens by itself."
+    },
+    {
+      "id": "F91",
+      "severity": "important",
+      "origin": "correction",
+      "from": "F81",
+      "path": "src/lib/editor/completion-sources.ts",
+      "status": "open",
+      "summary": "In indented Sass a pseudo-class after a tag at the start of a line gets the values of CSS."
+    },
+    {
+      "id": "F92",
+      "severity": "important",
+      "origin": "pre-existing",
+      "path": "src/lib/editor/completion-sources.ts",
+      "status": "open",
+      "summary": "A variable used with `$` in Fish, or in a string of Kotlin, Dart, Groovy, Scala and Julia, does not find its name."
+    },
+    {
+      "id": "F93",
+      "severity": "important",
+      "origin": "correction",
+      "from": "F81",
+      "path": "src/lib/editor/completion-sources.ts",
+      "status": "open",
+      "summary": "In a declaration whose property the engine does not know, or with an interpolated name, the list has pseudo-classes and not values."
+    },
+    {
+      "id": "F94",
+      "severity": "important",
+      "origin": "correction",
+      "from": "F84",
+      "path": "src/lib/editor/completion-sources.ts",
+      "status": "open",
+      "summary": "In a style attribute, after a value that holds a semicolon, the list has the properties and not the values."
+    },
+    {
+      "id": "F95",
+      "severity": "important",
+      "origin": "correction",
+      "from": "F81",
+      "path": "src/lib/editor/completion-sources.ts",
+      "status": "open",
+      "summary": "In SCSS a value after an interpolation has no list when another declaration follows."
+    },
+    {
+      "id": "F96",
+      "severity": "important",
+      "origin": "pre-existing",
+      "path": "src/lib/editor/completion-sources.ts",
+      "status": "open",
+      "summary": "In PowerShell and nginx a variable right after a minus gets no suggestion."
+    }
+  ],
+  "acceptance": null,
+  "approach_change": {
+    "summary": "Where a grammar cannot know yet, because what is being written is not finished, the text before the cursor decides: the declaration of CSS, the style attribute, a comment or raw string still open. Where there is no grammar at all the list waits to be asked. The sign of a use (`$`) is not part of a name in the languages that declare it without.",
+    "approved_by": null,
+    "findings": [
+      "F81",
+      "F82",
+      "F83",
+      "F84",
+      "F85",
+      "F86",
+      "F87"
+    ]
+  }
+}

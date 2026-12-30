@@ -1,0 +1,145 @@
+{
+  "record_version": "1.1",
+  "task_id": "m1-autocomplete-basic",
+  "round": 13,
+  "created_at": "2026-12-30T18:29:10Z",
+  "plan": {
+    "path": "WORKFLOW_HANDOFFS/m1-autocomplete-basic/plan.r1.approved.json",
+    "from_revision": 1
+  },
+  "reviewer": {
+    "kind": "tool",
+    "name": "/code-review high with the round files as explicit targets (Claude Code skill, forked context apart from the session that wrote the work)"
+  },
+  "compared": "The two files listed: the corrections of F70-F73, and their whole difference from 4ea5f85",
+  "limits": [
+    "The app was not run by the reviewer; the findings were reproduced in a mounted editor or by calling the sources."
+  ],
+  "files": [
+    {
+      "path": "src/lib/editor/completion-sources.ts",
+      "sha256": "af8f1a5d05a032a7a36dec1b35d3139775bfe54b0a28b048aa94cf13d6a7f923"
+    },
+    {
+      "path": "src/lib/editor/completion.test.ts",
+      "sha256": "8277ddced256b5ea7026a02ce5ddbf64b068a4cf0700930a3c0f8a5660d9475e"
+    }
+  ],
+  "excluded": [],
+  "findings": [
+    {
+      "id": "F70",
+      "severity": "important",
+      "origin": "correction",
+      "from": "F68",
+      "path": "src/lib/editor/completion-sources.ts",
+      "status": "fixed",
+      "summary": "The first variable typed in a style sheet of 1 MB stops the editor for seconds: the CSS package reads the whole tree for an answer that is thrown away.",
+      "check": "src/lib/editor/completion.test.ts: F70: the first variable of a large style sheet"
+    },
+    {
+      "id": "F71",
+      "severity": "important",
+      "origin": "correction",
+      "from": "F67",
+      "path": "src/lib/editor/completion-sources.ts",
+      "status": "fixed",
+      "summary": "While a hex color is typed the list opens at its second letter and stays: Tab turns #def into #default.",
+      "check": "src/lib/editor/completion.test.ts: F71, F76-F80: a hex color typed"
+    },
+    {
+      "id": "F72",
+      "severity": "important",
+      "origin": "correction",
+      "from": "F67",
+      "path": "src/lib/editor/completion-sources.ts",
+      "status": "fixed",
+      "summary": "In Less and indented Sass an id made of the letters a-f gets no list when a pseudo-class comes before it on the line.",
+      "check": "src/lib/editor/completion.test.ts: F65, F67, F72: after a # the list comes when"
+    },
+    {
+      "id": "F73",
+      "severity": "important",
+      "origin": "correction",
+      "from": "F68",
+      "path": "src/lib/editor/completion-sources.ts",
+      "status": "fixed",
+      "summary": "In a style sheet with more than 5,000 variables those nearest the cursor are not offered; the same for the keys of JSON.",
+      "check": "src/lib/editor/completion.test.ts: F73: with too many names"
+    },
+    {
+      "id": "F74",
+      "severity": "important",
+      "origin": "correction",
+      "from": "F70",
+      "path": "src/lib/editor/completion-sources.ts",
+      "status": "open",
+      "summary": "The space after the comma of var(--name, ) still stops the editor for seconds in a style sheet of 1 MB."
+    },
+    {
+      "id": "F75",
+      "severity": "important",
+      "origin": "correction",
+      "from": "F9",
+      "path": "src/lib/editor/completion-sources.ts",
+      "status": "open",
+      "summary": "In the editor the style attribute of HTML and Vue has no list when the cursor is before the closing quote: the matching of brackets has looked at that quote."
+    },
+    {
+      "id": "F76",
+      "severity": "important",
+      "origin": "correction",
+      "from": "F71",
+      "path": "src/lib/editor/completion-sources.ts",
+      "status": "open",
+      "summary": "A hex color after an interpolation or a data URL opens the list, and Tab breaks it."
+    },
+    {
+      "id": "F77",
+      "severity": "important",
+      "origin": "correction",
+      "from": "F71",
+      "path": "src/lib/editor/completion-sources.ts",
+      "status": "open",
+      "summary": "The same in the arguments of a mixin, after @return and in @supports."
+    },
+    {
+      "id": "F78",
+      "severity": "important",
+      "origin": "correction",
+      "from": "F71",
+      "path": "src/lib/editor/completion-sources.ts",
+      "status": "open",
+      "summary": "The same in the first declaration of a style attribute."
+    },
+    {
+      "id": "F79",
+      "severity": "important",
+      "origin": "correction",
+      "from": "F71",
+      "path": "src/lib/editor/completion-sources.ts",
+      "status": "open",
+      "summary": "The same in Stylus without a colon."
+    },
+    {
+      "id": "F80",
+      "severity": "important",
+      "origin": "correction",
+      "from": "F71",
+      "path": "src/lib/editor/completion-sources.ts",
+      "status": "open",
+      "summary": "The same in a map or an :export block whose key is the name of a tag."
+    }
+  ],
+  "acceptance": null,
+  "approach_change": {
+    "summary": "The package of CSS is asked last, only where its answer is used, and never for a variable, also inside an empty `var()`; the speed is measured with the real grammar and the whole tree read. Whether a `#` begins a color is told once, from the text of the declaration, and holds for the life of the list; the grammars, which change their mind at each letter, are not asked. Words, variables and keys of JSON share one function that keeps the nearest to the cursor when there are too many.",
+    "approved_by": null,
+    "findings": [
+      "F70",
+      "F71",
+      "F72",
+      "F73"
+    ]
+  }
+}

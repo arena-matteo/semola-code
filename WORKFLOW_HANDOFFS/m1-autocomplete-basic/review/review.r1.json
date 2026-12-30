@@ -1,0 +1,702 @@
+{
+  "record_version": "1.1",
+  "task_id": "m1-autocomplete-basic",
+  "round": 1,
+  "created_at": "2026-12-30T14:31:18Z",
+  "plan": {
+    "path": "WORKFLOW_HANDOFFS/m1-autocomplete-basic/plan.r1.approved.json",
+    "from_revision": 1
+  },
+  "reviewer": {
+    "kind": "tool",
+    "name": "/code-review high with the round files as explicit targets (Claude Code skill, forked context apart from the session that wrote the work)"
+  },
+  "compared": "The files listed, whole, and their difference from env/dev (d079cc3), against THINK.md and the reports of S1-S3",
+  "limits": [
+    "The app was not run by the reviewer; several cases were reproduced by calling the sources or in a mounted editor.",
+    "The generated lists are excluded: the check of keywords.mjs compares them with the packages."
+  ],
+  "files": [
+    {
+      "path": "CHANGELOG.md",
+      "sha256": "3111866128f0cc1b5c978d2d79f7e6ba8ba3fc7819c80110b01ff93148e8aa1e"
+    },
+    {
+      "path": "README.md",
+      "sha256": "5fdf63a74d97346258228ad256f89457636d6e5272f601b7e711d2edd04f1d2e"
+    },
+    {
+      "path": "docs/ARCHITECTURE.md",
+      "sha256": "da0259a3ed8b44ebda12cb5da693a896dfcb87b0661f0e21e2dd7f5eeb20c38d"
+    },
+    {
+      "path": "docs/DEPENDENCIES.md",
+      "sha256": "0bda90201bc2045bf004e75e5371b7c9e83ece4effeb6ca78fbee80b0e26f76f"
+    },
+    {
+      "path": "docs/FEATURES.md",
+      "sha256": "924ad8c945d393b179b1356a54e4bfc0b9c22c465f2af265ccc172f27a7b7e29"
+    },
+    {
+      "path": "docs/ROADMAP.md",
+      "sha256": "fd605cdfbb1646b93916926a035b6d0954cf822ec144698846ef6dad071a39ee"
+    },
+    {
+      "path": "package-lock.json",
+      "sha256": "6058c1e9d9282f61ecfc83a11d60b3c55689174244ea2e92d3180c1f682d57fc"
+    },
+    {
+      "path": "package.json",
+      "sha256": "3b3d202ad77a469b26c4b5713ae630c4fed830bfaf7dbaf2e3b7d0ff9a1286b2"
+    },
+    {
+      "path": "scripts/languages/keywords-extra.json",
+      "sha256": "da06dd08604845699ced81a45965b76ef70b3291dbbe927b57ba7357940c2d75"
+    },
+    {
+      "path": "scripts/languages/keywords.mjs",
+      "sha256": "d67d8405b145e30e43ee619f93ba7695f3002fd9ee7dc330d79ef4037ee83edf"
+    },
+    {
+      "path": "scripts/languages/keywords.test.mjs",
+      "sha256": "12117b5ff6bed202d7e4c61e8c70f97b407b81cbc23454f433e095b283e7299f"
+    },
+    {
+      "path": "src/App.svelte",
+      "sha256": "444c4d4f31a7628744ea0856d58bc85b4f35dd0cd12dd0bf6e6af3fd5dea693d"
+    },
+    {
+      "path": "src/app/Workbench.svelte",
+      "sha256": "e9bbd5089e079ebe67d795f97dda74e453b7b0aabb6a329a1742d1fd27d14448"
+    },
+    {
+      "path": "src/app/completion-workbench.test.ts",
+      "sha256": "a0d5a017a3dc56ac25613e5b62009c24c1c229c127f1d0e6e77e5f74e9e98341"
+    },
+    {
+      "path": "src/app/contributions/reference/commands.json",
+      "sha256": "857a945dc3ea410a04208fc16d81fc601707174a148cfb25e6f9e2883f89c746"
+    },
+    {
+      "path": "src/app/contributions/reference/en.json",
+      "sha256": "e9d6e1eaa6819e785b319aee9718af0f0fe044880b1a098b80269a99ef680f2c"
+    },
+    {
+      "path": "src/app/contributions/reference/it.json",
+      "sha256": "8996ec624a01cf68105b02a2a1cb02fa2f13b39785e0206b12b9a21568a10097"
+    },
+    {
+      "path": "src/app/contributions/reference/keymap.json",
+      "sha256": "9b7461b775ea591d9505013a56289af7830e7f883a3daaca8b3dcb870672d46d"
+    },
+    {
+      "path": "src/app/contributions/reference/settings.json",
+      "sha256": "c5435bdad00ba48c54926b2c68fbf10f6c1e57940e26101aced9679cd46bb117"
+    },
+    {
+      "path": "src/app/settings-view.test.ts",
+      "sha256": "2d6744e8170c9dbf770ac2816281a8f765e077f81369609cd792545633cbd535"
+    },
+    {
+      "path": "src/lib/editor/CodeEditor.svelte",
+      "sha256": "2bb585983363d9c83bd042cfff731d63baf9e6f0d340fe13fc4aeedfe3343200"
+    },
+    {
+      "path": "src/lib/editor/completion-options.ts",
+      "sha256": "e460614143463ec34efea4a0cf3f351f0c8b281e5b6efc54764185e6036a9eae"
+    },
+    {
+      "path": "src/lib/editor/completion-sources.ts",
+      "sha256": "2e1d57d5bfd9de317f23ac0a1af92d58b0d457dde39c5f716784e167b51516ab"
+    },
+    {
+      "path": "src/lib/editor/completion.test.ts",
+      "sha256": "682c63791d490bb36a22d5ea927a534ea1caeb8891dece4914e80c1da5b40170"
+    },
+    {
+      "path": "src/lib/editor/completion.ts",
+      "sha256": "e5e747b20bbad6af59462414686663c5ec8c27f938b06f99abf08c8b9797f532"
+    },
+    {
+      "path": "src/lib/editor/contributions/commands.json",
+      "sha256": "5a78c9ebb0b2ab627733fa03304a19b108d0001b33995feb00c1af3897d4d322"
+    },
+    {
+      "path": "src/lib/editor/contributions/index.ts",
+      "sha256": "8c9244cb518df46d1d0ca818baf40079287f9b489e7152ea9f6868ff26fcbb6c"
+    },
+    {
+      "path": "src/lib/editor/contributions/keymap.json",
+      "sha256": "55ff410d55646bffe79c7709f7f1e62fd2938e06a295a95d8f7f6664e266ee9f"
+    },
+    {
+      "path": "src/lib/editor/contributions/locales/en.json",
+      "sha256": "49a756e2c6bcd2583580e8a6cd4450e26aaf86b75b5f490f64d2e11cb537a460"
+    },
+    {
+      "path": "src/lib/editor/contributions/locales/it.json",
+      "sha256": "e7e068f67a5f38b5f87fd9cbbf59cb3a35fbbb0927249571cce0ea8f6476a5f0"
+    },
+    {
+      "path": "src/lib/editor/contributions/settings.json",
+      "sha256": "43de03ae9396d2c3b9a5fb5a621f154c02e99f6f8a45a13e70f1346d890aa45a"
+    },
+    {
+      "path": "src/lib/editor/editor.ts",
+      "sha256": "ecb1397dc1055cfd90cfe0001640cb5b3c92ce1e0ab67ab759c2dd424667b83b"
+    },
+    {
+      "path": "src/lib/editor/keywords.test.ts",
+      "sha256": "c2c53473b77f77b2d538665dd9481428842725674667a3399d9d4099d8997418"
+    },
+    {
+      "path": "src/lib/editor/keywords.ts",
+      "sha256": "51464eb4cfbe5d5b302ece6867f6f973aa70d9d01d6faef114eb2a5bcdf7d36b"
+    },
+    {
+      "path": "src/lib/languages/learning.ts",
+      "sha256": "4688c314c5815ce90a398fcb280b774882ea3f96fcbe8b63f85f0cd21ae80ea8"
+    },
+    {
+      "path": "src/lib/settings/form.test.ts",
+      "sha256": "b658521f7a9a1920991b1577c315b459f0aa982bbc26b497f508d449ee36ba78"
+    },
+    {
+      "path": "src/lib/settings/settings.test.ts",
+      "sha256": "cf3c66ddc4d6320b893c224be59d38fcc9a515c08f98c8e96d664ab0ea170638"
+    },
+    {
+      "path": "src/lib/settings/store.test.ts",
+      "sha256": "826a316c3639bc8dd9decdf2b0c36f74e46a02c352cab67eb858173ea77b4735"
+    },
+    {
+      "path": "src/lib/settings/store.ts",
+      "sha256": "d8936e0c4be853734e4fc9cf24b9f7b79ca4226d960243479ce75d9b45571589"
+    }
+  ],
+  "excluded": [
+    {
+      "path": "src/lib/editor/keywords/asn.1--text-x-ttcn-asn.json",
+      "reason": "Generated by scripts/languages/keywords.mjs; npm run check:keywords compares it with what the installed packages give"
+    },
+    {
+      "path": "src/lib/editor/keywords/clike--text-x-cppsrc.json",
+      "reason": "Generated by scripts/languages/keywords.mjs; npm run check:keywords compares it with what the installed packages give"
+    },
+    {
+      "path": "src/lib/editor/keywords/clike--text-x-csharp.json",
+      "reason": "Generated by scripts/languages/keywords.mjs; npm run check:keywords compares it with what the installed packages give"
+    },
+    {
+      "path": "src/lib/editor/keywords/clike--text-x-csrc.json",
+      "reason": "Generated by scripts/languages/keywords.mjs; npm run check:keywords compares it with what the installed packages give"
+    },
+    {
+      "path": "src/lib/editor/keywords/clike--text-x-java.json",
+      "reason": "Generated by scripts/languages/keywords.mjs; npm run check:keywords compares it with what the installed packages give"
+    },
+    {
+      "path": "src/lib/editor/keywords/clike--text-x-kotlin.json",
+      "reason": "Generated by scripts/languages/keywords.mjs; npm run check:keywords compares it with what the installed packages give"
+    },
+    {
+      "path": "src/lib/editor/keywords/clike--text-x-objectivec.json",
+      "reason": "Generated by scripts/languages/keywords.mjs; npm run check:keywords compares it with what the installed packages give"
+    },
+    {
+      "path": "src/lib/editor/keywords/clike--text-x-objectivecpp.json",
+      "reason": "Generated by scripts/languages/keywords.mjs; npm run check:keywords compares it with what the installed packages give"
+    },
+    {
+      "path": "src/lib/editor/keywords/clike--text-x-scala.json",
+      "reason": "Generated by scripts/languages/keywords.mjs; npm run check:keywords compares it with what the installed packages give"
+    },
+    {
+      "path": "src/lib/editor/keywords/clike--text-x-squirrel.json",
+      "reason": "Generated by scripts/languages/keywords.mjs; npm run check:keywords compares it with what the installed packages give"
+    },
+    {
+      "path": "src/lib/editor/keywords/clojure--application-edn.json",
+      "reason": "Generated by scripts/languages/keywords.mjs; npm run check:keywords compares it with what the installed packages give"
+    },
+    {
+      "path": "src/lib/editor/keywords/clojure--text-x-clojure.json",
+      "reason": "Generated by scripts/languages/keywords.mjs; npm run check:keywords compares it with what the installed packages give"
+    },
+    {
+      "path": "src/lib/editor/keywords/cmake--text-x-cmake.json",
+      "reason": "Generated by scripts/languages/keywords.mjs; npm run check:keywords compares it with what the installed packages give"
+    },
+    {
+      "path": "src/lib/editor/keywords/cobol--text-x-cobol.json",
+      "reason": "Generated by scripts/languages/keywords.mjs; npm run check:keywords compares it with what the installed packages give"
+    },
+    {
+      "path": "src/lib/editor/keywords/coffeescript--text-x-coffeescript.json",
+      "reason": "Generated by scripts/languages/keywords.mjs; npm run check:keywords compares it with what the installed packages give"
+    },
+    {
+      "path": "src/lib/editor/keywords/commonlisp--text-x-common-lisp.json",
+      "reason": "Generated by scripts/languages/keywords.mjs; npm run check:keywords compares it with what the installed packages give"
+    },
+    {
+      "path": "src/lib/editor/keywords/crystal--text-x-crystal.json",
+      "reason": "Generated by scripts/languages/keywords.mjs; npm run check:keywords compares it with what the installed packages give"
+    },
+    {
+      "path": "src/lib/editor/keywords/css--text-css.json",
+      "reason": "Generated by scripts/languages/keywords.mjs; npm run check:keywords compares it with what the installed packages give"
+    },
+    {
+      "path": "src/lib/editor/keywords/css--text-x-less.json",
+      "reason": "Generated by scripts/languages/keywords.mjs; npm run check:keywords compares it with what the installed packages give"
+    },
+    {
+      "path": "src/lib/editor/keywords/css--text-x-scss.json",
+      "reason": "Generated by scripts/languages/keywords.mjs; npm run check:keywords compares it with what the installed packages give"
+    },
+    {
+      "path": "src/lib/editor/keywords/cypher--application-x-cypher-query.json",
+      "reason": "Generated by scripts/languages/keywords.mjs; npm run check:keywords compares it with what the installed packages give"
+    },
+    {
+      "path": "src/lib/editor/keywords/d--text-x-d.json",
+      "reason": "Generated by scripts/languages/keywords.mjs; npm run check:keywords compares it with what the installed packages give"
+    },
+    {
+      "path": "src/lib/editor/keywords/dart--application-dart.json",
+      "reason": "Generated by scripts/languages/keywords.mjs; npm run check:keywords compares it with what the installed packages give"
+    },
+    {
+      "path": "src/lib/editor/keywords/dockerfile--text-x-dockerfile.json",
+      "reason": "Generated by scripts/languages/keywords.mjs; npm run check:keywords compares it with what the installed packages give"
+    },
+    {
+      "path": "src/lib/editor/keywords/dylan--text-x-dylan.json",
+      "reason": "Generated by scripts/languages/keywords.mjs; npm run check:keywords compares it with what the installed packages give"
+    },
+    {
+      "path": "src/lib/editor/keywords/ecl--text-x-ecl.json",
+      "reason": "Generated by scripts/languages/keywords.mjs; npm run check:keywords compares it with what the installed packages give"
+    },
+    {
+      "path": "src/lib/editor/keywords/eiffel--text-x-eiffel.json",
+      "reason": "Generated by scripts/languages/keywords.mjs; npm run check:keywords compares it with what the installed packages give"
+    },
+    {
+      "path": "src/lib/editor/keywords/elm--text-x-elm.json",
+      "reason": "Generated by scripts/languages/keywords.mjs; npm run check:keywords compares it with what the installed packages give"
+    },
+    {
+      "path": "src/lib/editor/keywords/erlang--text-x-erlang.json",
+      "reason": "Generated by scripts/languages/keywords.mjs; npm run check:keywords compares it with what the installed packages give"
+    },
+    {
+      "path": "src/lib/editor/keywords/factor--text-x-factor.json",
+      "reason": "Generated by scripts/languages/keywords.mjs; npm run check:keywords compares it with what the installed packages give"
+    },
+    {
+      "path": "src/lib/editor/keywords/forth--text-x-forth.json",
+      "reason": "Generated by scripts/languages/keywords.mjs; npm run check:keywords compares it with what the installed packages give"
+    },
+    {
+      "path": "src/lib/editor/keywords/fortran--text-x-fortran.json",
+      "reason": "Generated by scripts/languages/keywords.mjs; npm run check:keywords compares it with what the installed packages give"
+    },
+    {
+      "path": "src/lib/editor/keywords/gherkin--text-x-feature.json",
+      "reason": "Generated by scripts/languages/keywords.mjs; npm run check:keywords compares it with what the installed packages give"
+    },
+    {
+      "path": "src/lib/editor/keywords/go--text-x-go.json",
+      "reason": "Generated by scripts/languages/keywords.mjs; npm run check:keywords compares it with what the installed packages give"
+    },
+    {
+      "path": "src/lib/editor/keywords/groovy--text-x-groovy.json",
+      "reason": "Generated by scripts/languages/keywords.mjs; npm run check:keywords compares it with what the installed packages give"
+    },
+    {
+      "path": "src/lib/editor/keywords/haskell--text-x-haskell.json",
+      "reason": "Generated by scripts/languages/keywords.mjs; npm run check:keywords compares it with what the installed packages give"
+    },
+    {
+      "path": "src/lib/editor/keywords/haxe--text-x-haxe.json",
+      "reason": "Generated by scripts/languages/keywords.mjs; npm run check:keywords compares it with what the installed packages give"
+    },
+    {
+      "path": "src/lib/editor/keywords/idl--text-x-idl.json",
+      "reason": "Generated by scripts/languages/keywords.mjs; npm run check:keywords compares it with what the installed packages give"
+    },
+    {
+      "path": "src/lib/editor/keywords/javascript--application-javascript.json",
+      "reason": "Generated by scripts/languages/keywords.mjs; npm run check:keywords compares it with what the installed packages give"
+    },
+    {
+      "path": "src/lib/editor/keywords/javascript--application-json.json",
+      "reason": "Generated by scripts/languages/keywords.mjs; npm run check:keywords compares it with what the installed packages give"
+    },
+    {
+      "path": "src/lib/editor/keywords/javascript--application-ldpjson.json",
+      "reason": "Generated by scripts/languages/keywords.mjs; npm run check:keywords compares it with what the installed packages give"
+    },
+    {
+      "path": "src/lib/editor/keywords/javascript--application-typescript.json",
+      "reason": "Generated by scripts/languages/keywords.mjs; npm run check:keywords compares it with what the installed packages give"
+    },
+    {
+      "path": "src/lib/editor/keywords/javascript--text-javascript.json",
+      "reason": "Generated by scripts/languages/keywords.mjs; npm run check:keywords compares it with what the installed packages give"
+    },
+    {
+      "path": "src/lib/editor/keywords/jinja2--text-jinja2.json",
+      "reason": "Generated by scripts/languages/keywords.mjs; npm run check:keywords compares it with what the installed packages give"
+    },
+    {
+      "path": "src/lib/editor/keywords/jsx--text-jsx.json",
+      "reason": "Generated by scripts/languages/keywords.mjs; npm run check:keywords compares it with what the installed packages give"
+    },
+    {
+      "path": "src/lib/editor/keywords/jsx--text-typescript-jsx.json",
+      "reason": "Generated by scripts/languages/keywords.mjs; npm run check:keywords compares it with what the installed packages give"
+    },
+    {
+      "path": "src/lib/editor/keywords/julia--text-x-julia.json",
+      "reason": "Generated by scripts/languages/keywords.mjs; npm run check:keywords compares it with what the installed packages give"
+    },
+    {
+      "path": "src/lib/editor/keywords/livescript--text-x-livescript.json",
+      "reason": "Generated by scripts/languages/keywords.mjs; npm run check:keywords compares it with what the installed packages give"
+    },
+    {
+      "path": "src/lib/editor/keywords/lua--text-x-lua.json",
+      "reason": "Generated by scripts/languages/keywords.mjs; npm run check:keywords compares it with what the installed packages give"
+    },
+    {
+      "path": "src/lib/editor/keywords/mathematica--text-x-mathematica.json",
+      "reason": "Generated by scripts/languages/keywords.mjs; npm run check:keywords compares it with what the installed packages give"
+    },
+    {
+      "path": "src/lib/editor/keywords/mirc--text-mirc.json",
+      "reason": "Generated by scripts/languages/keywords.mjs; npm run check:keywords compares it with what the installed packages give"
+    },
+    {
+      "path": "src/lib/editor/keywords/mllike--text-x-fsharp.json",
+      "reason": "Generated by scripts/languages/keywords.mjs; npm run check:keywords compares it with what the installed packages give"
+    },
+    {
+      "path": "src/lib/editor/keywords/mllike--text-x-ocaml.json",
+      "reason": "Generated by scripts/languages/keywords.mjs; npm run check:keywords compares it with what the installed packages give"
+    },
+    {
+      "path": "src/lib/editor/keywords/mllike--text-x-sml.json",
+      "reason": "Generated by scripts/languages/keywords.mjs; npm run check:keywords compares it with what the installed packages give"
+    },
+    {
+      "path": "src/lib/editor/keywords/modelica--text-x-modelica.json",
+      "reason": "Generated by scripts/languages/keywords.mjs; npm run check:keywords compares it with what the installed packages give"
+    },
+    {
+      "path": "src/lib/editor/keywords/mumps--text-x-mumps.json",
+      "reason": "Generated by scripts/languages/keywords.mjs; npm run check:keywords compares it with what the installed packages give"
+    },
+    {
+      "path": "src/lib/editor/keywords/nginx--text-x-nginx-conf.json",
+      "reason": "Generated by scripts/languages/keywords.mjs; npm run check:keywords compares it with what the installed packages give"
+    },
+    {
+      "path": "src/lib/editor/keywords/nsis--text-x-nsis.json",
+      "reason": "Generated by scripts/languages/keywords.mjs; npm run check:keywords compares it with what the installed packages give"
+    },
+    {
+      "path": "src/lib/editor/keywords/octave--text-x-octave.json",
+      "reason": "Generated by scripts/languages/keywords.mjs; npm run check:keywords compares it with what the installed packages give"
+    },
+    {
+      "path": "src/lib/editor/keywords/oz--text-x-oz.json",
+      "reason": "Generated by scripts/languages/keywords.mjs; npm run check:keywords compares it with what the installed packages give"
+    },
+    {
+      "path": "src/lib/editor/keywords/pascal--text-x-pascal.json",
+      "reason": "Generated by scripts/languages/keywords.mjs; npm run check:keywords compares it with what the installed packages give"
+    },
+    {
+      "path": "src/lib/editor/keywords/perl--text-x-perl.json",
+      "reason": "Generated by scripts/languages/keywords.mjs; npm run check:keywords compares it with what the installed packages give"
+    },
+    {
+      "path": "src/lib/editor/keywords/php--application-x-httpd-php.json",
+      "reason": "Generated by scripts/languages/keywords.mjs; npm run check:keywords compares it with what the installed packages give"
+    },
+    {
+      "path": "src/lib/editor/keywords/pig--text-x-pig.json",
+      "reason": "Generated by scripts/languages/keywords.mjs; npm run check:keywords compares it with what the installed packages give"
+    },
+    {
+      "path": "src/lib/editor/keywords/powershell--application-x-powershell.json",
+      "reason": "Generated by scripts/languages/keywords.mjs; npm run check:keywords compares it with what the installed packages give"
+    },
+    {
+      "path": "src/lib/editor/keywords/protobuf--text-x-protobuf.json",
+      "reason": "Generated by scripts/languages/keywords.mjs; npm run check:keywords compares it with what the installed packages give"
+    },
+    {
+      "path": "src/lib/editor/keywords/puppet--text-x-puppet.json",
+      "reason": "Generated by scripts/languages/keywords.mjs; npm run check:keywords compares it with what the installed packages give"
+    },
+    {
+      "path": "src/lib/editor/keywords/python--text-x-cython.json",
+      "reason": "Generated by scripts/languages/keywords.mjs; npm run check:keywords compares it with what the installed packages give"
+    },
+    {
+      "path": "src/lib/editor/keywords/python--text-x-python.json",
+      "reason": "Generated by scripts/languages/keywords.mjs; npm run check:keywords compares it with what the installed packages give"
+    },
+    {
+      "path": "src/lib/editor/keywords/q--text-x-q.json",
+      "reason": "Generated by scripts/languages/keywords.mjs; npm run check:keywords compares it with what the installed packages give"
+    },
+    {
+      "path": "src/lib/editor/keywords/r--text-x-rsrc.json",
+      "reason": "Generated by scripts/languages/keywords.mjs; npm run check:keywords compares it with what the installed packages give"
+    },
+    {
+      "path": "src/lib/editor/keywords/rpm--text-x-rpm-spec.json",
+      "reason": "Generated by scripts/languages/keywords.mjs; npm run check:keywords compares it with what the installed packages give"
+    },
+    {
+      "path": "src/lib/editor/keywords/ruby--text-x-ruby.json",
+      "reason": "Generated by scripts/languages/keywords.mjs; npm run check:keywords compares it with what the installed packages give"
+    },
+    {
+      "path": "src/lib/editor/keywords/rust--text-x-rustsrc.json",
+      "reason": "Generated by scripts/languages/keywords.mjs; npm run check:keywords compares it with what the installed packages give"
+    },
+    {
+      "path": "src/lib/editor/keywords/sas--text-x-sas.json",
+      "reason": "Generated by scripts/languages/keywords.mjs; npm run check:keywords compares it with what the installed packages give"
+    },
+    {
+      "path": "src/lib/editor/keywords/sass--text-x-sass.json",
+      "reason": "Generated by scripts/languages/keywords.mjs; npm run check:keywords compares it with what the installed packages give"
+    },
+    {
+      "path": "src/lib/editor/keywords/scheme--text-x-scheme.json",
+      "reason": "Generated by scripts/languages/keywords.mjs; npm run check:keywords compares it with what the installed packages give"
+    },
+    {
+      "path": "src/lib/editor/keywords/shell--text-x-sh.json",
+      "reason": "Generated by scripts/languages/keywords.mjs; npm run check:keywords compares it with what the installed packages give"
+    },
+    {
+      "path": "src/lib/editor/keywords/sieve--application-sieve.json",
+      "reason": "Generated by scripts/languages/keywords.mjs; npm run check:keywords compares it with what the installed packages give"
+    },
+    {
+      "path": "src/lib/editor/keywords/smalltalk--text-x-stsrc.json",
+      "reason": "Generated by scripts/languages/keywords.mjs; npm run check:keywords compares it with what the installed packages give"
+    },
+    {
+      "path": "src/lib/editor/keywords/sparql--application-sparql-query.json",
+      "reason": "Generated by scripts/languages/keywords.mjs; npm run check:keywords compares it with what the installed packages give"
+    },
+    {
+      "path": "src/lib/editor/keywords/sql--text-x-plsql.json",
+      "reason": "Generated by scripts/languages/keywords.mjs; npm run check:keywords compares it with what the installed packages give"
+    },
+    {
+      "path": "src/lib/editor/keywords/sql--text-x-sql.json",
+      "reason": "Generated by scripts/languages/keywords.mjs; npm run check:keywords compares it with what the installed packages give"
+    },
+    {
+      "path": "src/lib/editor/keywords/stylus--text-x-styl.json",
+      "reason": "Generated by scripts/languages/keywords.mjs; npm run check:keywords compares it with what the installed packages give"
+    },
+    {
+      "path": "src/lib/editor/keywords/swift--text-x-swift.json",
+      "reason": "Generated by scripts/languages/keywords.mjs; npm run check:keywords compares it with what the installed packages give"
+    },
+    {
+      "path": "src/lib/editor/keywords/tcl--text-x-tcl.json",
+      "reason": "Generated by scripts/languages/keywords.mjs; npm run check:keywords compares it with what the installed packages give"
+    },
+    {
+      "path": "src/lib/editor/keywords/toml--text-x-toml.json",
+      "reason": "Generated by scripts/languages/keywords.mjs; npm run check:keywords compares it with what the installed packages give"
+    },
+    {
+      "path": "src/lib/editor/keywords/vb--text-x-vb.json",
+      "reason": "Generated by scripts/languages/keywords.mjs; npm run check:keywords compares it with what the installed packages give"
+    },
+    {
+      "path": "src/lib/editor/keywords/vbscript--text-vbscript.json",
+      "reason": "Generated by scripts/languages/keywords.mjs; npm run check:keywords compares it with what the installed packages give"
+    },
+    {
+      "path": "src/lib/editor/keywords/velocity--text-velocity.json",
+      "reason": "Generated by scripts/languages/keywords.mjs; npm run check:keywords compares it with what the installed packages give"
+    },
+    {
+      "path": "src/lib/editor/keywords/verilog--text-x-systemverilog.json",
+      "reason": "Generated by scripts/languages/keywords.mjs; npm run check:keywords compares it with what the installed packages give"
+    },
+    {
+      "path": "src/lib/editor/keywords/verilog--text-x-verilog.json",
+      "reason": "Generated by scripts/languages/keywords.mjs; npm run check:keywords compares it with what the installed packages give"
+    },
+    {
+      "path": "src/lib/editor/keywords/vhdl--text-x-vhdl.json",
+      "reason": "Generated by scripts/languages/keywords.mjs; npm run check:keywords compares it with what the installed packages give"
+    },
+    {
+      "path": "src/lib/editor/keywords/wast--text-webassembly.json",
+      "reason": "Generated by scripts/languages/keywords.mjs; npm run check:keywords compares it with what the installed packages give"
+    },
+    {
+      "path": "src/lib/editor/keywords/webidl--text-x-webidl.json",
+      "reason": "Generated by scripts/languages/keywords.mjs; npm run check:keywords compares it with what the installed packages give"
+    },
+    {
+      "path": "src/lib/editor/keywords/xquery--application-xquery.json",
+      "reason": "Generated by scripts/languages/keywords.mjs; npm run check:keywords compares it with what the installed packages give"
+    },
+    {
+      "path": "src/lib/editor/keywords/yacas--text-x-yacas.json",
+      "reason": "Generated by scripts/languages/keywords.mjs; npm run check:keywords compares it with what the installed packages give"
+    },
+    {
+      "path": "src/lib/editor/keywords/yaml--text-x-yaml.json",
+      "reason": "Generated by scripts/languages/keywords.mjs; npm run check:keywords compares it with what the installed packages give"
+    }
+  ],
+  "findings": [
+    {
+      "id": "F1",
+      "severity": "important",
+      "origin": "pre-existing",
+      "status": "open",
+      "path": "src/lib/editor/completion-sources.ts",
+      "summary": "Typing on a line with a long unbroken run of letters or digits freezes the editor for seconds: the expression that looks for the previous word is quadratic (SonarQube S8786 names the same two)."
+    },
+    {
+      "id": "F2",
+      "severity": "important",
+      "origin": "pre-existing",
+      "status": "open",
+      "path": "src/lib/editor/completion-sources.ts",
+      "summary": "Enter after a finished keyword writes another word instead of a new line: `do` gives `done`, `pass` gives `password`."
+    },
+    {
+      "id": "F3",
+      "severity": "important",
+      "origin": "pre-existing",
+      "status": "open",
+      "path": "scripts/languages/keywords.mjs",
+      "summary": "Lua, Protobuf and Tcl are taken for languages that ignore case: `player` is hidden by `Player`, and `END` is offered in Lua."
+    },
+    {
+      "id": "F4",
+      "severity": "important",
+      "origin": "pre-existing",
+      "status": "open",
+      "path": "src/lib/editor/completion-sources.ts",
+      "summary": "The list opens by itself inside strings without a closing quote yet in JSON, Java and CSS, and in the heredocs of PHP."
+    },
+    {
+      "id": "F5",
+      "severity": "important",
+      "origin": "pre-existing",
+      "status": "open",
+      "path": "src/lib/editor/completion-sources.ts",
+      "summary": "Accepting a JSON key in the middle of an existing key breaks the document."
+    },
+    {
+      "id": "F6",
+      "severity": "important",
+      "origin": "pre-existing",
+      "status": "open",
+      "path": "src/lib/editor/completion-sources.ts",
+      "summary": "Accepting a CSS property that already has its value writes a second colon."
+    },
+    {
+      "id": "F7",
+      "severity": "important",
+      "origin": "pre-existing",
+      "status": "open",
+      "path": "src/lib/editor/completion-sources.ts",
+      "summary": "One Esc closes both the list and the find box."
+    },
+    {
+      "id": "F8",
+      "severity": "important",
+      "origin": "pre-existing",
+      "status": "open",
+      "path": "src/lib/editor/completion-sources.ts",
+      "summary": "In XML the tags are offered inside comments and CDATA."
+    },
+    {
+      "id": "F9",
+      "severity": "important",
+      "origin": "pre-existing",
+      "status": "open",
+      "path": "src/lib/editor/completion-sources.ts",
+      "summary": "In the style attribute of HTML the names of tags are offered, not CSS."
+    },
+    {
+      "id": "F10",
+      "severity": "important",
+      "origin": "pre-existing",
+      "status": "open",
+      "path": "src/lib/editor/completion-sources.ts",
+      "summary": "The list opens by itself in the text of JSX elements and of XML documents."
+    },
+    {
+      "id": "F11",
+      "severity": "important",
+      "origin": "pre-existing",
+      "status": "open",
+      "path": "src/lib/editor/completion-sources.ts",
+      "summary": "A choice made with the arrows is lost when one more letter is typed."
+    },
+    {
+      "id": "F12",
+      "severity": "important",
+      "origin": "pre-existing",
+      "status": "open",
+      "path": "src/lib/editor/CodeEditor.svelte",
+      "summary": "A list left open when the tab changes from the keyboard is open again on return, and Enter accepts it."
+    },
+    {
+      "id": "F13",
+      "severity": "important",
+      "origin": "pre-existing",
+      "status": "open",
+      "path": "src/lib/editor/completion.ts",
+      "summary": "The suggestions of the previous language stay when it loads slower than the next one; the colors have the same weakness."
+    },
+    {
+      "id": "F14",
+      "severity": "important",
+      "origin": "pre-existing",
+      "status": "open",
+      "path": "src/lib/editor/completion-sources.ts",
+      "summary": "Learned words beyond the first 50 for two letters are never offered."
+    },
+    {
+      "id": "F15",
+      "severity": "important",
+      "origin": "pre-existing",
+      "status": "open",
+      "path": "src/lib/editor/completion-sources.ts",
+      "summary": "In a file with many different words, those next to the cursor are not offered."
+    },
+    {
+      "id": "F16",
+      "severity": "important",
+      "origin": "pre-existing",
+      "status": "open",
+      "path": "src/lib/editor/completion-sources.ts",
+      "summary": "On a very long line every request reads it from its start, not only its reach."
+    }
+  ],
+  "acceptance": null
+}

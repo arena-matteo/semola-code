@@ -11,7 +11,7 @@
   import { gotoOffset, type GotoTarget } from "./goto";
   import { applyIndentation, indentationOf, sameIndentation } from "./indentation";
   import { applyHighlight } from "./highlight";
-  import { applyCompletion } from "./completion";
+  import { applyCompletion, closeSuggestions } from "./completion";
   import { getLocale } from "../i18n";
   import { reportReady } from "../ready-events";
 
@@ -57,6 +57,7 @@
 
   function show(document: OpenDocument) {
     if (view && loadedId !== -1 && openIds.includes(loadedId)) {
+      closeSuggestions(view);
       kept.set(loadedId, { state: view.state, scroll: view.scrollSnapshot() });
     }
     const saved = kept.get(document.id);
@@ -97,9 +98,17 @@
    */
   function highlight(document: OpenDocument) {
     if (!view) return;
-    const id = document.id;
-    const target = { language: document.language, large: document.large !== null };
-    const stillShown = () => view !== null && loadedId === id;
+    giveLanguage(document.id, document.language, document.large !== null);
+  }
+
+  /** The language last given to the shown document: a slower load of an earlier one is dropped. */
+  let given = "";
+
+  function giveLanguage(id: number, language: string, large: boolean) {
+    if (!view) return;
+    const target = { language, large };
+    const mine = (given = JSON.stringify([id, language, large]));
+    const stillShown = () => view !== null && loadedId === id && given === mine;
     void applyHighlight(view, target, stillShown);
     void applyCompletion(view, target, stillShown);
   }
@@ -179,10 +188,7 @@
     const language = doc.language;
     const large = doc.large !== null;
     if (view && doc.id === loadedId) {
-      const id = doc.id;
-      const stillShown = () => view !== null && loadedId === id;
-      void applyHighlight(view, { language, large }, stillShown);
-      void applyCompletion(view, { language, large }, stillShown);
+      giveLanguage(doc.id, language, large);
     }
   });
 
