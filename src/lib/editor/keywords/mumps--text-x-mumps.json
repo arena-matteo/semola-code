@@ -1,0 +1,33 @@
+{
+  "ignoreCase": true,
+  "words": [
+    "break",
+    "close",
+    "do",
+    "else",
+    "for",
+    "goto",
+    "halt",
+    "hang",
+    "if",
+    "job",
+    "kill",
+    "lock",
+    "merge",
+    "new",
+    "open",
+    "quit",
+    "read",
+    "set",
+    "tc",
+    "tcommit",
+    "tro",
+    "trollback",
+    "ts",
+    "tstart",
+    "use",
+    "view",
+    "write",
+    "xecute"
+  ]
+}

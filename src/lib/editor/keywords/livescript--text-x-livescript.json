@@ -1,0 +1,33 @@
+{
+  "ignoreCase": false,
+  "words": [
+    "break",
+    "catch",
+    "const",
+    "else",
+    "false",
+    "finally",
+    "for",
+    "function",
+    "if",
+    "import",
+    "in",
+    "is",
+    "let",
+    "loop",
+    "new",
+    "no",
+    "null",
+    "off",
+    "on",
+    "or",
+    "return",
+    "true",
+    "typeof",
+    "undefined",
+    "var",
+    "void",
+    "while",
+    "yes"
+  ]
+}
