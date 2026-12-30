@@ -1,0 +1,166 @@
+{
+  "schema_version": "2.0",
+  "task_id": "m1-autocomplete-basic",
+  "handoff_id": "m1-autocomplete-basic.report.S5.r1",
+  "revision": 1,
+  "created_at": "2026-12-30T20:14:41Z",
+  "stage": "report",
+  "producer": "Executor",
+  "consumer": "User",
+  "predecessor": {
+    "path": "WORKFLOW_HANDOFFS/m1-autocomplete-basic/plan.r1.approved.json",
+    "handoff_id": "m1-autocomplete-basic.plan.r1.approved",
+    "revision": 1,
+    "sha256": "f463626d8dcc842b901dd7a539211032f80afaa97b1a188318b648288401bc17"
+  },
+  "intent": {
+    "objective": "While typing, the editor suggests the keywords of the language, the words of the file, the symbols of JSON, XML, HTML and CSS, and the words learned from the user's corrections; it can be turned off in the settings.",
+    "task_class": "substantial"
+  },
+  "scope": {
+    "allowed_paths": [
+      "src",
+      "scripts/languages",
+      "package.json",
+      "package-lock.json",
+      "README.md",
+      "CHANGELOG.md",
+      "docs/ARCHITECTURE.md",
+      "docs/FEATURES.md",
+      "docs/DEPENDENCIES.md",
+      "docs/ROADMAP.md",
+      "WORKFLOW_HANDOFFS/m1-autocomplete-basic"
+    ],
+    "exclusions": [
+      "Snippets, language servers, auto-correction, completions from other files",
+      "Any back-end, IPC contract or file write change",
+      "docs/architecture/layers.json and the CI workflow",
+      "Promotion to main"
+    ],
+    "constraints": [
+      "Owner: suggestions by themselves while typing and with Ctrl+Space; Enter and Tab accept; keywords for as many languages as possible",
+      "The only new direct dependency is @codemirror/autocomplete, at the installed version, pinned",
+      "Off in large and read-only files; loaded on first use",
+      "Words never logged",
+      "IT and EN strings (parity test), reference catalogs updated",
+      "Existing tests stay unchanged, except the reference catalogs and those that count settings, commands or phrases",
+      "Starts after PR #92 is merged, with env/dev merged into the branch",
+      "Merge only after green CI on the three systems, SonarQube green, the review and the owner's check",
+      "No-reply identity only"
+    ]
+  },
+  "context": {
+    "facts": [],
+    "assumptions": [],
+    "blocking_unknowns": []
+  },
+  "artifacts": [
+    {
+      "id": "PLAN",
+      "path": "WORKFLOW_HANDOFFS/m1-autocomplete-basic/plan.r1.approved.json",
+      "purpose": "Approved plan executed by this report",
+      "sha256": "f463626d8dcc842b901dd7a539211032f80afaa97b1a188318b648288401bc17"
+    }
+  ],
+  "acceptance_criteria": [
+    {
+      "id": "AC1",
+      "condition": "THINK 1: the keyword lists are generated from the installed packages, with the hand-made ones merged; --check is part of npm run verify; a test counts the languages covered (at least 199); npm run verify passes.",
+      "verification": {
+        "kind": "command",
+        "instruction": "npm run verify",
+        "expected_result": "exit 0",
+        "match": {
+          "exit_code": 0
+        }
+      }
+    },
+    {
+      "id": "AC2",
+      "condition": "THINK 2, 3, 6, 8: the merged sources with their order and case, when the list shows, loaded on first use, log events without words; @codemirror/autocomplete declared and in docs/DEPENDENCIES.md; tests per source; npm run verify passes.",
+      "verification": {
+        "kind": "command",
+        "instruction": "npm run verify",
+        "expected_result": "exit 0",
+        "match": {
+          "exit_code": 0
+        }
+      }
+    },
+    {
+      "id": "AC3",
+      "condition": "THINK 4, 5, 7, 9: keys, Trigger Suggest, the two settings live, theme colors, EN and IT texts, end-to-end test in the workbench; times and script sizes in evidence/S3.speed.txt; docs updated; npm run verify passes.",
+      "verification": {
+        "kind": "command",
+        "instruction": "npm run verify",
+        "expected_result": "exit 0",
+        "match": {
+          "exit_code": 0
+        }
+      }
+    },
+    {
+      "id": "AC4",
+      "condition": "THINK 10: the independent review is recorded and passes, with the findings of SonarQube on the draft pull request settled.",
+      "verification": {
+        "kind": "command",
+        "instruction": ".venv/bin/python skills/independent-review/check_review.py check m1-autocomplete-basic",
+        "expected_result": "exit 0: every file reviewed in its present form, no important finding open",
+        "match": {
+          "exit_code": 0
+        }
+      }
+    },
+    {
+      "id": "AC5",
+      "condition": "THINK \"Owner's check\": the owner answers every point, recorded in evidence/S5.owner.txt; what the owner asks to correct is corrected and reviewed.",
+      "verification": {
+        "kind": "command",
+        "instruction": "test -s WORKFLOW_HANDOFFS/m1-autocomplete-basic/evidence/S5.owner.txt && .venv/bin/python skills/independent-review/check_review.py check m1-autocomplete-basic",
+        "expected_result": "exit 0: the answers are recorded and every file is still as reviewed",
+        "match": {
+          "exit_code": 0
+        }
+      }
+    },
+    {
+      "id": "AC6",
+      "condition": "PR into env/dev, every job and SonarQube green on the last commit, review closed after the last report, squash-merge.",
+      "verification": {
+        "kind": "command",
+        "instruction": "git fetch -q origin && .venv/bin/python scripts/ci/check_reviewed_files.py origin/env/dev && test \"$(gh run list --branch feat/m1-autocomplete-basic --workflow CI --event pull_request --limit 1 --json headSha,conclusion --jq '.[0].headSha + \" \" + .[0].conclusion')\" = \"$(git rev-parse HEAD) success\" && test \"$(gh api \"repos/arena-matteo/semola-code/commits/$(git rev-parse HEAD)/check-runs\" --jq '.check_runs[] | select(.app.slug == \"sonarqubecloud\") | .conclusion')\" = success",
+        "expected_result": "exit 0: the files to merge are the reviewed ones, and the CI and SonarQube are green on the present commit",
+        "match": {
+          "exit_code": 0
+        }
+      }
+    }
+  ],
+  "approval": {
+    "status": "pending",
+    "evidence": null
+  },
+  "payload": {
+    "plan_ref": "PLAN",
+    "step_id": "S5",
+    "status": "PASS",
+    "correction_cycles": 0,
+    "changed_paths": [
+      "WORKFLOW_HANDOFFS/m1-autocomplete-basic/evidence/S5.AC5.r1.json",
+      "WORKFLOW_HANDOFFS/m1-autocomplete-basic/evidence/S5.owner.txt"
+    ],
+    "results": [
+      {
+        "criterion_ref": "AC5",
+        "status": "PASS",
+        "evidence": "exit_code=0; output_sha256=dadd0ac150d340ccd227c5c91455e531b0e8f10e739ce331ee82b0f934a62013 The answers of the owner are in evidence/S5.owner.txt, given on 2026-12-30 while the last rounds of S4 were running: every point of THINK was answered on the code of rounds 1-16. The corrections of rounds 17-23 are rare cases, covered by tests, that the owner did not see in the app; the file says so.",
+        "evidence_ref": {
+          "path": "WORKFLOW_HANDOFFS/m1-autocomplete-basic/evidence/S5.AC5.r1.json",
+          "sha256": "bb604da7aa1c9dce06e50f9071432de1f6d8cc7d93a93539992367fb3ffd15d1"
+        }
+      }
+    ],
+    "next_step": null
+  },
+  "next_action": "Human reviews the report; the next step starts only on an explicit go-ahead."
+}
