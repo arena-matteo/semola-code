@@ -180,7 +180,7 @@ function plain(text: string, slashes: boolean): string {
 
 /** Whether the text of a `style` attribute ends inside a string or an address. */
 const inStyleString = (attribute: string): boolean =>
-  /["']|url\([^)]*$/i.test(plain(attribute, false));
+  /(?:["'])|(?:url\([^)]*$)/i.test(plain(attribute, false));
 
 /** The declaration being written before `pos`, from the last bracket or semicolon. */
 function declarationBefore(state: EditorState, node: Node, pos: number, language: string): string {
@@ -274,13 +274,16 @@ const IN_STRINGS = new Set(["dart", "groovy", "kotlin", "scala", "julia"]);
 
 /** Whether the name at the cursor follows a `$` in a string. */
 function afterString(state: EditorState, pos: number): boolean {
-  // Back over the names and blanks before it, which some of these grammars leave without a color.
   const start = Math.max(0, pos - NEAR);
   const before = state.sliceDoc(start, pos);
-  const sign = before.search(
-    /(?:\$\{[^{}]*\}|\$[\p{L}\p{N}_]+(?:\.[\p{L}_][\p{L}\p{N}_]*)*\.?|\s)*\$[\p{L}\p{N}_]*$/u,
-  );
-  return sign >= 0 && hasTag(treeTo(state, pos).cursorAt(start + sign, -1).node, t.string);
+  const sign = before.search(/\$[\p{L}\p{N}_]*$/u);
+  if (sign < 0) return false;
+  // Back over the uses and blanks before it, which some of these grammars leave without a color.
+  const text = before
+    .slice(0, sign)
+    .replace(/\$\{[^{}]*\}|\$[\p{L}\p{N}_.]+/gu, (use) => " ".repeat(use.length))
+    .trimEnd();
+  return hasTag(treeTo(state, pos).cursorAt(start + text.length, -1).node, t.string);
 }
 
 /** Of the names before and after the cursor, in the document's order, the nearest, each once. */
