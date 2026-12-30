@@ -1,0 +1,41 @@
+{
+  "record_version": "1.0",
+  "task_id": "m1-epoch-converter",
+  "round": 7,
+  "created_at": "2026-12-21T20:23:37Z",
+  "plan": {
+    "path": "WORKFLOW_HANDOFFS/m1-epoch-converter/plan.r1.approved.json",
+    "from_revision": 1
+  },
+  "reviewer": {
+    "kind": "agent",
+    "name": "Executor (no review in this round)"
+  },
+  "compared": "nothing: the round was opened before the correction of R13 was finished, and epoch.ts changed afterwards; round 8 reviews the finished correction",
+  "limits": [
+    "No file of this round was reviewed."
+  ],
+  "files": [
+    {
+      "path": "src/lib/epoch/epoch.test.ts",
+      "sha256": "4ee89375058788276cad1affa695c82b8eee336257f49ec1e28c995044620c96",
+      "reviewed": false
+    },
+    {
+      "path": "src/lib/epoch/epoch.ts",
+      "sha256": "fefd2e34afea73f282f3284881464900a842d077a5c8e36503774705262dfd6c",
+      "reviewed": false
+    }
+  ],
+  "excluded": [],
+  "findings": [
+    {
+      "id": "R13",
+      "severity": "important",
+      "path": "src/lib/epoch/epoch.ts",
+      "summary": "Relative time shows \"11 months ago\" for exactly one year (365 days): the month count is truncated below 12 and the year branch is never reached.",
+      "status": "open"
+    }
+  ],
+  "acceptance": null
+}

@@ -1,0 +1,104 @@
+{
+  "record_version": "1.0",
+  "task_id": "m1-epoch-converter",
+  "round": 9,
+  "created_at": "2026-12-21T20:33:28Z",
+  "plan": {
+    "path": "WORKFLOW_HANDOFFS/m1-epoch-converter/plan.r1.approved.json",
+    "from_revision": 1
+  },
+  "reviewer": {
+    "kind": "tool",
+    "name": "/code-review high with the round files as explicit targets (Claude Code skill, forked context apart from the session that wrote the work)"
+  },
+  "compared": "the listed files read whole",
+  "limits": [
+    "The app was not run by the reviewer: R19 depends on the calendar of the webview ICU and was not reproduced."
+  ],
+  "files": [
+    {
+      "path": "src/app/contributions/reference/en.json",
+      "sha256": "aa20cee5916611e57e0e24f45db005fe2afbd46020159ed57b75cca179a8fe2e",
+      "reviewed": true
+    },
+    {
+      "path": "src/app/contributions/reference/it.json",
+      "sha256": "d7fd6b63adbde71aa7beda25a74bd3b51398b4589c3b7ac1884f9d558785410b",
+      "reviewed": true
+    },
+    {
+      "path": "src/lib/epoch/EpochView.svelte",
+      "sha256": "d83ac42d5488a464b3a9aede2bbf598bf85e1a8cd0a542d659a2e6f7bf71e13d",
+      "reviewed": true
+    },
+    {
+      "path": "src/lib/epoch/contributions/locales/en.json",
+      "sha256": "bb3b4cbeb20d20a8ad1c5ac630a890346441e01df3dc76827da4b8c8766f15df",
+      "reviewed": true
+    },
+    {
+      "path": "src/lib/epoch/contributions/locales/it.json",
+      "sha256": "1c14fe6417067411488b0bcf4ee0f6ec1583b538fb4a941f9dc2fda857f32146",
+      "reviewed": true
+    },
+    {
+      "path": "src/lib/epoch/epoch.test.ts",
+      "sha256": "f1858e8f571f8cc69b24e5c0590024c5e31123dcec834c886619fafb955473e6",
+      "reviewed": true
+    },
+    {
+      "path": "src/lib/epoch/epoch.ts",
+      "sha256": "add57181274af0dad6032f88b20750d144f09f43ae19c059404bea11a3fd092e",
+      "reviewed": true
+    }
+  ],
+  "excluded": [],
+  "findings": [
+    {
+      "id": "R14",
+      "severity": "important",
+      "path": "src/lib/epoch/epoch.ts",
+      "summary": "A date shown within two days of the Date limits is refused as out of range when typed back: parseDate keeps two days from the limits, hasDate one, also for text with its own offset.",
+      "status": "fixed",
+      "check": "src/lib/epoch/epoch.test.ts: review round 8 > R14 (both tests)"
+    },
+    {
+      "id": "R15",
+      "severity": "important",
+      "path": "src/lib/epoch/epoch.ts",
+      "summary": "A decimal such as 0.500 or 1.500 is read as a thousands group (500 or 1500 seconds) instead of being refused.",
+      "status": "fixed",
+      "check": "src/lib/epoch/epoch.test.ts: review round 8 > R15"
+    },
+    {
+      "id": "R16",
+      "severity": "important",
+      "path": "src/lib/epoch/epoch.ts",
+      "summary": "RFC 2822 prints years below 1000 unpadded and negative years as they are, so parsers read 68 as 1968 and refuse -271821.",
+      "status": "fixed",
+      "check": "src/lib/epoch/epoch.test.ts: review round 8 > R16"
+    },
+    {
+      "id": "R17",
+      "severity": "important",
+      "path": "src/lib/epoch/epoch.ts",
+      "summary": "RFC 2822 output uses the years 0 to 9999, but the RFC asks for 1900 or later and allows more than four digits.",
+      "status": "open"
+    },
+    {
+      "id": "R18",
+      "severity": "important",
+      "path": "src/lib/epoch/epoch.ts",
+      "summary": "RFC 2822 output writes an offset with seconds (+004956) for zones in local mean time, which the RFC and its parsers do not allow.",
+      "status": "open"
+    },
+    {
+      "id": "R19",
+      "severity": "important",
+      "path": "src/lib/epoch/epoch.ts",
+      "summary": "Before 1582 the zone offset may be read about ten days wrong in a webview whose ICU uses the Julian calendar there; the Node tests cannot show it.",
+      "status": "open"
+    }
+  ],
+  "acceptance": null
+}

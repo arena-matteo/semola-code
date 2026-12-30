@@ -1,0 +1,239 @@
+{
+  "record_version": "1.0",
+  "task_id": "m1-epoch-converter",
+  "round": 1,
+  "created_at": "2026-12-21T19:32:25Z",
+  "plan": {
+    "path": "WORKFLOW_HANDOFFS/m1-epoch-converter/plan.r1.approved.json",
+    "from_revision": 1
+  },
+  "reviewer": {
+    "kind": "tool",
+    "name": "/code-review high (Claude Code skill, forked context apart from the session that wrote the work)"
+  },
+  "compared": "the diff env/dev...354be50 with every listed file read whole",
+  "limits": [
+    "The app was not run by the reviewer: the drop-down clipping was found from the CSS; the date errors were reproduced in node."
+  ],
+  "files": [
+    {
+      "path": "CHANGELOG.md",
+      "sha256": "29dc89d6f813fa264b07bbca06a6d2344ce6a9e6c28315589cb5b37f54ab21df",
+      "reviewed": true
+    },
+    {
+      "path": "README.md",
+      "sha256": "1d5ef0aba0d55d78c1e1786f264835acddf945e838de4857d950f4a8ccda4087",
+      "reviewed": true
+    },
+    {
+      "path": "docs/ARCHITECTURE.md",
+      "sha256": "dd0e739f53d74249394f9fccfc648a7df5e808bbd4b47936496d1efd821356e9",
+      "reviewed": true
+    },
+    {
+      "path": "docs/FEATURES.md",
+      "sha256": "49ecd90c58c514b83eb98f7bdefc06d8744a9bee536e1cf6095be3e055542c3c",
+      "reviewed": true
+    },
+    {
+      "path": "docs/ROADMAP.md",
+      "sha256": "fdd19b05938bd651f212e89ad59823c42fb0f05e97aeabd81a3eedd4f1280e69",
+      "reviewed": true
+    },
+    {
+      "path": "docs/architecture/layers.json",
+      "sha256": "e93c8a6f022123a0527258eb9c8a84dd4b94962d72479f8f72bab9d7c69ad308",
+      "reviewed": true
+    },
+    {
+      "path": "src/app/Dropdown.svelte",
+      "sha256": null,
+      "reviewed": true
+    },
+    {
+      "path": "src/app/Panel.svelte",
+      "sha256": "f3bbd7c4cd22ce03844e8a195557b1e42b8e3bf0e55e3dcd28eedb4905a00454",
+      "reviewed": true
+    },
+    {
+      "path": "src/app/SettingsView.svelte",
+      "sha256": "a90ae7ce90546900ce3d678c8e55325a30f91986593a0ca86516070e60a4491b",
+      "reviewed": true
+    },
+    {
+      "path": "src/app/SyntaxColorsView.svelte",
+      "sha256": "0e7bc0e6a5909feff9ce68fd1141fcb2a0e8d9f95fe695dc72337fe8a86711ec",
+      "reviewed": true
+    },
+    {
+      "path": "src/app/Workbench.svelte",
+      "sha256": "f2ce7e2fac509a13de1706714b02b40f9b5222a0dd062bf94a168fbd2dd1a442",
+      "reviewed": true
+    },
+    {
+      "path": "src/app/contributions.test.ts",
+      "sha256": "6cc784d913713de55df9e77c5f382b8df07a3c4986fa9a4415e1cf541cead129",
+      "reviewed": true
+    },
+    {
+      "path": "src/app/contributions.ts",
+      "sha256": "fb3f9f709d8f540992a1b7552874e56698afc5536fd8649a4fe6f84ae8fcabb7",
+      "reviewed": true
+    },
+    {
+      "path": "src/app/contributions/reference/commands.json",
+      "sha256": "e52612659c4e8f7ea20665c4e82b0b4869ff3bd710076bb4250cb57442f3801e",
+      "reviewed": true
+    },
+    {
+      "path": "src/app/contributions/reference/en.json",
+      "sha256": "8be988036a01c4d91e0ef7cb36d0c9fdf665485e7acdbacdeae44097a7b7c991",
+      "reviewed": true
+    },
+    {
+      "path": "src/app/contributions/reference/it.json",
+      "sha256": "5b926502c55c7bf9285a3ad3fe95ec2fc8ebc7565deedc2d5bc542521efc5a12",
+      "reviewed": true
+    },
+    {
+      "path": "src/app/contributions/workbench/locales/en.json",
+      "sha256": "497024731886da8cc2ae8886ef36096ac7981e463517e14a26534e31187ba316",
+      "reviewed": true
+    },
+    {
+      "path": "src/app/contributions/workbench/locales/it.json",
+      "sha256": "197d858ae89f89541137328032217d3b712794b42cbb15fb35fad3a16dca438b",
+      "reviewed": true
+    },
+    {
+      "path": "src/app/dropdown.test.ts",
+      "sha256": "4b2c9de4c1dc777e7b6d0ac63bc8b1d32c0556a8d109b2a3fdffa91dc7365580",
+      "reviewed": true
+    },
+    {
+      "path": "src/app/epoch-workbench.test.ts",
+      "sha256": "83a48d814af4d8c7ec29d622f052a7dc9584fcdd32dd5cb607867030e1e37140",
+      "reviewed": true
+    },
+    {
+      "path": "src/app/layout/model.ts",
+      "sha256": "60d0edd126e7ac54b916e8228698cec9deeef146caf28ceae0a0b1f750b6f48f",
+      "reviewed": true
+    },
+    {
+      "path": "src/app/layout/workbench-layout.test.ts",
+      "sha256": "4cf0f5bc5ed2c75430672829e6c22acf8e4eaa79225890340f521ff258f59f48",
+      "reviewed": true
+    },
+    {
+      "path": "src/app/terminal-workbench.test.ts",
+      "sha256": "764e5a6d49d6feb6ab289643236ff45a2ff241b6e5ca3a6f44415d9f5c1c4a62",
+      "reviewed": true
+    },
+    {
+      "path": "src/lib/epoch/EpochView.svelte",
+      "sha256": "c26a3b5ea3c4603b1576519f8f690193ab0d7f265fb2819d0482aba08d6a3b6f",
+      "reviewed": true
+    },
+    {
+      "path": "src/lib/epoch/commands.ts",
+      "sha256": "420e548795df06ff42925f761e9bcaa45ed2f47162a8efa2eebf49acc1fa0d02",
+      "reviewed": true
+    },
+    {
+      "path": "src/lib/epoch/contributions/commands.json",
+      "sha256": "b8b0dbf49e5caa9d9a7ab52e049bab82c9a8d78ea0415ba9df017a630c2a7142",
+      "reviewed": true
+    },
+    {
+      "path": "src/lib/epoch/contributions/index.ts",
+      "sha256": "7a983ac7c0b258fb74f22255d1c4152d286b0559e1036c9a92000f2e69f6ea3b",
+      "reviewed": true
+    },
+    {
+      "path": "src/lib/epoch/contributions/locales/en.json",
+      "sha256": "1ff4588f67cedc5f0546086390b4e9485ea892cec0dd79ab0588eea419d2b5b5",
+      "reviewed": true
+    },
+    {
+      "path": "src/lib/epoch/contributions/locales/it.json",
+      "sha256": "fc7c8a07f191b8c89ffc669efe78521837c725b1bb3766a8a65ee270106e8f89",
+      "reviewed": true
+    },
+    {
+      "path": "src/lib/epoch/epoch-view.svelte.test.ts",
+      "sha256": "85340468327e480505ff7bf9afea778f47af6de277fbfbe5692e874199934db5",
+      "reviewed": true
+    },
+    {
+      "path": "src/lib/epoch/epoch.test.ts",
+      "sha256": "fbfce82ed57750e158d5721e5f12f8435a66bbb321396a9903340b0eb65a2293",
+      "reviewed": true
+    },
+    {
+      "path": "src/lib/epoch/epoch.ts",
+      "sha256": "30c61b417cefd11ea6ec556e1afd79ab69c357eb9b46527eb987548189518e38",
+      "reviewed": true
+    },
+    {
+      "path": "src/lib/epoch/parts.test.ts",
+      "sha256": "c6881e3363c35080b3127fb6130bf279e221c02c5a27a03aea7c7ef30f58382e",
+      "reviewed": true
+    },
+    {
+      "path": "src/lib/epoch/parts.ts",
+      "sha256": "c6d3ab5b0694a1714e8b5e55b5ac73d3071ca701413b2af2ff807c507d1c3b93",
+      "reviewed": true
+    },
+    {
+      "path": "src/lib/epoch/state.svelte.ts",
+      "sha256": "c16f88639146745b35cd7daa4bb4b8014dde002e0c1b1076ed2d09f146743f4f",
+      "reviewed": true
+    },
+    {
+      "path": "src/lib/ui/Dropdown.svelte",
+      "sha256": "ee95d2e7a67686967d75048751715ca4112802aae452990b1b51ef54c91804f9",
+      "reviewed": true
+    }
+  ],
+  "excluded": [],
+  "findings": [
+    {
+      "id": "R1",
+      "severity": "important",
+      "path": "src/lib/epoch/epoch.ts",
+      "summary": "Date to epoch throws a RangeError for dates near the edges of the Date range (wallToInstant reads offsets one day past them), so the tab stops updating instead of saying the date is out of range.",
+      "status": "open"
+    },
+    {
+      "id": "R2",
+      "severity": "important",
+      "path": "src/lib/epoch/epoch.ts",
+      "summary": "Near the Date range limits ISO in a zone and RFC 2822 show NaN text: hasDate accepts the instant but the zone offset moves it past the range.",
+      "status": "open"
+    },
+    {
+      "id": "R3",
+      "severity": "important",
+      "path": "src/lib/epoch/epoch.ts",
+      "summary": "Relative time says \"this month\" for instants 30 days away: months is below 1 there and truncates to 0.",
+      "status": "open"
+    },
+    {
+      "id": "R4",
+      "severity": "important",
+      "path": "src/lib/epoch/EpochView.svelte",
+      "summary": "A paused Now jumps to the present after switching panel tabs: the paused instant is not kept with the pause in the session state.",
+      "status": "open"
+    },
+    {
+      "id": "R5",
+      "severity": "important",
+      "path": "src/lib/epoch/EpochView.svelte",
+      "summary": "The drop-down lists are cut off: the unit list by the card overflow, the zone list by the panel view in a short panel.",
+      "status": "open"
+    }
+  ],
+  "acceptance": null
+}

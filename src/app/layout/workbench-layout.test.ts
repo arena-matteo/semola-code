@@ -51,7 +51,7 @@ describe("workbench layout", () => {
     );
     expect(
       q('section[aria-label="Panel"] [role="tablist"]')?.querySelectorAll('[role="tab"]').length,
-    ).toBe(2);
+    ).toBe(3);
     expect(q('footer[aria-label="Status bar"]')).not.toBeNull();
 
     const [side, panel] = separators();

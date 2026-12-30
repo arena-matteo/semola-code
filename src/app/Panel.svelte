@@ -1,6 +1,7 @@
 <script lang="ts">
   // The bottom panel: a column of icons at its left switches between Terminal and Output
-  // (m1-terminal-panel CR-001, THINK r4 1), the header has the terminals' tabs and the ×.
+  // (m1-terminal-panel CR-001, THINK r4 1) and Epoch (m1-epoch-converter), the header has the
+  // terminals' tabs and the ×.
   import type { Snippet } from "svelte";
   import { t } from "../lib/i18n";
   import type { PanelTab } from "./layout/model";
@@ -15,6 +16,8 @@
     terminal?: Snippet;
     /** The terminals' tabs, in the header while the Terminal tab is shown (CR-001). */
     terminalTabs?: Snippet;
+    /** The Epoch converter, mounted while its tab is shown. */
+    epoch?: Snippet;
     onselect: (tab: PanelTab) => void;
     onclose: () => void;
   }
@@ -25,11 +28,16 @@
     hidden = false,
     terminal,
     terminalTabs,
+    epoch,
     onselect,
     onclose,
   }: Props = $props();
 
-  const tabs: { id: PanelTab; label: "panel.terminal" | "panel.output"; icon: string }[] = [
+  const tabs: {
+    id: PanelTab;
+    label: "panel.terminal" | "panel.output" | "panel.epoch";
+    icon: string;
+  }[] = [
     {
       id: "terminal",
       label: "panel.terminal",
@@ -39,6 +47,11 @@
       id: "output",
       label: "panel.output",
       icon: "M5 4h14a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2zM7 9h10M7 12h10M7 15h6",
+    },
+    {
+      id: "epoch",
+      label: "panel.epoch",
+      icon: "M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 7v5l3 2",
     },
   ];
   const current = $derived(tabs.find((x) => x.id === tab) ?? tabs[0]);
@@ -128,6 +141,7 @@
       {#if current.id === "output"}
         <p>{t("panel.output.empty")}</p>
       {/if}
+      {#if current.id === "epoch"}{@render epoch?.()}{/if}
     </div>
   </div>
 </section>
