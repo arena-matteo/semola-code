@@ -31,6 +31,7 @@
   "cm.close": "chiudi",
   "cm.Control character": "Carattere di controllo",
   "cm.Selection deleted": "Selezione eliminata",
+  "cm.Completions": "Suggerimenti",
   "panel.label": "Pannello",
   "panel.tabs": "Viste del pannello",
   "panel.terminal": "Terminale",

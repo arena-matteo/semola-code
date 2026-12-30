@@ -31,6 +31,7 @@
   "cm.close": "close",
   "cm.Control character": "Control character",
   "cm.Selection deleted": "Selection deleted",
+  "cm.Completions": "Completions",
   "panel.label": "Panel",
   "panel.tabs": "Panel views",
   "panel.terminal": "Terminal",

@@ -11,6 +11,7 @@
   import { gotoOffset, type GotoTarget } from "./goto";
   import { applyIndentation, indentationOf, sameIndentation } from "./indentation";
   import { applyHighlight } from "./highlight";
+  import { applyCompletion } from "./completion";
   import { getLocale } from "../i18n";
   import { reportReady } from "../ready-events";
 
@@ -90,15 +91,17 @@
     highlight(document);
   }
 
-  /** Highlights the shown document as its language, loaded on first use (m1-syntax-highlighting). */
+  /**
+   * Gives the shown document its language: the colors (m1-syntax-highlighting) and the autocomplete
+   * (m1-autocomplete-basic), each loaded on first use.
+   */
   function highlight(document: OpenDocument) {
     if (!view) return;
     const id = document.id;
-    void applyHighlight(
-      view,
-      { language: document.language, large: document.large !== null },
-      () => view !== null && loadedId === id,
-    );
+    const target = { language: document.language, large: document.large !== null };
+    const stillShown = () => view !== null && loadedId === id;
+    void applyHighlight(view, target, stillShown);
+    void applyCompletion(view, target, stillShown);
   }
 
   /** Puts the cursor on the line and column it had, when that line still exists. */

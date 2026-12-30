@@ -9,6 +9,7 @@
   "cm.close": "close",
   "cm.Control character": "Control character",
   "cm.Selection deleted": "Selection deleted",
+  "cm.Completions": "Completions",
   "file.open.title": "Open File",
   "file.saveAs.title": "Save As",
   "file.unsaved.title": "Unsaved changes",

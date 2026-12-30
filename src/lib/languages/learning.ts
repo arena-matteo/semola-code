@@ -3,8 +3,8 @@
 // the data directory: which language they chose for this kind of file (its key: extension, file
 // name or interpreter), and the words of its text, counted per language with the words that
 // follow them. Detection then uses that memory (the learned step, `apply`); the same per-language
-// models are prepared for completion (`suggest`, T32) and auto-correction (`nearest`, M2), which
-// are not wired to the editor yet. The setting languages.learning turns it all off: no use, no
+// models are used by the autocomplete (`suggest`, `following`; T32) and prepared for auto-correction
+// (`nearest`, M2), not wired to the editor yet. The setting languages.learning turns it all off: no use, no
 // recording, the memory kept until cleared. Only ids and counts are logged, never words.
 import {
   baseName,
@@ -69,6 +69,8 @@ export interface LanguageLearning {
   apply(key: string, text: string, base: Detection): Detection;
   /** Words of `language` starting with `prefix`, the ones seen after `previous` first. */
   suggest(language: string, prefix: string, previous?: string | null, limit?: number): string[];
+  /** The words of `language` seen right after `previous`. */
+  following(language: string, previous: string): string[];
   /** Known words of `language` at most 2 edits from `word` (none when `word` is known). */
   nearest(language: string, word: string, limit?: number): string[];
   /** The languages with corrections, most corrected first. */
@@ -284,6 +286,11 @@ export function createLearning(
             (a < b ? -1 : 1),
         )
         .slice(0, limit);
+    },
+
+    following(language, previous) {
+      const next = on ? memory.languages[language]?.next : undefined;
+      return next && Object.hasOwn(next, previous) ? Object.keys(next[previous]!) : [];
     },
 
     nearest(language, word, limit = 5) {

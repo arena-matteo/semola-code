@@ -27,6 +27,7 @@
     "check:no-logs": "node -e \"const o=require('node:child_process').execFileSync('git',['ls-files','--','*.log',':(glob)**/logs/**'],{encoding:'utf8'});if(o){console.error('Tracked log files (never commit logs):\\n'+o);process.exit(1)}console.log('check:no-logs: no tracked log files')\""
   },
   "dependencies": {
+    "@codemirror/autocomplete": "6.20.4",
     "@codemirror/commands": "6.11.2",
     "@codemirror/lang-cpp": "6.0.3",
     "@codemirror/lang-css": "6.3.1",
