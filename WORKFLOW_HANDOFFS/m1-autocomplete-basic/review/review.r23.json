@@ -1,0 +1,49 @@
+{
+  "record_version": "1.1",
+  "task_id": "m1-autocomplete-basic",
+  "round": 23,
+  "created_at": "2026-12-30T20:12:37Z",
+  "plan": {
+    "path": "WORKFLOW_HANDOFFS/m1-autocomplete-basic/plan.r1.approved.json",
+    "from_revision": 1
+  },
+  "reviewer": {
+    "kind": "tool",
+    "name": "/code-review high with the round files as explicit targets (Claude Code skill, forked context apart from the session that wrote the work)"
+  },
+  "compared": "The two files listed: their difference from the version read in round 21",
+  "limits": [
+    "The app was not run by the reviewer."
+  ],
+  "files": [
+    {
+      "path": "src/lib/editor/completion-sources.ts",
+      "sha256": "ff8388db271e61f9191a41d2cea5e6f668ccef65b4f4a17f91abba527f18b772"
+    },
+    {
+      "path": "src/lib/editor/completion.test.ts",
+      "sha256": "e3f9ca1eaa0e87f3587113cc1c43939e34d398fa80f9f08dda30af1ee8097a96"
+    }
+  ],
+  "excluded": [],
+  "findings": [
+    {
+      "id": "F112",
+      "severity": "important",
+      "origin": "correction",
+      "from": "F101",
+      "path": "src/lib/editor/completion-sources.ts",
+      "status": "fixed",
+      "summary": "In a Groovy string a name after a use followed by more dots, itself after another use, is no longer found.",
+      "check": "src/lib/editor/completion.test.ts: F101: finds a name in a Groovy string"
+    }
+  ],
+  "acceptance": null,
+  "approach_change": {
+    "summary": "The same shape of a use as before, proved equal: the search read in round 21 and the present one give the same place on 1,000,000 random texts.",
+    "approved_by": null,
+    "findings": [
+      "F112"
+    ]
+  }
+}

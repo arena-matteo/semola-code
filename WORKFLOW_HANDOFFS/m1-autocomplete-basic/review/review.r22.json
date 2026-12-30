@@ -1,0 +1,37 @@
+{
+  "record_version": "1.1",
+  "task_id": "m1-autocomplete-basic",
+  "round": 22,
+  "created_at": "2026-12-30T20:07:15Z",
+  "plan": {
+    "path": "WORKFLOW_HANDOFFS/m1-autocomplete-basic/plan.r1.approved.json",
+    "from_revision": 1
+  },
+  "reviewer": {
+    "kind": "tool",
+    "name": "/code-review high with the round files as explicit targets (Claude Code skill, forked context apart from the session that wrote the work)"
+  },
+  "compared": "The file listed: the corrections of the two reports of SonarQube (S5850, S8786)",
+  "limits": [
+    "The app was not run by the reviewer; the function of the suggestions was, on the version before and on this one."
+  ],
+  "files": [
+    {
+      "path": "src/lib/editor/completion-sources.ts",
+      "sha256": "a2a05b3d266a6034155d99d668d545838ca9f8fadd10529f3f25833bcdf67d0a"
+    }
+  ],
+  "excluded": [],
+  "findings": [
+    {
+      "id": "F112",
+      "severity": "important",
+      "origin": "correction",
+      "from": "F101",
+      "path": "src/lib/editor/completion-sources.ts",
+      "status": "open",
+      "summary": "In a Groovy string a name after a use followed by more dots, itself after another use, is no longer found."
+    }
+  ],
+  "acceptance": null
+}

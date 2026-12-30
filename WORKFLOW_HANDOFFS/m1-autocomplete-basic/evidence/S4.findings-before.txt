@@ -528,3 +528,10 @@ less value (857):
 less property (1324): 
 stylus value (857): 
 stylus property (1324): cy
+
+Review round 22, on the code with the corrections of SonarQube:
+ × src/lib/editor/completion.test.ts > findings of the first review > F101: finds a name in a Groovy string also after a property 38ms
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+AssertionError: def lastName = 1
+      Tests  1 failed | 142 skipped (143)
+After the correction of F112 the two versions of the search (the one read in round 21 and the present one) were compared on 1,000,000 random texts: no difference.
