@@ -145,6 +145,7 @@
   import { createEncodingActions, encodingCommands } from "./commands/encoding";
   import { createIndentationActions, indentationCommands } from "./commands/indentation";
   import { findCommands, type FindOption } from "../lib/editor/find-commands";
+  import { suggestCommands } from "../lib/editor/completion";
   import { selectionCommands } from "./commands/selection";
   import { createExplorerActions, explorerAndWorkspaceCommands } from "./commands/explorer";
 
@@ -1211,6 +1212,7 @@
       encodingCommands(ctx, encoding),
       selectionCommands(ctx, { open: openGoto, isOpen: () => gotoOpen }),
       indentationCommands(ctx, indent),
+      suggestCommands(ctx),
       findCommands(ctx, {
         isOpen: () => findOpen,
         canReplace: () => findOpen && findOptions.search !== "" && !findReadOnly(),

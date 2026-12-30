@@ -5,6 +5,8 @@ import { Compartment, type EditorState, type Extension, Facet } from "@codemirro
 import type { EditorView } from "@codemirror/view";
 import { languageById, learning } from "../languages";
 import { logEvent } from "../log";
+import type { CommandHandlers } from "../commands/registry";
+import { suggestionsOn } from "./completion-options";
 import { highlightKey } from "./highlight";
 
 /** Holds the shown document's autocomplete; empty until it is loaded, and in large files. */
@@ -79,4 +81,35 @@ export async function applyCompletion(
   view.dispatch({
     effects: completionCompartment.reconfigure([extension, completedId.of(info.id)]),
   });
+}
+
+/** What the command needs from the workbench. */
+export interface SuggestContext {
+  editor(): { view(): EditorView } | null;
+  documents: { current(): { language: string; readOnly: boolean; large: unknown } | null };
+}
+
+/** Trigger Suggest: the list on request, also in prose, in comments and with nothing typed. */
+export function suggestCommands(ctx: SuggestContext): CommandHandlers {
+  return {
+    "editor.action.triggerSuggest": {
+      async run() {
+        const { startCompletion } = await import("@codemirror/autocomplete");
+        const view = ctx.editor()?.view();
+        if (!view) return;
+        view.focus();
+        startCompletion(view);
+      },
+      when() {
+        const doc = ctx.documents.current();
+        return (
+          ctx.editor() !== null &&
+          !!doc &&
+          !doc.readOnly &&
+          !doc.large &&
+          suggestionsOn(doc.language)
+        );
+      },
+    },
+  };
 }

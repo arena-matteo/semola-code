@@ -18,6 +18,8 @@ import { type EditorState, type Extension, Prec } from "@codemirror/state";
 import { EditorView, keymap } from "@codemirror/view";
 import { getStyleTags, type Tag, tags as t } from "@lezer/highlight";
 import type { LanguageInfo } from "../languages";
+import { t as text } from "../i18n";
+import { learnedOn, suggestionsOn } from "./completion-options";
 import { keywordFile, type KeywordList } from "./keywords";
 
 /** Where a suggestion comes from: what the log says of an accepted one. */
@@ -229,7 +231,9 @@ function resultOf(
 ): CompletionResult | null {
   const same = (label: string) =>
     ignoreCase ? label.toLowerCase() === typed.toLowerCase() : label === typed;
-  const left = options.filter((option) => !same(option.label));
+  const left = options
+    .filter((option) => !same(option.label))
+    .map((option) => ({ ...option, detail: text(`completion.${option.source}`) }));
   if (left.length === 0) return null;
   return {
     from,
@@ -249,7 +253,7 @@ export function suggest(
   context: CompletionContext,
 ): CompletionResult | null {
   const { state, pos, explicit } = context;
-  if (state.readOnly) return null;
+  if (state.readOnly || !suggestionsOn(setup.language)) return null;
   const node = syntaxTree(state).resolveInner(pos, -1);
   const place = placeOf(setup, state, node);
 
@@ -306,7 +310,7 @@ export function suggest(
   for (const label of wordsAround(state, from, pos, dash)) {
     add({ label, type: "text", source: "word", boost: BOOST.word });
   }
-  if (setup.learned) {
+  if (setup.learned && learnedOn(setup.language)) {
     const line = state.doc.lineAt(from);
     const before = line.text.slice(0, from - line.from);
     const previous = /([\p{L}_$][\p{L}\p{N}_$]*)[^\p{L}\p{N}_$]*$/u.exec(before)?.[1] ?? null;
@@ -370,12 +374,62 @@ export async function loadSetup(
   };
 }
 
+/** A mark before each suggestion, in the color of what it is; the text after it names the kind. */
+const mark = (sign: string, token: string) => ({
+  color: `var(--wb-syntax-${token})`,
+  opacity: "1",
+  "&:after": { content: `"${sign}"` },
+});
+
+/** The list in the colors of the theme (THINK 7). */
+const listTheme = EditorView.theme({
+  ".cm-tooltip.cm-tooltip-autocomplete": {
+    backgroundColor: "var(--wb-editor-bg)",
+    color: "var(--wb-editor-text)",
+    border: "1px solid var(--wb-border)",
+    borderRadius: "4px",
+    boxShadow: "0 4px 12px rgb(0 0 0 / 0.25)",
+    overflow: "hidden",
+  },
+  ".cm-tooltip.cm-tooltip-autocomplete > ul": {
+    fontFamily: "inherit",
+    maxHeight: "14em",
+  },
+  ".cm-tooltip.cm-tooltip-autocomplete > ul > li": {
+    display: "flex",
+    alignItems: "baseline",
+    padding: "2px 8px 2px 6px",
+    lineHeight: "1.4",
+  },
+  ".cm-tooltip.cm-tooltip-autocomplete > ul > li[aria-selected]": {
+    backgroundColor: "var(--wb-selection-bg)",
+    color: "var(--wb-editor-text)",
+  },
+  ".cm-completionLabel": { overflow: "hidden", textOverflow: "ellipsis" },
+  ".cm-completionMatchedText": { textDecoration: "none", fontWeight: "bold" },
+  ".cm-completionDetail": {
+    marginLeft: "auto",
+    paddingLeft: "2em",
+    fontStyle: "normal",
+    fontSize: "85%",
+    color: "var(--wb-editor-muted)",
+  },
+  "li[aria-selected] .cm-completionDetail": { color: "var(--wb-editor-text)" },
+  ".cm-completionIcon": { width: "1em", flex: "none", paddingRight: "0.6em" },
+  ".cm-completionIcon-keyword": mark("K", "keyword"),
+  ".cm-completionIcon-text": mark("a", "variable"),
+  ".cm-completionIcon-property": mark("P", "property"),
+  ".cm-completionIcon-type": mark("T", "tag"),
+  ".cm-completionIcon-variable": mark("V", "variable"),
+});
+
 /** The editor's autocomplete for a setup; `accepted` is told of every suggestion taken. */
 export function completionFor(
   setup: CompletionSetup,
   accepted: (source: SuggestionSource) => void,
 ): Extension {
   return [
+    listTheme,
     autocompletion({
       override: [(context) => suggest(setup, context)],
       defaultKeymap: false,

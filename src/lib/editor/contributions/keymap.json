@@ -78,5 +78,15 @@
     "key": "ctrl+shift+pageup",
     "mac": "cmd+shift+pageup",
     "command": "workbench.action.moveEditorLeft"
+  },
+  {
+    "key": "ctrl+space",
+    "mac": "ctrl+space",
+    "command": "editor.action.triggerSuggest"
+  },
+  {
+    "key": "ctrl+space",
+    "mac": "alt+escape",
+    "command": "editor.action.triggerSuggest"
   }
 ]

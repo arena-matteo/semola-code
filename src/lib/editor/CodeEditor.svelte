@@ -173,12 +173,16 @@
     }
   });
 
-  // The document's language changed (Save As to another extension): highlight it again.
+  // The document's language changed (by hand, or Save As to another extension): its colors and its
+  // suggestions follow.
   $effect(() => {
     const language = doc.language;
     const large = doc.large !== null;
     if (view && doc.id === loadedId) {
-      void applyHighlight(view, { language, large }, () => view !== null && loadedId === doc.id);
+      const id = doc.id;
+      const stillShown = () => view !== null && loadedId === id;
+      void applyHighlight(view, { language, large }, stillShown);
+      void applyCompletion(view, { language, large }, stillShown);
     }
   });
 

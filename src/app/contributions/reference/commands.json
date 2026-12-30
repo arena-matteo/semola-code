@@ -294,5 +294,9 @@
   "epoch.open": {
     "title": "command.epoch.open",
     "category": "command.category.epoch"
+  },
+  "editor.action.triggerSuggest": {
+    "title": "command.editor.action.triggerSuggest",
+    "category": "command.category.editor"
   }
 }

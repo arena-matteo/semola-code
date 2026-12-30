@@ -153,6 +153,7 @@ Every action of the workbench is a command with an id, as in VS Code (for exampl
 | Editor: Indent Using Spaces | — | — |
 | Editor: Indent Using Tabs | — | — |
 | Editor: Detect Indentation from Content | — | — |
+| Editor: Trigger Suggest | Ctrl+Space | Ctrl+Space, Option+Esc |
 | Find: Find | Ctrl+F | Cmd+F |
 | Find: Replace | Ctrl+H | Cmd+Alt+F |
 | Find: Find Next | F3 | Cmd+G |
@@ -268,6 +269,7 @@ The editor area hosts a [CodeMirror 6](https://codemirror.net/) editor with one 
 | Save as | Ctrl+Shift+S | Cmd+Shift+S |
 | Go to line and column | Ctrl+G | Ctrl+G |
 | Find / Replace | Ctrl+F / Ctrl+H | Cmd+F / Cmd+Alt+F |
+| Suggestions on request | Ctrl+Space | Ctrl+Space, Option+Esc |
 | Select line | Ctrl+L | Cmd+L |
 | Move line up / down | Alt+Up / Alt+Down | Alt+Up / Alt+Down |
 | Copy line up / down | Shift+Alt+Up / Down (Linux: Ctrl+Shift+Alt+Up / Down) | Shift+Alt+Up / Down |
@@ -315,6 +317,16 @@ All of Linguist's rules (450 Ruby patterns) are translated to JavaScript, none d
 - **Save As** starts with the suggested name; the name you type always wins.
 - The setting `files.suggestSaveFormat` (default `true`, in Settings, section Files) turns every suggestion off.
 - Log events: `saveFormat.suggest {language, by, reason}`, `saveFormat.choice {choice}`, `saveFormat.rename {outcome, replace}` (no names or text), and `file.rename` with the path like the other file events.
+
+**Suggestions while typing.** From the second letter of a word the editor offers how to go on. Enter or Tab writes the choice, the arrows move, Esc closes the list; when the word is already complete and there is nothing longer to offer, the list goes away and Enter starts a new line.
+- What it offers, each entry saying what it is:
+  - the **keywords** of the language, for 214 languages (JSON, YAML, TOML and their relatives have their constants, such as `true`); in the script and the style of an HTML or Vue file, those of JavaScript, TypeScript and CSS. SQL and the other languages that ignore case follow the capitals you type;
+  - the **words of the file**;
+  - the **names** that belong to the place: the keys a JSON file already has, the tags and attributes an XML file already uses and the tag to close, the tags and attributes of HTML, the properties and values of CSS, Less and Sass;
+  - the **words learned** from the files whose language you corrected (below), those that usually follow the word before first.
+- **Trigger Suggest** (Ctrl+Space; on macOS also Option+Esc) asks for the list at any moment. In plain text and Markdown, in comments and in strings it comes only this way.
+- It stays off in [large files](#editor) and in documents that cannot be edited.
+- `editor.autocomplete` turns everything off, `editor.learnedSuggestions` only the learned words; both can be set for one language: `{ "[markdown]": { "editor.autocomplete": false } }`.
 
 **Learning from corrections.** When you choose a file's language and remember it (for the file or its extension, not **Only now**) and it differs from what detection says, the app remembers it in `language-learning.json` in the data directory: the language you chose for that kind of file (extension, file name or `#!` interpreter) and the words of the file, with the words that follow them. Similar files are then recognised as that language (shown as *from your past corrections* in the tooltip). The file stays on your computer; the log records only languages and counts, never words.
 - The setting `languages.learning` (default `true`) turns it off: corrections are neither used nor recorded, and those remembered stay.
@@ -623,10 +635,12 @@ Settings are stored in `settings.json` in the data directory, as one flat JSON o
 | `explorer.showHiddenFiles` | `true`, `false` | `true` | at once |
 | `zenity.prompt` | `ask`, `declined` | `ask` | at the next question (Linux without zenity) |
 | `languages.learning` | `true`, `false` | `true` | at the next file opened |
+| `editor.autocomplete` | `true`, `false` | `true` | at once; also per language |
+| `editor.learnedSuggestions` | `true`, `false` | `true` | at once; also per language |
 | `files.associations` | `{ "<path or *.ext>": "<language id>" }` | `{}` | at once (open files too) |
 
 **Settings editor.** The gear at the bottom of the activity bar, or Ctrl+, (Cmd+, on macOS), opens a **Settings** tab next to the document. Settings and Syntax Colors close the explorer to make room; it opens again when you go back to a file or close them, unless you opened or closed it yourself in the meantime (`layout.toggle {via: tab}`). It lists every setting of the schema with its title, key and description, in the interface language:
-- **Sections**: Appearance (color scheme, color theme, syntax color palette, title bar), Editor (file associations, language learning), Files and explorer (file size limits, watcher exclusions, hidden files, colored names), Language, Activity log, Advanced. The **index** at the left lists them with their counts and takes you to one (the one in view is marked); each section's heading closes and opens it, and what you close stays closed while the app runs.
+- **Sections**: Appearance (color scheme, color theme, syntax color palette, title bar), Editor (file associations, language learning, suggestions), Files and explorer (file size limits, watcher exclusions, hidden files, colored names), Language, Activity log, Advanced. The **index** at the left lists them with their counts and takes you to one (the one in view is marked); each section's heading closes and opens it, and what you close stays closed while the app runs.
 - **Search** stays at the top (with Open settings.json) while the sections scroll below it. It keeps the settings whose key, title, description or value names contain every word typed, in the interface language or in English; only the sections with matches are shown (open), and the index shows how many each has.
 - **Changes are saved at once** into `settings.json`, keeping every other key in the file, and apply at once. A number or text that is not allowed is not saved; the row says why.
 - A setting set in the file is marked **Modified**; **Reset to default** removes it from the file. A row also shows the problem of an invalid value.
@@ -644,7 +658,7 @@ The strongest level that holds a valid value wins:
 - **Objects** merge key by key with the levels below.
 - **Lists and other values** replace them.
 
-Some settings belong to the user level only: `ui.locale` and the `log.*` settings. Only settings meant for a single language can go inside a `[language]` block, and none of today's settings is.
+Some settings belong to the user level only: `ui.locale` and the `log.*` settings. Only settings meant for a single language can go inside a `[language]` block: today `editor.autocomplete` and `editor.learnedSuggestions`.
 
 ```json
 {

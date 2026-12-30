@@ -9,6 +9,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- Suggestions while typing (m1-autocomplete-basic, AC-01): from the second letter, the keywords of the language, the words of the file, the names of JSON, XML, HTML and CSS, and the words learned from the user's corrections, in one list without repeats.
+  - Enter and Tab accept, Esc closes; **Trigger Suggest** (Ctrl+Space, on macOS also Option+Esc) asks for the list, also in comments, strings, plain text and Markdown, where it does not come by itself.
+  - Keywords for 214 languages, derived from the installed highlighters by `scripts/languages/keywords.mjs`, with those they lack added by hand; `npm run verify` checks that the lists are up to date.
+  - New settings `editor.autocomplete` and `editor.learnedSuggestions` (default true), the first that can be set per language; English and Italian texts.
+  - `@codemirror/autocomplete`, already installed through the language packages, is now a direct dependency, loaded with the first document.
+  - Log events `completion.load {language, ms, outcome}` and `completion.accept {language, source}`, never the words.
 - Epoch converter (m1-epoch-converter, EP-01): an **Epoch** tab in the bottom panel, the third icon under Terminal and Output, also opened by **Epoch: Open Converter**.
   - A value in seconds, milliseconds, microseconds or nanoseconds since 1970, with its unit read from the number of digits or chosen, gives ISO 8601 in UTC and in a time zone, an RFC 2822-like date, the time relative to now (in whole calendar months and years of that zone) and the four units; negative values and 19-digit nanoseconds are exact (`BigInt`).
   - A date and time, in the zone or with its own offset, gives the four units; a time skipped or repeated by summer time is moved or taken as the earlier one, and the tab says so.

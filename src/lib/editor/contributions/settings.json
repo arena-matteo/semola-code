@@ -1,0 +1,21 @@
+{
+  "$comment": "The editor's settings (m1-autocomplete-basic); see src/app/contributions/workbench/settings.json for the fields.",
+  "settings": {
+    "editor.autocomplete": {
+      "type": "boolean",
+      "default": true,
+      "scope": "language",
+      "section": "editor",
+      "title": "settings.editor.autocomplete.title",
+      "description": "settings.editor.autocomplete"
+    },
+    "editor.learnedSuggestions": {
+      "type": "boolean",
+      "default": true,
+      "scope": "language",
+      "section": "editor",
+      "title": "settings.editor.learnedSuggestions.title",
+      "description": "settings.editor.learnedSuggestions"
+    }
+  }
+}

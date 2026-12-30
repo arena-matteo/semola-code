@@ -150,5 +150,14 @@
   "command.files.saveFormat.resetFile": "Suggest Save Format: Turn On Again for This File",
   "command.files.saveFormat.resetAll": "Suggest Save Format: Turn On Again for All Files",
   "saveFormat.resetFile.done": "Rename suggestions are on again for {name}.",
-  "saveFormat.resetAll.done": "Rename suggestions are on again for {n} files."
+  "saveFormat.resetAll.done": "Rename suggestions are on again for {n} files.",
+  "command.editor.action.triggerSuggest": "Trigger Suggest",
+  "completion.keyword": "keyword",
+  "completion.word": "in this file",
+  "completion.symbol": "symbol",
+  "completion.learned": "learned",
+  "settings.editor.autocomplete.title": "Suggest while typing",
+  "settings.editor.autocomplete": "Suggest keywords, words of the file, names of JSON, XML, HTML and CSS and learned words while you type; Enter and Tab accept, Esc closes. In plain text and Markdown only with Trigger Suggest. Off: no suggestions at all. Can be set per language, in a \"[language]\" block of settings.json.",
+  "settings.editor.learnedSuggestions.title": "Suggest learned words",
+  "settings.editor.learnedSuggestions": "Include the words learned from the files whose language you corrected. They need \"Learn from language corrections\" too. Can be set per language."
 }

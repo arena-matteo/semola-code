@@ -27,6 +27,8 @@ export type IssuesListener = (issues: readonly SettingsIssue[]) => void;
 
 export interface SettingsStore {
   get(key: string): unknown;
+  /** The value for a language, its "[lang]" blocks applied, whatever `setLanguage` says. */
+  getFor(key: string, language: string): unknown;
   values(): Readonly<Record<string, unknown>>;
   issues(): readonly SettingsIssue[];
   /** Calls `listener` whenever the resolved value of `key` (or of any key, for "*") changes. */
@@ -72,8 +74,12 @@ export function createSettingsStore(
   const issueListeners = new Set<IssuesListener>();
   const layerListeners = new Set<() => void>();
 
+  // Values per language, until a layer changes.
+  const byLanguage = new Map<string, Record<string, unknown>>();
+
   const recompute = () => {
     const before = state;
+    byLanguage.clear();
     state = resolveSettings(layers, language, schema);
     for (const key of Object.keys(state.values)) {
       if (deepEqual(before.values[key], state.values[key])) continue;
@@ -116,6 +122,14 @@ export function createSettingsStore(
 
   const store: SettingsStore = {
     get: (key) => state.values[key],
+    getFor(key, id) {
+      let values = byLanguage.get(id);
+      if (!values) {
+        values = resolveSettings(layers, id, schema).values;
+        byLanguage.set(id, values);
+      }
+      return values[key];
+    },
     values: () => state.values,
     issues: () => state.issues,
     onChange(key, listener) {
