@@ -8,6 +8,7 @@ import { explorer } from "../lib/explorer/contributions";
 import { statusbar } from "../lib/statusbar/contributions";
 import { terminal } from "../lib/terminal/contributions";
 import { outline } from "../lib/outline/contributions";
+import { epoch } from "../lib/epoch/contributions";
 import { workbench } from "./contributions/workbench";
 
 /**
@@ -23,6 +24,7 @@ export const CONTRIBUTIONS: readonly Contribution[] = [
   statusbar,
   terminal,
   outline,
+  epoch,
 ];
 
 export const MERGED = installContributions(CONTRIBUTIONS);

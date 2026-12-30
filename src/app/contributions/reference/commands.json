@@ -290,5 +290,9 @@
   "files.saveFormat.resetAll": {
     "title": "command.files.saveFormat.resetAll",
     "category": "command.category.file"
+  },
+  "epoch.open": {
+    "title": "command.epoch.open",
+    "category": "command.category.epoch"
   }
 }

@@ -1,0 +1,20 @@
+{
+  "schema": 1,
+  "task_id": "m1-epoch-converter",
+  "plan_path": "WORKFLOW_HANDOFFS/m1-epoch-converter/plan.r2.approved.json",
+  "plan_sha256": "c8caaa54b57e5f423ed442457445247a32c7a88f3537666c4e884b101bc6178e",
+  "step_id": "C1",
+  "criterion_ref": "AC8",
+  "command": "test -s WORKFLOW_HANDOFFS/m1-epoch-converter/evidence/C1.owner.txt && .venv/bin/python skills/independent-review/check_review.py check m1-epoch-converter",
+  "cwd": ".",
+  "started_at": "2026-12-29T18:04:47Z",
+  "duration_seconds": 0.662,
+  "exit_code": 0,
+  "timed_out": false,
+  "output_tail": "REVIEW: PASS\n  NOTE: limit of round 1: The app was not run by the reviewer: the drop-down clipping was found from the CSS; the date errors were reproduced in node.\n  NOTE: limit of round 2: The app was not run by the reviewer.\n  NOTE: limit of round 2: src/lib/ui/dropdown-place.ts and its test were in the same diff but are not listed in this round (they were committed during the step when it was opened, see the S5 report); round 3 lists them.\n  NOTE: limit of round 3: The app was not run by the reviewer: R8 depends on how WebKit scrolls for scrollIntoView and was not reproduced.\n  NOTE: limit of round 4: The app was not run by the reviewer.\n  NOTE: limit of round 5: The app was not run by the reviewer: R11 and R12 depend on WebKitGTK behavior and were not reproduced.\n  NOTE: limit of round 6: The app was not run by the reviewer.\n  NOTE: limit of round 7: No file of this round was reviewed.\n  NOTE: limit of round 8: The app was not run by the reviewer.\n  NOTE: limit of round 9: The app was not run by the reviewer: R19 depends on the calendar of the webview ICU and was not reproduced.\n  NOTE: limit of round 10: The app was not run by the reviewer.\n  NOTE: limit of round 11: The app was not run by the reviewer.\n  NOTE: limit of round 11: R21 was found by reading, not tried with a screen reader.\n  NOTE: limit of round 12: The app was not run by the reviewer, nor a screen reader.\n  NOTE: approach changed in round 11: Relative time no longer measures months and years with mean lengths, a threshold and a tolerance: it counts whole calendar months between the two wall times in the chosen zone, twelve of them a year (THINK r2 1). Mean lengths were wrong by one near whole months, the cause of R3, R13 and R20; R9 came from the same function, and its rule (amounts, never calendar words) stays., approved by semola\n",
+  "output_sha256": "d59f6e85f0f0697d18c10323971a073f76478f7f7e5ab339776d479b4542c241",
+  "match": {
+    "exit_code": 0
+  },
+  "match_result": true
+}

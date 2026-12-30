@@ -1,0 +1,21 @@
+{
+  "record_version": "1.1",
+  "task_id": "m1-epoch-converter",
+  "closed_at": "2026-12-29T19:03:30Z",
+  "last_round": 13,
+  "reports": [
+    "report.C1.r1.json",
+    "report.F1.r1.json",
+    "report.F2.r1.json",
+    "report.S1.r1.json",
+    "report.S2.r1.json",
+    "report.S3.r1.json",
+    "report.S4.r1.json",
+    "report.S5.r1.json",
+    "report.S5.r2.json",
+    "report.S6.r1.json",
+    "report.S6.r2.json",
+    "report.V2.r1.json"
+  ],
+  "deferred": []
+}

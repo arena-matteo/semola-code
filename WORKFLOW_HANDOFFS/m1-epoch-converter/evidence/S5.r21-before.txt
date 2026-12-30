@@ -1,0 +1,6 @@
+R21, step S5, round 11: the new test on the code before the correction (4573ac4).
+
+     × R21: what the clock changes is not announced, what the user's typing changes is 32ms
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+AssertionError: expected [] to deeply equal [ 'relative', 'now-s', 'now-ms', …(2) ]
+      Tests  1 failed | 16 passed (17)

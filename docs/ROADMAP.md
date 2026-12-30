@@ -173,7 +173,7 @@ npm run perf:check      # budgets (warn-only until 3 green runs, then failing)
 2. The first commit holds the task's workflow artifacts: `docs(workflow): add <slug> brief, prompt and plan`. Then `plan.rN.approved.json`, once the human approves.
 3. One approved step = one Executor invocation = one atomic Conventional Commit, for example `feat(explorer): add create-entry command`. The step's report JSON goes in the same commit.
 4. The repository hooks stay active (`core.hooksPath=.githooks`). Commits and pushes use only the no-reply identity. No force-push.
-5. After the last step: push the branch and open a PR. The PR body lists the task's acceptance criteria as a checklist, each with its evidence (report paths, CI links). The PR gets a code review before the merge (CONTRIBUTING §Workflow rules, rule 7). Squash-merge into `env/dev` once the review's serious findings are fixed (or deferred by the owner under rule 7), CI is green and the owner approves. The squash subject is the task's Conventional Commit summary.
+5. After the last step: push the branch and open a PR. The PR body lists the task's acceptance criteria as a checklist, each with its evidence (report paths, CI links). The PR gets a code review before the merge (CONTRIBUTING §Workflow rules, rule 7). Squash-merge into `env/dev` once the review's serious findings are fixed (or deferred by the owner under rule 7), CI is green, the owner approves and, right before the merge, `scripts/ci/check_reviewed_files.py origin/env/dev` exits 0 on the commit to merge (CONTRIBUTING §Branches). The squash subject is the task's Conventional Commit summary.
    - Promotion to `main` (PROD) is a separate pull request `env/dev` → `main`, merged with a merge commit when the owner decides and `check_review.py pending` exits 0 on the commit to merge (no deferred or unsettled review finding); then `env/dev` is fast-forwarded to `main` (CONTRIBUTING §Branches).
 6. Any later fix to a merged task: new `fix/<slug>` branch from `env/dev` (also when urgent: no hotfixes from `main` for now, CONTRIBUTING §Branches), same slug, `skills/change-assurance/SKILL.md` path (baseline → change → post → certify).
 
@@ -852,6 +852,8 @@ HIGH-risk triggers: none expected
 ```
 
 #### T31 `m1-epoch-converter` — Epoch converter
+
+> **Delivered (2026-12-21)**: the Epoch tab of the bottom panel, with the command Epoch: Open Converter; the zone and the fields last for the session. It was also the first task reviewed with the independent review of method 2.1.0.
 
 Risk: **not a HIGH-risk candidate (Planner computes LOW/MEDIUM)**. Features: EP-01. Expected plan size: 4 steps. Branch: `feat/m1-epoch-converter`.
 
