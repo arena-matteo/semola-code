@@ -1141,7 +1141,13 @@ describe("findings of the first review", () => {
   });
 
   it("F101: finds a name in a Groovy string also after a property", async () => {
-    for (const before of ["$user.firstName ", "$a.b.c ", "$a.", "${a.b} "]) {
+    for (const before of [
+      "$user.firstName ",
+      "$a.b.c ",
+      "$a.",
+      "${a.b} ",
+      "Hi $app. See $ver... ",
+    ]) {
       const text = `def lastName = 1\nprintln "${before}$las|"`;
       const r = await at("groovy", text, { explicit: true });
       expect(r?.labels ?? [], text).toContain("lastName");

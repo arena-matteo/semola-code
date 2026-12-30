@@ -281,7 +281,9 @@ function afterString(state: EditorState, pos: number): boolean {
   // Back over the uses and blanks before it, which some of these grammars leave without a color.
   const text = before
     .slice(0, sign)
-    .replace(/\$\{[^{}]*\}|\$[\p{L}\p{N}_.]+/gu, (use) => " ".repeat(use.length))
+    .replace(/\$\{[^{}]*\}|\$[\p{L}\p{N}_]+(?:\.[\p{L}_][\p{L}\p{N}_]*)*\.?/gu, (use) =>
+      " ".repeat(use.length),
+    )
     .trimEnd();
   return hasTag(treeTo(state, pos).cursorAt(start + text.length, -1).node, t.string);
 }
