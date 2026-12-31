@@ -6,7 +6,10 @@ use semola_core::ipc_error::{IpcError, IpcErrorCode};
 use semola_core::scope::{canonical, Scope};
 use semola_core::startup::StartupPaths;
 use semola_core::{logging, Session};
-use semola_workspace::recent::{find_project, read_recent, write_recent, Project, Remembered};
+use semola_workspace::recent::{
+    find_project, read_recent, write_recent, Project, Remembered, Reopened,
+};
+use semola_workspace::Workspace;
 use serde_json::{json, Value};
 use std::path::Path;
 use std::sync::{Mutex, MutexGuard};
@@ -33,12 +36,15 @@ impl OpenProject {
         self.0.lock().unwrap_or_else(|e| e.into_inner())
     }
 
-    /// From now on the last project is not opened by the start any more.
-    pub fn touch(&self) {
-        self.lock().touched = true;
+    /// The user is opening a workspace: from now on the last project is not opened by the start any
+    /// more. Returns [`Self::turn`].
+    pub fn begin(&self) -> u64 {
+        let mut open = self.lock();
+        open.touched = true;
+        open.turn
     }
 
-    /// Which project is open, for [`Self::saved_as`].
+    /// Which project is open, for what ends later: [`Self::open`] and [`Self::saved`].
     pub fn turn(&self) -> u64 {
         self.lock().turn
     }
@@ -56,14 +62,34 @@ impl OpenProject {
         Self::apply(open, data_dir, change);
     }
 
-    /// The project of `turn` was saved in `file`. Nothing, if that is its file already, or if by
-    /// now another project is open or it was saved elsewhere: this save ended late.
-    pub fn saved_as(&self, data_dir: &Path, turn: u64, file: String) {
+    /// Opens a workspace that was read since `turn`; false, and nothing changes, if another project
+    /// was opened in the meantime.
+    pub fn open(&self, data_dir: &Path, scope: &Scope, turn: u64, workspace: &Workspace) -> bool {
         let mut open = self.lock();
-        if open.turn == turn && open.project.file.as_ref() != Some(&file) {
-            open.turn += 1;
-            Self::apply(open, data_dir, |project| project.file = Some(file));
+        if open.turn != turn {
+            return false;
         }
+        open.turn += 1;
+        scope.clear_roots();
+        workspace.grant(scope);
+        Self::apply(open, data_dir, |project| {
+            *project = Project::of_workspace(workspace)
+        });
+        true
+    }
+
+    /// A workspace file was written: `saved` is what it lists now. Another file than the open one is
+    /// a Save As of the project of `turn`; nothing if by now another project is open, or that one was
+    /// saved elsewhere: this save ended late.
+    pub fn saved(&self, data_dir: &Path, turn: u64, saved: Project) {
+        let mut open = self.lock();
+        if open.project.file != saved.file {
+            if open.turn != turn {
+                return;
+            }
+            open.turn += 1;
+        }
+        Self::apply(open, data_dir, |project| *project = saved);
     }
 
     fn apply(mut open: MutexGuard<'_, Open>, data_dir: &Path, change: impl FnOnce(&mut Project)) {
@@ -159,11 +185,48 @@ pub fn project_at_start(
     if let Some(workspace) = &found.workspace {
         super::workspace::log_workspace_open(workspace, "reopen");
     }
+    shown(found)
+}
+
+fn shown(found: Reopened) -> StartupWorkspace {
     StartupWorkspace {
         workspace: found.workspace,
         error: None,
         folders: found.folders,
         missing: Some(found.missing).filter(|m| !m.is_empty()),
+    }
+}
+
+/// The project that is open already, for a page that was loaded again. When it cannot be opened any
+/// more it is closed, as the window shows; `recent.json` stays, as at a start.
+pub fn project_shown_again(scope: &Scope, open: &OpenProject) -> StartupWorkspace {
+    let (turn, project) = {
+        let now = open.lock();
+        (now.turn, now.project.clone())
+    };
+    if !project.is_open() {
+        return StartupWorkspace::default();
+    }
+    let found = find_project(&project);
+    let mut now = open.lock();
+    if now.turn != turn {
+        return StartupWorkspace::default();
+    }
+    now.turn += 1;
+    scope.clear_roots();
+    match found {
+        Ok(found) => {
+            found.grant(scope);
+            now.project = found.project.clone();
+            shown(found)
+        }
+        Err(e) => {
+            now.project = Project::default();
+            StartupWorkspace {
+                error: Some(e),
+                ..StartupWorkspace::default()
+            }
+        }
     }
 }
 
@@ -378,35 +441,79 @@ mod tests {
         let (a, b) = (start.folder("a"), start.folder("b"));
         let data = start.data.path();
         let (scope, open, _) = start.launch(vec![PathBuf::from(&a)]);
-        let named = |name: &str| start.user.path().join(name).display().to_string();
-        let file = named("w.semola-workspace");
+        let of = |name: &str, folders: &[&String]| Project {
+            file: Some(start.user.path().join(name).display().to_string()),
+            folders: folders.iter().map(|f| f.to_string()).collect(),
+        };
         let turn = open.turn();
         // A folder added meanwhile is still the same project.
         open.change(data, |project| project.add_folder(&b));
-        open.saved_as(data, turn, file.clone());
-        let saved = Project {
-            file: Some(file.clone()),
-            folders: vec![a, b.clone()],
-        };
-        assert_eq!(start.remembered(), Remembered::Project(saved.clone()));
+        open.saved(data, turn, of("w", &[&a, &b]));
+        assert_eq!(start.remembered(), Remembered::Project(of("w", &[&a, &b])));
+        // What the file lists is remembered when it is written, not before.
+        open.change(data, |project| project.remove_folder(&b));
+        assert_eq!(start.remembered(), Remembered::Project(of("w", &[&a, &b])));
+        open.saved(data, open.turn(), of("w", &[&a]));
+        assert_eq!(start.remembered(), Remembered::Project(of("w", &[&a])));
         // A save of that file ends after Save As.
-        let (turn, second) = (open.turn(), named("second.semola-workspace"));
-        open.saved_as(data, turn, file.clone());
-        assert_eq!(start.remembered(), Remembered::Project(saved.clone()));
-        open.saved_as(data, turn, second.clone());
-        open.saved_as(data, turn, file.clone());
-        let saved = Project {
-            file: Some(second),
-            ..saved
-        };
-        assert_eq!(start.remembered(), Remembered::Project(saved));
+        let turn = open.turn();
+        open.saved(data, turn, of("second", &[&a]));
+        open.saved(data, turn, of("w", &[&a]));
+        assert_eq!(start.remembered(), Remembered::Project(of("second", &[&a])));
         let turn = open.turn();
         replace_with_folder(data, &scope, &open, Path::new(&b)).unwrap();
-        open.saved_as(data, turn, file);
+        open.saved(data, turn, of("second", &[&a]));
         let now = Project {
             file: None,
             folders: vec![b],
         };
         assert_eq!(start.remembered(), Remembered::Project(now));
+    }
+
+    #[test]
+    fn a_workspace_read_too_late_does_not_take_the_place_of_a_folder() {
+        let start = Start::new("reopen-slow");
+        let (a, b) = (start.folder("a"), start.folder("b"));
+        let data = start.data.path();
+        let file = canonical(start.user.path())
+            .unwrap()
+            .join("w.semola-workspace");
+        let text = r#"{"folders": [{"path": "a"}]}"#;
+        std::fs::write(&file, text).unwrap();
+        let read = semola_workspace::parse_workspace(&file, text).unwrap();
+        let (scope, open, _) = start.launch(vec![]);
+        let turn = open.begin();
+        assert!(open.open(data, &scope, turn, &read));
+        assert_eq!(scope.roots(), [PathBuf::from(&a)]);
+        assert!(scope.check_workspace(&file).is_ok());
+        let turn = open.begin();
+        replace_with_folder(data, &scope, &open, Path::new(&b)).unwrap();
+        assert!(!open.open(data, &scope, turn, &read));
+        assert_eq!(scope.roots(), [PathBuf::from(&b)]);
+        assert_eq!(start.launch(vec![]).2.folders, [b]);
+    }
+
+    #[test]
+    fn a_page_loaded_again_shows_the_open_project() {
+        let start = Start::new("reopen-page");
+        let (a, b) = (start.folder("a"), start.folder("b"));
+        let data = start.data.path();
+        let (scope, open, _) = start.launch(vec![]);
+        assert_eq!(
+            project_shown_again(&scope, &open),
+            StartupWorkspace::default()
+        );
+        replace_with_folder(data, &scope, &open, Path::new(&a)).unwrap();
+        open.change(data, |project| project.add_folder(&b));
+        scope.add_root(Path::new(&b)).unwrap();
+        let shown = project_shown_again(&scope, &open);
+        assert_eq!(shown.folders, [a.clone(), b.clone()]);
+        assert_eq!(scope.roots().len(), 2);
+        // Gone in the meantime: closed here too, and remembered for a later start.
+        std::fs::remove_dir(&a).unwrap();
+        std::fs::remove_dir(&b).unwrap();
+        assert!(project_shown_again(&scope, &open).error.is_some());
+        assert!(scope.roots().is_empty() && !open.lock().project.is_open());
+        assert!(matches!(start.remembered(), Remembered::Project(_)));
     }
 }

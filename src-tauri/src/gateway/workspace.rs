@@ -1,13 +1,13 @@
 //! Workspace folders and files, and the explorer's listing.
 
-use semola_core::ipc_error::IpcError;
+use semola_core::ipc_error::{IpcError, IpcErrorCode};
 use semola_core::{logging, Session};
 use serde_json::Value;
 use tauri::State;
 
 use super::files::{file_event_fields, log_file_event};
 use super::project::OpenProject;
-use semola_workspace::recent::Project;
+use semola_workspace::recent::{project_in, Project};
 
 pub(crate) fn log_workspace_open(ws: &semola_workspace::Workspace, source: &str) {
     let settings = ws.settings.as_object().map_or(0, |m| m.len());
@@ -110,20 +110,22 @@ pub async fn open_workspace(
     source: Option<String>,
 ) -> Result<semola_workspace::Workspace, IpcError> {
     let file = state.scope.check_workspace(std::path::Path::new(&path))?;
-    // Read first, so a broken file leaves the current folders alone.
+    let turn = open.begin();
+    // Read first, so a broken file leaves the current folders alone. A folder on a slow drive may
+    // take long: what the user opens in the meantime stays.
     let text = std::fs::read_to_string(&file).map_err(|e| IpcError::from_io(&e, &file))?;
-    semola_workspace::parse_workspace(&file, &text)?;
-    open.touch();
-    state.scope.clear_roots();
-    let ws = semola_workspace::read_workspace(&state.scope, &file)?;
-    open.replace(&state.data_dir.path, |project| {
-        *project = Project::of_workspace(&ws)
-    });
+    let ws = semola_workspace::parse_workspace(&file, &text)?;
+    if !open.open(&state.data_dir.path, &state.scope, turn, &ws) {
+        return Err(IpcError::new(
+            IpcErrorCode::Internal,
+            "another project was opened in the meantime",
+        ));
+    }
     log_workspace_open(&ws, source.as_deref().unwrap_or("dialog"));
     Ok(ws)
 }
 
-/// Writes a workspace file in scope; its folders must be the open ones (`workspace.save`).
+/// Writes a workspace file the user chose; its folders must be the open ones (`workspace.save`).
 #[tauri::command]
 pub async fn save_workspace(
     state: State<'_, Session>,
@@ -133,12 +135,17 @@ pub async fn save_workspace(
 ) -> Result<(), IpcError> {
     let started = std::time::Instant::now();
     let turn = open.turn();
-    let result =
-        semola_workspace::write_workspace(&state.scope, std::path::Path::new(&path), &json);
-    if let (Ok(()), Ok(file)) = (&result, state.scope.check(std::path::Path::new(&path))) {
-        // Saved under this name: from now on it is the open workspace.
-        open.saved_as(&state.data_dir.path, turn, file.display().to_string());
-    }
+    let result = state
+        .scope
+        .check_workspace(std::path::Path::new(&path))
+        .and_then(|file| {
+            semola_workspace::write_workspace(&state.scope, &file, &json)?;
+            // Now that it exists, the disk may write its name in another form.
+            let file = std::fs::canonicalize(&file).unwrap_or(file);
+            state.scope.choose_workspace(&file);
+            open.saved(&state.data_dir.path, turn, project_in(&file)?);
+            Ok(())
+        });
     let mut fields = file_event_fields(&path, started, result.as_ref().err());
     let folders = json
         .get("folders")

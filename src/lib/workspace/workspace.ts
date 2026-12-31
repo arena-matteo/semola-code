@@ -161,10 +161,14 @@ export function createWorkspaceStore(
     path: string,
     source: "dialog" | "reload" = "dialog",
   ): Promise<WorkspaceOutcome> {
+    const from = project;
+    const before = current().file;
     try {
       apply(await io.openWorkspace(path, source));
       return "done";
     } catch (e) {
+      // Another project was opened while this one was read: the back end refused it.
+      if (project !== from || current().file !== before) return "cancelled";
       return fail(e);
     }
   }

@@ -83,19 +83,28 @@ impl Scope {
         }
     }
 
-    /// Whether a canonical path is [`RECENT_FILE`]: in any case of the letters, and with the name
-    /// of a stream after it on Windows, as the file systems take them for the same file.
-    pub fn is_protected(&self, canonical: &Path) -> bool {
-        let name = canonical.file_name().and_then(|n| n.to_str());
-        canonical.parent() == Some(self.data_dir.as_path())
-            && name.is_some_and(|name| {
-                let name = if cfg!(windows) {
-                    name.split(':').next().unwrap_or(name)
-                } else {
-                    name
-                };
-                name.eq_ignore_ascii_case(RECENT_FILE)
-            })
+    /// Whether a path is [`RECENT_FILE`], however it is written. A file that exists is asked to the
+    /// disk; for the others the name is compared without letter case, and without what a file system
+    /// may ignore or drop (accents, invisible characters, a stream after it on Windows).
+    pub fn is_protected(&self, path: &Path) -> bool {
+        let place = fs::canonicalize(path).unwrap_or_else(|_| path.to_path_buf());
+        [place.as_path(), path].iter().any(|path| {
+            let name = path.file_name().unwrap_or_default().to_string_lossy();
+            let name = if cfg!(windows) {
+                name.split(':').next().unwrap_or(&name)
+            } else {
+                &name
+            };
+            let plain: String = name
+                .chars()
+                .filter(|c| c.is_alphanumeric() || *c == '.')
+                .flat_map(char::to_uppercase)
+                .collect();
+            path.parent() == Some(self.data_dir.as_path())
+                && plain
+                    .trim_end_matches('.')
+                    .eq_ignore_ascii_case(RECENT_FILE)
+        })
     }
 
     /// Removes a root folder; true when it was one. Files opened from it stay reachable. A link is
@@ -331,5 +340,30 @@ mod tests {
         scope.clear_roots();
         assert!(scope.check_workspace(&files[0]).is_ok());
         assert!(scope.check_workspace(&files[1]).is_err());
+    }
+
+    #[test]
+    fn the_last_project_is_protected_in_every_spelling() {
+        let tmp = TempDir::new("scope-spelling");
+        let scope = scope_with(&tmp, &[]);
+        let data = canonical(&tmp.path().join("data")).unwrap();
+        let names = [
+            "recent.json",
+            "RECENT.JSON",
+            "recent.j\u{17f}on",
+            "re\u{200b}cent.json",
+            "recent.json.",
+        ];
+        // Before the file exists, and after.
+        for _ in 0..2 {
+            for name in names {
+                assert!(scope.is_protected(&data.join(name)), "{name:?}");
+                assert!(scope.check(&data.join(name)).is_err(), "{name:?}");
+            }
+            fs::write(data.join(RECENT_FILE), "{}").unwrap();
+        }
+        for name in ["recent2.json", "settings.json", "state/recent.json"] {
+            assert!(!scope.is_protected(&data.join(name)), "{name}");
+        }
     }
 }

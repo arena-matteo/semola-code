@@ -122,6 +122,28 @@ describe("a save that ends after another project was opened", () => {
   });
 });
 
+describe("a workspace read too late", () => {
+  it("leaves the folder opened in the meantime, with no error", async () => {
+    let refuse = () => {};
+    let slow = false;
+    const ipc = {
+      openFolder: async () => "/b",
+      openWorkspace: (path: string) =>
+        slow
+          ? new Promise((_, reject) => (refuse = () => reject({ code: "Internal", message: "x" })))
+          : Promise.resolve({ path, folders: [], settings: null, raw: {} }),
+    } as unknown as WorkspaceIpc;
+    const workspace = createWorkspaceStore({ ipc });
+    await workspace.openPath("/w.semola-workspace");
+    slow = true;
+    const reloading = workspace.reloadIfOpen("/w.semola-workspace");
+    await workspace.openFolder();
+    refuse();
+    await reloading;
+    expect(workspace.state()).toMatchObject({ file: null, error: null, folders: [{ path: "/b" }] });
+  });
+});
+
 describe("a save that ends after Save Workspace As", () => {
   it("leaves the new file open", async () => {
     for (const fails of [false, true]) {

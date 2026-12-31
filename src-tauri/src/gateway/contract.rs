@@ -277,6 +277,11 @@ fn contract_every_command_answers_with_its_declared_type() {
         json!({ "path": ws, "source": "dialog" }),
         IpcErrorCode::OutOfScope,
     );
+    h.err(
+        "save_workspace",
+        json!({ "path": ws, "json": { "folders": [] } }),
+        IpcErrorCode::OutOfScope,
+    );
     let session = h.webview.state::<Session>();
     assert!(session.scope.roots().is_empty());
     session.scope.choose_workspace(std::path::Path::new(&ws));
@@ -326,6 +331,8 @@ fn contract_every_command_answers_with_its_declared_type() {
         "save_workspace",
         json!({ "path": ws, "json": { "folders": [{ "path": root }] } }),
     );
+    let again: WireStartupWorkspace = h.ok("get_startup_workspace", json!({}));
+    assert_eq!(again.workspace.unwrap().path, ws);
     // Watching: the workspace folder and a file in scope; a path outside is ignored.
     let a_file = h.data.join("a.txt").display().to_string();
     let watched: semola_watch::WatchSummary = h.ok(

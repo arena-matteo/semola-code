@@ -37,15 +37,34 @@ impl Project {
         self.file.is_some() || !self.folders.is_empty()
     }
 
-    /// A folder the user chose joins the project.
+    /// A folder the user chose joins the project. With a workspace file nothing changes until the
+    /// file is saved: what is remembered is what the file lists (see [`project_in`]).
     pub fn add_folder(&mut self, folder: &str) {
-        if !self.folders.iter().any(|f| f == folder) {
+        if self.file.is_none() && !self.folders.iter().any(|f| f == folder) {
             self.folders.push(folder.to_string());
         }
     }
 
     pub fn remove_folder(&mut self, folder: &str) {
-        self.folders.retain(|f| f != folder);
+        if self.file.is_none() {
+            self.folders.retain(|f| f != folder);
+        }
+    }
+}
+
+/// The project of a workspace file just written: the folders it lists now.
+pub fn project_in(file: &Path) -> Result<Project, IpcError> {
+    let text = fs::read_to_string(file).map_err(|e| IpcError::from_io(&e, file))?;
+    Ok(Project::of_workspace(&parse_workspace(file, &text)?))
+}
+
+impl Workspace {
+    /// Makes its folders reachable, as the user chose the file. It does not touch the disk.
+    pub fn grant(&self, scope: &Scope) {
+        scope.choose_workspace(Path::new(&self.path));
+        for folder in self.folders.iter().filter(|f| f.exists) {
+            scope.add_resolved_root(PathBuf::from(&folder.path));
+        }
     }
 }
 
@@ -133,15 +152,27 @@ fn leads_to_itself(step: &Path) -> bool {
 /// form.
 fn same_place(remembered: &str) -> Result<PathBuf, IpcError> {
     let path = Path::new(remembered);
+    let mut all_seen = true;
     for step in path.ancestors() {
         // The root (`/`, a drive, a share) is no link, and on Windows it may not be asked.
         if step.parent().is_none() {
             continue;
         }
-        let meta = fs::symlink_metadata(step).map_err(|e| IpcError::from_io(&e, path))?;
+        let meta = match fs::symlink_metadata(step) {
+            Ok(meta) => meta,
+            // A folder above the project that the user may cross but not ask (a company share).
+            Err(e) if e.kind() == io::ErrorKind::PermissionDenied && step != path => {
+                all_seen = false;
+                continue;
+            }
+            Err(e) => return Err(IpcError::from_io(&e, path)),
+        };
         if meta.is_symlink() && !leads_to_itself(step) {
             return Err(elsewhere(path));
         }
+    }
+    if !all_seen && !leads_to_itself(path) {
+        return Err(elsewhere(path));
     }
     fs::canonicalize(path).map_err(|e| IpcError::from_io(&e, path))
 }
@@ -202,10 +233,7 @@ impl Reopened {
     /// Makes the project reachable, as when the user chose it. It does not touch the disk.
     pub fn grant(&self, scope: &Scope) {
         if let Some(workspace) = &self.workspace {
-            scope.choose_workspace(Path::new(&workspace.path));
-            for folder in workspace.folders.iter().filter(|f| f.exists) {
-                scope.add_resolved_root(PathBuf::from(&folder.path));
-            }
+            workspace.grant(scope);
         }
         for folder in &self.folders {
             scope.add_resolved_root(PathBuf::from(folder));
@@ -277,7 +305,11 @@ mod tests {
         assert_eq!(project.folders, ["/b"]);
         project.remove_folder("/b");
         assert!(!project.is_open());
-        assert!(of_file("/w.semola-workspace".into(), &[]).is_open());
+        // A workspace file keeps its own list.
+        let mut named = of_file("/w.semola-workspace".into(), &[&"/a".to_string()]);
+        named.add_folder("/b");
+        named.remove_folder("/a");
+        assert!(named.is_open() && named.folders == ["/a"]);
     }
 
     #[test]
@@ -380,7 +412,7 @@ mod tests {
             find_project(&untitled(&[&a.to_uppercase()]))
                 .unwrap()
                 .folders,
-            [a.clone()]
+            std::slice::from_ref(&a)
         );
         fs::remove_dir(&a).unwrap();
         let plain = |p: &str| p.trim_start_matches(r"\\?\").to_string();

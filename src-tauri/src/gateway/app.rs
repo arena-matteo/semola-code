@@ -1,6 +1,6 @@
 //! App information and the command line's files and workspace, handed out once.
 
-use super::project::{project_at_start, OpenProject};
+use super::project::{project_at_start, project_shown_again, OpenProject};
 use semola_core::data_dir::Resolved;
 use semola_core::ipc_error::{IpcError, IpcErrorCode};
 use semola_core::scope::Scope;
@@ -154,8 +154,8 @@ pub fn startup_workspace(
     out
 }
 
-/// The workspace to show at start, once (later calls get an empty answer): the one the command line
-/// named, else the last project (m1-layout-persistence, THINK decisions 10 and 11). On a thread of
+/// The workspace to show at start (later calls, of a page loaded again, get the open one): the one
+/// the command line named, else the last project (m1-layout-persistence, THINK decisions 10 and 11). On a thread of
 /// its own, so that a drive that does not answer holds neither the window nor the other commands.
 #[tauri::command]
 pub async fn get_startup_workspace<R: Runtime>(
@@ -163,21 +163,20 @@ pub async fn get_startup_workspace<R: Runtime>(
 ) -> Result<StartupWorkspace, IpcError> {
     let search = tauri::async_runtime::spawn_blocking(move || {
         let state = app.state::<Session>();
-        let named = app
-            .state::<StartupHandout>()
-            .workspace
-            .lock()
-            .unwrap_or_else(|e| e.into_inner())
-            .take();
-        named.map_or_else(StartupWorkspace::default, |named| {
-            project_at_start(
+        let open = app.state::<OpenProject>();
+        let handout = app.state::<StartupHandout>();
+        // Held while the project is looked for: a page loaded again meanwhile waits for it.
+        let mut named = handout.workspace.lock().unwrap_or_else(|e| e.into_inner());
+        match named.take() {
+            Some(named) => project_at_start(
                 &state.data_dir.path,
                 &state.scope,
-                &app.state::<OpenProject>(),
+                &open,
                 &state.startup,
                 named,
-            )
-        })
+            ),
+            None => project_shown_again(&state.scope, &open),
+        }
     });
     search
         .await
