@@ -53,7 +53,10 @@ export function convertText(kind: ConvertKind, text: string, options: ConvertOpt
   if (kind === "base64Decode" || kind === "urlDecode") {
     if (kind === "urlDecode") {
       const decoded = decodeUrl(text);
-      return decoded.ok ? textOutcome(decoded.value) : { kind: "error", error: decoded.error };
+      if (!decoded.ok) return { kind: "error", error: decoded.error };
+      // As for Base64: a NUL marks bytes that are not text.
+      if (!decoded.value.includes("\0")) return textOutcome(decoded.value);
+      return { kind: "bytes", bytes: new TextEncoder().encode(decoded.value) };
     }
     const bytes = base64ToBytes(text, options.strict);
     if (!bytes.ok) return { kind: "error", error: bytes.error };

@@ -349,6 +349,15 @@ describe("bytes that are not text", () => {
     expect(text()).toBe("AA0BAg==");
   });
 
+  it("so are the bytes with a NUL of a URL", async () => {
+    await open("a%00%0D%01");
+    void commands.run("editor.action.urlDecode", "palette");
+    await settle();
+    expect(dialog()!.textContent).toContain("61 00 0d 01");
+    await answer("cancel");
+    expect(text()).toBe("a%00%0D%01");
+  });
+
   it("no shortcut works behind the question", async () => {
     await open("other", {}, "/w/b.txt");
     await decode();
@@ -380,6 +389,7 @@ describe("bytes that are not text", () => {
     await settle();
     expect(outcome()).toMatchObject({ outcome: "cancelled" });
     expect(target.querySelectorAll('[role="alertdialog"]')).toHaveLength(1);
+    expect(focused()).toBe("hex");
     await answer("cancel");
     expect(logged.filter(([name]) => name === "convert.run")).toHaveLength(2);
     expect(dialog()).toBeNull();
@@ -556,6 +566,38 @@ describe("context menu of the editor", () => {
     expect(outside.defaultPrevented).toBe(true);
     expect(items()).toEqual([]);
     expect(document.activeElement).toBe(q(".cm-content"));
+  });
+
+  it("moves the cursor to the click, also on an empty last line, not inside a selection", async () => {
+    await open("a\nb\n");
+    // CodeMirror gives no precise place there.
+    const place = vi.spyOn(view(), "posAtCoords");
+    place.mockImplementation(((_at: unknown, precise = true) => (precise ? null : 4)) as never);
+    select([0, 1]);
+    await rightClick();
+    expect(view().state.selection.main).toMatchObject({ from: 4, to: 4 });
+    q(".backdrop")!.dispatchEvent(new MouseEvent("mousedown", { bubbles: true }));
+    await settle();
+    select([2, 4]);
+    await rightClick();
+    expect(view().state.selection.main).toMatchObject({ from: 2, to: 4 });
+  });
+
+  it("no shortcut works behind the menu", async () => {
+    await open("foo");
+    const shown = docs.current()!.id;
+    await openMenu();
+    const press = () =>
+      window.dispatchEvent(new KeyboardEvent("keydown", { key: "n", ctrlKey: true }));
+    press();
+    await settle();
+    expect(docs.current()!.id).toBe(shown);
+    expect(items()).toHaveLength(9);
+    q(".backdrop")!.dispatchEvent(new MouseEvent("mousedown", { bubbles: true }));
+    await settle();
+    press();
+    await settle();
+    expect(docs.current()!.id).not.toBe(shown);
   });
 
   it("says which key to use when the system refuses the clipboard", async () => {

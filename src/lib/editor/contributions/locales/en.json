@@ -173,7 +173,7 @@
   "convert.error.surrogate": "Not converted: line {line}, column {column} has half a character (a lone surrogate).",
   "convert.error.percent": "Not converted: at line {line}, column {column} the % is not followed by two hexadecimal digits.",
   "convert.error.utf8": "Not converted: the text at line {line}, column {column} does not decode to valid UTF-8.",
-  "convert.error.binary": "Not converted: the Base64 text at line {line}, column {column} holds bytes that are not text. Select it alone to save them.",
+  "convert.error.binary": "Not converted: the text at line {line}, column {column} holds bytes that are not text. Select it alone to save them.",
   "convert.cancel": "Cancel",
   "convert.bytes.title": "The result is not text",
   "convert.bytes.message": "Decoding gives bytes that are not UTF-8 text ({n} in all), so the document stays as it is. They begin with: {hex}",

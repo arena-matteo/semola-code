@@ -173,7 +173,7 @@
   "convert.error.surrogate": "Non convertito: alla riga {line}, colonna {column} c'è un carattere a metà (un surrogato isolato).",
   "convert.error.percent": "Non convertito: alla riga {line}, colonna {column} il % non è seguito da due cifre esadecimali.",
   "convert.error.utf8": "Non convertito: il testo alla riga {line}, colonna {column} non dà un UTF-8 valido.",
-  "convert.error.binary": "Non convertito: il testo Base64 alla riga {line}, colonna {column} contiene byte che non sono testo. Selezionalo da solo per salvarli.",
+  "convert.error.binary": "Non convertito: il testo alla riga {line}, colonna {column} contiene byte che non sono testo. Selezionalo da solo per salvarli.",
   "convert.cancel": "Annulla",
   "convert.bytes.title": "Il risultato non è testo",
   "convert.bytes.message": "La decodifica dà byte che non sono testo UTF-8 ({n} in tutto), quindi il documento resta com'è. Iniziano con: {hex}",

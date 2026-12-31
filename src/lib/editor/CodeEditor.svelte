@@ -143,11 +143,11 @@
     if (!view || !onmenu || !view.contentDOM.contains(event.target as Node)) return;
     event.preventDefault();
     // Outside the selection the click moves the cursor, as in any editor.
-    const at = view.posAtCoords({ x: event.clientX, y: event.clientY });
+    const at = view.posAtCoords({ x: event.clientX, y: event.clientY }, false);
     const within = view.state.selection.ranges.some(
-      (range) => at !== null && !range.empty && range.from <= at && at <= range.to,
+      (range) => !range.empty && range.from <= at && at <= range.to,
     );
-    if (at !== null && !within) view.dispatch({ selection: { anchor: at } });
+    if (!within) view.dispatch({ selection: { anchor: at } });
     onmenu(event.clientX, event.clientY);
   }
 

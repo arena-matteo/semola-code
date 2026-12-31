@@ -1319,8 +1319,8 @@
     // Bound keys never reach the webview's own handling (e.g. Ctrl+S, Ctrl+O), even when the
     // command cannot run right now.
     event.preventDefault();
-    // A question is answered first: a command could show another document behind it.
-    if (question) return;
+    // A question is answered, and the menu closed, first: a command acts on what is under them.
+    if (question || editorMenu) return;
     const target = event.target instanceof Element ? event.target : null;
     if (isOffInTerminal(command, mac) && target?.closest(".terminal, .terminal-tabs")) return;
     void commands.run(command, "keyboard");
@@ -1713,13 +1713,15 @@
     />
   {/if}
   {#if question}
-    <QuestionDialog
-      title={question.title}
-      message={question.message}
-      buttons={question.buttons}
-      cancelId={question.cancelId}
-      onanswer={question.onanswer}
-    />
+    {#key question}
+      <QuestionDialog
+        title={question.title}
+        message={question.message}
+        buttons={question.buttons}
+        cancelId={question.cancelId}
+        onanswer={question.onanswer}
+      />
+    {/key}
   {/if}
   {#if pick}
     <!-- A new pick (the encoding after the action) starts with an empty box. -->
