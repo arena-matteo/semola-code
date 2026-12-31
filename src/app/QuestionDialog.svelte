@@ -42,7 +42,7 @@
 </script>
 
 <!-- svelte-ignore a11y_no_static_element_interactions -->
-<div class="backdrop" onmousedown={() => onanswer(cancelId)}></div>
+<div class="backdrop" onmousedown={(e) => (e.preventDefault(), onanswer(cancelId))}></div>
 <div
   class="question"
   role="alertdialog"

@@ -111,7 +111,7 @@
 </script>
 
 <!-- svelte-ignore a11y_no_static_element_interactions -->
-<div class="backdrop" onmousedown={oncancel}></div>
+<div class="backdrop" onmousedown={(e) => (e.preventDefault(), oncancel())}></div>
 <div class="quick-pick" role="dialog" aria-label={title}>
   <input
     bind:this={input}
