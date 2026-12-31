@@ -270,20 +270,19 @@
   const sidebarTitle = $derived(
     t("toggle.sidebar", { keys: keys("workbench.action.toggleSidebarVisibility") }),
   );
-  // What the explorer offers with nothing open, each with its key (m1-remember-session, THINK 17).
-  const explorerStart = $derived.by(() => {
+  // What the empty explorer and Welcome offer, each with its key (m1-remember-session, THINK 17 and
+  // the owner's check).
+  const startItems = $derived.by(() => {
     const item = (id: CommandId, label: string, run = () => void commands.run(id, "button")) => ({
       id,
       label,
       keys: keys(id),
       run,
     });
-    const folders = (id: "openFolder" | "addFolder" | "openWorkspace") => () =>
-      void explorerCommand(id);
     return [
-      item("workbench.action.files.openFolder", t("explorer.openFolder"), folders("openFolder")),
-      item("workbench.action.addRootFolder", t("explorer.addFolder"), folders("addFolder")),
-      item("workbench.action.openWorkspace", t("explorer.openWorkspace"), folders("openWorkspace")),
+      item("workbench.action.files.openFolder", t("explorer.openFolder"), () => {
+        void explorerCommand("openFolder");
+      }),
       item("workbench.action.files.openFile", t("explorer.start.openFile")),
       item("workbench.action.files.newUntitledFile", t("explorer.start.newFile")),
       item(SHOW_COMMANDS, t("explorer.start.commands")),
@@ -1432,7 +1431,7 @@
             showHidden={explorerOptions.showHidden}
             colorNames={explorerOptions.colorNames}
             icons={explorerOptions.icons}
-            start={explorerStart}
+            start={startItems}
             onopen={(path, preview) => void openFromExplorer(path, preview)}
             oncommand={(id, path) => void explorerCommand(id, path)}
           />
@@ -1465,10 +1464,9 @@
         {info}
         {error}
         {docs}
-        openKeys={keys("workbench.action.files.openFile")}
+        start={startItems}
         newKeys={keys("workbench.action.files.newUntitledFile")}
         onnew={() => void commands.run("workbench.action.files.newUntitledFile", "button")}
-        onopen={() => void commands.run("workbench.action.files.openFile", "button")}
         ondismiss={() => documents.dismissError()}
         onchange={(update) => {
           onchange(update);

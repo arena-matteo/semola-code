@@ -40,6 +40,8 @@ function fixture() {
       dir("/a/.git", { hidden: true }),
       dir("/a/link-dir", { kind: "symlink", target: "dir" }),
       file("/a/.env", { hidden: true }),
+      // Never in the rows, also with the hidden files shown.
+      file("/a/.DS_Store", { hidden: true }),
       file("/a/readme.md"),
       file("/a/out", { kind: "symlink", target: "outside" }),
       file("/a/to-file", { kind: "symlink", target: "file" }),

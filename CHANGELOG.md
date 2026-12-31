@@ -12,7 +12,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The app as it was left (m1-remember-session, UI-02).
   - The window opens with the size, the place and the maximized state it had, never larger than its screen nor on a screen that is not connected (under Wayland the place is the system's choice).
   - The terminals come back with name, order and folder, each with a new shell that starts when its tab is shown; the epoch converter with its fields, unit and zone.
-  - The empty explorer shows what can be done and its key, with Open File, New File and All Commands too; new icons for Refresh and Collapse All.
+  - The empty explorer and Welcome show what can be done and its key: Open Folder, Open File, New File and All Commands; the explorer no longer lists `.DS_Store`; new icons for Refresh and Collapse All.
   - New back-end commands `read_session` and `write_session`; data files `window.json`, out of reach of the front end, and `session.json`.
   - Log events `window.restore`, `session.read`, `session.write` and `session.restore`, without names, folders or values.
 - The last project and the layout at start (m1-layout-persistence, UI-02 and the first part of ED-12).

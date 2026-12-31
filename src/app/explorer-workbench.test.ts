@@ -101,6 +101,7 @@ function render() {
     calls.push([cmd, args]);
     switch (cmd) {
       case "pick_folder":
+      case "open_folder":
       case "pick_workspace_file":
         return picks.shift() ?? null;
       case "list_dir": {
@@ -226,12 +227,8 @@ describe("explorer in the workbench", () => {
   it("empty state, Add Folder, a single folder opens expanded, folders first", async () => {
     render();
     expect(q(".explorer .empty")!.textContent).toContain("No folder open.");
-    const [open, add, openWs] = [...q(".explorer .empty")!.querySelectorAll("button")];
-    expect(open!.textContent).toBe("Open Folder… Ctrl+Shift+O");
-    expect(add!.textContent!.trim()).toBe("Add Folder…");
-    expect(openWs!.textContent!.trim()).toBe("Open Workspace…");
     picks.push("/p");
-    add!.click();
+    q('.explorer .actions button[aria-label="Add Folder…"]')!.click();
     await settle();
     expect(calls[0]).toEqual(["pick_folder", { title: "Add Folder to Workspace" }]);
     expect(rowNames()).toEqual(["p", "  src", "  .git", "  .env", "  a.txt", "  b.txt", "  out"]);
@@ -589,36 +586,45 @@ describe("explorer in the workbench", () => {
     });
   });
 
-  it("with nothing open shows what can be done, each with its key", async () => {
+  it("with nothing open the explorer and Welcome show what can be done, with its key", async () => {
     render();
-    const items = () =>
-      [...q(".explorer .empty")!.querySelectorAll("button")].map((button) => [
+    const places = [".explorer .empty", "#editor-panel-welcome"];
+    for (const place of places) {
+      const items = [...q(place)!.querySelectorAll("button")].map((button) => [
         button.querySelector("span")!.textContent,
-        button.querySelector("kbd")?.textContent ?? "",
+        button.querySelector("kbd")!.textContent,
       ]);
-    expect(items()).toEqual([
-      ["Open Folder…", "Ctrl+Shift+O"],
-      ["Add Folder…", ""],
-      ["Open Workspace…", ""],
-      ["Open File…", "Ctrl+O"],
-      ["New File", "Ctrl+N"],
-      ["All Commands…", "Ctrl+Shift+P"],
-    ]);
+      expect(items, place).toEqual([
+        ["Open Folder…", "Ctrl+Shift+O"],
+        ["Open File…", "Ctrl+O"],
+        ["New File", "Ctrl+N"],
+        ["All Commands…", "Ctrl+Shift+P"],
+      ]);
+    }
     const ran: string[] = [];
     const run = commands.run.bind(commands);
     commands.run = (id, source) => {
       ran.push(`${id} ${source}`);
       return run(id, source);
     };
-    const click = (id: string) => q(`.explorer .empty [data-start="${id}"]`)!.click();
-    click("workbench.action.files.newUntitledFile");
-    click("workbench.action.showCommands");
+    const click = (place: string, id: string) => q(`${place} [data-start="${id}"]`)!.click();
+    for (const place of places) click(place, "workbench.action.showCommands");
+    click(places[0], "workbench.action.files.newUntitledFile");
     await settle();
     expect(ran).toEqual([
-      "workbench.action.files.newUntitledFile button",
       "workbench.action.showCommands button",
+      "workbench.action.showCommands button",
+      "workbench.action.files.newUntitledFile button",
     ]);
     expect(docs.current()?.path).toBe("");
+  });
+
+  it("Open Folder in Welcome opens the folder in the explorer", async () => {
+    render();
+    picks.push("/p");
+    q('#editor-panel-welcome [data-start="workbench.action.files.openFolder"]')!.click();
+    await settle();
+    expect(workspace.state().folders.map((folder) => folder.path)).toEqual(["/p"]);
   });
 
   it("the active file is revealed when its folder is listed; texts in Italian", async () => {

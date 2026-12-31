@@ -23,11 +23,11 @@
     info: AppInfo | null;
     error: string | null;
     docs: DocumentsState;
-    openKeys: string;
+    /** What Welcome offers, each with its key (m1-remember-session). */
+    start: readonly { id: string; label: string; keys: string; run: () => void }[];
     /** The shortcut of New Untitled File (m1-untitled-files). */
     newKeys: string;
     onnew: () => void;
-    onopen: () => void;
     ondismiss: () => void;
     onchange: (update: ViewUpdate) => void;
     oncursor: (cursor: Cursor) => void;
@@ -55,10 +55,9 @@
     info,
     error,
     docs,
-    openKeys,
+    start,
     newKeys,
     onnew,
-    onopen,
     ondismiss,
     onchange,
     oncursor,
@@ -265,15 +264,14 @@
       aria-labelledby="editor-tab-welcome"
     >
       <h1>{t("app.title")}</h1>
-      <p>{t("editor.welcome.body", { keys: openKeys })}</p>
-      <p class="start">
-        <button type="button" class="new-file" onclick={onnew}>
-          {t("editor.newFile", { keys: newKeys })}
-        </button>
-        <button type="button" class="open" onclick={onopen}>
-          {t("editor.open", { keys: openKeys })}
-        </button>
-      </p>
+      <div class="start">
+        {#each start as item (item.id)}
+          <button type="button" data-start={item.id} onclick={item.run}>
+            <span>{item.label}</span>
+            {#if item.keys}<kbd>{item.keys}</kbd>{/if}
+          </button>
+        {/each}
+      </div>
       <!-- Data-directory notice; the status bar shows the short form. -->
       {#if info}
         <p class="data-dir">{t("status.dataDir", { path: info.dataDir })}</p>
@@ -375,8 +373,7 @@
     font-variant-numeric: tabular-nums;
   }
   .banner button,
-  .new-file,
-  .open {
+  .start button {
     padding: 3px 12px;
     border: 1px solid var(--wb-border);
     border-radius: 6px;
@@ -385,8 +382,7 @@
     font: inherit;
     cursor: pointer;
   }
-  .new-file:focus-visible,
-  .open:focus-visible,
+  .start button:focus-visible,
   .banner button:focus-visible {
     outline: 2px solid var(--wb-accent);
     outline-offset: 1px;
@@ -405,9 +401,25 @@
   }
   .start {
     display: flex;
-    flex-wrap: wrap;
-    justify-content: center;
+    flex-direction: column;
     gap: 8px;
+    width: 280px;
+    max-width: 100%;
+    margin: 0.5rem auto 1rem;
+  }
+  .start button {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 2px 8px;
+    padding: 5px 12px;
+    text-align: start;
+  }
+  .start kbd {
+    font: inherit;
+    font-size: 11px;
+    opacity: 0.8;
   }
   .data-dir {
     color: var(--wb-editor-muted);
