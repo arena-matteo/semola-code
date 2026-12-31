@@ -26,7 +26,7 @@
   import { documents } from "./lib/editor/documents";
   import { openStartupFiles, openStartupWorkspace } from "./app/startup";
   import { workspace } from "./lib/workspace/workspace";
-  import { createLayoutKeeper } from "./app/layout/keeper";
+  import { createLayoutKeeper, type LayoutKeeper } from "./app/layout/keeper";
   import { layout } from "./app/layout/store";
   import { createSessionKeeper } from "./app/session.svelte";
   import {
@@ -58,6 +58,8 @@
 
   // The terminals and the epoch converter as they were left (m1-remember-session).
   const session = createSessionKeeper();
+  let keeper: LayoutKeeper | null = null;
+  const layoutShown = async () => keeper?.shown();
 
   onMount(() => {
     // Applied before the settings arrive (follows the system), then per ui.colorScheme.
@@ -85,7 +87,7 @@
     setActivePaletteController(palettes);
     void palettes.load();
     // The layout of each workspace (m1-layout-persistence).
-    const layoutKeeper = createLayoutKeeper({ store: layout, workspace });
+    const layoutKeeper = (keeper = createLayoutKeeper({ store: layout, workspace }));
     const settings = createSettingsStore(realSettingsIo);
     setActiveSettingsStore(settings);
     // Suggestions while typing, per language (m1-autocomplete-basic).
@@ -158,7 +160,7 @@
   });
 </script>
 
-<Workbench {info} {error} {startup} {session} />
+<Workbench {info} {error} {startup} {session} {layoutShown} />
 
 <style>
   :global(html, body) {

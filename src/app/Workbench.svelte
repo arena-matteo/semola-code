@@ -158,6 +158,8 @@
     /** Settles once the command line's folders and files are open (App); the terminal waits for
      * it, so it starts in their folder. */
     startup?: Promise<unknown>;
+    /** Done when the layout remembered for the open project is shown (m1-layout-persistence). */
+    layoutShown?: () => Promise<void>;
     /** What is remembered of the last use (m1-remember-session); tests may leave it out. */
     session?: Pick<SessionKeeper, "takeTerminals" | "followTerminals"> | null;
     /** Injected in tests; the app uses its single layout store, the activity log and the real platform. */
@@ -218,6 +220,7 @@
     titleBarStyle = appTitleBarStyle,
     titleBarNext = appTitleBarNext,
     startup = Promise.resolve(),
+    layoutShown = async () => undefined,
     session = null,
   }: Props = $props();
   const customTitleBar = $derived($titleBarStyle === "custom");
@@ -291,7 +294,10 @@
   });
   /** From Welcome the explorer may be out of sight: it shows the folder, or why it did not open. */
   async function openFolderInView() {
-    if ((await workspace.openFolder()) !== "cancelled") actions.showView("explorer", "button");
+    if ((await workspace.openFolder()) === "cancelled") return;
+    // After the layout remembered for that folder, which may have it hidden.
+    await layoutShown().catch(() => undefined);
+    actions.showView("explorer", "button");
   }
   const panelTitle = $derived(t("toggle.panel", { keys: keys("workbench.action.togglePanel") }));
 
