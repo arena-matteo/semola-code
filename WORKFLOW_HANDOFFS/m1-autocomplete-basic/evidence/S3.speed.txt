@@ -1,0 +1,21 @@
+m1-autocomplete-basic, step S3: times and sizes (THINK 6 and 9), 2026-12-30, on the owner's Mac.
+
+One request for suggestions at the end of a generated file, 21 requests each (Vitest, jsdom, the real
+sources and grammars; the drawing of the list is not included). 'next key' is the narrowing of the open list.
+
+python: 1.0 MB, 1955 suggestions; request: first 18.5 ms, median 4.1 ms, longest 18.5 ms; next key 1.4 ms
+sql: 1.0 MB, 1866 suggestions; request: first 6.8 ms, median 4.5 ms, longest 14.3 ms; next key 1.4 ms
+json: 1.0 MB, 2872 suggestions; request: first 4.2 ms, median 3.6 ms, longest 4.7 ms; next key 1.8 ms
+xml: 1.0 MB, 117 suggestions; request: first 3.8 ms, median 0.5 ms, longest 3.8 ms; next key 0.4 ms
+css: 1.0 MB, 2297 suggestions; request: first 8.6 ms, median 3.8 ms, longest 8.6 ms; next key 1.6 ms
+
+First script of the build (vite build), before (env/dev d079cc3) and after:
+  before: 1033750 bytes, 297044 with gzip
+  after:  1047001 bytes, 301005 with gzip (+1.3 %)
+The sources (20 kB) and @codemirror/autocomplete are chunks of their own, loaded with the first document;
+each keyword list is one too, loaded with its language.
+
+After the corrections of review round 1 (step S4), 21 requests each:
+1 MB, normal lines (python): median 5.0 ms, longest 26.1 ms
+5 MB on one line (javascript): median 5.6 ms, longest 13.0 ms
+(before them, the review measured about 300 ms on the 5 MB line)

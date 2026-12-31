@@ -36,6 +36,7 @@
   import { COLOR_TEXT_SETTING, setColorText } from "./lib/terminal/options.svelte";
   import { setWatchExclude, WATCH_EXCLUDE_SETTING } from "./app/watch";
   import { associations, ASSOCIATIONS_SETTING, learning, LEARNING_SETTING } from "./lib/languages";
+  import { setCompletionSettings } from "./lib/editor/completion-options";
   import { SAVE_FORMAT_SETTING, suggestSaveFormat } from "./lib/editor/save-format";
   import { afterNextPaint } from "./lib/ready-events";
 
@@ -78,6 +79,8 @@
     void palettes.load();
     const settings = createSettingsStore(realSettingsIo);
     setActiveSettingsStore(settings);
+    // Suggestions while typing, per language (m1-autocomplete-basic).
+    setCompletionSettings((key, language) => settings.getFor(key, language));
     const disconnect = connectSettings(settings, {
       [SCHEME_SETTING]: scheme,
       [THEME_SETTING]: { setSetting: (value) => scheme.setFamily(value) },
@@ -133,6 +136,7 @@
     return () => {
       disconnect();
       setActiveSettingsStore(null);
+      setCompletionSettings(null);
       scheme.dispose();
       setActiveThemeController(null);
       palettes.dispose();

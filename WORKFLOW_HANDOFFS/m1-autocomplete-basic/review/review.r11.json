@@ -1,0 +1,137 @@
+{
+  "record_version": "1.1",
+  "task_id": "m1-autocomplete-basic",
+  "round": 11,
+  "created_at": "2026-12-30T17:56:32Z",
+  "plan": {
+    "path": "WORKFLOW_HANDOFFS/m1-autocomplete-basic/plan.r1.approved.json",
+    "from_revision": 1
+  },
+  "reviewer": {
+    "kind": "tool",
+    "name": "/code-review high with the round files as explicit targets (Claude Code skill, forked context apart from the session that wrote the work)"
+  },
+  "compared": "The four files listed: the corrections of F61-F65 and the owner's three decisions, and their whole difference from 4ea5f85",
+  "limits": [
+    "The app was not run by the reviewer; the findings were reproduced in a mounted editor or by calling the sources."
+  ],
+  "files": [
+    {
+      "path": "README.md",
+      "sha256": "0b203bf320af275ff5c9dab171a3f80005788694148e42723edfbd4fb332b810"
+    },
+    {
+      "path": "src/app/completion-workbench.test.ts",
+      "sha256": "e79e4d06ff9a9c640f209a09210ebfadf6374eb2200f6aeb15c65d2ae7f0403a"
+    },
+    {
+      "path": "src/lib/editor/completion-sources.ts",
+      "sha256": "4733ad9edce767c4a78b1d51385f1d34232cac29e0233ccc756bbe7c4721c13b"
+    },
+    {
+      "path": "src/lib/editor/completion.test.ts",
+      "sha256": "343a7607a1c33666aa66b0cee12d468160364d9e28c8be5002ebfbdc8ea29080"
+    }
+  ],
+  "excluded": [],
+  "findings": [
+    {
+      "id": "F61",
+      "severity": "important",
+      "origin": "correction",
+      "from": "F58",
+      "path": "src/lib/editor/completion-sources.ts",
+      "status": "fixed",
+      "summary": "The editor freezes on a line that has a variable whose name holds about ten hex escapes: the pattern can read each in many ways.",
+      "check": "src/lib/editor/completion.test.ts: F61: names full of escapes"
+    },
+    {
+      "id": "F62",
+      "severity": "important",
+      "origin": "correction",
+      "from": "F2",
+      "path": "src/lib/editor/completion-sources.ts",
+      "status": "fixed",
+      "summary": "In indented Sass, and wherever the brace is on the next line, Enter after a finished nested tag writes a property (`li`, `lighting-color`).",
+      "check": "src/lib/editor/completion.test.ts: F62, F64: tags and standard values"
+    },
+    {
+      "id": "F63",
+      "severity": "important",
+      "origin": "correction",
+      "from": "F59",
+      "path": "src/lib/editor/completion-sources.ts",
+      "status": "fixed",
+      "summary": "In Less a mixin call written last in a block gets no list, and Trigger Suggest there writes a property after the name.",
+      "check": "src/lib/editor/completion.test.ts: F63: a name after a dot"
+    },
+    {
+      "id": "F64",
+      "severity": "important",
+      "origin": "correction",
+      "from": "F2",
+      "path": "src/lib/editor/completion-sources.ts",
+      "status": "fixed",
+      "summary": "Enter after the finished CSS values `dark`, `light`, `paint` or `under` writes a longer word.",
+      "check": "src/lib/editor/completion.test.ts: F62, F64: tags and standard values"
+    },
+    {
+      "id": "F65",
+      "severity": "important",
+      "origin": "correction",
+      "from": "F2",
+      "path": "src/lib/editor/completion-sources.ts",
+      "status": "fixed",
+      "summary": "In Stylus, Enter after a hex color made of letters writes a word (`#def`, `#default`).",
+      "check": "src/lib/editor/completion.test.ts: F65, F67: a hex color; and Enter is always a new line, and closes the list"
+    },
+    {
+      "id": "F66",
+      "severity": "important",
+      "origin": "correction",
+      "from": "F2",
+      "path": "src/lib/editor/contributions/locales/en.json",
+      "status": "open",
+      "summary": "The settings, in English and Italian, and the changelog still say that Enter accepts."
+    },
+    {
+      "id": "F67",
+      "severity": "important",
+      "origin": "correction",
+      "from": "F65",
+      "path": "src/lib/editor/completion-sources.ts",
+      "status": "open",
+      "summary": "A name after a # made of the letters a-f, such as #feedback, gets no list."
+    },
+    {
+      "id": "F68",
+      "severity": "important",
+      "origin": "correction",
+      "from": "F58",
+      "path": "src/lib/editor/completion-sources.ts",
+      "status": "open",
+      "summary": "In a style sheet of 10 MB or more every letter of a variable stops the editor for 200 ms or more: the whole document is read."
+    },
+    {
+      "id": "F69",
+      "severity": "important",
+      "origin": "correction",
+      "from": "F61",
+      "path": "src/lib/editor/completion-sources.ts",
+      "status": "open",
+      "summary": "The freeze of F61 is still there when an escape is followed by a Unicode space."
+    }
+  ],
+  "acceptance": null,
+  "approach_change": {
+    "summary": "Words that are finished in a style sheet are no longer added when someone finds one missing: about 860 standard values and 1,324 properties (known-css-properties) were typed whole in the five style languages, and those that left the list open, with the names of the tags, are now one set. The package's answer is used only when it is about the word before the cursor. The pattern of a name has one reading for every escape, so that its time grows with the length. Three decisions of the owner on 2026-12-30 change the design. (1) Only Tab accepts; Enter is always a new line, also with the list open or a choice made: a word can no longer be changed by going to the next line, which was the harm of F2, F14, F37, F38, F41, F43, F46-F49, F54-F57, F62, F64 and F65. This replaces 'Enter and Tab accept' of THINK 4. (2) The shortest word first, so that a choice goes on to the nearest word and one more letter asks for the longer ones, as Tab does in a shell; this replaces the order by source of THINK 2, which now decides between words of the same length and when nothing is typed. (3) With Enter out, the variables of style sheets come again while typing, from the reading of the document (`signedPlace`); the decision of round 9 is withdrawn. Three decisions of the owner on 2026-12-30 change the design. (1) Only Tab accepts; Enter is always a new line, also with the list open or a choice made: a word can no longer be changed by going to the next line, which was the harm of F2, F14, F37, F38, F41, F43, F46-F49, F54-F57, F62, F64 and F65. This replaces 'Enter and Tab accept' of THINK 4. (2) The shortest word first, so that a choice goes on to the nearest word and one more letter asks for the longer ones, as Tab does in a shell; this replaces the order by source of THINK 2, which now decides between words of the same length and when nothing is typed. (3) With Enter out, the variables of style sheets come again while typing, from the reading of the document (`signedPlace`); the decision of round 9 is withdrawn.",
+    "approved_by": "owner",
+    "findings": [
+      "F61",
+      "F62",
+      "F63",
+      "F64",
+      "F65"
+    ]
+  }
+}

@@ -1,0 +1,124 @@
+{
+  "record_version": "1.1",
+  "task_id": "m1-autocomplete-basic",
+  "round": 9,
+  "created_at": "2026-12-30T17:24:30Z",
+  "plan": {
+    "path": "WORKFLOW_HANDOFFS/m1-autocomplete-basic/plan.r1.approved.json",
+    "from_revision": 1
+  },
+  "reviewer": {
+    "kind": "tool",
+    "name": "/code-review high with the round files as explicit targets (Claude Code skill, forked context apart from the session that wrote the work)"
+  },
+  "compared": "The three files listed: the corrections of F53-F57, and their whole difference from 4ea5f85",
+  "limits": [
+    "The app was not run by the reviewer; the findings were reproduced by calling the sources."
+  ],
+  "files": [
+    {
+      "path": "README.md",
+      "sha256": "dba31dfa935215f1d5cd904ca54c2908f6957b1021354a2d899d246fdf5f1ae5"
+    },
+    {
+      "path": "src/lib/editor/completion-sources.ts",
+      "sha256": "66757012cdb178a85fb05f07552f6e357abbdd35ef6b782747ac415f80466090"
+    },
+    {
+      "path": "src/lib/editor/completion.test.ts",
+      "sha256": "cc9422f7117afd6899d7019ba32abcb81b91bc5545ff2c7f6f1f6e5f0dbfa5c1"
+    }
+  ],
+  "excluded": [],
+  "findings": [
+    {
+      "id": "F53",
+      "severity": "important",
+      "origin": "correction",
+      "from": "F48",
+      "path": "src/lib/editor/completion-sources.ts",
+      "status": "fixed",
+      "summary": "The list of CSS variables does not come after `--` or a prefix that the file has on its own, as in an HTML comment or an interpolation.",
+      "check": "src/lib/editor/completion.test.ts: F41, F51, F53-F60: offers the variables by itself"
+    },
+    {
+      "id": "F54",
+      "severity": "important",
+      "origin": "correction",
+      "from": "F48",
+      "path": "src/lib/editor/completion-sources.ts",
+      "status": "fixed",
+      "summary": "A Less or Sass variable that the file has only with a minus before it does not count as finished: Enter writes a longer one.",
+      "check": "src/lib/editor/completion.test.ts: F43, F47-F50, F54-F57: closes on a finished variable"
+    },
+    {
+      "id": "F55",
+      "severity": "important",
+      "origin": "correction",
+      "from": "F48",
+      "path": "src/lib/editor/completion-sources.ts",
+      "status": "fixed",
+      "summary": "The same in a long file when the package lists no variable at all.",
+      "check": "src/lib/editor/completion.test.ts: F43, F47-F50, F54-F57: closes on a finished variable"
+    },
+    {
+      "id": "F56",
+      "severity": "important",
+      "origin": "correction",
+      "from": "F51",
+      "path": "src/lib/editor/completion-sources.ts",
+      "status": "fixed",
+      "summary": "The same, or the list closes, for names with an escape or a combining accent.",
+      "check": "src/lib/editor/completion.test.ts: F41, F51, F53-F60: offers the variables by itself"
+    },
+    {
+      "id": "F57",
+      "severity": "important",
+      "origin": "correction",
+      "from": "F48",
+      "path": "src/lib/editor/completion-sources.ts",
+      "status": "fixed",
+      "summary": "The same for a Less variable that the file has only as `@{name}`.",
+      "check": "src/lib/editor/completion.test.ts: F43, F47-F50, F54-F57: closes on a finished variable"
+    },
+    {
+      "id": "F58",
+      "severity": "important",
+      "origin": "correction",
+      "from": "F53",
+      "path": "src/lib/editor/completion-sources.ts",
+      "status": "open",
+      "summary": "The list of variables still opens by itself for a name with an emoji, a sign or an escape closed by a space."
+    },
+    {
+      "id": "F59",
+      "severity": "important",
+      "origin": "correction",
+      "from": "F53",
+      "path": "src/lib/editor/completion-sources.ts",
+      "status": "open",
+      "summary": "In SCSS, Trigger Suggest right after `$` offers CSS properties or values, and not the variables."
+    },
+    {
+      "id": "F60",
+      "severity": "important",
+      "origin": "correction",
+      "from": "F53",
+      "path": "src/lib/editor/completion-sources.ts",
+      "status": "open",
+      "summary": "In Less the at-rules do not come even when asked for once the file has a variable, and the README does not say that they wait."
+    }
+  ],
+  "acceptance": null,
+  "approach_change": {
+    "summary": "Decided by the owner on 2026-12-30, after eight rounds: the variables of CSS, Less and Sass are suggested only when asked for (Trigger Suggest), never while typing. Whether such a name is finished can no longer be judged wrong, because without a list Enter is a new line. The search of the document and the `finished` of the package's names are removed. The rules that begin with `@` stay automatic in CSS and Sass, where an `@` is nothing else. An automatic list of variables is an idea for after the MVP.",
+    "approved_by": "owner",
+    "findings": [
+      "F53",
+      "F54",
+      "F55",
+      "F56",
+      "F57"
+    ]
+  }
+}

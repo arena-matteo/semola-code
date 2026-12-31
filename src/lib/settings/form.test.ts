@@ -68,6 +68,8 @@ describe("buildRows", () => {
       ["languages.learning", "checkbox", "Learn from language corrections", true, false],
       ["files.associations", "json", "Language of files", {}, false],
       ["files.suggestSaveFormat", "checkbox", "Suggest the file extension", true, false],
+      ["editor.autocomplete", "checkbox", "Suggest while typing", true, false],
+      ["editor.learnedSuggestions", "checkbox", "Suggest learned words", true, false],
       [
         "files.watcherExclude",
         "json",
@@ -135,6 +137,8 @@ describe("filterRows", () => {
         "languages.learning",
         "files.associations",
         "files.suggestSaveFormat",
+        "editor.autocomplete",
+        "editor.learnedSuggestions",
         "files.watcherExclude",
         "explorer.showHiddenFiles",
         "explorer.colorNames",
@@ -158,6 +162,8 @@ describe("filterRows", () => {
         "languages.learning",
         "files.associations",
         "files.suggestSaveFormat",
+        "editor.autocomplete",
+        "editor.learnedSuggestions",
         "files.watcherExclude",
         "explorer.showHiddenFiles",
         "explorer.colorNames",
@@ -179,12 +185,14 @@ describe("filterRows", () => {
     setCurrentLocale("it");
     expect(keys("scuro")).toEqual(["ui.colorScheme"]);
     // "lingua" is also in "linguaggio" (languages.learning, files.associations,
-    // files.suggestSaveFormat).
+    // files.suggestSaveFormat, the two of the autocomplete).
     expect(keys("lingua")).toEqual([
       "ui.locale",
       "languages.learning",
       "files.associations",
       "files.suggestSaveFormat",
+      "editor.autocomplete",
+      "editor.learnedSuggestions",
     ]);
     expect(keys("dark")).toEqual(["ui.colorScheme"]);
     expect(keys("interface language")).toEqual(["ui.locale"]);

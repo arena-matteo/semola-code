@@ -1,0 +1,27 @@
+{
+  "ignoreCase": false,
+  "words": [
+    "IN",
+    "USE",
+    "USING",
+    "call",
+    "compose",
+    "curry",
+    "do",
+    "drop",
+    "dup",
+    "each",
+    "filter",
+    "if",
+    "loop",
+    "map",
+    "over",
+    "reduce",
+    "rot",
+    "swap",
+    "unless",
+    "until",
+    "when",
+    "while"
+  ]
+}
