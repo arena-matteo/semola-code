@@ -1,0 +1,20 @@
+{
+  "schema": 1,
+  "task_id": "m1-remember-session",
+  "plan_path": "WORKFLOW_HANDOFFS/m1-remember-session/plan.r1.approved.json",
+  "plan_sha256": "015698fe2a554f77198ad44c85b95536aa09d3f445ff54f9c59db36bdff7e564",
+  "step_id": "S6",
+  "criterion_ref": "AC6",
+  "command": "git fetch -q origin && .venv/bin/python scripts/ci/check_reviewed_files.py origin/env/dev && test \"$(gh run list --branch feat/m1-remember-session --workflow CI --event pull_request --limit 1 --json headSha,conclusion --jq '.[0].headSha + \" \" + .[0].conclusion')\" = \"$(git rev-parse HEAD) success\" && test \"$(gh api \"repos/arena-matteo/semola-code/commits/$(git rev-parse HEAD)/check-runs\" --jq '.check_runs[] | select(.app.slug == \"sonarqubecloud\") | .conclusion')\" = success",
+  "cwd": ".",
+  "started_at": "2026-12-31T16:36:03Z",
+  "duration_seconds": 6.033,
+  "exit_code": 0,
+  "timed_out": false,
+  "output_tail": "git: error: couldn't create cache file '/var/folders/gg/cynrysk1335b1hpjmq0681qc0000gn/T/xcrun_db-S20ArDA5' (errno=Operation not permitted)\ngit: error: couldn't create cache file '/var/folders/gg/cynrysk1335b1hpjmq0681qc0000gn/T/xcrun_db-rLlH791Z' (errno=Operation not permitted)\n49 changed file(s) outside the task records; reviews: WORKFLOW_HANDOFFS/m1-remember-session/review\nEvery file is as reviewed.\ngit: error: couldn't create cache file '/var/folders/gg/cynrysk1335b1hpjmq0681qc0000gn/T/xcrun_db-KwIZIYme' (errno=Operation not permitted)\ngit: error: couldn't create cache file '/var/folders/gg/cynrysk1335b1hpjmq0681qc0000gn/T/xcrun_db-Gawxy6AO' (errno=Operation not permitted)\ngit: error: couldn't create cache file '/var/folders/gg/cynrysk1335b1hpjmq0681qc0000gn/T/xcrun_db-8QNs6hbz' (errno=Operation not permitted)\ngit: error: couldn't create cache file '/var/folders/gg/cynrysk1335b1hpjmq0681qc0000gn/T/xcrun_db-V0JqvSgc' (errno=Operation not permitted)\n",
+  "output_sha256": "ee4946c7f7fe32c80da1d035a86f45319be2ae98d465fc6c3911f64786e89e70",
+  "match": {
+    "exit_code": 0
+  },
+  "match_result": true
+}
