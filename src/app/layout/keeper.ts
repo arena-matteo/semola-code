@@ -136,7 +136,9 @@ export function createLayoutKeeper(options: {
     const mine: Reading = { before, moved: false, left: null };
     reading = mine;
     const work = queue.then(async () => {
-      const state = await read(target).catch(() => ({}) as Record<string, unknown>);
+      // Not readable now: nothing is written over it, until the user moves something.
+      const state = await read(target).catch(() => null);
+      if (!state) return { stored: null, failed: true };
       const stored = readLayout(state.layout);
       // Left in the meantime: only what the user moved there is added to it.
       const { left } = mine;
@@ -144,10 +146,10 @@ export function createLayoutKeeper(options: {
         const layout = mergeLayout(stored ?? before, before, left.layout);
         await write(left.key, "layout", { ...layout });
       }
-      return stored;
+      return { stored, failed: false };
     });
     queue = work.catch(() => undefined);
-    const stored = await work.catch(() => null);
+    const { stored, failed } = await work.catch(() => ({ stored: null, failed: true }));
     if (reading !== mine) return;
     reading = null;
     const now = store.chosen();
@@ -156,10 +158,12 @@ export function createLayoutKeeper(options: {
       store.restore(moved ? mergeLayout(stored, before, now) : stored);
       settled = moved ? JSON.stringify(stored) : chosen();
     } else {
-      settled = opened ? "" : JSON.stringify(before);
+      settled = opened && !failed ? "" : JSON.stringify(before);
     }
     if (mine.moved) settled = "";
-    void log("layout.restore", { outcome: stored ? (moved ? "merged" : "done") : "none" });
+    void log("layout.restore", {
+      outcome: stored ? (moved ? "merged" : "done") : failed ? "failed" : "none",
+    });
     changed();
   }
 

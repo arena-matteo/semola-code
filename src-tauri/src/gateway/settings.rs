@@ -52,7 +52,8 @@ pub fn write_settings(
 }
 
 /// What is remembered of a workspace, by section (m1-layout-persistence); logs `state.read` without
-/// path nor name of the file. A missing or damaged file is an empty object.
+/// path nor name of the file. A missing or damaged file is an empty object; one that cannot be read
+/// is an error.
 #[tauri::command]
 pub async fn read_workspace_state(
     state: State<'_, Session>,
@@ -61,8 +62,9 @@ pub async fn read_workspace_state(
 ) -> Result<Value, IpcError> {
     let read =
         semola_settings::read_workspace_state(&state.data_dir.path, file.as_deref(), &folders);
-    logging::log_event("state.read", serde_json::json!({ "outcome": read.outcome }));
-    Ok(read.json)
+    let outcome = read.as_ref().map_or("unreadable", |read| read.outcome);
+    logging::log_event("state.read", serde_json::json!({ "outcome": outcome }));
+    read.map(|read| read.json)
 }
 
 /// Writes one section of it; logs `state.write`, with the code alone of an error.

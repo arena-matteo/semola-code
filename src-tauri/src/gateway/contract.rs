@@ -327,12 +327,11 @@ fn contract_every_command_answers_with_its_declared_type() {
         json!({ "path": renamed, "newName": "../x.json", "replace": false }),
         IpcErrorCode::InvalidName,
     );
-    let () = h.ok(
+    let written: String = h.ok(
         "save_workspace",
         json!({ "path": ws, "json": { "folders": [{ "path": root }] } }),
     );
-    let again: WireStartupWorkspace = h.ok("get_startup_workspace", json!({}));
-    assert_eq!(again.workspace.unwrap().path, ws);
+    assert_eq!(written, ws);
     // Watching: the workspace folder and a file in scope; a path outside is ignored.
     let a_file = h.data.join("a.txt").display().to_string();
     let watched: semola_watch::WatchSummary = h.ok(
@@ -381,6 +380,11 @@ fn contract_every_command_answers_with_its_declared_type() {
     let recent = h.data.join("recent.json");
     let last = || -> Value { serde_json::from_slice(&std::fs::read(&recent).unwrap()).unwrap() };
     assert_eq!(last()["last"]["file"], json!(ws));
+    // A page loaded again: nothing is open, and the last project stays remembered.
+    let again: WireStartupWorkspace = h.ok("get_startup_workspace", json!({}));
+    assert!(again.workspace.is_none());
+    assert_eq!(last()["last"]["file"], json!(ws));
+    let _: semola_workspace::Workspace = h.ok("open_workspace", json!({ "path": ws }));
     let () = h.ok("close_workspace", json!({}));
     assert_eq!(last(), json!({ "version": 1, "last": null }));
 

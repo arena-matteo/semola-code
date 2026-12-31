@@ -38,16 +38,22 @@ export function pickWorkspaceFile(options: {
   return call("pick_workspace_file", options);
 }
 
-/** Reads a workspace file; its folders replace the workspace folders. */
+/**
+ * Reads a workspace file; its folders replace the workspace folders. Null when another project was
+ * opened in the meantime: that one stays.
+ */
 export function openWorkspace(
   path: string,
   source: "dialog" | "reload" = "dialog",
-): Promise<WorkspaceFile> {
+): Promise<WorkspaceFile | null> {
   return call("open_workspace", { path, source });
 }
 
-/** Writes a workspace file (its folders must be open ones; written relative to the file). */
-export function saveWorkspace(path: string, json: Record<string, unknown>): Promise<void> {
+/**
+ * Writes a workspace file (its folders must be open ones; written relative to the file). Returns its
+ * path as the disk gives it.
+ */
+export function saveWorkspace(path: string, json: Record<string, unknown>): Promise<string> {
   return call("save_workspace", { path, json });
 }
 
@@ -72,7 +78,8 @@ export interface WorkspaceKey {
   folders: string[];
 }
 
-/** What is remembered of a workspace, by section; empty when there is nothing usable. */
+/** What is remembered of a workspace, by section; empty when there is nothing usable. An error when
+ * it is there and cannot be read now. */
 export function readWorkspaceState(key: WorkspaceKey): Promise<Record<string, unknown>> {
   return call("read_workspace_state", { file: key.file, folders: key.folders });
 }

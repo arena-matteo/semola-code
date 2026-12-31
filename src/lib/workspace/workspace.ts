@@ -138,8 +138,9 @@ export function createWorkspaceStore(
     const before = current().file;
     const same = file === before;
     const saved = project;
+    let written: string;
     try {
-      await io.saveWorkspace(file, serialize(same));
+      written = await io.saveWorkspace(file, serialize(same));
     } catch (e) {
       return fail(e);
     }
@@ -150,7 +151,7 @@ export function createWorkspaceStore(
     // next save would name folders that the file does not know.
     store.update((s) => ({
       ...s,
-      file,
+      file: (!same && written) || file,
       folders: same ? s.folders : s.folders.filter((folder) => folder.exists),
       error: null,
     }));
@@ -161,14 +162,12 @@ export function createWorkspaceStore(
     path: string,
     source: "dialog" | "reload" = "dialog",
   ): Promise<WorkspaceOutcome> {
-    const from = project;
-    const before = current().file;
     try {
-      apply(await io.openWorkspace(path, source));
+      const opened = await io.openWorkspace(path, source);
+      if (opened === null) return "cancelled";
+      apply(opened);
       return "done";
     } catch (e) {
-      // Another project was opened while this one was read: the back end refused it.
-      if (project !== from || current().file !== before) return "cancelled";
       return fail(e);
     }
   }

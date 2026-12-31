@@ -22,6 +22,13 @@ pub const MAX_STATE_BYTES: usize = 64 * 1024;
 /// A write reads the file first, to keep the other sections: one at a time.
 static WRITING: Mutex<()> = Mutex::new(());
 
+/// The file is there, but not now: another program holds it, or a drive does not answer.
+const UNREADABLE: &str = "unreadable";
+
+fn unreadable() -> IpcError {
+    IpcError::new(IpcErrorCode::Io, "the state cannot be read now")
+}
+
 /// The state read: its sections, and how the reading went (for the log).
 #[derive(Debug, Clone, PartialEq)]
 pub struct WorkspaceState {
@@ -54,12 +61,12 @@ fn read_sections(path: &Path) -> (Map<String, Value>, &'static str) {
     let file = match fs::File::open(path) {
         Ok(file) => file,
         Err(e) if e.kind() == io::ErrorKind::NotFound => return empty("missing"),
-        Err(_) => return empty("unreadable"),
+        Err(_) => return empty(UNREADABLE),
     };
     let mut bytes = Vec::new();
     let limit = MAX_STATE_BYTES as u64 + 1;
     if file.take(limit).read_to_end(&mut bytes).is_err() {
-        return empty("unreadable");
+        return empty(UNREADABLE);
     }
     if bytes.len() > MAX_STATE_BYTES {
         return empty("damaged");
@@ -70,18 +77,22 @@ fn read_sections(path: &Path) -> (Map<String, Value>, &'static str) {
     }
 }
 
-/// Reads the state of a workspace. Never an error: a file that is missing, damaged or cannot be
-/// read is an empty object, with the reason in `outcome`.
+/// Reads the state of a workspace. A file that is missing or damaged is an empty object, with the
+/// reason in `outcome`; one that is there and cannot be read is an error, so that nobody writes over
+/// it what they show in its place.
 pub fn read_workspace_state(
     data_dir: &Path,
     file: Option<&str>,
     folders: &[String],
-) -> WorkspaceState {
+) -> Result<WorkspaceState, IpcError> {
     let (sections, outcome) = read_sections(&state_path(data_dir, file, folders));
-    WorkspaceState {
+    if outcome == UNREADABLE {
+        return Err(unreadable());
+    }
+    Ok(WorkspaceState {
         json: Value::Object(sections),
         outcome,
-    }
+    })
 }
 
 /// Writes one section (an object) of the state of a workspace, atomically; the others stay.
@@ -103,7 +114,10 @@ pub fn write_workspace_state(
     }
     let path = state_path(data_dir, file, folders);
     let _one = WRITING.lock().unwrap_or_else(|e| e.into_inner());
-    let (mut sections, _) = read_sections(&path);
+    let (mut sections, outcome) = read_sections(&path);
+    if outcome == UNREADABLE {
+        return Err(unreadable());
+    }
     sections.insert("version".into(), 1.into());
     sections.insert(section.into(), json.clone());
     let mut text = serde_json::to_string_pretty(&Value::Object(sections))
@@ -159,7 +173,7 @@ mod tests {
     fn state_round_trip_keeps_the_other_sections_and_holds_no_path() {
         let tmp = TempDir::new("state-round");
         let folders = list(&["/home/u/secret-project"]);
-        let read = || read_workspace_state(tmp.path(), None, &folders);
+        let read = || read_workspace_state(tmp.path(), None, &folders).unwrap();
         assert_eq!((read().json, read().outcome), (json!({}), "missing"));
         assert!(!tmp.path().join(STATE_DIR).exists());
         let write = |value| write_workspace_state(tmp.path(), None, &folders, "layout", &value);
@@ -180,7 +194,7 @@ mod tests {
         assert_eq!(fs::read_dir(path.parent().unwrap()).unwrap().count(), 1);
         // Another workspace has its own.
         assert_eq!(
-            read_workspace_state(tmp.path(), None, &[]).outcome,
+            read_workspace_state(tmp.path(), None, &[]).unwrap().outcome,
             "missing"
         );
     }
@@ -193,16 +207,12 @@ mod tests {
         let large = format!(r#"{{"layout": "{}"}}"#, "x".repeat(MAX_STATE_BYTES));
         for text in ["", "{", "[1]", "null", large.as_str()] {
             fs::write(&path, text).unwrap();
-            let state = read_workspace_state(tmp.path(), None, &[]);
+            let state = read_workspace_state(tmp.path(), None, &[]).unwrap();
             assert_eq!((state.json, state.outcome), (json!({}), "damaged"));
         }
         write_workspace_state(tmp.path(), None, &[], "layout", &json!({ "a": 1 })).unwrap();
-        let state = read_workspace_state(tmp.path(), None, &[]);
+        let state = read_workspace_state(tmp.path(), None, &[]).unwrap();
         assert_eq!(state.outcome, "found");
-        // A folder in its place cannot be read.
-        fs::remove_file(&path).unwrap();
-        fs::create_dir(&path).unwrap();
-        assert_eq!(read_workspace_state(tmp.path(), None, &[]).json, json!({}));
     }
 
     #[test]
@@ -219,5 +229,17 @@ mod tests {
         let large = json!({ "x": "y".repeat(MAX_STATE_BYTES) });
         assert_eq!(write("layout", large), IpcErrorCode::Io);
         assert!(!tmp.path().join(STATE_DIR).exists());
+    }
+
+    #[test]
+    fn state_that_cannot_be_read_is_an_error_and_is_not_written_over() {
+        let tmp = TempDir::new("state-unreadable");
+        let path = state_path(tmp.path(), None, &[]);
+        // A folder in its place: there, and not readable, on every system.
+        fs::create_dir_all(&path).unwrap();
+        let read = read_workspace_state(tmp.path(), None, &[]);
+        assert_eq!(read.unwrap_err().code, IpcErrorCode::Io);
+        let write = write_workspace_state(tmp.path(), None, &[], "layout", &json!({}));
+        assert_eq!(write.unwrap_err().message, "the state cannot be read now");
     }
 }

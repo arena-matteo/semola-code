@@ -3,11 +3,11 @@
 use semola_core::ipc_error::{IpcError, IpcErrorCode};
 use semola_core::{logging, Session};
 use serde_json::Value;
-use tauri::State;
+use tauri::{AppHandle, Manager, Runtime, State};
 
 use super::files::{file_event_fields, log_file_event};
-use super::project::OpenProject;
-use semola_workspace::recent::{project_in, Project};
+use super::project::{open_workspace_file, save_workspace_file, OpenProject};
+use semola_workspace::recent::Project;
 
 pub(crate) fn log_workspace_open(ws: &semola_workspace::Workspace, source: &str) {
     let settings = ws.settings.as_object().map_or(0, |m| m.len());
@@ -100,52 +100,61 @@ pub async fn rename_file(
     result
 }
 
+/// What may wait for a slow drive runs on a thread of its own, so that the other commands go on.
+async fn on_its_own_thread<T: Send + 'static>(
+    work: impl FnOnce() -> Result<T, IpcError> + Send + 'static,
+) -> Result<T, IpcError> {
+    tauri::async_runtime::spawn_blocking(work)
+        .await
+        .unwrap_or_else(|e| Err(IpcError::new(IpcErrorCode::Internal, e.to_string())))
+}
+
 /// Opens a workspace file the user chose (picked, or the open one again after an edit): its folders
-/// replace the current workspace folders (`workspace.open`).
+/// replace the current workspace folders (`workspace.open`). Null when another project was opened in
+/// the meantime.
 #[tauri::command]
-pub async fn open_workspace(
-    state: State<'_, Session>,
-    open: State<'_, OpenProject>,
+pub async fn open_workspace<R: Runtime>(
+    app: AppHandle<R>,
     path: String,
     source: Option<String>,
-) -> Result<semola_workspace::Workspace, IpcError> {
-    let file = state.scope.check_workspace(std::path::Path::new(&path))?;
-    let turn = open.begin();
-    // Read first, so a broken file leaves the current folders alone. A folder on a slow drive may
-    // take long: what the user opens in the meantime stays.
-    let text = std::fs::read_to_string(&file).map_err(|e| IpcError::from_io(&e, &file))?;
-    let ws = semola_workspace::parse_workspace(&file, &text)?;
-    if !open.open(&state.data_dir.path, &state.scope, turn, &ws) {
-        return Err(IpcError::new(
-            IpcErrorCode::Internal,
-            "another project was opened in the meantime",
-        ));
+) -> Result<Option<semola_workspace::Workspace>, IpcError> {
+    let opening = app.state::<OpenProject>().begin();
+    let opened = on_its_own_thread(move || {
+        let (state, open) = (app.state::<Session>(), app.state::<OpenProject>());
+        let file = std::path::Path::new(&path);
+        open_workspace_file(&state.data_dir.path, &state.scope, &open, opening, file)
+    })
+    .await?;
+    if let Some(ws) = &opened {
+        log_workspace_open(ws, source.as_deref().unwrap_or("dialog"));
     }
-    log_workspace_open(&ws, source.as_deref().unwrap_or("dialog"));
-    Ok(ws)
+    Ok(opened)
 }
 
 /// Writes a workspace file the user chose; its folders must be the open ones (`workspace.save`).
+/// Returns its path as the disk gives it.
 #[tauri::command]
-pub async fn save_workspace(
-    state: State<'_, Session>,
-    open: State<'_, OpenProject>,
+pub async fn save_workspace<R: Runtime>(
+    app: AppHandle<R>,
     path: String,
     json: Value,
-) -> Result<(), IpcError> {
+) -> Result<String, IpcError> {
     let started = std::time::Instant::now();
-    let turn = open.turn();
-    let result = state
-        .scope
-        .check_workspace(std::path::Path::new(&path))
-        .and_then(|file| {
-            semola_workspace::write_workspace(&state.scope, &file, &json)?;
-            // Now that it exists, the disk may write its name in another form.
-            let file = std::fs::canonicalize(&file).unwrap_or(file);
-            state.scope.choose_workspace(&file);
-            open.saved(&state.data_dir.path, turn, project_in(&file)?);
-            Ok(())
-        });
+    let turn = app.state::<OpenProject>().turn();
+    let (file, content) = (path.clone(), json.clone());
+    let result = on_its_own_thread(move || {
+        let (state, open) = (app.state::<Session>(), app.state::<OpenProject>());
+        let file = std::path::Path::new(&file);
+        save_workspace_file(
+            &state.data_dir.path,
+            &state.scope,
+            &open,
+            turn,
+            file,
+            &content,
+        )
+    })
+    .await;
     let mut fields = file_event_fields(&path, started, result.as_ref().err());
     let folders = json
         .get("folders")

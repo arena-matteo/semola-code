@@ -26,8 +26,8 @@ export interface Commands {
   list_dir: { args: { path: string }; result: Listing };
   create_entry: { args: { parent: string; name: string; kind: NewEntryKind }; result: Created };
   rename_file: { args: { path: string; newName: string; replace: boolean }; result: string };
-  open_workspace: { args: { path: string; source?: string }; result: WorkspaceFile };
-  save_workspace: { args: { path: string; json: Record<string, unknown> }; result: void };
+  open_workspace: { args: { path: string; source?: string }; result: WorkspaceFile | null };
+  save_workspace: { args: { path: string; json: Record<string, unknown> }; result: string };
   remove_root: { args: { path: string }; result: boolean };
   set_watched: { args: { roots: Array<string>; files: Array<string>; exclude: Array<string> }; result: WatchSummary };
   close_workspace: { args: Record<string, never>; result: void };

@@ -187,12 +187,12 @@ pub fn commands() -> Vec<Command> {
         cmd(
             "open_workspace",
             vec![arg("path", s()), opt("source", s())],
-            ty::<semola_workspace::Workspace>(),
+            ty::<Option<semola_workspace::Workspace>>(),
         ),
         cmd(
             "save_workspace",
             vec![arg("path", s()), arg("json", JSON_OBJECT)],
-            VOID,
+            s(),
         ),
         cmd("remove_root", vec![arg("path", s())], ty::<bool>()),
         cmd(

@@ -3,11 +3,12 @@
 //! project again gives access to its folders without a new choice, so the front end never sends a
 //! path to remember and cannot write the file (`Scope::is_protected`).
 
-use crate::{parse_workspace, Workspace};
+use crate::{parse_workspace, resolve_folder, Workspace};
 use semola_core::fsutil::atomic_write;
 use semola_core::ipc_error::{IpcError, IpcErrorCode};
 use semola_core::scope::{Scope, RECENT_FILE};
 use serde::{Deserialize, Serialize};
+use serde_json::Value;
 use std::fs;
 use std::io::{self, Read};
 use std::path::{Path, PathBuf};
@@ -38,7 +39,7 @@ impl Project {
     }
 
     /// A folder the user chose joins the project. With a workspace file nothing changes until the
-    /// file is saved: what is remembered is what the file lists (see [`project_in`]).
+    /// file is saved: what is remembered is what the file lists (see [`project_written`]).
     pub fn add_folder(&mut self, folder: &str) {
         if self.file.is_none() && !self.folders.iter().any(|f| f == folder) {
             self.folders.push(folder.to_string());
@@ -52,10 +53,19 @@ impl Project {
     }
 }
 
-/// The project of a workspace file just written: the folders it lists now.
-pub fn project_in(file: &Path) -> Result<Project, IpcError> {
-    let text = fs::read_to_string(file).map_err(|e| IpcError::from_io(&e, file))?;
-    Ok(Project::of_workspace(&parse_workspace(file, &text)?))
+/// The project of a workspace file just written with `json`: the folders it lists, as the window
+/// shows them. The disk is not asked.
+pub fn project_written(file: &Path, json: &Value) -> Project {
+    let base = file.parent().unwrap_or(Path::new(""));
+    let listed = json.get("folders").and_then(Value::as_array);
+    let paths = listed.into_iter().flatten().filter_map(|f| f.get("path"));
+    Project {
+        file: Some(file.display().to_string()),
+        folders: paths
+            .filter_map(Value::as_str)
+            .map(|path| resolve_folder(base, path).display().to_string())
+            .collect(),
+    }
 }
 
 impl Workspace {
@@ -316,7 +326,8 @@ mod tests {
     fn recent_folders_come_back_and_only_they_are_reachable() {
         let tmp = TempDir::new("recent-find");
         let (a, b) = (folder(&tmp, "a"), folder(&tmp, "b"));
-        let gone = tmp.path().join("gone").display().to_string();
+        let base = fs::canonicalize(tmp.path()).unwrap();
+        let gone = base.join("gone").display().to_string();
         folder(&tmp, "other");
         let project = untitled(&[&b, &gone, &a]);
         let found = find_project(&project).unwrap();
@@ -333,7 +344,7 @@ mod tests {
         assert!(scope.check(tmp.path()).is_err());
         // Nothing left, or a file in the place of the folder.
         fs::write(tmp.path().join("file"), "x").unwrap();
-        let file = tmp.path().join("file").display().to_string();
+        let file = base.join("file").display().to_string();
         let error = find_project(&untitled(&[&gone, &file])).unwrap_err();
         assert_eq!(error.code, IpcErrorCode::NotFound);
         assert_eq!(error.path, Some(gone));

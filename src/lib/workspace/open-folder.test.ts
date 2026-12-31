@@ -130,7 +130,7 @@ describe("a workspace read too late", () => {
       openFolder: async () => "/b",
       openWorkspace: (path: string) =>
         slow
-          ? new Promise((_, reject) => (refuse = () => reject({ code: "Internal", message: "x" })))
+          ? new Promise((resolve) => (refuse = () => resolve(null)))
           : Promise.resolve({ path, folders: [], settings: null, raw: {} }),
     } as unknown as WorkspaceIpc;
     const workspace = createWorkspaceStore({ ipc });
@@ -141,6 +141,25 @@ describe("a workspace read too late", () => {
     refuse();
     await reloading;
     expect(workspace.state()).toMatchObject({ file: null, error: null, folders: [{ path: "/b" }] });
+  });
+});
+
+describe("Save Workspace As", () => {
+  it("keeps the name as the disk writes it, to know the file again", async () => {
+    const [typed, onDisk] = ["/caff\u00e8.semola-workspace", "/caffe\u0300.semola-workspace"];
+    let reads = 0;
+    const ipc = {
+      pickWorkspaceFile: async () => typed,
+      saveWorkspace: async () => onDisk,
+      openWorkspace: async (path: string) => {
+        reads++;
+        return { path, folders: [], settings: null, raw: {} };
+      },
+    } as unknown as WorkspaceIpc;
+    const workspace = createWorkspaceStore({ ipc });
+    await workspace.saveAs();
+    expect(await workspace.reloadIfOpen(onDisk)).toBe(true);
+    expect(reads).toBe(1);
   });
 });
 

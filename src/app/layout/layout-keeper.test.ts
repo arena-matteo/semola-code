@@ -250,6 +250,26 @@ describe("the layout of a workspace", () => {
     expect(again.store.current()).toMatchObject({ panelVisible: false, sidebarWidth: 450 });
   });
 
+  it("a layout that cannot be read now is not written over, until the user moves something", async () => {
+    const on = disk();
+    const w = open(on, []);
+    await w.keeper.start();
+    on.files.set("/a", { layout: { ...DEFAULT_LAYOUT, sidebarWidth: 500 } });
+    const { read } = on;
+    on.read = () => Promise.reject({ code: "Io", message: "held" });
+    const again = open(on, []);
+    await again.keeper.start();
+    again.pick("/a");
+    await again.workspace.openFolder();
+    await settle();
+    expect(on.writes).toEqual([]);
+    expect(again.events.at(-1)).toEqual(["layout.restore", { outcome: "failed" }]);
+    on.read = read;
+    again.store.resizeSidebar(300);
+    await settle();
+    expect(on.writes).toEqual(["/a"]);
+  });
+
   it("removing the last folder shows the layout without a project, as closing does", async () => {
     const on = disk();
     const none = { ...DEFAULT_LAYOUT, sidebarWidth: 200, panelVisible: false };
