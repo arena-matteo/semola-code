@@ -480,7 +480,7 @@
   const logs = createLogActions(ctx);
   const encoding = createEncodingActions(ctx);
   const indent = createIndentationActions(ctx);
-  const conversions = createConvertActions(ctx);
+  const conversions = createConvertActions(ctx, { ask: askInApp });
   /** The menu of the editor's text, when it is open. */
   let editorMenu = $state<{ x: number; y: number } | null>(null);
 

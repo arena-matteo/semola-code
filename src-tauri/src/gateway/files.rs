@@ -95,7 +95,8 @@ pub async fn read_file(
     result
 }
 
-/// Saves editor text atomically (`file.save` event; the text goes to the content API).
+/// Saves editor text atomically (`file.save` event; the text goes to the content API). With no
+/// `eol` the text stands for bytes (m1-text-conversions): written as it is, and not in that API.
 #[tauri::command]
 pub async fn write_file(
     state: State<'_, Session>,
@@ -103,7 +104,7 @@ pub async fn write_file(
     text: String,
     encoding: String,
     bom: bool,
-    eol: semola_files::Eol,
+    eol: Option<semola_files::Eol>,
 ) -> Result<semola_files::WriteResult, IpcError> {
     let started = std::time::Instant::now();
     let result = semola_files::write_file(
@@ -122,7 +123,7 @@ pub async fn write_file(
     }
     fields.insert("encoding".into(), encoding.clone().into());
     log_file_event("file.save", fields, result.is_err());
-    if result.is_ok() {
+    if result.is_ok() && eol.is_some() {
         content::log_content(&state.log, content::ContentKind::File, &path, &text);
     }
     result

@@ -11,6 +11,7 @@ import { CONVERT_COMMANDS, CONVERT_LIMIT, convertText } from "./commands/convert
 import { createLayoutStore } from "./layout/store";
 import { createDocumentsStore, type DocumentsStore } from "../lib/editor/documents";
 import { createCommandRegistry, type CommandRegistry } from "../lib/commands/registry";
+import { bytesAsText } from "../lib/ipc/files";
 import { realSettingsIo } from "../lib/settings/app";
 import { createSettingsStore, type SettingsStore } from "../lib/settings/store";
 import { setCurrentLocale } from "../lib/i18n/state.svelte";
@@ -40,6 +41,10 @@ let settings: SettingsStore;
 let logged: [string, unknown][];
 /** What the file on the disk is. */
 let file: Record<string, unknown>;
+/** The answer of the save dialog, and what was written. */
+let picked: string | null;
+let written: Record<string, unknown>[];
+let writeError: string | null;
 const clipboard = { readText: vi.fn(), writeText: vi.fn() };
 
 const q = (selector: string) => target.querySelector<HTMLElement>(selector);
@@ -71,11 +76,20 @@ async function open(content: string, more: Record<string, unknown> = {}, path = 
 
 beforeEach(async () => {
   logged = [];
+  picked = null;
+  written = [];
+  writeError = null;
   clipboard.readText.mockReset().mockResolvedValue("");
   clipboard.writeText.mockReset().mockResolvedValue(undefined);
   Object.defineProperty(navigator, "clipboard", { value: clipboard, configurable: true });
-  mockIPC((cmd) => {
+  mockIPC((cmd, payload) => {
     switch (cmd) {
+      case "pick_save_file":
+        return picked;
+      case "write_file":
+        if (writeError) throw { code: writeError, message: "refused" };
+        written.push(payload as Record<string, unknown>);
+        return { size: 0, mtime: 1 };
       case "read_file":
         return {
           encoding: "UTF-8",
@@ -180,11 +194,14 @@ describe("Convert commands", () => {
     expect(status()).toContain("line 1, column 4");
   });
 
-  it("bytes that are not text never enter the document", async () => {
-    await open("iVBORw==");
+  it("of several selections, one that is not text stops them all", async () => {
+    await open("Zm9v iVBORw==");
+    select([0, 4], [5, 13]);
     await run("base64Decode");
-    expect(text()).toBe("iVBORw==");
+    expect(text()).toBe("Zm9v iVBORw==");
+    expect(status()).toContain("line 1, column 6");
     expect(outcome()).toMatchObject({ outcome: "binary" });
+    expect(q('[role="alertdialog"]')).toBeNull();
   });
 
   it("the result opens in a new tab when the setting says so", async () => {
@@ -247,6 +264,95 @@ describe("Convert commands", () => {
     await run("urlEncode");
     expect(status()).toContain("At most 10 MB");
     expect(outcome()).toMatchObject({ outcome: "large" });
+  });
+});
+
+describe("bytes that are not text", () => {
+  /** The start of a PNG: 89 P N G CR LF 1A LF. */
+  const PNG = "iVBORw0KGgo=";
+  const dialog = () => q('[role="alertdialog"]');
+  const focused = () => (document.activeElement as HTMLElement).dataset.answer;
+  const answer = async (id: string) => {
+    dialog()!.querySelector<HTMLElement>(`[data-answer="${id}"]`)!.click();
+    await settle();
+  };
+  const decode = async () => {
+    await open(PNG);
+    void commands.run("editor.action.base64Decode", "palette");
+    await settle();
+  };
+
+  it("are shown in hex and can be opened as hex in a new tab", async () => {
+    await decode();
+    expect(dialog()!.textContent).toContain("8 in all");
+    expect(dialog()!.textContent).toContain("89 50 4e 47 0d 0a 1a 0a");
+    expect(text()).toBe(PNG);
+    await answer("hex");
+    expect(docs.current()!.name).toBe("Untitled-1");
+    expect(text()).toBe("89 50 4e 47 0d 0a 1a 0a");
+    expect(outcome()).toMatchObject({ outcome: "hex" });
+  });
+
+  it("are saved unchanged after a warning whose focus is on Cancel", async () => {
+    picked = "/w/image.png";
+    await decode();
+    await answer("save");
+    expect(dialog()!.textContent).toContain("nobody checked");
+    expect(focused()).toBe("cancel");
+    expect(written).toEqual([]);
+    await answer("save");
+    expect(written).toEqual([
+      {
+        path: "/w/image.png",
+        text: "‰PNG\r\n\u001a\n",
+        encoding: "windows-1252",
+        bom: false,
+        eol: null,
+      },
+    ]);
+    expect(status()).toContain("Saved image.png (8 bytes)");
+    expect(text()).toBe(PNG);
+    expect(docs.current()!.dirty).toBe(false);
+    expect(outcome()).toMatchObject({ outcome: "saved" });
+  });
+
+  it("nothing is written when the user cancels, at any point", async () => {
+    await decode();
+    await answer("cancel");
+    expect(outcome()).toMatchObject({ outcome: "cancelled" });
+    for (const second of ["cancel", "save"]) {
+      void commands.run("editor.action.base64Decode", "palette");
+      await settle();
+      await answer("save");
+      // The second time the warning is accepted and the save dialog is cancelled.
+      await answer(second);
+      expect(dialog()).toBeNull();
+      expect(outcome()).toMatchObject({ outcome: "cancelled" });
+    }
+    expect(written).toEqual([]);
+    expect(text()).toBe(PNG);
+  });
+
+  it("a failed save says why", async () => {
+    picked = "/w/image.png";
+    writeError = "PermissionDenied";
+    await decode();
+    await answer("save");
+    await answer("save");
+    expect(status()).toContain("Could not save image.png");
+    expect(outcome()).toMatchObject({ outcome: "saveFailed" });
+  });
+
+  it("each byte becomes the character that Rust writes back", () => {
+    const all = bytesAsText(Uint8Array.from({ length: 256 }, (_, i) => i));
+    expect(all).toHaveLength(256);
+    expect(new Set(all).size).toBe(256);
+    expect(all.slice(0, 0x80)).toBe(String.fromCharCode(...Array(0x80).keys()));
+    // The same string is in the test of `write_file`.
+    expect(all.slice(0x80, 0xa0)).toBe("€\u0081‚ƒ„…†‡ˆ‰Š‹Œ\u008dŽ\u008f\u0090‘’“”•–—˜™š›œ\u009džŸ");
+    expect(all.charCodeAt(0xa0)).toBe(0xa0);
+    expect(all.charCodeAt(0xff)).toBe(0xff);
+    expect(bytesAsText(new Uint8Array(20000).fill(13))).toBe("\r".repeat(20000));
   });
 });
 

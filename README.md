@@ -338,6 +338,14 @@ All of Linguist's rules (450 Ruby patterns) are translated to JavaScript, none d
 - It stays off in [large files](#editor) and in documents that cannot be edited.
 - `editor.autocomplete` turns everything off, `editor.learnedSuggestions` only the learned words; both can be set for one language: `{ "[markdown]": { "editor.autocomplete": false } }`.
 
+**Text conversions.** The commands of the category Convert, in the palette and in the menu of the editor (right click, Shift+F10 or the menu key), turn text into another form and back: **Base64 Encode**, **Base64 URL-safe Encode**, **Base64 Decode**, **URL Encode** and **URL Decode**.
+- They act on each selection, or on the whole document when nothing is selected. All the results are one change, undone in one step; if one part cannot be converted nothing changes, and the status bar says where the problem is.
+- Text becomes UTF-8 bytes with the line endings of the document, as saving would write it. Decoding accepts both Base64 alphabets.
+- **When the bytes are not text** (an image, for example) the document stays as it is: a question shows the first ones in hexadecimal and offers to open them all as hex in a new tab, or to save them as a file. Before saving, a warning says that nobody checked them; Cancel is the default. They are written exactly as decoded.
+- `convert.output` puts the result in place of the text or in a new tab; `convert.base64Padding` writes the final `=`; `convert.base64Strict` refuses Base64 with spaces, line breaks, missing padding or unused bits that are not zero.
+- In a [large file](#editor) a selection is needed, and at most 10 MB are converted at a time. The commands are off where the text cannot be changed.
+- **Log event**: `convert.run {kind, outcome, ranges}`; never the text.
+
 **Learning from corrections.** When you choose a file's language and remember it (for the file or its extension, not **Only now**) and it differs from what detection says, the app remembers it in `language-learning.json` in the data directory: the language you chose for that kind of file (extension, file name or `#!` interpreter) and the words of the file, with the words that follow them. Similar files are then recognised as that language (shown as *from your past corrections* in the tooltip). The file stays on your computer; the log records only languages and counts, never words.
 - The setting `languages.learning` (default `true`) turns it off: corrections are neither used nor recorded, and those remembered stay.
 - **Clear Language Detection Corrections…** (command palette) lists the languages with their number of corrections, plus **All languages**, and asks before clearing.
@@ -654,10 +662,13 @@ Settings are stored in `settings.json` in the data directory, as one flat JSON o
 | `languages.learning` | `true`, `false` | `true` | at the next file opened |
 | `editor.autocomplete` | `true`, `false` | `true` | at once; also per language |
 | `editor.learnedSuggestions` | `true`, `false` | `true` | at once; also per language |
+| `convert.output` | `replace`, `newTab` | `replace` | at the next conversion |
+| `convert.base64Padding` | `true`, `false` | `true` | at the next conversion |
+| `convert.base64Strict` | `true`, `false` | `false` | at the next conversion |
 | `files.associations` | `{ "<path or *.ext>": "<language id>" }` | `{}` | at once (open files too) |
 
 **Settings editor.** The gear at the bottom of the activity bar, or Ctrl+, (Cmd+, on macOS), opens a **Settings** tab next to the document. Settings and Syntax Colors close the explorer to make room; it opens again when you go back to a file or close them, unless you opened or closed it yourself in the meantime (`layout.toggle {via: tab}`). It lists every setting of the schema with its title, key and description, in the interface language:
-- **Sections**: Appearance (color scheme, color theme, syntax color palette, title bar), Editor (file associations, language learning, suggestions), Files and explorer (file size limits, watcher exclusions, hidden files, colored names), Language, Activity log, Advanced. The **index** at the left lists them with their counts and takes you to one (the one in view is marked); each section's heading closes and opens it, and what you close stays closed while the app runs.
+- **Sections**: Appearance (color scheme, color theme, syntax color palette, title bar), Editor (file associations, language learning, suggestions, conversions), Files and explorer (file size limits, watcher exclusions, hidden files, colored names), Language, Activity log, Advanced. The **index** at the left lists them with their counts and takes you to one (the one in view is marked); each section's heading closes and opens it, and what you close stays closed while the app runs.
 - **Search** stays at the top (with Open settings.json) while the sections scroll below it. It keeps the settings whose key, title, description or value names contain every word typed, in the interface language or in English; only the sections with matches are shown (open), and the index shows how many each has.
 - **Changes are saved at once** into `settings.json`, keeping every other key in the file, and apply at once. A number or text that is not allowed is not saved; the row says why.
 - A setting set in the file is marked **Modified**; **Reset to default** removes it from the file. A row also shows the problem of an invalid value.

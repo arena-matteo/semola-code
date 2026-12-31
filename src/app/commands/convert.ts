@@ -10,12 +10,15 @@ import type { OpenDocument } from "../../lib/editor/documents";
 import {
   base64ToBytes,
   bytesToBase64,
+  bytesToHex,
   bytesToText,
   decodeUrl,
   encodeUrl,
   textToBytes,
   type ConvertError,
 } from "../../lib/editor/convert";
+import { baseName } from "../../lib/editor/documents";
+import { pickSaveFile, writeBytes } from "../../lib/ipc/files";
 import { hasEditor, type Handlers, type WorkbenchContext } from "./context";
 
 export const CONVERT_COMMANDS = {
@@ -82,7 +85,20 @@ const textOutcome = (text: string): Outcome => ({
   text: text.replace(/\r\n?/g, "\n"),
 });
 
-export function createConvertActions(ctx: WorkbenchContext) {
+/** Bytes shown in the question. */
+const PREVIEW = 32;
+
+export interface ConvertDeps {
+  /** A question in the app: the id of the button; the first one has the focus. */
+  ask(
+    title: string,
+    message: string,
+    buttons: { id: string; label: string }[],
+    cancelId: string,
+  ): Promise<string>;
+}
+
+export function createConvertActions(ctx: WorkbenchContext, deps: ConvertDeps) {
   const setting = (key: string) => (ctx.settings() ?? activeSettingsStore())?.get(key);
 
   const canConvert = () => {
@@ -99,6 +115,55 @@ export function createConvertActions(ctx: WorkbenchContext) {
     view.dispatch({ changes: { from: 0, to: view.state.doc.length, insert: text } });
     if (eol !== "lf") ctx.documents.setEol(id, eol);
     view.focus();
+  }
+
+  /** Bytes that are not text (THINK decision 9): as hex in a new tab, in a file, or nothing. */
+  async function offerBytes(bytes: Uint8Array): Promise<string> {
+    const more = bytes.length > PREVIEW ? " …" : "";
+    const hex = bytesToHex(bytes.subarray(0, PREVIEW)).replaceAll("\n", " ") + more;
+    const answer = await deps.ask(
+      t("convert.bytes.title"),
+      t("convert.bytes.message", { n: String(bytes.length), hex }),
+      [
+        { id: "hex", label: t("convert.bytes.hex") },
+        { id: "save", label: t("convert.bytes.save") },
+        { id: "cancel", label: t("convert.cancel") },
+      ],
+      "cancel",
+    );
+    if (answer === "hex") {
+      await openInTab(bytesToHex(bytes), "lf");
+      return "hex";
+    }
+    return answer === "save" ? saveBytes(bytes) : "cancelled";
+  }
+
+  /** Warns, with Cancel focused, then asks where and writes (THINK decision 10). */
+  async function saveBytes(bytes: Uint8Array): Promise<string> {
+    const sure = await deps.ask(
+      t("convert.save.title"),
+      t("convert.save.message", { n: String(bytes.length) }),
+      [
+        { id: "cancel", label: t("convert.cancel") },
+        { id: "save", label: t("convert.bytes.save") },
+      ],
+      "cancel",
+    );
+    if (sure !== "save") return "cancelled";
+    let name = "";
+    try {
+      const path = await pickSaveFile(t("convert.save.dialog"));
+      if (!path) return "cancelled";
+      name = baseName(path);
+      await writeBytes(path, bytes);
+    } catch (reason) {
+      const code = (reason as { code?: string } | null)?.code ?? "Internal";
+      const why = t(`error.${code}`);
+      ctx.say(name ? t("file.error.save", { name, reason: why }) : why, true);
+      return "saveFailed";
+    }
+    ctx.say(t("convert.save.done", { name, n: String(bytes.length) }));
+    return "saved";
   }
 
   async function convert(kind: ConvertKind): Promise<void> {
@@ -131,6 +196,10 @@ export function createConvertActions(ctx: WorkbenchContext) {
       if (result.kind === "text") {
         texts.push(result.text);
         continue;
+      }
+      if (result.kind === "bytes" && ranges.length === 1) {
+        log(await offerBytes(result.bytes));
+        return;
       }
       const at = result.kind === "error" && "at" in result.error ? result.error.at : 0;
       const line = state.doc.lineAt(range.from + at);
