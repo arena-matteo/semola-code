@@ -530,6 +530,7 @@ The **Terminal** view of the bottom panel runs this system's default shell, as i
   - paste: Ctrl+Shift+V (Cmd+V on macOS);
   - find in the terminal: Ctrl+F (Cmd+F on macOS);
   - the command palette, Quick Open, Show or hide the panel, Ctrl+\` and Ctrl+Shift+\` stay the app's; on macOS every Cmd shortcut does;
+  - Ctrl+Shift+W and Ctrl+Shift+O do nothing in the terminal on Linux and Windows, so that the key that closes a tab in other terminals does not close the project;
   - Ctrl+PageDown and Ctrl+PageUp, Ctrl+Tab and Ctrl+Shift+Tab (Cmd+Alt+Right and Cmd+Alt+Left on macOS), the keys that change file in the editor, go to the next and previous terminal.
 - **Find bar:** Enter for the next match, Shift+Enter for the previous, Escape to close.
 - **Links** (`http://` and `https://` only) open in the browser on click.

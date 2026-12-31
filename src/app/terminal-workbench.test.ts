@@ -454,6 +454,31 @@ describe("several terminals in the workbench (CR-001)", () => {
     expect(shells[2]!.typed).toBe("<PageUp>");
   });
 
+  it("Ctrl+Shift+W and Ctrl+Shift+O inside the terminal do not touch the project", async () => {
+    await open(["/w/app"]);
+    const ran: string[] = [];
+    commands.run = async (id) => (ran.push(id), true);
+    const press = async (on: EventTarget, key: string) => {
+      const init = { key, code: `Key${key}`, ctrlKey: true, shiftKey: true };
+      on.dispatchEvent(new KeyboardEvent("keydown", { ...init, bubbles: true, cancelable: true }));
+      await settle();
+    };
+    shown().screen.focus();
+    const inside = document.activeElement!;
+    expect(shown().contains(inside)).toBe(true);
+    await press(inside, "W");
+    await press(inside, "O");
+    expect(ran).toEqual([]);
+    expect(shells[0]!.typed).toBe("");
+    // The same keys work elsewhere.
+    await press(window, "W");
+    await press(window, "O");
+    expect(ran).toEqual([
+      "workbench.action.closeAndOpenFolder",
+      "workbench.action.files.openFolder",
+    ]);
+  });
+
   it("the commands rename the active terminal and move between terminals", async () => {
     await open();
     await run("workbench.action.terminal.new");
