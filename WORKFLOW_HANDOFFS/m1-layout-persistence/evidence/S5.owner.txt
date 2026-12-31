@@ -1,0 +1,13 @@
+Owner's check of T33 (plan r1, step S5), debug build on macOS, 2026-12-31.
+
+First pass, commit 9873fb0, 11 points: "tutto il resto e ok", except:
+- Point 2 (layout): what the plan asks works. The owner noted that the size and shape of the window, the names
+  of the terminals and the dates in the epoch converter are not remembered. Outside this plan (THINK, Out of scope):
+  noted for a task of its own.
+- Point 10 (a folder renamed on the disk): the owner wants Refresh to show the new name of the folder or file.
+  Corrected here in 167a154 (Refresh, and the next start).
+
+Second pass, commit 167a154, point 10 in three cases (renamed with the app open, then Refresh; renamed before
+closing; a file inside renamed): "tutto ok, chiudi T33 e unisci la PR".
+
+Also asked, for the next task: new icons for Refresh and Collapse All, and the shortcuts shown in the empty explorer.

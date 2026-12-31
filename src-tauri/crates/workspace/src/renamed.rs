@@ -6,6 +6,7 @@ use crate::recent::same_place;
 use serde::Serialize;
 use std::collections::BTreeMap;
 use std::fs;
+use std::io::ErrorKind;
 use std::path::{Path, PathBuf};
 use std::time::UNIX_EPOCH;
 
@@ -21,21 +22,39 @@ pub struct RenamedFolder {
     pub to: String,
 }
 
-/// What stays the same when a folder gets another name: when it was made and, on Unix, its number
-/// on the disk. The number alone is not enough, it is used again after a folder is deleted. None
-/// for a link, for what is not there, and on a disk that does not tell the time.
+/// What stays the same when a folder gets another name: its number on the disk and when it was
+/// made. The number alone is not enough, it is used again after a folder is deleted; the time alone
+/// neither, a copy can keep it. None for a link, for what is not there, and where the disk does not
+/// tell them (a FAT disk says nothing of its first folder).
 pub fn folder_id(path: &Path) -> Option<String> {
     let meta = fs::symlink_metadata(path).ok()?;
     if !meta.is_dir() {
         return None;
     }
     let made = meta.created().ok()?.duration_since(UNIX_EPOCH).ok()?;
-    #[cfg(unix)]
-    let number = std::os::unix::fs::MetadataExt::ino(&meta);
-    // Windows tells it only to an open handle; the time counts there in tenths of a microsecond.
-    #[cfg(not(unix))]
-    let number = 0;
+    let number = folder_number(path, &meta).filter(|_| !made.is_zero())?;
     Some(format!("{number:x}-{:x}", made.as_nanos()))
+}
+
+#[cfg(unix)]
+fn folder_number(path: &Path, meta: &fs::Metadata) -> Option<u64> {
+    use std::os::unix::fs::MetadataExt;
+    // The first folder of a disk has the same number on every disk of its kind: a stick plugged in
+    // beside it would pass for it.
+    let beside = fs::metadata(path.parent()?).ok()?;
+    (beside.dev() == meta.dev()).then(|| meta.ino())
+}
+
+#[cfg(windows)]
+fn folder_number(path: &Path, _meta: &fs::Metadata) -> Option<u64> {
+    let open = winapi_util::Handle::from_path_any(path).ok()?;
+    let number = winapi_util::file::information(&open).ok()?.file_index();
+    (number != 0).then_some(number)
+}
+
+#[cfg(not(any(unix, windows)))]
+fn folder_number(_path: &Path, _meta: &fs::Metadata) -> Option<u64> {
+    None
 }
 
 /// The present path of the folder that was at `path`, if it only got another name: the one folder
@@ -43,8 +62,11 @@ pub fn folder_id(path: &Path) -> Option<String> {
 /// when two folders could be it.
 pub fn find_renamed(path: &Path, id: &str) -> Option<PathBuf> {
     // On a disk that ignores the case, the old name still leads to a folder renamed `a` to `A`.
-    if fs::canonicalize(path).is_ok_and(|now| now == path) {
-        return None;
+    match fs::canonicalize(path) {
+        Ok(now) if now == path => return None,
+        // A drive that does not answer is not a new name.
+        Err(e) if e.kind() != ErrorKind::NotFound => return None,
+        _ => {}
     }
     let parent = same_place(path.parent()?.to_str()?).ok()?;
     let mut found = None;
@@ -88,11 +110,40 @@ mod tests {
         fs::rename(&new, base.join("other/new")).unwrap();
         assert_eq!(find_renamed(&old, &id), None);
         fs::remove_dir(base.join("other/new")).unwrap();
+        // The new one may get its number at once; the clock of the disk moves in steps.
+        std::thread::sleep(std::time::Duration::from_millis(60));
         fs::create_dir(&new).unwrap();
         assert_eq!(find_renamed(&old, &id), None);
         // A file is not a folder.
         fs::write(base.join("file"), "x").unwrap();
         assert_eq!(folder_id(&base.join("file")), None);
+    }
+
+    #[test]
+    fn folders_made_together_are_told_apart() {
+        let tmp = TempDir::new("renamed-together");
+        let base = fs::canonicalize(tmp.path()).unwrap();
+        let all: Vec<_> = (0..20).map(|n| base.join(n.to_string())).collect();
+        for folder in &all {
+            fs::create_dir(folder).unwrap();
+        }
+        let ids: std::collections::HashSet<_> = all.iter().map(|f| folder_id(f).unwrap()).collect();
+        assert_eq!(ids.len(), all.len());
+        let id = folder_id(&all[0]).unwrap();
+        fs::remove_dir(&all[0]).unwrap();
+        assert_eq!(find_renamed(&all[0], &id), None);
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn the_first_folder_of_a_disk_has_no_mark() {
+        use std::os::unix::fs::MetadataExt;
+        assert_eq!(folder_id(Path::new("/")), None);
+        // `/dev` is a disk of its own on Linux and macOS.
+        let dev = |path: &str| fs::metadata(path).unwrap().dev();
+        if dev("/dev") != dev("/") {
+            assert_eq!(folder_id(Path::new("/dev")), None);
+        }
     }
 
     #[cfg(unix)]

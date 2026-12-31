@@ -47,8 +47,8 @@ export interface WorkspaceStore extends Readable<WorkspaceState> {
   /** Remove Folder from Workspace; saved at once when there is a file. */
   removeFolder(path: string): Promise<WorkspaceOutcome>;
   /**
-   * Shows the folders renamed on the disk under their new name, and says which; saved at once when
-   * there is a file.
+   * Shows the folders renamed on the disk under their new name, and says which. Not those of a
+   * workspace file, which is not written over by itself.
    */
   followRenamed(): Promise<readonly RenamedFolder[]>;
   /** Open Workspace…: the open dialog, then the file's folders and settings. */
@@ -259,6 +259,7 @@ export function createWorkspaceStore(
     },
 
     async followRenamed() {
+      if (current().file !== null || current().folders.length === 0) return [];
       const from = project;
       let renamed: RenamedFolder[];
       try {
@@ -267,7 +268,7 @@ export function createWorkspaceStore(
         fail(e);
         return [];
       }
-      if (project !== from || renamed.length === 0) return [];
+      if (project !== from || current().file !== null || renamed.length === 0) return [];
       const names = new Map(renamed.map((r) => [r.from, r.to]));
       store.update((s) => ({
         ...s,
@@ -276,8 +277,6 @@ export function createWorkspaceStore(
           return path === undefined ? f : { ...f, path, exists: true };
         }),
       }));
-      const file = current().file;
-      if (file) await saveTo(file);
       return renamed;
     },
 

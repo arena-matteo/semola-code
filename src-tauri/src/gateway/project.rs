@@ -164,7 +164,7 @@ impl OpenProject {
         change(&mut open.project);
         if open.project != before {
             let Open { project, ids, .. } = &mut *open;
-            ids.retain(|path, _| project.folders.contains(path));
+            ids.retain(|path, _| project.file.is_none() && project.folders.contains(path));
             Self::write(&open, data_dir);
         }
     }
@@ -175,18 +175,18 @@ impl OpenProject {
         }
     }
 
-    /// Remembers the marks of the project's folders, by which one is found again when only its name
-    /// changed. To be called after a folder was opened; the disk is asked with nothing locked.
-    pub fn note_folders(&self, data_dir: &Path) {
-        let folders = self.lock().project.folders.clone();
-        let found: Vec<_> = folders
-            .into_iter()
-            .filter_map(|path| folder_id(Path::new(&path)).map(|id| (path, id)))
+    /// Remembers the marks of folders just opened, by which one is found again when only its name
+    /// changed. The disk is asked with nothing locked, and only for these: another may be on a
+    /// drive that does not answer.
+    pub fn note_folders(&self, data_dir: &Path, opened: &[String]) {
+        let found: Vec<_> = opened
+            .iter()
+            .filter_map(|path| folder_id(Path::new(path)).map(|id| (path.clone(), id)))
             .collect();
         let mut open = self.lock();
         let before = open.ids.clone();
         for (path, id) in found {
-            if open.project.folders.contains(&path) {
+            if open.project.file.is_none() && open.project.folders.contains(&path) {
                 open.ids.insert(path, id);
             }
         }
@@ -195,38 +195,37 @@ impl OpenProject {
         }
     }
 
-    /// Follows the project's folders that only got another name on the disk, and says which.
+    /// Follows the project's folders that only got another name on the disk, and says which. Not
+    /// those of a workspace file: its list is the user's, and is not written over by itself.
     pub fn follow_renamed(&self, data_dir: &Path, scope: &Scope) -> Vec<RenamedFolder> {
-        let (turn, folders, ids) = {
+        let (turn, ids) = {
             let open = self.lock();
-            (open.turn, open.project.folders.clone(), open.ids.clone())
+            (open.turn, open.ids.clone())
         };
         let mut found = Vec::new();
-        for from in folders {
-            let Some(id) = ids.get(&from) else { continue };
-            if let Some(to) = find_renamed(Path::new(&from), id) {
-                found.push((from, to, id.clone()));
+        for (from, id) in ids {
+            if let Some(to) = find_renamed(Path::new(&from), &id) {
+                found.push((from, to, id));
             }
         }
         let mut open = self.lock();
-        // Meanwhile another project was opened.
+        // Meanwhile another project was opened, or this one was saved to a file.
         if open.turn != turn {
             return Vec::new();
         }
         let mut followed = Vec::new();
         for (from, place, id) in found {
             let to = place.display().to_string();
-            if !open.project.folders.contains(&from) || open.project.folders.contains(&to) {
+            if open.project.folders.contains(&to) {
                 continue;
             }
+            // It may have been removed meanwhile.
+            let Some(folder) = open.project.folders.iter_mut().find(|f| **f == from) else {
+                continue;
+            };
+            folder.clone_from(&to);
             scope.rename_root(Path::new(&from), place);
-            // What a workspace file lists changes when it is saved.
-            if open.project.file.is_none() {
-                for folder in open.project.folders.iter_mut().filter(|f| **f == from) {
-                    folder.clone_from(&to);
-                }
-                open.ids.remove(&from);
-            }
+            open.ids.remove(&from);
             open.ids.insert(to.clone(), id);
             followed.push(RenamedFolder { from, to });
         }
@@ -255,18 +254,6 @@ pub fn project_at_start(
     startup: &StartupPaths,
     named: StartupWorkspace,
 ) -> StartupWorkspace {
-    let shown = open_at_start(data_dir, scope, open, startup, named);
-    open.note_folders(data_dir);
-    shown
-}
-
-fn open_at_start(
-    data_dir: &Path,
-    scope: &Scope,
-    open: &OpenProject,
-    startup: &StartupPaths,
-    named: StartupWorkspace,
-) -> StartupWorkspace {
     if startup.workspace.is_some() || !startup.folders.is_empty() {
         if named.workspace.is_some() || !named.folders.is_empty() {
             open.replace(data_dir, |project| {
@@ -277,6 +264,7 @@ fn open_at_start(
                     project.add_folder(folder);
                 }
             });
+            open.note_folders(data_dir, &named.folders);
         }
         return named;
     }
@@ -317,7 +305,11 @@ fn open_at_start(
         }
         found.grant(scope);
         now.project = found.project.clone();
-        now.ids = ids;
+        now.ids = found.ids.clone();
+        // A folder came back under another name, or has a mark only now.
+        if found.project.file.is_none() && (&now.project, &now.ids) != (&project, &ids) {
+            OpenProject::write(&now, data_dir);
+        }
     }
     logging::log_event(
         "workspace.reopen",
@@ -351,9 +343,7 @@ pub fn open_workspace_file(
     let text = || std::fs::read_to_string(&file).map_err(|e| IpcError::from_io(&e, &file));
     // Read first, so a broken file leaves the current folders alone.
     let read = || semola_workspace::parse_workspace(&file, &text()?);
-    let opened = open.open_file(data_dir, scope, opening, &file, read, text)?;
-    open.note_folders(data_dir);
-    Ok(opened)
+    open.open_file(data_dir, scope, opening, &file, read, text)
 }
 
 /// Writes a workspace file the user chose; returns its path as the disk gives it.
@@ -375,7 +365,6 @@ pub fn save_workspace_file(
         scope.choose_workspace(&file);
         Ok(project_written(&file, json))
     })?;
-    open.note_folders(data_dir);
     Ok(file.display().to_string())
 }
 
@@ -399,7 +388,7 @@ pub fn replace_with_folder(
         *project = Project::default();
         project.add_folder(&path);
     });
-    open.note_folders(data_dir);
+    open.note_folders(data_dir, std::slice::from_ref(&path));
     Ok(path)
 }
 
@@ -806,26 +795,51 @@ mod tests {
     }
 
     #[test]
-    fn a_folder_of_a_workspace_file_is_followed_and_saved_under_its_new_name() {
+    fn a_workspace_file_is_not_written_over_for_a_renamed_folder() {
         let start = Start::new("follow-file");
         let data = start.data.path();
         let a = start.folder("a");
         let file = start.user.path().join("w.semola-workspace");
-        std::fs::write(&file, r#"{"folders": [{"path": "a"}]}"#).unwrap();
-        start.launch(vec![file.clone()]);
-        let c = Path::new(&a).with_file_name("c").display().to_string();
-        std::fs::rename(&a, &c).unwrap();
-        // The file still lists the old name: the folder is missing until it is looked for.
+        let text = r#"{"folders": [{"path": "a"}]} // mine"#;
+        std::fs::write(&file, text).unwrap();
+        // The folder is also named by itself.
+        let (scope, open, _) = start.launch(vec![file.clone(), PathBuf::from(&a)]);
+        assert!(read_ids(data).is_empty());
+        std::fs::rename(&a, Path::new(&a).with_file_name("c")).unwrap();
+        assert!(open.follow_renamed(data, &scope).is_empty());
         let (scope, open, shown) = start.launch(vec![]);
         assert!(!shown.workspace.unwrap().folders[0].exists);
-        let followed = open.follow_renamed(data, &scope);
-        assert_eq!((&followed[0].from, &followed[0].to), (&a, &c));
-        let json = json!({ "folders": [{ "path": c }] });
-        save_workspace_file(data, &scope, &open, open.turn(), &file, &json).unwrap();
-        assert!(std::fs::read_to_string(&file)
-            .unwrap()
-            .contains(r#""path": "c""#));
+        assert!(open.follow_renamed(data, &scope).is_empty());
+        assert_eq!(std::fs::read_to_string(&file).unwrap(), text);
+        assert!(read_ids(data).is_empty());
+    }
+
+    #[test]
+    fn a_missing_folder_keeps_its_mark_and_a_start_as_before_writes_nothing() {
+        let start = Start::new("follow-missing");
+        let data = start.data.path();
+        let (a, b) = (start.folder("a"), start.folder("b"));
+        start.launch(vec![PathBuf::from(&a), PathBuf::from(&b)]);
+        let ids = read_ids(data);
+        assert_eq!(ids.len(), 2);
+        // Moved elsewhere for a while, as a drive that is not there.
+        let away = PathBuf::from(start.folder("away")).join("a");
+        std::fs::rename(&a, &away).unwrap();
+        let recent = data.join("recent.json");
+        let written = || std::fs::metadata(&recent).unwrap().modified().unwrap();
+        let before = (std::fs::read(&recent).unwrap(), written());
+        std::thread::sleep(std::time::Duration::from_millis(60));
         let (_, _, shown) = start.launch(vec![]);
-        assert!(shown.workspace.unwrap().folders[0].exists);
+        assert_eq!(shown.missing, Some(vec![a.clone()]));
+        assert_eq!((std::fs::read(&recent).unwrap(), written()), before);
+        // A file of before has no marks: they are noted at the start.
+        std::fs::rename(&away, &a).unwrap();
+        let project = Project {
+            file: None,
+            folders: vec![a, b],
+        };
+        write_recent(data, &project, &FolderIds::new()).unwrap();
+        start.launch(vec![]);
+        assert_eq!(read_ids(data), ids);
     }
 }

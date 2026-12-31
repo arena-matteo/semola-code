@@ -167,7 +167,8 @@ pub async fn save_workspace<R: Runtime>(
 }
 
 /// Follows the workspace folders that only got another name on the disk, and returns them
-/// (`explorer.root`, action `rename`). A folder moved elsewhere is not looked for.
+/// (`explorer.root`, action `rename`). Not a folder moved elsewhere, nor
+/// those a workspace file lists.
 #[tauri::command]
 pub async fn follow_renamed_folders<R: Runtime>(
     app: AppHandle<R>,

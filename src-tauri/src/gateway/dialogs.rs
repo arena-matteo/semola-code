@@ -44,10 +44,9 @@ pub async fn pick_folder<R: Runtime>(
     let Some(root) = dialog::pick_folder(&window, &state.scope, title)? else {
         return Ok(None);
     };
-    open.change(&state.data_dir.path, |project| {
-        project.add_folder(&root.display().to_string())
-    });
-    open.note_folders(&state.data_dir.path);
+    let path = root.display().to_string();
+    open.change(&state.data_dir.path, |project| project.add_folder(&path));
+    open.note_folders(&state.data_dir.path, std::slice::from_ref(&path));
     logging::log_event(
         "explorer.root",
         serde_json::json!({"action": "add", "path": root.display().to_string(), "source": "dialog"}),

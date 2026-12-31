@@ -47,7 +47,7 @@ export function createExplorerActions(ctx: WorkbenchContext, showExplorer: () =>
     const expanded = new Set(
       [...tree.state().nodes].filter(([, node]) => node.expanded).map(([open]) => open),
     );
-    const renamed = workspace.state().folders.length > 0 ? await workspace.followRenamed() : [];
+    const renamed = await workspace.followRenamed();
     for (const { from, to } of renamed) if (expanded.has(from)) await tree.expand(to);
     await tree.refresh(renamed.find((r) => r.from === path)?.to ?? path);
   }

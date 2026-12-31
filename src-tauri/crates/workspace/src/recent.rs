@@ -3,7 +3,7 @@
 //! project again gives access to its folders without a new choice, so the front end never sends a
 //! path to remember and cannot write the file (`Scope::is_protected`).
 
-use crate::renamed::{find_renamed, FolderIds};
+use crate::renamed::{find_renamed, folder_id, FolderIds};
 use crate::{parse_workspace, resolve_folder, Workspace};
 use semola_core::fsutil::atomic_write;
 use semola_core::ipc_error::{IpcError, IpcErrorCode};
@@ -83,7 +83,8 @@ impl Workspace {
 struct Stored {
     version: u32,
     last: Option<Project>,
-    /// The marks of the folders, to find one again when only its name changed.
+    /// The marks of the folders of a project without a file, to find one again when only its name
+    /// changed.
     #[serde(default, skip_serializing_if = "FolderIds::is_empty")]
     ids: FolderIds,
 }
@@ -153,6 +154,8 @@ pub struct Reopened {
     pub workspace: Option<Workspace>,
     pub folders: Vec<String>,
     pub missing: Vec<String>,
+    /// The marks of its folders, those of the missing ones as they were.
+    pub ids: FolderIds,
 }
 
 fn elsewhere(path: &Path) -> IpcError {
@@ -225,6 +228,7 @@ pub fn find_project(project: &Project, ids: &FolderIds) -> Result<Reopened, IpcE
             workspace: Some(workspace),
             folders: Vec::new(),
             missing: Vec::new(),
+            ids: FolderIds::new(),
         });
     }
     let mut out = Reopened {
@@ -232,22 +236,30 @@ pub fn find_project(project: &Project, ids: &FolderIds) -> Result<Reopened, IpcE
         workspace: None,
         folders: Vec::new(),
         missing: Vec::new(),
+        ids: FolderIds::new(),
     };
     for folder in &project.folders {
-        let (path, list) = match same_place(folder) {
-            Ok(path) if path.is_dir() => (path.display().to_string(), &mut out.folders),
+        let found = match same_place(folder) {
+            Ok(path) if path.is_dir() => Some(path),
             Err(e) if e.code == IpcErrorCode::OutOfScope => return Err(e),
-            _ => match ids
+            Err(_) => ids
                 .get(folder)
-                .and_then(|id| find_renamed(Path::new(folder), id))
-            {
-                Some(path) => (path.display().to_string(), &mut out.folders),
-                None => (folder.clone(), &mut out.missing),
-            },
+                .and_then(|id| find_renamed(Path::new(folder), id)),
+            Ok(_) => None,
+        };
+        // The mark is asked only of a folder that has just answered.
+        let (path, id, list) = match found {
+            Some(path) => (
+                path.display().to_string(),
+                folder_id(&path),
+                &mut out.folders,
+            ),
+            None => (folder.clone(), ids.get(folder).cloned(), &mut out.missing),
         };
         if !list.contains(&path) {
             list.push(path.clone());
         }
+        out.ids.extend(id.map(|id| (path.clone(), id)));
         out.project.add_folder(&path);
     }
     match (out.folders.is_empty(), out.missing.first()) {
@@ -275,7 +287,6 @@ impl Reopened {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::renamed::folder_id;
     use semola_core::data_dir::test_support::TempDir;
 
     fn folder(tmp: &TempDir, name: &str) -> String {
