@@ -142,11 +142,10 @@
   function oncontextmenu(event: MouseEvent) {
     if (!view || !onmenu || !view.contentDOM.contains(event.target as Node)) return;
     event.preventDefault();
-    // Outside the selection the click moves the cursor, as in any editor.
+    // Outside the selection the click moves the cursor, as in any editor. A cursor that is there
+    // counts: on Windows Shift+F10 comes here too, and the others must stay.
     const at = view.posAtCoords({ x: event.clientX, y: event.clientY }, false);
-    const within = view.state.selection.ranges.some(
-      (range) => !range.empty && range.from <= at && at <= range.to,
-    );
+    const within = view.state.selection.ranges.some((range) => range.from <= at && at <= range.to);
     if (!within) view.dispatch({ selection: { anchor: at } });
     onmenu(event.clientX, event.clientY);
   }

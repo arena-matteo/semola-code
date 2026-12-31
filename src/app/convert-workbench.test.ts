@@ -358,6 +358,24 @@ describe("bytes that are not text", () => {
     expect(text()).toBe("a%00%0D%01");
   });
 
+  it("the bytes of a URL have the line endings of the document and no half character", () => {
+    const decode = (text: string, eol: "lf" | "crlf" | "cr") => {
+      const result = convertText("urlDecode", text, { eol, padding: true, strict: false });
+      // Plain numbers: the encoder of Node gives an array of another realm than jsdom.
+      return result.kind === "bytes" ? [...result.bytes] : result;
+    };
+    const bytes = (...values: number[]) => values;
+    expect(decode("a%00\nb%0A", "lf")).toEqual(bytes(0x61, 0, 0x0a, 0x62, 0x0a));
+    expect(decode("a%00\nb%0A", "crlf")).toEqual(bytes(0x61, 0, 0x0d, 0x0a, 0x62, 0x0a));
+    expect(decode("a%00\nb%0A", "cr")).toEqual(bytes(0x61, 0, 0x0d, 0x62, 0x0a));
+    expect(decode("a%00\n\ud83d", "crlf")).toEqual({
+      kind: "error",
+      error: { reason: "surrogate", at: 5 },
+    });
+    // The place of a wrong sequence is the one in the document.
+    expect(decode("a\n\n%zz", "crlf")).toMatchObject({ error: { reason: "percent", at: 3 } });
+  });
+
   it("no shortcut works behind the question", async () => {
     await open("other", {}, "/w/b.txt");
     await decode();
@@ -581,6 +599,14 @@ describe("context menu of the editor", () => {
     select([2, 4]);
     await rightClick();
     expect(view().state.selection.main).toMatchObject({ from: 2, to: 4 });
+  });
+
+  it("keeps every cursor when one of them is under the menu", async () => {
+    await open("a\nb\nc");
+    vi.spyOn(view(), "posAtCoords").mockReturnValue(5);
+    select([1, 1], [3, 3], [5, 5]);
+    await rightClick();
+    expect(view().state.selection.ranges).toHaveLength(3);
   });
 
   it("no shortcut works behind the menu", async () => {

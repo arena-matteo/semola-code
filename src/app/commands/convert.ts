@@ -14,6 +14,7 @@ import {
   bytesToText,
   decodeUrl,
   encodeUrl,
+  loneSurrogate,
   textToBytes,
   type ConvertError,
 } from "../../lib/editor/convert";
@@ -50,14 +51,7 @@ export interface ConvertOptions {
 
 /** One text converted; the place of an error is one of `text`, whose lines end with LF. */
 export function convertText(kind: ConvertKind, text: string, options: ConvertOptions): Outcome {
-  if (kind === "base64Decode" || kind === "urlDecode") {
-    if (kind === "urlDecode") {
-      const decoded = decodeUrl(text);
-      if (!decoded.ok) return { kind: "error", error: decoded.error };
-      // As for Base64: a NUL marks bytes that are not text.
-      if (!decoded.value.includes("\0")) return textOutcome(decoded.value);
-      return { kind: "bytes", bytes: new TextEncoder().encode(decoded.value) };
-    }
+  if (kind === "base64Decode") {
     const bytes = base64ToBytes(text, options.strict);
     if (!bytes.ok) return { kind: "error", error: bytes.error };
     // A NUL marks a binary file, as when a file is opened; it is valid UTF-8.
@@ -76,6 +70,15 @@ export function convertText(kind: ConvertKind, text: string, options: ConvertOpt
   if (kind === "urlEncode") {
     const encoded = encodeUrl(written);
     return encoded.ok ? { kind: "text", text: encoded.value } : inText(encoded.error);
+  }
+  if (kind === "urlDecode") {
+    const decoded = decodeUrl(written);
+    if (!decoded.ok) return inText(decoded.error);
+    if (!decoded.value.includes("\0")) return textOutcome(decoded.value);
+    // Half a character of the result was already in the text.
+    const raw = textToBytes(decoded.value);
+    if (raw.ok) return { kind: "bytes", bytes: raw.value };
+    return inText({ reason: "surrogate", at: loneSurrogate(written) });
   }
   const bytes = textToBytes(written);
   if (!bytes.ok) return inText(bytes.error);
