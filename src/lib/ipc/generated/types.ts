@@ -120,6 +120,8 @@ installCommand: string | null, };
 
 export type ReadResult = FileText | LargeOpen | TooLarge;
 
+export type RenamedFolder = { from: string, to: string, };
+
 export type SaveChoice = "save" | "discard" | "cancel";
 
 export type SavePrompt = { title: string, message: string, save: string, discard: string, cancel: string, };

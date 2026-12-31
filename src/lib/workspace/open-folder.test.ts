@@ -228,3 +228,58 @@ describe("a missing folder of the last project", () => {
     expect(await workspace.addFolder()).toBe("exists");
   });
 });
+
+describe("a folder renamed on the disk", () => {
+  function store(renamed: () => Promise<{ from: string; to: string }[]>) {
+    const saved: unknown[] = [];
+    const ipc = {
+      openFolder: async () => "/other",
+      followRenamedFolders: renamed,
+      saveWorkspace: async (file: string, json: unknown) => (saved.push([file, json]), file),
+      openWorkspace: async (path: string) => ({
+        path,
+        folders: [
+          { path: "/a", name: null, exists: false },
+          { path: "/b", name: "B", exists: true },
+        ],
+        settings: null,
+        raw: {},
+      }),
+    } as unknown as WorkspaceIpc;
+    return { workspace: createWorkspaceStore({ ipc }), saved };
+  }
+
+  it("takes its new name in its place, and the workspace file gets it", async () => {
+    const { workspace, saved } = store(async () => [{ from: "/a", to: "/new" }]);
+    await workspace.openPath("/w.semola-workspace");
+    const project = workspace.project();
+    expect(await workspace.followRenamed()).toEqual([{ from: "/a", to: "/new" }]);
+    expect(workspace.state().folders).toEqual([
+      { path: "/new", name: null, exists: true },
+      { path: "/b", name: "B", exists: true },
+    ]);
+    expect(workspace.project()).toBe(project);
+    expect(saved).toEqual([
+      ["/w.semola-workspace", { folders: [{ path: "/new" }, { path: "/b", name: "B" }] }],
+    ]);
+  });
+
+  it("changes nothing when none was renamed, it fails, or another project is open by then", async () => {
+    const none = store(async () => []);
+    await none.workspace.openPath("/w.semola-workspace");
+    expect(await none.workspace.followRenamed()).toEqual([]);
+    expect(none.saved).toEqual([]);
+    const failed = store(failure as never);
+    await failed.workspace.openPath("/w.semola-workspace");
+    expect(await failed.workspace.followRenamed()).toEqual([]);
+    expect(failed.workspace.state().error).not.toBeNull();
+    let end: (renamed: { from: string; to: string }[]) => void = () => {};
+    const late = store(() => new Promise((resolve) => (end = resolve)));
+    await late.workspace.openPath("/w.semola-workspace");
+    const following = late.workspace.followRenamed();
+    await late.workspace.openFolder();
+    end([{ from: "/other", to: "/new" }]);
+    expect(await following).toEqual([]);
+    expect(late.workspace.state().folders.map((f) => f.path)).toEqual(["/other"]);
+  });
+});

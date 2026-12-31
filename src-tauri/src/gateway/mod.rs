@@ -32,6 +32,7 @@ macro_rules! invoke_handler {
             crate::gateway::workspace::open_workspace,
             crate::gateway::workspace::save_workspace,
             crate::gateway::workspace::remove_root,
+            crate::gateway::workspace::follow_renamed_folders,
             crate::gateway::workspace::close_workspace,
             crate::gateway::dialogs::pick_open_file,
             crate::gateway::dialogs::pick_folder,

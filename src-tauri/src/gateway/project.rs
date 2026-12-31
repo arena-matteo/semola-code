@@ -7,8 +7,9 @@ use semola_core::scope::{canonical, Scope};
 use semola_core::startup::StartupPaths;
 use semola_core::{logging, Session};
 use semola_workspace::recent::{
-    find_project, project_written, read_recent, write_recent, Project, Remembered,
+    find_project, project_written, read_ids, read_recent, write_recent, Project, Remembered,
 };
+use semola_workspace::renamed::{find_renamed, folder_id, FolderIds, RenamedFolder};
 use semola_workspace::Workspace;
 use serde_json::{json, Value};
 use std::collections::HashMap;
@@ -26,6 +27,8 @@ pub struct OpenProject(Mutex<Open>);
 #[derive(Default)]
 struct Open {
     project: Project,
+    /// The marks of its folders: see [`OpenProject::note_folders`].
+    ids: FolderIds,
     /// Something was opened or closed since the start: the last project comes too late.
     touched: bool,
     /// Changes when another project takes the place of the open one, or it gets another file.
@@ -151,6 +154,7 @@ impl OpenProject {
         open.turn += 1;
         open.touched = true;
         open.project = Project::default();
+        open.ids.clear();
         scope.clear_roots();
     }
 
@@ -159,10 +163,77 @@ impl OpenProject {
         let before = open.project.clone();
         change(&mut open.project);
         if open.project != before {
-            if let Err(e) = write_recent(data_dir, &open.project) {
-                warn("workspace.remember", &json!({ "error": e.code }));
+            let Open { project, ids, .. } = &mut *open;
+            ids.retain(|path, _| project.folders.contains(path));
+            Self::write(&open, data_dir);
+        }
+    }
+
+    fn write(open: &Open, data_dir: &Path) {
+        if let Err(e) = write_recent(data_dir, &open.project, &open.ids) {
+            warn("workspace.remember", &json!({ "error": e.code }));
+        }
+    }
+
+    /// Remembers the marks of the project's folders, by which one is found again when only its name
+    /// changed. To be called after a folder was opened; the disk is asked with nothing locked.
+    pub fn note_folders(&self, data_dir: &Path) {
+        let folders = self.lock().project.folders.clone();
+        let found: Vec<_> = folders
+            .into_iter()
+            .filter_map(|path| folder_id(Path::new(&path)).map(|id| (path, id)))
+            .collect();
+        let mut open = self.lock();
+        let before = open.ids.clone();
+        for (path, id) in found {
+            if open.project.folders.contains(&path) {
+                open.ids.insert(path, id);
             }
         }
+        if open.ids != before {
+            Self::write(&open, data_dir);
+        }
+    }
+
+    /// Follows the project's folders that only got another name on the disk, and says which.
+    pub fn follow_renamed(&self, data_dir: &Path, scope: &Scope) -> Vec<RenamedFolder> {
+        let (turn, folders, ids) = {
+            let open = self.lock();
+            (open.turn, open.project.folders.clone(), open.ids.clone())
+        };
+        let mut found = Vec::new();
+        for from in folders {
+            let Some(id) = ids.get(&from) else { continue };
+            if let Some(to) = find_renamed(Path::new(&from), id) {
+                found.push((from, to, id.clone()));
+            }
+        }
+        let mut open = self.lock();
+        // Meanwhile another project was opened.
+        if open.turn != turn {
+            return Vec::new();
+        }
+        let mut followed = Vec::new();
+        for (from, place, id) in found {
+            let to = place.display().to_string();
+            if !open.project.folders.contains(&from) || open.project.folders.contains(&to) {
+                continue;
+            }
+            scope.rename_root(Path::new(&from), place);
+            // What a workspace file lists changes when it is saved.
+            if open.project.file.is_none() {
+                for folder in open.project.folders.iter_mut().filter(|f| **f == from) {
+                    folder.clone_from(&to);
+                }
+                open.ids.remove(&from);
+            }
+            open.ids.insert(to.clone(), id);
+            followed.push(RenamedFolder { from, to });
+        }
+        if !followed.is_empty() {
+            Self::write(&open, data_dir);
+        }
+        followed
     }
 }
 
@@ -178,6 +249,18 @@ fn reopen_wanted(data_dir: &Path) -> bool {
 /// The workspace of the start: the one the command line named (`named`, already open), else the
 /// last project. It may take long, on a drive that does not answer.
 pub fn project_at_start(
+    data_dir: &Path,
+    scope: &Scope,
+    open: &OpenProject,
+    startup: &StartupPaths,
+    named: StartupWorkspace,
+) -> StartupWorkspace {
+    let shown = open_at_start(data_dir, scope, open, startup, named);
+    open.note_folders(data_dir);
+    shown
+}
+
+fn open_at_start(
     data_dir: &Path,
     scope: &Scope,
     open: &OpenProject,
@@ -208,7 +291,8 @@ pub fn project_at_start(
             return named;
         }
     };
-    let found = match find_project(&project) {
+    let ids = read_ids(data_dir);
+    let found = match find_project(&project, &ids) {
         Ok(found) => found,
         Err(e) => {
             if open.lock().touched {
@@ -233,6 +317,7 @@ pub fn project_at_start(
         }
         found.grant(scope);
         now.project = found.project.clone();
+        now.ids = ids;
     }
     logging::log_event(
         "workspace.reopen",
@@ -266,7 +351,9 @@ pub fn open_workspace_file(
     let text = || std::fs::read_to_string(&file).map_err(|e| IpcError::from_io(&e, &file));
     // Read first, so a broken file leaves the current folders alone.
     let read = || semola_workspace::parse_workspace(&file, &text()?);
-    open.open_file(data_dir, scope, opening, &file, read, text)
+    let opened = open.open_file(data_dir, scope, opening, &file, read, text)?;
+    open.note_folders(data_dir);
+    Ok(opened)
 }
 
 /// Writes a workspace file the user chose; returns its path as the disk gives it.
@@ -288,6 +375,7 @@ pub fn save_workspace_file(
         scope.choose_workspace(&file);
         Ok(project_written(&file, json))
     })?;
+    open.note_folders(data_dir);
     Ok(file.display().to_string())
 }
 
@@ -311,6 +399,7 @@ pub fn replace_with_folder(
         *project = Project::default();
         project.add_folder(&path);
     });
+    open.note_folders(data_dir);
     Ok(path)
 }
 
@@ -677,5 +766,66 @@ mod tests {
         assert_eq!(start.launch(vec![]).2.folders, [a]);
         open.change(data, |project| project.add_folder(&b));
         assert_eq!(start.launch(vec![]).2.folders, [b]);
+    }
+
+    #[test]
+    fn a_folder_renamed_on_the_disk_is_followed() {
+        let start = Start::new("follow");
+        let data = start.data.path();
+        let (a, b) = (start.folder("a"), start.folder("b"));
+        let (scope, open, _) = start.launch(vec![PathBuf::from(&a), PathBuf::from(&b)]);
+        assert!(open.follow_renamed(data, &scope).is_empty());
+        let named = |name: &str| Path::new(&a).with_file_name(name).display().to_string();
+        let (c, d) = (named("c"), named("d"));
+        std::fs::rename(&a, &c).unwrap();
+        let renamed = |from: &String, to: &String| {
+            let (from, to) = (from.clone(), to.clone());
+            vec![RenamedFolder { from, to }]
+        };
+        assert_eq!(open.follow_renamed(data, &scope), renamed(&a, &c));
+        let folders = |list: &[&String]| {
+            Remembered::Project(Project {
+                file: None,
+                folders: list.iter().map(|f| f.to_string()).collect(),
+            })
+        };
+        assert_eq!(start.remembered(), folders(&[&c, &b]));
+        assert!(scope.check(&Path::new(&c).join("x")).is_ok());
+        assert!(scope.check(&Path::new(&a).join("x")).is_err());
+        assert!(open.follow_renamed(data, &scope).is_empty());
+        // While the app is closed; then again, in the new session.
+        std::fs::rename(&c, &d).unwrap();
+        let (scope, open, shown) = start.launch(vec![]);
+        assert_eq!(
+            (shown.folders, shown.missing),
+            (vec![d.clone(), b.clone()], None)
+        );
+        assert_eq!(start.remembered(), folders(&[&d, &b]));
+        std::fs::rename(&d, &a).unwrap();
+        assert_eq!(open.follow_renamed(data, &scope), renamed(&d, &a));
+    }
+
+    #[test]
+    fn a_folder_of_a_workspace_file_is_followed_and_saved_under_its_new_name() {
+        let start = Start::new("follow-file");
+        let data = start.data.path();
+        let a = start.folder("a");
+        let file = start.user.path().join("w.semola-workspace");
+        std::fs::write(&file, r#"{"folders": [{"path": "a"}]}"#).unwrap();
+        start.launch(vec![file.clone()]);
+        let c = Path::new(&a).with_file_name("c").display().to_string();
+        std::fs::rename(&a, &c).unwrap();
+        // The file still lists the old name: the folder is missing until it is looked for.
+        let (scope, open, shown) = start.launch(vec![]);
+        assert!(!shown.workspace.unwrap().folders[0].exists);
+        let followed = open.follow_renamed(data, &scope);
+        assert_eq!((&followed[0].from, &followed[0].to), (&a, &c));
+        let json = json!({ "folders": [{ "path": c }] });
+        save_workspace_file(data, &scope, &open, open.turn(), &file, &json).unwrap();
+        assert!(std::fs::read_to_string(&file)
+            .unwrap()
+            .contains(r#""path": "c""#));
+        let (_, _, shown) = start.launch(vec![]);
+        assert!(shown.workspace.unwrap().folders[0].exists);
     }
 }

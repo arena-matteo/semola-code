@@ -8,6 +8,7 @@ use tauri::{AppHandle, Manager, Runtime, State};
 use super::files::{file_event_fields, log_file_event};
 use super::project::{open_workspace_file, save_workspace_file, OpenProject};
 use semola_workspace::recent::Project;
+use semola_workspace::RenamedFolder;
 
 pub(crate) fn log_workspace_open(ws: &semola_workspace::Workspace, source: &str) {
     let settings = ws.settings.as_object().map_or(0, |m| m.len());
@@ -163,6 +164,26 @@ pub async fn save_workspace<R: Runtime>(
     fields.insert("folders".into(), folders.into());
     log_file_event("workspace.save", fields, result.is_err());
     result
+}
+
+/// Follows the workspace folders that only got another name on the disk, and returns them
+/// (`explorer.root`, action `rename`). A folder moved elsewhere is not looked for.
+#[tauri::command]
+pub async fn follow_renamed_folders<R: Runtime>(
+    app: AppHandle<R>,
+) -> Result<Vec<RenamedFolder>, IpcError> {
+    let followed = on_its_own_thread(move || {
+        let (state, open) = (app.state::<Session>(), app.state::<OpenProject>());
+        Ok(open.follow_renamed(&state.data_dir.path, &state.scope))
+    })
+    .await?;
+    for folder in &followed {
+        logging::log_event(
+            "explorer.root",
+            serde_json::json!({"action": "rename", "path": folder.to, "source": "refresh"}),
+        );
+    }
+    Ok(followed)
 }
 
 /// Removes a workspace folder from the scope (files opened from it stay reachable).

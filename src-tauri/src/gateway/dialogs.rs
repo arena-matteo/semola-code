@@ -47,6 +47,7 @@ pub async fn pick_folder<R: Runtime>(
     open.change(&state.data_dir.path, |project| {
         project.add_folder(&root.display().to_string())
     });
+    open.note_folders(&state.data_dir.path);
     logging::log_event(
         "explorer.root",
         serde_json::json!({"action": "add", "path": root.display().to_string(), "source": "dialog"}),

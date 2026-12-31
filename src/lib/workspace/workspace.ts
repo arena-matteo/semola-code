@@ -5,7 +5,7 @@
 import { get, writable, type Readable } from "svelte/store";
 import * as ipc from "../ipc/workspace";
 import { describeIpcError } from "../ipc/app";
-import type { StartupWorkspace, WorkspaceFile, WorkspaceFolder } from "../ipc/types";
+import type { RenamedFolder, StartupWorkspace, WorkspaceFile, WorkspaceFolder } from "../ipc/types";
 import { t } from "../i18n";
 import type { SettingsStore } from "../settings/store";
 import { activeSettingsStore } from "../settings/app";
@@ -46,6 +46,11 @@ export interface WorkspaceStore extends Readable<WorkspaceState> {
   closeAndOpenFolder(): Promise<WorkspaceOutcome>;
   /** Remove Folder from Workspace; saved at once when there is a file. */
   removeFolder(path: string): Promise<WorkspaceOutcome>;
+  /**
+   * Shows the folders renamed on the disk under their new name, and says which; saved at once when
+   * there is a file.
+   */
+  followRenamed(): Promise<readonly RenamedFolder[]>;
   /** Open Workspace…: the open dialog, then the file's folders and settings. */
   open(): Promise<WorkspaceOutcome>;
   /** Opens a workspace file already reachable (picked, or the current one again). */
@@ -251,6 +256,29 @@ export function createWorkspaceStore(
       store.update((s) => ({ ...s, folders: s.folders.filter((f) => !samePath(f.path, path)) }));
       const file = current().file;
       return file ? saveTo(file) : "done";
+    },
+
+    async followRenamed() {
+      const from = project;
+      let renamed: RenamedFolder[];
+      try {
+        renamed = await io.followRenamedFolders();
+      } catch (e) {
+        fail(e);
+        return [];
+      }
+      if (project !== from || renamed.length === 0) return [];
+      const names = new Map(renamed.map((r) => [r.from, r.to]));
+      store.update((s) => ({
+        ...s,
+        folders: s.folders.map((f) => {
+          const path = names.get(f.path);
+          return path === undefined ? f : { ...f, path, exists: true };
+        }),
+      }));
+      const file = current().file;
+      if (file) await saveTo(file);
+      return renamed;
     },
 
     async open() {

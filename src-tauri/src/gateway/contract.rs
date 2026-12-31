@@ -369,6 +369,8 @@ fn contract_every_command_answers_with_its_declared_type() {
         json!({ "url": "file:///etc/passwd" }),
         IpcErrorCode::PermissionDenied,
     );
+    let renamed: Vec<semola_workspace::RenamedFolder> = h.ok("follow_renamed_folders", json!({}));
+    assert!(renamed.is_empty());
     let removed: bool = h.ok("remove_root", json!({ "path": root }));
     assert!(removed);
     h.err(

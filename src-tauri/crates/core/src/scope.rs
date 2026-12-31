@@ -121,6 +121,13 @@ impl Scope {
         roots.len() != before
     }
 
+    /// A workspace folder has another name now (it is the same folder); no disk access.
+    pub fn rename_root(&self, from: &Path, to: PathBuf) {
+        let mut roots = self.roots.lock().unwrap_or_else(|e| e.into_inner());
+        roots.retain(|root| root != from && *root != to);
+        roots.push(to);
+    }
+
     /// Removes every root folder (Close Workspace).
     pub fn clear_roots(&self) {
         self.roots.lock().unwrap_or_else(|e| e.into_inner()).clear();

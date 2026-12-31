@@ -7,9 +7,11 @@ pub mod create;
 pub mod names;
 pub mod recent;
 pub mod rename;
+pub mod renamed;
 
 pub use create::{create_entry, Created, NewEntryKind};
 pub use rename::rename_file;
+pub use renamed::RenamedFolder;
 
 use semola_core::fsutil::atomic_write;
 use semola_core::ipc_error::{IpcError, IpcErrorCode};

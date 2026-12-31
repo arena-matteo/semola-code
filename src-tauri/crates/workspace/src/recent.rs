@@ -3,6 +3,7 @@
 //! project again gives access to its folders without a new choice, so the front end never sends a
 //! path to remember and cannot write the file (`Scope::is_protected`).
 
+use crate::renamed::{find_renamed, FolderIds};
 use crate::{parse_workspace, resolve_folder, Workspace};
 use semola_core::fsutil::atomic_write;
 use semola_core::ipc_error::{IpcError, IpcErrorCode};
@@ -82,6 +83,9 @@ impl Workspace {
 struct Stored {
     version: u32,
     last: Option<Project>,
+    /// The marks of the folders, to find one again when only its name changed.
+    #[serde(default, skip_serializing_if = "FolderIds::is_empty")]
+    ids: FolderIds,
 }
 
 /// What `recent.json` says.
@@ -94,18 +98,28 @@ pub enum Remembered {
     Damaged,
 }
 
-pub fn read_recent(data_dir: &Path) -> Remembered {
+fn read_stored(data_dir: &Path) -> Result<Stored, Remembered> {
     let file = match fs::File::open(data_dir.join(RECENT_FILE)) {
         Ok(file) => file,
-        Err(e) if e.kind() == io::ErrorKind::NotFound => return Remembered::Nothing,
-        Err(_) => return Remembered::Damaged,
+        Err(e) if e.kind() == io::ErrorKind::NotFound => return Err(Remembered::Nothing),
+        Err(_) => return Err(Remembered::Damaged),
     };
     let mut bytes = Vec::new();
     if file.take(MAX_RECENT_BYTES).read_to_end(&mut bytes).is_err() {
-        return Remembered::Damaged;
+        return Err(Remembered::Damaged);
     }
-    let Ok(stored) = serde_json::from_slice::<Stored>(&bytes) else {
-        return Remembered::Damaged;
+    serde_json::from_slice(&bytes).map_err(|_| Remembered::Damaged)
+}
+
+/// The marks of the last project's folders; empty when there are none.
+pub fn read_ids(data_dir: &Path) -> FolderIds {
+    read_stored(data_dir).map(|s| s.ids).unwrap_or_default()
+}
+
+pub fn read_recent(data_dir: &Path) -> Remembered {
+    let stored = match read_stored(data_dir) {
+        Ok(stored) => stored,
+        Err(other) => return other,
     };
     let Some(project) = stored.last.filter(Project::is_open) else {
         return Remembered::Nothing;
@@ -118,11 +132,12 @@ pub fn read_recent(data_dir: &Path) -> Remembered {
 }
 
 /// Writes the last project atomically; one that is not open is remembered as closed.
-pub fn write_recent(data_dir: &Path, project: &Project) -> Result<(), IpcError> {
+pub fn write_recent(data_dir: &Path, project: &Project, ids: &FolderIds) -> Result<(), IpcError> {
     let path = data_dir.join(RECENT_FILE);
     let stored = Stored {
         version: 1,
         last: project.is_open().then(|| project.clone()),
+        ids: ids.clone(),
     };
     let mut text = serde_json::to_string_pretty(&stored)
         .map_err(|e| IpcError::new(IpcErrorCode::Internal, e.to_string()))?;
@@ -160,7 +175,7 @@ fn leads_to_itself(step: &Path) -> bool {
 /// anywhere on the way it leads now to somewhere the user did not choose (`OutOfScope`). The whole
 /// text is not compared: the same folder can come back with other letter case or another Unicode
 /// form.
-fn same_place(remembered: &str) -> Result<PathBuf, IpcError> {
+pub(crate) fn same_place(remembered: &str) -> Result<PathBuf, IpcError> {
     let path = Path::new(remembered);
     let mut all_seen = true;
     for step in path.ancestors() {
@@ -193,7 +208,7 @@ fn same_place(remembered: &str) -> Result<PathBuf, IpcError> {
 /// user has not opened with it, nothing is opened and the error says to open it again. A folder
 /// that does not exist is only missing. An error too when nothing is left, or the workspace file
 /// cannot be read.
-pub fn find_project(project: &Project) -> Result<Reopened, IpcError> {
+pub fn find_project(project: &Project, ids: &FolderIds) -> Result<Reopened, IpcError> {
     if let Some(file) = &project.file {
         let path = same_place(file)?;
         let text = fs::read_to_string(&path).map_err(|e| IpcError::from_io(&e, &path))?;
@@ -222,7 +237,13 @@ pub fn find_project(project: &Project) -> Result<Reopened, IpcError> {
         let (path, list) = match same_place(folder) {
             Ok(path) if path.is_dir() => (path.display().to_string(), &mut out.folders),
             Err(e) if e.code == IpcErrorCode::OutOfScope => return Err(e),
-            _ => (folder.clone(), &mut out.missing),
+            _ => match ids
+                .get(folder)
+                .and_then(|id| find_renamed(Path::new(folder), id))
+            {
+                Some(path) => (path.display().to_string(), &mut out.folders),
+                None => (folder.clone(), &mut out.missing),
+            },
         };
         if !list.contains(&path) {
             list.push(path.clone());
@@ -254,12 +275,17 @@ impl Reopened {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::renamed::folder_id;
     use semola_core::data_dir::test_support::TempDir;
 
     fn folder(tmp: &TempDir, name: &str) -> String {
         let path = tmp.path().join(name);
         fs::create_dir_all(&path).unwrap();
         fs::canonicalize(path).unwrap().display().to_string()
+    }
+
+    fn find(project: &Project) -> Result<Reopened, IpcError> {
+        find_project(project, &FolderIds::new())
     }
 
     fn untitled(folders: &[&String]) -> Project {
@@ -282,9 +308,9 @@ mod tests {
         assert_eq!(read_recent(tmp.path()), Remembered::Nothing);
         let (a, b) = (folder(&tmp, "a"), folder(&tmp, "b"));
         let project = untitled(&[&b, &a]);
-        write_recent(tmp.path(), &project).unwrap();
+        write_recent(tmp.path(), &project, &FolderIds::new()).unwrap();
         assert_eq!(read_recent(tmp.path()), Remembered::Project(project));
-        write_recent(tmp.path(), &Project::default()).unwrap();
+        write_recent(tmp.path(), &Project::default(), &FolderIds::new()).unwrap();
         assert_eq!(read_recent(tmp.path()), Remembered::Nothing);
     }
 
@@ -330,7 +356,7 @@ mod tests {
         let gone = base.join("gone").display().to_string();
         folder(&tmp, "other");
         let project = untitled(&[&b, &gone, &a]);
-        let found = find_project(&project).unwrap();
+        let found = find(&project).unwrap();
         assert_eq!(found.folders, [b.clone(), a.clone()]);
         assert_eq!(found.missing, std::slice::from_ref(&gone));
         // The missing one stays in the project, in its place.
@@ -345,7 +371,7 @@ mod tests {
         // Nothing left, or a file in the place of the folder.
         fs::write(tmp.path().join("file"), "x").unwrap();
         let file = base.join("file").display().to_string();
-        let error = find_project(&untitled(&[&gone, &file])).unwrap_err();
+        let error = find(&untitled(&[&gone, &file])).unwrap_err();
         assert_eq!(error.code, IpcErrorCode::NotFound);
         assert_eq!(error.path, Some(gone));
     }
@@ -363,7 +389,7 @@ mod tests {
         let project = Project::of_workspace(&parse_workspace(&file, text).unwrap());
         assert_eq!(project.folders.len(), 2);
         let roots = |project: &Project| {
-            let found = find_project(project).unwrap();
+            let found = find(project).unwrap();
             assert_eq!(found.workspace.as_ref().unwrap().folders.len(), 2);
             let scope = Scope::new(&base.join("data"));
             found.grant(&scope);
@@ -379,13 +405,13 @@ mod tests {
         // A folder written in the file while the app was closed: the user opens it, not the start.
         folder(&tmp, "new");
         fs::write(&file, text.replace("x/../usb", "new")).unwrap();
-        let error = find_project(&project).unwrap_err();
+        let error = find(&project).unwrap_err();
         assert_eq!(error.code, IpcErrorCode::OutOfScope);
         assert_eq!(error.path, Some(base.join("new").display().to_string()));
         fs::write(&file, "{").unwrap();
-        assert_eq!(find_project(&project).unwrap_err().code, IpcErrorCode::Io);
+        assert_eq!(find(&project).unwrap_err().code, IpcErrorCode::Io);
         fs::remove_file(&file).unwrap();
-        let error = find_project(&project).unwrap_err();
+        let error = find(&project).unwrap_err();
         assert_eq!(error.code, IpcErrorCode::NotFound);
     }
 
@@ -401,7 +427,7 @@ mod tests {
         fs::remove_dir(&a).unwrap();
         symlink(&secret, &a).unwrap();
         let refused = |project: Project| {
-            let error = find_project(&project).unwrap_err();
+            let error = find(&project).unwrap_err();
             assert_eq!(error.code, IpcErrorCode::OutOfScope, "{project:?}");
         };
         // Alone, with a folder that is still there, above a workspace file, listed in one.
@@ -410,7 +436,7 @@ mod tests {
         refused(of_file(format!("{a}/w.semola-workspace"), &[]));
         refused(of_file(list.clone(), &[&a]));
         // The user opened the file with the link already there: remembered is where it leads.
-        assert!(find_project(&of_file(list, &[&secret])).is_ok());
+        assert!(find(&of_file(list, &[&secret])).is_ok());
     }
 
     /// A junction is a link as well; a volume mounted in a folder needs a disk to be tried.
@@ -420,9 +446,7 @@ mod tests {
         let tmp = TempDir::new("recent-junction");
         let (a, secret) = (folder(&tmp, "a"), folder(&tmp, "secret"));
         assert_eq!(
-            find_project(&untitled(&[&a.to_uppercase()]))
-                .unwrap()
-                .folders,
+            find(&untitled(&[&a.to_uppercase()])).unwrap().folders,
             std::slice::from_ref(&a)
         );
         fs::remove_dir(&a).unwrap();
@@ -432,7 +456,7 @@ mod tests {
             .output()
             .unwrap();
         assert!(made.status.success(), "{made:?}");
-        let error = find_project(&untitled(&[&a])).unwrap_err();
+        let error = find(&untitled(&[&a])).unwrap_err();
         assert_eq!(error.code, IpcErrorCode::OutOfScope);
     }
 
@@ -444,13 +468,30 @@ mod tests {
         fs::create_dir(base.join("Cafe\u{301}")).unwrap();
         for name in ["Caf\u{e9}", "cafe\u{301}"] {
             let remembered = base.join(name).display().to_string();
-            assert_eq!(
-                find_project(&untitled(&[&remembered]))
-                    .unwrap()
-                    .folders
-                    .len(),
-                1
-            );
+            assert_eq!(find(&untitled(&[&remembered])).unwrap().folders.len(), 1);
         }
+    }
+
+    #[test]
+    fn recent_folder_with_another_name_comes_back_under_it() {
+        let tmp = TempDir::new("recent-renamed");
+        let (a, b) = (folder(&tmp, "a"), folder(&tmp, "b"));
+        let ids: FolderIds = [&a, &b]
+            .map(|f| (f.clone(), folder_id(Path::new(f)).unwrap()))
+            .into();
+        let project = untitled(&[&a, &b]);
+        write_recent(tmp.path(), &project, &ids).unwrap();
+        assert_eq!(
+            read_recent(tmp.path()),
+            Remembered::Project(project.clone())
+        );
+        assert_eq!(read_ids(tmp.path()), ids);
+        let new = Path::new(&a).with_file_name("new").display().to_string();
+        fs::rename(&a, &new).unwrap();
+        let found = find_project(&project, &ids).unwrap();
+        assert_eq!(found.project, untitled(&[&new, &b]));
+        assert_eq!((found.folders.len(), found.missing.len()), (2, 0));
+        // Without its mark, as in a file of before, it is missing.
+        assert_eq!(find(&project).unwrap().missing, [a]);
     }
 }

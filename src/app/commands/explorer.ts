@@ -42,6 +42,16 @@ export function createExplorerActions(ctx: WorkbenchContext, showExplorer: () =>
     return roots.length === 1 ? roots[0]! : null;
   }
 
+  /** Lists the folders again; a workspace folder renamed on the disk gets its new name first. */
+  async function refresh(path?: string) {
+    const expanded = new Set(
+      [...tree.state().nodes].filter(([, node]) => node.expanded).map(([open]) => open),
+    );
+    const renamed = workspace.state().folders.length > 0 ? await workspace.followRenamed() : [];
+    for (const { from, to } of renamed) if (expanded.has(from)) await tree.expand(to);
+    await tree.refresh(renamed.find((r) => r.from === path)?.to ?? path);
+  }
+
   async function explorerCommand(id: ExplorerAction, path?: string) {
     switch (id) {
       case "openFolder":
@@ -60,7 +70,7 @@ export function createExplorerActions(ctx: WorkbenchContext, showExplorer: () =>
         await workspace.saveAs();
         break;
       case "refresh":
-        await tree.refresh(path);
+        await refresh(path);
         break;
       case "collapseAll":
         tree.collapseAll();

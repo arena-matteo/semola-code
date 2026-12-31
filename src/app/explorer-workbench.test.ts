@@ -57,6 +57,7 @@ const text = (body: string): ReadResult => ({
 
 /** The fake disk: folder → entries. */
 let disk: Record<string, DirEntry[]>;
+const renamed: { from: string; to: string }[] = [];
 let picks: (string | null)[];
 let calls: [string, Record<string, unknown>][];
 type WatchedSet = { roots: string[]; files: string[]; exclude: string[] };
@@ -125,6 +126,8 @@ function render() {
         return null;
       case "remove_root":
         return true;
+      case "follow_renamed_folders":
+        return renamed.splice(0);
       case "create_entry": {
         // The fake disk's create_entry: missing folders on the way, never over an entry;
         // folders first, as Rust lists them.
@@ -408,6 +411,24 @@ describe("explorer in the workbench", () => {
     await commands.run("workbench.files.action.collapseExplorerFolders", "palette");
     await settle();
     expect(rowNames()).toEqual(["p"]);
+  });
+
+  it("Refresh shows a folder renamed on the disk under its new name, open as it was", async () => {
+    render();
+    picks.push("/p", "/q");
+    await workspace.addFolder();
+    await workspace.addFolder();
+    await tree.expand("/p");
+    await settle();
+    const inside = rowNames().filter((row) => row.startsWith(" "));
+    expect(inside.length).toBeGreaterThan(0);
+    disk["/new"] = disk["/p"]!.map((e) => ({ ...e, path: e.path.replace("/p/", "/new/") }));
+    delete disk["/p"];
+    renamed.push({ from: "/p", to: "/new" });
+    await commands.run("workbench.files.action.refreshFilesExplorer", "palette");
+    await settle();
+    expect(rowNames()).toEqual(["new", ...inside, "q"]);
+    expect(workspace.state().error).toBeNull();
   });
 
   it("saving the open workspace file in the editor reads it again", async () => {

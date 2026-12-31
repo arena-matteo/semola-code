@@ -2,7 +2,14 @@
 // become reachable only through Rust: the folder dialog, a workspace file the user opened, or
 // the command line.
 import { call } from "./call";
-import type { Created, Listing, NewEntryKind, StartupWorkspace, WorkspaceFile } from "./types";
+import type {
+  Created,
+  Listing,
+  NewEntryKind,
+  RenamedFolder,
+  StartupWorkspace,
+  WorkspaceFile,
+} from "./types";
 
 /** One level of a workspace folder, folders first. */
 export function listDir(path: string): Promise<Listing> {
@@ -60,6 +67,11 @@ export function saveWorkspace(path: string, json: Record<string, unknown>): Prom
 /** Removes a workspace folder; files opened from it stay reachable. */
 export function removeRoot(path: string): Promise<boolean> {
   return call("remove_root", { path });
+}
+
+/** The workspace folders that only got another name on the disk: they are followed from now on. */
+export function followRenamedFolders(): Promise<RenamedFolder[]> {
+  return call("follow_renamed_folders");
 }
 
 /** No workspace folders any more. */

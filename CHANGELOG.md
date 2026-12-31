@@ -13,7 +13,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - The folders or the workspace that were open come back when the app starts; the command line comes first, a closed project stays closed, and new setting `workbench.reopenLastWorkspace` (default true) turns it off.
   - The visibility and the sizes of the side bar and of the panel, the view and the tab are remembered for each project, and without one. A size reduced by a small window comes back when there is room.
   - **Open Folder…** (Ctrl+Shift+O, Cmd+Shift+O on macOS) replaces the open project; **Close Folder and Open Another…** (Ctrl+Shift+W, Cmd+Shift+W) closes it first.
-  - New back-end commands `open_folder`, `read_workspace_state` and `write_workspace_state`; data files `recent.json`, out of reach of the front end, and `state/<hash>.json`, without paths.
+  - **Refresh** shows a workspace folder renamed on the disk under its new name, also at the next start; a folder moved elsewhere stays missing.
+  - New back-end commands `open_folder`, `follow_renamed_folders`, `read_workspace_state` and `write_workspace_state`; data files `recent.json`, out of reach of the front end, and `state/<hash>.json`, without paths.
   - Log events `workspace.reopen`, `state.read`, `state.write` and `layout.restore`, without paths.
 - Suggestions while typing (m1-autocomplete-basic, AC-01): from the second letter, the keywords of the language, the words of the file, the names of JSON, XML, HTML and CSS, and the words learned from the user's corrections, in one list without repeats.
   - Tab accepts, Enter always starts a new line, Esc closes; the shortest word comes first; **Trigger Suggest** (Ctrl+Space, on macOS also Option+Esc) asks for the list, also in comments, strings, plain text, Markdown and the languages without syntax colors, where it does not come by itself.

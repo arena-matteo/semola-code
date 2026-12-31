@@ -196,6 +196,11 @@ pub fn commands() -> Vec<Command> {
         ),
         cmd("remove_root", vec![arg("path", s())], ty::<bool>()),
         cmd(
+            "follow_renamed_folders",
+            vec![],
+            ty::<Vec<semola_workspace::RenamedFolder>>(),
+        ),
+        cmd(
             "set_watched",
             vec![
                 arg("roots", ty::<Vec<String>>()),
@@ -389,6 +394,10 @@ fn declarations(cfg: &Config) -> Vec<(String, String)> {
             <semola_workspace::Created as TS>::decl(cfg),
         ),
         (
+            <semola_workspace::RenamedFolder as TS>::name(cfg),
+            <semola_workspace::RenamedFolder as TS>::decl(cfg),
+        ),
+        (
             <semola_workspace::names::NameProblem as TS>::name(cfg),
             <semola_workspace::names::NameProblem as TS>::decl(cfg),
         ),
@@ -566,6 +575,6 @@ mod tests {
         unique.sort();
         unique.dedup();
         assert_eq!(unique.len(), names.len());
-        assert_eq!(names.len(), 46);
+        assert_eq!(names.len(), 47);
     }
 }
