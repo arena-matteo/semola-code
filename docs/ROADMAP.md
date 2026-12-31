@@ -94,7 +94,7 @@ data/
   snippets/<langId>.json   user snippets (M2)
   state/<workspace>.json   layout, open tabs, cursors (per workspace)
   backups/                 hot-exit backups of unsaved buffers (M2)
-  recent.json              recent files and workspaces
+  recent.json              the last project (written and read by Rust alone)
   logs/                    activity logs, one per launch (see §Logging)
   logs/terminal/           terminal session logs (input and output)
 ```
@@ -893,7 +893,9 @@ HIGH-risk triggers: none expected
 
 #### T33 `m1-layout-persistence` — Layout persistence
 
-Risk: **HIGH-risk candidate — file-system writes**. Features: UI-02. Expected plan size: 2 steps. Branch: `feat/m1-layout-persistence`.
+Risk: **HIGH-risk candidate — file-system writes**. Features: UI-02, ED-12 (last project). Expected plan size: 2 steps. Branch: `feat/m1-layout-persistence`.
+
+> **Widened by the owner (2026-12-31)**: the last project opens again at start (taken from T45), with Open Folder… and Close Folder and Open Another… and their keys. Six steps.
 
 ```text
 TASK REQUEST — paste into Promptizer
@@ -1208,10 +1210,12 @@ HIGH-risk triggers: none expected
 
 Risk: **HIGH-risk candidate — file-system writes**. Features: ED-12, ED-19. Expected plan size: 5 steps. Branch: `feat/m2-session-restore`.
 
+> **Already delivered by T33 (2026-12-31)**: the last project opens again at start (`recent.json`). Tabs and cursors get their own section in `state/<hash>.json`.
+
 ```text
 TASK REQUEST — paste into Promptizer
 Slug: m2-session-restore
-Intent: Persist open workspace, tabs, cursors; back up unsaved buffers to data/backups on exit and restore them; auto save modes.
+Intent: Persist tabs, cursors (the open workspace: done in T33); back up unsaved buffers to data/backups on exit and restore them; auto save modes.
 Task class: substantial
 Context: KB §a (S64); ED-12, ED-19. Project rules: project-context.md. Audit trail: WORKFLOW_HANDOFFS/m2-session-restore/.
 Constraints: Backups written atomically; restored only after integrity check; removed after save. Plan ≤ 6 atomic steps, one Conventional Commit per step on branch feat/m2-session-restore, no-reply identity only, manual handoffs, human approval of the exact plan revision before any edit.

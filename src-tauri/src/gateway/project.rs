@@ -1,0 +1,898 @@
+//! The open project (m1-layout-persistence, THINK decisions 9 to 15): what the commands opened and
+//! closed, remembered in `recent.json` at every change and opened again at the next start.
+
+use super::app::StartupWorkspace;
+use semola_core::ipc_error::{IpcError, IpcErrorCode};
+use semola_core::scope::{canonical, Scope};
+use semola_core::startup::StartupPaths;
+use semola_core::{logging, Session};
+use semola_workspace::recent::{
+    find_project, project_written, read_ids, read_recent, write_recent, Project, Remembered,
+};
+use semola_workspace::renamed::{find_renamed, folder_id, FolderIds, RenamedFolder};
+use semola_workspace::Workspace;
+use serde_json::{json, Value};
+use std::collections::HashMap;
+use std::path::{Path, PathBuf};
+use std::sync::{Arc, Mutex, MutexGuard};
+use tauri::{Runtime, State, WebviewWindow};
+
+/// The user's setting; anything but `false` opens the last project again.
+pub const REOPEN_SETTING: &str = "workbench.reopenLastWorkspace";
+
+/// What is open now (managed state).
+#[derive(Default)]
+pub struct OpenProject(Mutex<Open>);
+
+#[derive(Default)]
+struct Open {
+    project: Project,
+    /// The marks of its folders: see [`OpenProject::note_folders`].
+    ids: FolderIds,
+    /// Something was opened or closed since the start: the last project comes too late.
+    touched: bool,
+    /// Changes when another project takes the place of the open one, or it gets another file.
+    turn: u64,
+    /// The workspace files asked for: the last one wins.
+    asked: u64,
+    /// By workspace file: held while it is written, and while what was just read of it takes its
+    /// place. A file that waits for a drive does not hold the others.
+    files: HashMap<PathBuf, Arc<Mutex<()>>>,
+}
+
+/// A workspace file that is being opened: see [`OpenProject::begin`].
+#[derive(Clone, Copy)]
+pub struct Opening {
+    turn: u64,
+    asked: u64,
+}
+
+impl OpenProject {
+    fn lock(&self) -> MutexGuard<'_, Open> {
+        self.0.lock().unwrap_or_else(|e| e.into_inner())
+    }
+
+    /// The user asks for a workspace file. It opens when it is read, unless by then another project
+    /// is open or another file was asked for.
+    pub fn begin(&self) -> Opening {
+        let mut open = self.lock();
+        open.asked += 1;
+        Opening {
+            turn: open.turn,
+            asked: open.asked,
+        }
+    }
+
+    fn is_current(&self, opening: Opening) -> bool {
+        let open = self.lock();
+        (open.turn, open.asked) == (opening.turn, opening.asked)
+    }
+
+    /// Which project is open, for a save that ends later: [`Self::save_file`].
+    pub fn turn(&self) -> u64 {
+        self.lock().turn
+    }
+
+    /// Changes the open project and remembers it, if it is another one. `change` must not touch
+    /// the disk. A failure to write is logged only: the project is open all the same.
+    pub fn change(&self, data_dir: &Path, change: impl FnOnce(&mut Project)) {
+        Self::apply(self.lock(), data_dir, change);
+    }
+
+    /// As [`Self::change`], when another project takes the place of the open one.
+    pub fn replace(&self, data_dir: &Path, change: impl FnOnce(&mut Project)) {
+        let mut open = self.lock();
+        open.turn += 1;
+        Self::apply(open, data_dir, change);
+    }
+
+    /// Opens a workspace file in the place of the open project; None, and nothing changes, if it came
+    /// too late. Its folders may be on a slow drive: if the file is written while they are looked
+    /// for, it is read again.
+    pub fn open_file(
+        &self,
+        data_dir: &Path,
+        scope: &Scope,
+        opening: Opening,
+        file: &Path,
+        mut read: impl FnMut() -> Result<Workspace, IpcError>,
+        mut text: impl FnMut() -> Result<String, IpcError>,
+    ) -> Result<Option<Workspace>, IpcError> {
+        let one = self.lock().files.entry(file.into()).or_default().clone();
+        let mut before = text()?;
+        while self.is_current(opening) {
+            let workspace = read()?;
+            let _writing = one.lock().unwrap_or_else(|e| e.into_inner());
+            let now = text()?;
+            if now != before {
+                before = now;
+                continue;
+            }
+            let mut open = self.lock();
+            if (open.turn, open.asked) != (opening.turn, opening.asked) {
+                break;
+            }
+            // Read again after an edit it is the same project, also for a Save As that is ending.
+            if open.project.file.as_ref() != Some(&workspace.path) {
+                open.turn += 1;
+            }
+            scope.clear_roots();
+            workspace.grant(scope);
+            Self::apply(open, data_dir, |project| {
+                *project = Project::of_workspace(&workspace)
+            });
+            return Ok(Some(workspace));
+        }
+        Ok(None)
+    }
+
+    /// Writes a workspace file, one save at a time, and remembers what it lists now. Another file
+    /// than the open one is a Save As of the project of `turn`; it changes nothing here if by now
+    /// another project is open, or that one was saved elsewhere: this save ended late.
+    pub fn save_file(
+        &self,
+        data_dir: &Path,
+        turn: u64,
+        file: &Path,
+        write: impl FnOnce() -> Result<Project, IpcError>,
+    ) -> Result<(), IpcError> {
+        let one = self.lock().files.entry(file.into()).or_default().clone();
+        let _writing = one.lock().unwrap_or_else(|e| e.into_inner());
+        let saved = write()?;
+        let mut open = self.lock();
+        if open.project.file != saved.file {
+            if open.turn != turn {
+                return Ok(());
+            }
+            open.turn += 1;
+        }
+        Self::apply(open, data_dir, |project| *project = saved);
+        Ok(())
+    }
+
+    /// Nothing is open, as in the window of a page loaded again. What was open stays in
+    /// `recent.json`, for the next start.
+    pub fn start_over(&self, scope: &Scope) {
+        let mut open = self.lock();
+        open.turn += 1;
+        open.touched = true;
+        open.project = Project::default();
+        open.ids.clear();
+        scope.clear_roots();
+    }
+
+    fn apply(mut open: MutexGuard<'_, Open>, data_dir: &Path, change: impl FnOnce(&mut Project)) {
+        open.touched = true;
+        let before = open.project.clone();
+        change(&mut open.project);
+        if open.project != before {
+            let Open { project, ids, .. } = &mut *open;
+            ids.retain(|path, _| project.file.is_none() && project.folders.contains(path));
+            Self::write(&open, data_dir);
+        }
+    }
+
+    fn write(open: &Open, data_dir: &Path) {
+        if let Err(e) = write_recent(data_dir, &open.project, &open.ids) {
+            warn("workspace.remember", &json!({ "error": e.code }));
+        }
+    }
+
+    /// Remembers the marks of folders just opened, by which one is found again when only its name
+    /// changed. The disk is asked with nothing locked, and only for these: another may be on a
+    /// drive that does not answer.
+    pub fn note_folders(&self, data_dir: &Path, opened: &[String]) {
+        let found: Vec<_> = opened
+            .iter()
+            .filter_map(|path| folder_id(Path::new(path)).map(|id| (path.clone(), id)))
+            .collect();
+        let mut open = self.lock();
+        let before = open.ids.clone();
+        for (path, id) in found {
+            if open.project.file.is_none() && open.project.folders.contains(&path) {
+                open.ids.insert(path, id);
+            }
+        }
+        if open.ids != before {
+            Self::write(&open, data_dir);
+        }
+    }
+
+    /// Follows the project's folders that only got another name on the disk, and says which. Not
+    /// those of a workspace file: its list is the user's, and is not written over by itself.
+    pub fn follow_renamed(&self, data_dir: &Path, scope: &Scope) -> Vec<RenamedFolder> {
+        let (turn, folders, ids) = {
+            let open = self.lock();
+            if open.project.file.is_some() {
+                return Vec::new();
+            }
+            (open.turn, open.project.folders.clone(), open.ids.clone())
+        };
+        let mut found = Vec::new();
+        let mut present = Vec::new();
+        for from in folders {
+            // One that is there may have been deleted and made again since it was opened.
+            let now = folder_id(Path::new(&from));
+            present.extend(now.clone().map(|id| (from.clone(), id)));
+            let Some(id) = now.or_else(|| ids.get(&from).cloned()) else {
+                continue;
+            };
+            if let Some(to) = find_renamed(Path::new(&from), &id) {
+                found.push((from, to, id));
+            }
+        }
+        let mut open = self.lock();
+        // Meanwhile another project was opened, or this one was saved to a file.
+        if open.turn != turn {
+            return Vec::new();
+        }
+        let before = open.ids.clone();
+        for (path, id) in present {
+            if open.project.folders.contains(&path) {
+                open.ids.insert(path, id);
+            }
+        }
+        let mut followed = Vec::new();
+        for (from, place, id) in found {
+            let to = place.display().to_string();
+            if open.project.folders.contains(&to) {
+                continue;
+            }
+            // It may have been removed meanwhile.
+            let Some(folder) = open.project.folders.iter_mut().find(|f| **f == from) else {
+                continue;
+            };
+            folder.clone_from(&to);
+            scope.rename_root(Path::new(&from), place);
+            open.ids.remove(&from);
+            open.ids.insert(to.clone(), id);
+            followed.push(RenamedFolder { from, to });
+        }
+        if open.ids != before {
+            Self::write(&open, data_dir);
+        }
+        followed
+    }
+}
+
+fn warn(name: &str, fields: &Value) {
+    log::warn!(target: logging::EVENT_TARGET, "{}", logging::event(name, fields));
+}
+
+fn reopen_wanted(data_dir: &Path) -> bool {
+    let settings = semola_settings::read_settings(data_dir, "settings.json").unwrap_or_default();
+    settings.get(REOPEN_SETTING).and_then(Value::as_bool) != Some(false)
+}
+
+/// The workspace of the start: the one the command line named (`named`, already open), else the
+/// last project. It may take long, on a drive that does not answer.
+pub fn project_at_start(
+    data_dir: &Path,
+    scope: &Scope,
+    open: &OpenProject,
+    startup: &StartupPaths,
+    named: StartupWorkspace,
+) -> StartupWorkspace {
+    if startup.workspace.is_some() || !startup.folders.is_empty() {
+        if named.workspace.is_some() || !named.folders.is_empty() {
+            open.replace(data_dir, |project| {
+                if let Some(workspace) = &named.workspace {
+                    *project = Project::of_workspace(workspace);
+                }
+                for folder in &named.folders {
+                    project.add_folder(folder);
+                }
+            });
+            open.note_folders(data_dir, &named.folders);
+        }
+        return named;
+    }
+    if !startup.files.is_empty() || !reopen_wanted(data_dir) {
+        return named;
+    }
+    let project = match read_recent(data_dir) {
+        Remembered::Project(project) => project,
+        Remembered::Nothing => return named,
+        Remembered::Damaged => {
+            warn("workspace.reopen", &json!({ "outcome": "damaged" }));
+            return named;
+        }
+    };
+    let ids = read_ids(data_dir);
+    let found = match find_project(&project, &ids) {
+        Ok(found) => found,
+        Err(e) => {
+            if open.lock().touched {
+                return named;
+            }
+            // `recent.json` stays: a drive connected again brings the project back.
+            warn(
+                "workspace.reopen",
+                &json!({ "outcome": "failed", "error": e.code }),
+            );
+            return StartupWorkspace {
+                error: Some(e),
+                ..named
+            };
+        }
+    };
+    {
+        let mut now = open.lock();
+        if now.touched {
+            logging::log_event("workspace.reopen", json!({ "outcome": "late" }));
+            return named;
+        }
+        found.grant(scope);
+        now.project = found.project.clone();
+        now.ids = found.ids.clone();
+        // A folder came back under another name, or has a mark only now.
+        if found.project.file.is_none() && (&now.project, &now.ids) != (&project, &ids) {
+            OpenProject::write(&now, data_dir);
+        }
+    }
+    logging::log_event(
+        "workspace.reopen",
+        json!({
+            "outcome": "done",
+            "file": found.workspace.is_some(),
+            "folders": found.folders.len(),
+            "missing": found.missing.len(),
+        }),
+    );
+    if let Some(workspace) = &found.workspace {
+        super::workspace::log_workspace_open(workspace, "reopen");
+    }
+    StartupWorkspace {
+        workspace: found.workspace,
+        error: None,
+        folders: found.folders,
+        missing: Some(found.missing).filter(|m| !m.is_empty()),
+    }
+}
+
+/// Opens a workspace file the user chose; None if it came too late (see [`OpenProject::open_file`]).
+pub fn open_workspace_file(
+    data_dir: &Path,
+    scope: &Scope,
+    open: &OpenProject,
+    opening: Opening,
+    path: &Path,
+) -> Result<Option<Workspace>, IpcError> {
+    let file = scope.check_workspace(path)?;
+    let text = || std::fs::read_to_string(&file).map_err(|e| IpcError::from_io(&e, &file));
+    // Read first, so a broken file leaves the current folders alone.
+    let read = || semola_workspace::parse_workspace(&file, &text()?);
+    open.open_file(data_dir, scope, opening, &file, read, text)
+}
+
+/// Writes a workspace file the user chose; returns its path as the disk gives it.
+pub fn save_workspace_file(
+    data_dir: &Path,
+    scope: &Scope,
+    open: &OpenProject,
+    turn: u64,
+    path: &Path,
+    json: &Value,
+) -> Result<String, IpcError> {
+    let mut file = scope.check_workspace(path)?;
+    open.save_file(data_dir, turn, &file.clone(), || {
+        semola_workspace::write_workspace(scope, &file, json)?;
+        // Now that it exists, the disk may write its name in another form.
+        if let Ok(written) = std::fs::canonicalize(&file) {
+            file = written;
+        }
+        scope.choose_workspace(&file);
+        Ok(project_written(&file, json))
+    })?;
+    Ok(file.display().to_string())
+}
+
+/// Puts a folder in the place of the open project; returns its canonical path. When it cannot be
+/// opened, the present project stays.
+pub fn replace_with_folder(
+    data_dir: &Path,
+    scope: &Scope,
+    open: &OpenProject,
+    folder: &Path,
+) -> Result<String, IpcError> {
+    let root = canonical(folder)?;
+    let meta = std::fs::metadata(&root).map_err(|e| IpcError::from_io(&e, &root))?;
+    if !meta.is_dir() {
+        return Err(IpcError::new(IpcErrorCode::InvalidName, "not a folder").with_path(&root));
+    }
+    let path = root.display().to_string();
+    open.replace(data_dir, |project| {
+        scope.clear_roots();
+        scope.add_resolved_root(root);
+        *project = Project::default();
+        project.add_folder(&path);
+    });
+    open.note_folders(data_dir, std::slice::from_ref(&path));
+    Ok(path)
+}
+
+/// Shows the folder dialog; the picked folder takes the place of the open project and is returned
+/// canonical, or null if cancelled (`explorer.root`).
+#[tauri::command]
+pub async fn open_folder<R: Runtime>(
+    window: WebviewWindow<R>,
+    state: State<'_, Session>,
+    open: State<'_, OpenProject>,
+    title: Option<String>,
+) -> Result<Option<String>, IpcError> {
+    let Some(picked) = semola_dialogs::choose_folder(&window, title)? else {
+        return Ok(None);
+    };
+    let path = replace_with_folder(&state.data_dir.path, &state.scope, &open, &picked)?;
+    logging::log_event(
+        "explorer.root",
+        json!({"action": "open", "path": path, "source": "dialog"}),
+    );
+    Ok(Some(path))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use semola_core::data_dir::test_support::TempDir;
+    use semola_core::startup::sort_startup_paths;
+
+    struct Start {
+        data: TempDir,
+        user: TempDir,
+    }
+
+    impl Start {
+        fn new(tag: &str) -> Self {
+            Start {
+                data: TempDir::new(&format!("{tag}-data")),
+                user: TempDir::new(&format!("{tag}-user")),
+            }
+        }
+
+        fn folder(&self, name: &str) -> String {
+            let path = self.user.path().join(name);
+            std::fs::create_dir_all(&path).unwrap();
+            std::fs::canonicalize(path).unwrap().display().to_string()
+        }
+
+        /// A launch with these paths on the command line.
+        fn launch(&self, args: Vec<PathBuf>) -> (Scope, OpenProject, StartupWorkspace) {
+            let scope = Scope::new(self.data.path());
+            let paths = sort_startup_paths(args);
+            let named = super::super::app::startup_workspace(&scope, &paths);
+            let open = OpenProject::default();
+            let shown = project_at_start(self.data.path(), &scope, &open, &paths, named);
+            (scope, open, shown)
+        }
+
+        fn remembered(&self) -> Remembered {
+            read_recent(self.data.path())
+        }
+    }
+
+    #[test]
+    fn the_last_folder_opens_again_until_the_project_is_closed() {
+        let start = Start::new("reopen");
+        let (a, b) = (start.folder("a"), start.folder("b"));
+        let (scope, open, shown) = start.launch(vec![]);
+        assert_eq!(shown, StartupWorkspace::default());
+        let data = start.data.path();
+        replace_with_folder(data, &scope, &open, Path::new(&a)).unwrap();
+        assert_eq!(scope.roots(), [PathBuf::from(&a)]);
+        let (scope, open, shown) = start.launch(vec![]);
+        assert_eq!(shown.folders, std::slice::from_ref(&a));
+        assert!(shown.missing.is_none() && shown.error.is_none());
+        assert_eq!(scope.roots(), [PathBuf::from(&a)]);
+        // Another folder takes its place, a wrong one does not.
+        let wrong = replace_with_folder(data, &scope, &open, &start.user.path().join("gone"));
+        assert_eq!(wrong.unwrap_err().code, IpcErrorCode::NotFound);
+        assert_eq!(scope.roots(), [PathBuf::from(&a)]);
+        replace_with_folder(data, &scope, &open, Path::new(&b)).unwrap();
+        assert_eq!(scope.roots(), [PathBuf::from(&b)]);
+        let (_, open, shown) = start.launch(vec![]);
+        assert_eq!(shown.folders, [b]);
+        open.change(data, |project| *project = Project::default());
+        let (scope, _, shown) = start.launch(vec![]);
+        assert_eq!(shown, StartupWorkspace::default());
+        assert!(scope.roots().is_empty());
+    }
+
+    #[test]
+    fn the_command_line_wins_and_a_file_leaves_the_last_project_alone() {
+        let start = Start::new("reopen-cli");
+        let (a, b) = (start.folder("a"), start.folder("b"));
+        start.launch(vec![PathBuf::from(&a)]);
+        let of = |folder: &String| {
+            Remembered::Project(Project {
+                file: None,
+                folders: vec![folder.clone()],
+            })
+        };
+        assert_eq!(start.remembered(), of(&a));
+        // A file alone, or a workspace that cannot be read.
+        let file = start.user.path().join("x.txt");
+        std::fs::write(&file, "x").unwrap();
+        let (scope, _, shown) = start.launch(vec![file]);
+        assert!(shown.folders.is_empty() && scope.roots().is_empty());
+        let broken = start.user.path().join("w.semola-workspace");
+        std::fs::write(&broken, "{").unwrap();
+        let (scope, _, shown) = start.launch(vec![broken.clone()]);
+        assert!(shown.error.is_some() && scope.roots().is_empty());
+        assert_eq!(start.remembered(), of(&a));
+        let (scope, _, shown) = start.launch(vec![PathBuf::from(&b)]);
+        assert_eq!(shown.folders, std::slice::from_ref(&b));
+        assert_eq!(scope.roots().len(), 1);
+        assert_eq!(start.remembered(), of(&b));
+        std::fs::write(&broken, r#"{"folders": [{"path": "a"}]}"#).unwrap();
+        start.launch(vec![broken, PathBuf::from(&b)]);
+        let (scope, _, shown) = start.launch(vec![]);
+        assert_eq!(shown.workspace.unwrap().folders.len(), 1);
+        assert_eq!(scope.roots(), [PathBuf::from(&a)]);
+    }
+
+    #[test]
+    fn the_setting_turns_it_off_and_the_project_is_still_remembered() {
+        let start = Start::new("reopen-off");
+        let a = start.folder("a");
+        let settings = start.data.path().join("settings.json");
+        std::fs::write(&settings, r#"{"workbench.reopenLastWorkspace": false}"#).unwrap();
+        start.launch(vec![PathBuf::from(&a)]);
+        let (scope, _, shown) = start.launch(vec![]);
+        assert_eq!(shown, StartupWorkspace::default());
+        assert!(scope.roots().is_empty());
+        // On again, also with a value that is not one.
+        for text in [r#"{"workbench.reopenLastWorkspace": "x"}"#, "{"] {
+            std::fs::write(&settings, text).unwrap();
+            assert_eq!(start.launch(vec![]).2.folders, std::slice::from_ref(&a));
+        }
+    }
+
+    #[test]
+    fn a_project_that_is_gone_is_told_and_comes_back_with_its_folder() {
+        let start = Start::new("reopen-gone");
+        let (a, b) = (start.folder("a"), start.folder("b"));
+        start.launch(vec![PathBuf::from(&a), PathBuf::from(&b)]);
+        std::fs::remove_dir(&a).unwrap();
+        let (scope, _, shown) = start.launch(vec![]);
+        assert_eq!(shown.folders, std::slice::from_ref(&b));
+        assert_eq!(shown.missing, Some(vec![a.clone()]));
+        assert_eq!(scope.roots(), [PathBuf::from(&b)]);
+        std::fs::remove_dir(&b).unwrap();
+        let (scope, _, shown) = start.launch(vec![]);
+        assert_eq!(shown.error.unwrap().code, IpcErrorCode::NotFound);
+        assert!(scope.roots().is_empty());
+        start.folder("a");
+        start.folder("b");
+        assert_eq!(start.launch(vec![]).2.folders, [a, b]);
+        // A damaged file: an empty start, no error.
+        std::fs::write(start.data.path().join("recent.json"), "{").unwrap();
+        assert_eq!(start.launch(vec![]).2, StartupWorkspace::default());
+    }
+
+    #[test]
+    fn what_the_user_opened_first_wins_over_the_last_project() {
+        let start = Start::new("reopen-late");
+        let (a, b) = (start.folder("a"), start.folder("b"));
+        start.launch(vec![PathBuf::from(&a)]);
+        let data = start.data.path();
+        let scope = Scope::new(data);
+        let open = OpenProject::default();
+        // The user is quicker than the drive of the last project.
+        std::fs::copy(data.join("recent.json"), data.join("kept.json")).unwrap();
+        replace_with_folder(data, &scope, &open, Path::new(&b)).unwrap();
+        std::fs::copy(data.join("kept.json"), data.join("recent.json")).unwrap();
+        let paths = StartupPaths::default();
+        let shown = project_at_start(data, &scope, &open, &paths, StartupWorkspace::default());
+        assert_eq!(shown, StartupWorkspace::default());
+        assert_eq!(scope.roots(), [PathBuf::from(&b)]);
+        // Nor does it say that the last project is gone.
+        std::fs::remove_dir(&a).unwrap();
+        let shown = project_at_start(data, &scope, &open, &paths, StartupWorkspace::default());
+        assert_eq!(shown, StartupWorkspace::default());
+    }
+
+    #[test]
+    fn a_save_that_ends_after_another_project_was_opened_does_not_bring_it_back() {
+        let start = Start::new("reopen-save");
+        let (a, b) = (start.folder("a"), start.folder("b"));
+        let data = start.data.path();
+        let (scope, open, _) = start.launch(vec![PathBuf::from(&a)]);
+        let of = |name: &str, folders: &[&String]| Project {
+            file: Some(start.user.path().join(name).display().to_string()),
+            folders: folders.iter().map(|f| f.to_string()).collect(),
+        };
+        let save = |turn, project: Project| {
+            let file = PathBuf::from(project.file.clone().unwrap());
+            open.save_file(data, turn, &file, || Ok(project)).unwrap()
+        };
+        let turn = open.turn();
+        // A folder added meanwhile is still the same project.
+        open.change(data, |project| project.add_folder(&b));
+        save(turn, of("w", &[&a, &b]));
+        assert_eq!(start.remembered(), Remembered::Project(of("w", &[&a, &b])));
+        // What the file lists is remembered when it is written, not before, nor if it is not.
+        open.change(data, |project| project.remove_folder(&b));
+        let failed = || Err(IpcError::new(IpcErrorCode::PermissionDenied, "x"));
+        assert!(open
+            .save_file(data, open.turn(), Path::new("w"), failed)
+            .is_err());
+        assert_eq!(start.remembered(), Remembered::Project(of("w", &[&a, &b])));
+        save(open.turn(), of("w", &[&a]));
+        assert_eq!(start.remembered(), Remembered::Project(of("w", &[&a])));
+        // A save of that file ends after Save As.
+        let turn = open.turn();
+        save(turn, of("second", &[&a]));
+        save(turn, of("w", &[&a]));
+        assert_eq!(start.remembered(), Remembered::Project(of("second", &[&a])));
+        let turn = open.turn();
+        replace_with_folder(data, &scope, &open, Path::new(&b)).unwrap();
+        save(turn, of("second", &[&a]));
+        let now = Project {
+            file: None,
+            folders: vec![b],
+        };
+        assert_eq!(start.remembered(), Remembered::Project(now));
+    }
+
+    /// A workspace file with folder `a`, and what [`OpenProject::open_file`] does with it when
+    /// `meanwhile` happens while its folders are looked for the first time.
+    fn open_slowly(
+        start: &Start,
+        scope: &Scope,
+        open: &OpenProject,
+        meanwhile: impl FnOnce(&Path),
+    ) -> Result<Option<Workspace>, IpcError> {
+        let file = canonical(&start.user.path().join("w.semola-workspace")).unwrap();
+        std::fs::write(&file, r#"{"folders": [{"path": "a"}]}"#).unwrap();
+        let text = || Ok(std::fs::read_to_string(&file).unwrap());
+        let mut meanwhile = Some(meanwhile);
+        let read = || {
+            let read = semola_workspace::parse_workspace(&file, &text()?);
+            if let Some(act) = meanwhile.take() {
+                act(&file);
+            }
+            read
+        };
+        open.open_file(start.data.path(), scope, open.begin(), &file, read, text)
+    }
+
+    #[test]
+    fn of_two_openings_the_last_asked_wins() {
+        let start = Start::new("reopen-slow");
+        let (a, b) = (start.folder("a"), start.folder("b"));
+        let data = start.data.path();
+        let (scope, open, _) = start.launch(vec![]);
+        let opened = open_slowly(&start, &scope, &open, |file| assert!(file.exists()));
+        assert_eq!(opened.unwrap().unwrap().folders[0].path, a);
+        assert_eq!(scope.roots(), [PathBuf::from(&a)]);
+        // The same file asked for again: the first answer is not needed any more.
+        let second = open_slowly(&start, &scope, &open, |_| {
+            let again = open_slowly(&start, &scope, &open, |_| ()).unwrap();
+            assert!(again.is_some());
+        });
+        assert_eq!(second.unwrap(), None);
+        // Also when the first one is ready before: it does not open, and the second does.
+        let file = start.user.path().join("w.semola-workspace");
+        let (first, second) = (open.begin(), open.begin());
+        let ready = |asked| open_workspace_file(data, &scope, &open, asked, &file).unwrap();
+        assert_eq!(ready(first), None);
+        assert!(ready(second).is_some());
+        // A folder opened meanwhile stays.
+        let late = open_slowly(&start, &scope, &open, |_| {
+            replace_with_folder(data, &scope, &open, Path::new(&b)).unwrap();
+        });
+        assert_eq!(late.unwrap(), None);
+        assert_eq!(scope.roots(), [PathBuf::from(&b)]);
+        assert_eq!(start.launch(vec![]).2.folders, [b]);
+    }
+
+    #[test]
+    fn a_file_written_while_its_folders_are_looked_for_is_read_again() {
+        let start = Start::new("reopen-written");
+        let (a, b) = (start.folder("a"), start.folder("b"));
+        let (scope, open, _) = start.launch(vec![]);
+        let text = r#"{"folders": [{"path": "a"}, {"path": "b"}]}"#;
+        let opened = open_slowly(&start, &scope, &open, |file| {
+            let write = || {
+                std::fs::write(file, text).unwrap();
+                let json = serde_json::from_str(text).unwrap();
+                Ok(project_written(file, &json))
+            };
+            open.save_file(start.data.path(), open.turn() + 1, file, write)
+                .unwrap();
+        });
+        assert_eq!(opened.unwrap().unwrap().folders.len(), 2);
+        assert_eq!(scope.roots(), [PathBuf::from(&a), PathBuf::from(&b)]);
+        assert_eq!(start.launch(vec![]).2.workspace.unwrap().folders.len(), 2);
+    }
+
+    #[test]
+    fn a_save_that_waits_for_a_drive_does_not_hold_another_file() {
+        let start = Start::new("reopen-held");
+        let (a, b) = (start.folder("a"), start.folder("b"));
+        let (scope, open, _) = start.launch(vec![PathBuf::from(&b)]);
+        let (held, waiting) = std::sync::mpsc::channel();
+        let (done, end) = std::sync::mpsc::channel::<()>();
+        std::thread::scope(|threads| {
+            let (open, data) = (&open, start.data.path());
+            let turn = open.turn();
+            threads.spawn(move || {
+                let slow = Path::new("slow");
+                let write = || {
+                    held.send(()).unwrap();
+                    // Ends when the other file is open, or its opening failed.
+                    let _ = end.recv_timeout(std::time::Duration::from_secs(5));
+                    Ok(project_written(slow, &json!({})))
+                };
+                open.save_file(data, turn, slow, write).unwrap();
+            });
+            waiting.recv().unwrap();
+            let before = std::time::Instant::now();
+            assert!(open_slowly(&start, &scope, open, |_| ()).unwrap().is_some());
+            assert!(
+                before.elapsed().as_secs() < 4,
+                "it waited for the other file"
+            );
+            drop(done);
+        });
+        // And that save, which ends late, does not take its place.
+        assert_eq!(scope.roots(), [PathBuf::from(&a)]);
+        assert!(start.launch(vec![]).2.workspace.is_some());
+    }
+
+    #[test]
+    fn a_wrong_file_chosen_during_a_slow_start_does_not_stop_the_last_project() {
+        let start = Start::new("reopen-wrong");
+        let a = start.folder("a");
+        start.launch(vec![PathBuf::from(&a)]);
+        let data = start.data.path();
+        let scope = Scope::new(data);
+        let (open, paths) = (OpenProject::default(), sort_startup_paths(vec![]));
+        let wrong = || Err(IpcError::new(IpcErrorCode::Io, "x"));
+        let opened = open.open_file(data, &scope, open.begin(), Path::new("w"), wrong, || {
+            Ok("{".into())
+        });
+        assert!(opened.is_err());
+        // Another one is still being read when the last project comes: it opens after it.
+        let asked = open.begin();
+        let shown = project_at_start(data, &scope, &open, &paths, StartupWorkspace::default());
+        assert_eq!(shown.folders, std::slice::from_ref(&a));
+        assert!(open.is_current(asked));
+    }
+
+    #[test]
+    fn a_page_loaded_again_starts_with_nothing_open() {
+        let start = Start::new("reopen-page");
+        let (a, b) = (start.folder("a"), start.folder("b"));
+        let data = start.data.path();
+        let (scope, open, _) = start.launch(vec![PathBuf::from(&a)]);
+        let asked = open.begin();
+        open.start_over(&scope);
+        assert!(scope.roots().is_empty() && !open.is_current(asked));
+        // Still the last project, until another one is opened: only what the window shows.
+        assert_eq!(start.launch(vec![]).2.folders, [a]);
+        open.change(data, |project| project.add_folder(&b));
+        assert_eq!(start.launch(vec![]).2.folders, [b]);
+    }
+
+    #[test]
+    fn a_folder_renamed_on_the_disk_is_followed() {
+        let start = Start::new("follow");
+        let data = start.data.path();
+        let (a, b) = (start.folder("a"), start.folder("b"));
+        let (scope, open, _) = start.launch(vec![PathBuf::from(&a), PathBuf::from(&b)]);
+        assert!(open.follow_renamed(data, &scope).is_empty());
+        let named = |name: &str| Path::new(&a).with_file_name(name).display().to_string();
+        let (c, d) = (named("c"), named("d"));
+        std::fs::rename(&a, &c).unwrap();
+        let renamed = |from: &String, to: &String| {
+            let (from, to) = (from.clone(), to.clone());
+            vec![RenamedFolder { from, to }]
+        };
+        assert_eq!(open.follow_renamed(data, &scope), renamed(&a, &c));
+        let folders = |list: &[&String]| {
+            Remembered::Project(Project {
+                file: None,
+                folders: list.iter().map(|f| f.to_string()).collect(),
+            })
+        };
+        assert_eq!(start.remembered(), folders(&[&c, &b]));
+        assert!(scope.check(&Path::new(&c).join("x")).is_ok());
+        assert!(scope.check(&Path::new(&a).join("x")).is_err());
+        assert!(open.follow_renamed(data, &scope).is_empty());
+        // Deleted and made again, then renamed.
+        std::fs::remove_dir(&c).unwrap();
+        std::thread::sleep(std::time::Duration::from_millis(60));
+        std::fs::create_dir(&c).unwrap();
+        assert!(open.follow_renamed(data, &scope).is_empty());
+        // While the app is closed; then again, in the new session.
+        std::fs::rename(&c, &d).unwrap();
+        let (scope, open, shown) = start.launch(vec![]);
+        assert_eq!(
+            (shown.folders, shown.missing),
+            (vec![d.clone(), b.clone()], None)
+        );
+        assert_eq!(start.remembered(), folders(&[&d, &b]));
+        std::fs::rename(&d, &a).unwrap();
+        assert_eq!(open.follow_renamed(data, &scope), renamed(&d, &a));
+    }
+
+    #[test]
+    fn a_workspace_file_is_not_written_over_for_a_renamed_folder() {
+        let start = Start::new("follow-file");
+        let data = start.data.path();
+        let a = start.folder("a");
+        let file = start.user.path().join("w.semola-workspace");
+        let text = r#"{"folders": [{"path": "a"}]} // mine"#;
+        std::fs::write(&file, text).unwrap();
+        // The folder is also named by itself.
+        let (scope, open, _) = start.launch(vec![file.clone(), PathBuf::from(&a)]);
+        assert!(read_ids(data).is_empty());
+        std::fs::rename(&a, Path::new(&a).with_file_name("c")).unwrap();
+        assert!(open.follow_renamed(data, &scope).is_empty());
+        let (scope, open, shown) = start.launch(vec![]);
+        assert!(!shown.workspace.unwrap().folders[0].exists);
+        assert!(open.follow_renamed(data, &scope).is_empty());
+        assert_eq!(std::fs::read_to_string(&file).unwrap(), text);
+        assert!(read_ids(data).is_empty());
+    }
+
+    #[test]
+    fn a_missing_folder_keeps_its_mark_and_a_start_as_before_writes_nothing() {
+        let start = Start::new("follow-missing");
+        let data = start.data.path();
+        let (a, b) = (start.folder("a"), start.folder("b"));
+        start.launch(vec![PathBuf::from(&a), PathBuf::from(&b)]);
+        let ids = read_ids(data);
+        assert_eq!(ids.len(), 2);
+        // Moved elsewhere for a while, as a drive that is not there.
+        let away = PathBuf::from(start.folder("away")).join("a");
+        std::fs::rename(&a, &away).unwrap();
+        let recent = data.join("recent.json");
+        let written = || std::fs::metadata(&recent).unwrap().modified().unwrap();
+        let before = (std::fs::read(&recent).unwrap(), written());
+        std::thread::sleep(std::time::Duration::from_millis(60));
+        let (_, _, shown) = start.launch(vec![]);
+        assert_eq!(shown.missing, Some(vec![a.clone()]));
+        assert_eq!((std::fs::read(&recent).unwrap(), written()), before);
+        // A file of before has no marks: they are noted at the start.
+        std::fs::rename(&away, &a).unwrap();
+        let project = Project {
+            file: None,
+            folders: vec![a, b],
+        };
+        write_recent(data, &project, &FolderIds::new()).unwrap();
+        start.launch(vec![]);
+        assert_eq!(read_ids(data), ids);
+    }
+
+    #[test]
+    fn a_save_as_that_ends_after_the_file_was_read_again_is_the_open_project() {
+        let start = Start::new("reopen-reload");
+        let data = start.data.path();
+        start.folder("a");
+        let [w1, w2] =
+            ["w1", "w2"].map(|n| start.user.path().join(format!("{n}.semola-workspace")));
+        let text = r#"{"folders": [{"path": "a"}]}"#;
+        std::fs::write(&w1, text).unwrap();
+        std::fs::write(&w2, text).unwrap();
+        let (scope, open, _) = start.launch(vec![w1.clone()]);
+        scope.choose_workspace(&canonical(&w2).unwrap());
+        let turn = open.turn();
+        let again = open_workspace_file(data, &scope, &open, open.begin(), &w1).unwrap();
+        assert!(again.is_some());
+        save_workspace_file(data, &scope, &open, turn, &w2, &json!({ "folders": [] })).unwrap();
+        let Remembered::Project(last) = start.remembered() else {
+            panic!("nothing is remembered");
+        };
+        assert_eq!(
+            last.file,
+            Some(canonical(&w2).unwrap().display().to_string())
+        );
+        // Another file is another project.
+        let turn = open.turn();
+        open_workspace_file(data, &scope, &open, open.begin(), &w1).unwrap();
+        assert_ne!(open.turn(), turn);
+    }
+}

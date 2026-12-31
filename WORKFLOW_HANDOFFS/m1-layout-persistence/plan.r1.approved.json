@@ -1,0 +1,349 @@
+{
+  "schema_version": "2.0",
+  "task_id": "m1-layout-persistence",
+  "handoff_id": "m1-layout-persistence.plan.r1.approved",
+  "revision": 1,
+  "created_at": "2026-12-31T10:20:15Z",
+  "stage": "plan",
+  "producer": "Planner",
+  "consumer": "Executor",
+  "predecessor": null,
+  "intent": {
+    "objective": "The app opens again on the last project, and the side bar and the panel come back as the user left them for each project: visible or not, size, view and tab. A folder can be opened in place of the present project.",
+    "task_class": "substantial"
+  },
+  "scope": {
+    "allowed_paths": [
+      "src",
+      "src-tauri",
+      "README.md",
+      "CHANGELOG.md",
+      "docs/ARCHITECTURE.md",
+      "docs/FEATURES.md",
+      "docs/ROADMAP.md",
+      "WORKFLOW_HANDOFFS/m1-layout-persistence"
+    ],
+    "exclusions": [
+      "Open tabs, cursors, unsaved texts, size and place of the window (T45 m2-session-restore)",
+      "A list of recent projects",
+      "New dependencies",
+      "docs/architecture/layers.json and the CI workflow",
+      "Promotion to main"
+    ],
+    "constraints": [
+      "Owner, 2026-12-31: the last project opens again at start; another one can always be opened, with a key too, and with one that closes the present one first",
+      "Layout in data/state/<hash>.json, last project in data/recent.json, written atomically; names made by Rust",
+      "Only Rust writes and reads recent.json, from folders already in the session's scope; the front end never sends a path to remember",
+      "Paths resolved after the window is shown",
+      "A damaged or missing file never stops the start",
+      "No path or hash in the new log events, no path in data/state",
+      "Bindings regenerated and contract tests for the new commands; IT and EN texts, reference catalogs updated",
+      "Existing tests stay unchanged, except the reference catalogs and those that count commands, keys or settings",
+      "Starts after PR #94 is merged, from env/dev",
+      "Merge only after green CI on the three systems, SonarQube green, the review and the owner's check",
+      "No-reply identity only"
+    ]
+  },
+  "context": {
+    "facts": [
+      {
+        "id": "F1",
+        "statement": "The layout has one store and every action passes through src/app/layout/actions.ts; nothing is kept between launches.",
+        "source_ref": "A2",
+        "locator": "Evidence"
+      },
+      {
+        "id": "F2",
+        "statement": "The app starts empty unless the command line names a folder or a workspace.",
+        "source_ref": "A2",
+        "locator": "Evidence"
+      },
+      {
+        "id": "F3",
+        "statement": "The commands may touch only what the Scope of the session holds; reopening a project gives that access again without a new choice.",
+        "source_ref": "A2",
+        "locator": "Evidence"
+      },
+      {
+        "id": "F4",
+        "statement": "The atomic write and SHA-256 are already in semola-core: no new dependency.",
+        "source_ref": "A2",
+        "locator": "Evidence"
+      }
+    ],
+    "assumptions": [
+      "Reading two small files before the terminal opens does not slow the start in a way the user sees; the time is recorded in evidence/S3.start.txt."
+    ],
+    "blocking_unknowns": []
+  },
+  "artifacts": [
+    {
+      "id": "A1",
+      "path": "WORKFLOW_HANDOFFS/m1-layout-persistence/REQUEST.md",
+      "purpose": "Roadmap text, the owner's words and what the Planner proposes"
+    },
+    {
+      "id": "A2",
+      "path": "WORKFLOW_HANDOFFS/m1-layout-persistence/THINK.md",
+      "purpose": "Evidence, decisions, limits, the owner's check and rollback"
+    }
+  ],
+  "acceptance_criteria": [
+    {
+      "id": "AC1",
+      "condition": "THINK 1, 2, 9-12, 14, 15, 17, 18 in Rust: the state file, recent.json, the startup workspace that opens again, the command behind Open Folder; tests for the name (file, folders in any order, none), other sections kept, unknown section and size refused, missing and damaged files, command line first, closed project, missing folders, nothing in scope beyond what was remembered; bindings and contract tests; npm run verify passes.",
+      "verification": {
+        "kind": "command",
+        "instruction": "RUST_TEST_THREADS=1 npm run verify",
+        "expected_result": "exit 0",
+        "match": {
+          "exit_code": 0
+        }
+      }
+    },
+    {
+      "id": "AC2",
+      "condition": "THINK 3-8, 17, 18: restore and save of the layout; a test for each rule and one in the mounted workbench: sizes, visibility, view and tab come back per project; npm run verify passes.",
+      "verification": {
+        "kind": "command",
+        "instruction": "RUST_TEST_THREADS=1 npm run verify",
+        "expected_result": "exit 0",
+        "match": {
+          "exit_code": 0
+        }
+      }
+    },
+    {
+      "id": "AC3",
+      "condition": "THINK 10-16: the last project at start, the setting, Open Folder, and Close Folder and Open Another, with their keys, in the palette and the first in the empty explorer, the order at start with no shell for a hidden panel; tests in the mounted workbench; time of the start in evidence/S3.start.txt; docs updated, T45 in the roadmap included; npm run verify passes.",
+      "verification": {
+        "kind": "command",
+        "instruction": "RUST_TEST_THREADS=1 npm run verify",
+        "expected_result": "exit 0",
+        "match": {
+          "exit_code": 0
+        }
+      }
+    },
+    {
+      "id": "AC4",
+      "condition": "THINK 19: the independent review is recorded and passes, with the findings of SonarQube on the draft pull request settled.",
+      "verification": {
+        "kind": "command",
+        "instruction": ".venv/bin/python skills/independent-review/check_review.py check m1-layout-persistence",
+        "expected_result": "exit 0: every file reviewed in its present form, no important finding open",
+        "match": {
+          "exit_code": 0
+        }
+      }
+    },
+    {
+      "id": "AC5",
+      "condition": "THINK \"Owner's check\": the owner answers every point, recorded in evidence/S5.owner.txt; what the owner asks to correct is corrected and reviewed.",
+      "verification": {
+        "kind": "command",
+        "instruction": "test -s WORKFLOW_HANDOFFS/m1-layout-persistence/evidence/S5.owner.txt && .venv/bin/python skills/independent-review/check_review.py check m1-layout-persistence",
+        "expected_result": "exit 0: the answers are recorded and every file is still as reviewed",
+        "match": {
+          "exit_code": 0
+        }
+      }
+    },
+    {
+      "id": "AC6",
+      "condition": "PR into env/dev, every job and SonarQube green on the last commit, review closed after the last report, squash-merge.",
+      "verification": {
+        "kind": "command",
+        "instruction": "git fetch -q origin && .venv/bin/python scripts/ci/check_reviewed_files.py origin/env/dev && test \"$(gh run list --branch feat/m1-layout-persistence --workflow CI --event pull_request --limit 1 --json headSha,conclusion --jq '.[0].headSha + \" \" + .[0].conclusion')\" = \"$(git rev-parse HEAD) success\" && test \"$(gh api \"repos/arena-matteo/semola-code/commits/$(git rev-parse HEAD)/check-runs\" --jq '.check_runs[] | select(.app.slug == \"sonarqubecloud\") | .conclusion')\" = success",
+        "expected_result": "exit 0: the files to merge are the reviewed ones, and the CI and SonarQube are green on the present commit",
+        "match": {
+          "exit_code": 0
+        }
+      }
+    }
+  ],
+  "approval": {
+    "status": "approved",
+    "evidence": {
+      "source_ref": "wf approve WORKFLOW_HANDOFFS/m1-layout-persistence/plan.r1.json",
+      "statement": "Approvo il piano r1 di T33: ultimo progetto all'avvio, disposizione della finestra, Apri cartella e Chiudi cartella e aprine un'altra",
+      "approved_revision": 1,
+      "approved_sha256": "eb39f4f0c9622b1ef070a35fc81fd4d9a223aafa078412a6ed10e56547e0bae5",
+      "approved_by": "semola",
+      "approved_at": "2026-12-31T10:20:15Z"
+    }
+  },
+  "payload": {
+    "summary": "The last project opens again at start and the layout of the window is remembered per project in the data directory (UI-02, and the first part of ED-12): Rust commands and files, restore and save in the front end, a setting, the command Open Folder, tests and docs; review with SonarQube on a draft pull request; the owner's check; CI and squash-merge into env/dev. Risk HIGH: file-system writes and a change of the IPC contract. Rollback: revert of the squash commit; data/state and data/recent.json are then ignored.",
+    "decision_record": "A2",
+    "risk": {
+      "level": "HIGH",
+      "triggers": [
+        "file-system writes (data/state, data/recent.json)",
+        "IPC contract change (new commands, startup workspace)",
+        "more than 10 files"
+      ]
+    },
+    "steps": [
+      {
+        "id": "S1",
+        "action": "THINK 1, 2, 9-12, 14, 15, 17, 18: the Rust side: state file, recent.json, startup workspace, open folder; bindings, contract and unit tests.",
+        "paths": [
+          "src-tauri",
+          "src/lib/ipc",
+          "docs/ARCHITECTURE.md",
+          "WORKFLOW_HANDOFFS/m1-layout-persistence/evidence"
+        ],
+        "depends_on": [],
+        "acceptance_refs": [
+          "AC1"
+        ],
+        "verification": {
+          "kind": "command",
+          "instruction": "RUST_TEST_THREADS=1 npm run verify",
+          "expected_result": "exit 0",
+          "match": {
+            "exit_code": 0
+          }
+        }
+      },
+      {
+        "id": "S2",
+        "action": "THINK 3-8, 17, 18: restore and save of the layout in src/app/layout, change of workspace included, with tests.",
+        "paths": [
+          "src",
+          "WORKFLOW_HANDOFFS/m1-layout-persistence/evidence"
+        ],
+        "depends_on": [
+          "S1"
+        ],
+        "acceptance_refs": [
+          "AC2"
+        ],
+        "verification": {
+          "kind": "command",
+          "instruction": "RUST_TEST_THREADS=1 npm run verify",
+          "expected_result": "exit 0",
+          "match": {
+            "exit_code": 0
+          }
+        }
+      },
+      {
+        "id": "S3",
+        "action": "THINK 10-16: the last project at start, the setting, Open Folder, Close Folder and Open Another, their keys, the order at start; tests in the mounted workbench; docs, roadmap and CHANGELOG.",
+        "paths": [
+          "src",
+          "README.md",
+          "CHANGELOG.md",
+          "docs/ARCHITECTURE.md",
+          "docs/FEATURES.md",
+          "docs/ROADMAP.md",
+          "WORKFLOW_HANDOFFS/m1-layout-persistence/evidence"
+        ],
+        "depends_on": [
+          "S2"
+        ],
+        "acceptance_refs": [
+          "AC3"
+        ],
+        "verification": {
+          "kind": "command",
+          "instruction": "RUST_TEST_THREADS=1 npm run verify",
+          "expected_result": "exit 0",
+          "match": {
+            "exit_code": 0
+          }
+        }
+      },
+      {
+        "id": "S4",
+        "action": "THINK 19: push, draft PR into env/dev; check_review.py and /code-review on the listed files; the findings of the review and of SonarQube corrected with tests, in further rounds.",
+        "paths": [
+          "src",
+          "src-tauri",
+          "README.md",
+          "CHANGELOG.md",
+          "docs/ARCHITECTURE.md",
+          "docs/FEATURES.md",
+          "docs/ROADMAP.md",
+          "WORKFLOW_HANDOFFS/m1-layout-persistence/evidence",
+          "WORKFLOW_HANDOFFS/m1-layout-persistence/review"
+        ],
+        "depends_on": [
+          "S3"
+        ],
+        "acceptance_refs": [
+          "AC4"
+        ],
+        "verification": {
+          "kind": "command",
+          "instruction": ".venv/bin/python skills/independent-review/check_review.py check m1-layout-persistence",
+          "expected_result": "exit 0: every file reviewed in its present form, no important finding open",
+          "match": {
+            "exit_code": 0
+          }
+        }
+      },
+      {
+        "id": "S5",
+        "action": "THINK \"Owner's check\": the owner checks every point in the debug build; answers recorded; corrections the owner asks for, with tests and a further round.",
+        "paths": [
+          "src",
+          "src-tauri",
+          "README.md",
+          "CHANGELOG.md",
+          "docs/ARCHITECTURE.md",
+          "docs/FEATURES.md",
+          "docs/ROADMAP.md",
+          "WORKFLOW_HANDOFFS/m1-layout-persistence/evidence",
+          "WORKFLOW_HANDOFFS/m1-layout-persistence/review"
+        ],
+        "depends_on": [
+          "S4"
+        ],
+        "acceptance_refs": [
+          "AC5"
+        ],
+        "verification": {
+          "kind": "command",
+          "instruction": "test -s WORKFLOW_HANDOFFS/m1-layout-persistence/evidence/S5.owner.txt && .venv/bin/python skills/independent-review/check_review.py check m1-layout-persistence",
+          "expected_result": "exit 0: the answers are recorded and every file is still as reviewed",
+          "match": {
+            "exit_code": 0
+          }
+        }
+      },
+      {
+        "id": "S6",
+        "action": "The PR ready, with criteria and evidence; every job and SonarQube green on the last commit. A failure of the CI or of SonarQube is corrected here with a further round. After the report of this step check_review.py close, push, CI and SonarQube green on that commit too, check_reviewed_files.py, squash-merge at that exact commit.",
+        "paths": [
+          "src",
+          "src-tauri",
+          "README.md",
+          "CHANGELOG.md",
+          "docs/ARCHITECTURE.md",
+          "docs/FEATURES.md",
+          "docs/ROADMAP.md",
+          "WORKFLOW_HANDOFFS/m1-layout-persistence/evidence",
+          "WORKFLOW_HANDOFFS/m1-layout-persistence/review"
+        ],
+        "depends_on": [
+          "S5"
+        ],
+        "acceptance_refs": [
+          "AC6"
+        ],
+        "verification": {
+          "kind": "command",
+          "instruction": "git fetch -q origin && .venv/bin/python scripts/ci/check_reviewed_files.py origin/env/dev && test \"$(gh run list --branch feat/m1-layout-persistence --workflow CI --event pull_request --limit 1 --json headSha,conclusion --jq '.[0].headSha + \" \" + .[0].conclusion')\" = \"$(git rev-parse HEAD) success\" && test \"$(gh api \"repos/arena-matteo/semola-code/commits/$(git rev-parse HEAD)/check-runs\" --jq '.check_runs[] | select(.app.slug == \"sonarqubecloud\") | .conclusion')\" = success",
+          "expected_result": "exit 0: the files to merge are the reviewed ones, and the CI and SonarQube are green on the present commit",
+          "match": {
+            "exit_code": 0
+          }
+        }
+      }
+    ]
+  },
+  "next_action": "Owner reviews and approves the exact plan revision with wf approve."
+}

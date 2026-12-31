@@ -18,7 +18,7 @@ use std::collections::BTreeSet;
 use tauri::ipc::{CallbackFn, InvokeBody};
 use tauri::test::{get_ipc_response, mock_builder, mock_context, noop_assets, MockRuntime};
 use tauri::webview::InvokeRequest;
-use tauri::WebviewWindow;
+use tauri::{Manager, WebviewWindow};
 use ts_rs::TS;
 
 /// `IpcError` as it travels (the core type is serialize-only).
@@ -69,6 +69,7 @@ impl Harness {
             .manage(super::watch::WatchState::default())
             .manage(super::terminal::TerminalState::default())
             .manage(StartupHandout::default())
+            .manage(super::project::OpenProject::default())
             .invoke_handler(invoke_handler!())
             .build(mock_context(noop_assets()))
             .expect("mock app");
@@ -174,6 +175,29 @@ fn contract_every_command_answers_with_its_declared_type() {
         json!({ "file": "../x.json" }),
         IpcErrorCode::OutOfScope,
     );
+    // m1-layout-persistence: the state of a workspace, by section.
+    let none: Value = h.ok(
+        "read_workspace_state",
+        json!({ "file": null, "folders": [] }),
+    );
+    assert_eq!(none, json!({}));
+    let () = h.ok(
+        "write_workspace_state",
+        json!({ "folders": ["/a", "/b"], "section": "layout", "json": { "x": 1 } }),
+    );
+    let kept: Value = h.ok("read_workspace_state", json!({ "folders": ["/b", "/a"] }));
+    assert_eq!(kept["layout"], json!({ "x": 1 }));
+    h.err(
+        "write_workspace_state",
+        json!({ "folders": [], "section": "other", "json": {} }),
+        IpcErrorCode::OutOfScope,
+    );
+    // The front end cannot write the file of the last project.
+    h.err(
+        "write_file",
+        json!({ "path": h.data.join("recent.json"), "text": "{}", "encoding": "UTF-8", "bom": false, "eol": "lf" }),
+        IpcErrorCode::OutOfScope,
+    );
     // m1-themes: the user's themes folder, read-only.
     h.file("themes/mine-dark.json", "{ \"type\": \"dark\", // mine\n }");
     h.file("themes/broken.json", "{");
@@ -247,6 +271,20 @@ fn contract_every_command_answers_with_its_declared_type() {
 
     h.file("root/sub/x.txt", "x");
     let ws = h.file("w.semola-workspace", r#"{"folders": [{"path": "root"}]}"#);
+    // Written by a command inside the data directory, but not chosen by the user.
+    h.err(
+        "open_workspace",
+        json!({ "path": ws, "source": "dialog" }),
+        IpcErrorCode::OutOfScope,
+    );
+    h.err(
+        "save_workspace",
+        json!({ "path": ws, "json": { "folders": [] } }),
+        IpcErrorCode::OutOfScope,
+    );
+    let session = h.webview.state::<Session>();
+    assert!(session.scope.roots().is_empty());
+    session.scope.choose_workspace(std::path::Path::new(&ws));
     let opened: semola_workspace::Workspace =
         h.ok("open_workspace", json!({ "path": ws, "source": "dialog" }));
     assert_eq!(opened.folders.len(), 1);
@@ -289,10 +327,11 @@ fn contract_every_command_answers_with_its_declared_type() {
         json!({ "path": renamed, "newName": "../x.json", "replace": false }),
         IpcErrorCode::InvalidName,
     );
-    let () = h.ok(
+    let written: String = h.ok(
         "save_workspace",
         json!({ "path": ws, "json": { "folders": [{ "path": root }] } }),
     );
+    assert_eq!(written, ws);
     // Watching: the workspace folder and a file in scope; a path outside is ignored.
     let a_file = h.data.join("a.txt").display().to_string();
     let watched: semola_watch::WatchSummary = h.ok(
@@ -330,6 +369,8 @@ fn contract_every_command_answers_with_its_declared_type() {
         json!({ "url": "file:///etc/passwd" }),
         IpcErrorCode::PermissionDenied,
     );
+    let renamed: Vec<semola_workspace::RenamedFolder> = h.ok("follow_renamed_folders", json!({}));
+    assert!(renamed.is_empty());
     let removed: bool = h.ok("remove_root", json!({ "path": root }));
     assert!(removed);
     h.err(
@@ -337,7 +378,17 @@ fn contract_every_command_answers_with_its_declared_type() {
         json!({ "path": root }),
         IpcErrorCode::OutOfScope,
     );
+    // The open workspace is remembered at every change, and forgotten when it is closed.
+    let recent = h.data.join("recent.json");
+    let last = || -> Value { serde_json::from_slice(&std::fs::read(&recent).unwrap()).unwrap() };
+    assert_eq!(last()["last"]["file"], json!(ws));
+    // A page loaded again: nothing is open, and the last project stays remembered.
+    let again: WireStartupWorkspace = h.ok("get_startup_workspace", json!({}));
+    assert!(again.workspace.is_none());
+    assert_eq!(last()["last"]["file"], json!(ws));
+    let _: semola_workspace::Workspace = h.ok("open_workspace", json!({ "path": ws }));
     let () = h.ok("close_workspace", json!({}));
+    assert_eq!(last(), json!({ "version": 1, "last": null }));
 
     let () = h.ok(
         "set_dirty",
@@ -363,6 +414,7 @@ fn contract_every_command_answers_with_its_declared_type() {
     h.registered("pick_open_file", json!({ "title": 5 }));
     h.registered("pick_save_file", json!({ "title": 5 }));
     h.registered("pick_folder", json!({ "title": 5 }));
+    h.registered("open_folder", json!({ "title": 5 }));
     h.registered("pick_workspace_file", json!({}));
     h.registered("confirm_save", json!({}));
     // Last: it closes the test window.

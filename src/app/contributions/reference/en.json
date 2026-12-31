@@ -648,5 +648,12 @@
   "settings.editor.autocomplete.title": "Suggest while typing",
   "settings.editor.autocomplete": "Suggest keywords, words of the file, names of JSON, XML, HTML and CSS and learned words while you type; Tab accepts, Enter always starts a new line, Esc closes. In plain text, Markdown and the languages without syntax colors only with Trigger Suggest. Off: no suggestions at all. Can be set per language, in a \"[language]\" block of settings.json.",
   "settings.editor.learnedSuggestions.title": "Suggest learned words",
-  "settings.editor.learnedSuggestions": "Include the words learned from the files whose language you corrected. They need \"Learn from language corrections\" too. Can be set per language."
+  "settings.editor.learnedSuggestions": "Include the words learned from the files whose language you corrected. They need \"Learn from language corrections\" too. Can be set per language.",
+  "workspace.dialog.openFolder": "Open Folder",
+  "command.workbench.action.files.openFolder": "Open Folder…",
+  "command.workbench.action.closeAndOpenFolder": "Close Folder and Open Another…",
+  "settings.workbench.reopenLastWorkspace.title": "Reopen the last project",
+  "settings.workbench.reopenLastWorkspace": "When the app starts, open again the folders or the workspace that were open last. A folder or a file named on the command line comes first; a project that was closed stays closed.",
+  "explorer.openFolder": "Open Folder…",
+  "explorer.opening": "Opening the last project… Its drive is slow to answer."
 }

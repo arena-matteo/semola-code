@@ -46,6 +46,9 @@ pub fn rename_file_on(
     if target == source {
         return Ok(target.display().to_string());
     }
+    if scope.is_protected(&target) {
+        return Err(IpcError::new(IpcErrorCode::OutOfScope, "a file of the app").with_path(&target));
+    }
     if let Ok(there) = fs::symlink_metadata(&target) {
         // Only a regular file may be replaced, and only when asked.
         if !replace || !there.is_file() {
@@ -77,6 +80,20 @@ mod tests {
 
     fn rename(scope: &Scope, path: &Path, name: &str, replace: bool) -> Result<String, IpcError> {
         rename_file_on(scope, path, name, replace, NameOs::Unix)
+    }
+
+    #[test]
+    fn rename_never_makes_the_file_of_the_last_project() {
+        let data = TempDir::new("rename-recent");
+        let scope = Scope::new(data.path());
+        let mine = data.path().join("mine.json");
+        fs::write(&mine, "{}").unwrap();
+        for name in ["recent.json", "Recent.JSON"] {
+            let error = rename_file(&scope, &mine, name, true).unwrap_err();
+            assert_eq!(error.code, IpcErrorCode::OutOfScope);
+        }
+        assert!(mine.exists());
+        rename_file(&scope, &mine, "other.json", false).unwrap();
     }
 
     #[test]

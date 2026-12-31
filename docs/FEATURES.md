@@ -47,7 +47,7 @@ Every owner-requested feature, by exact name, with its matrix IDs:
 | PL-03 | Lightweight budgets | Cold-start and idle-RAM budgets measured per OS and gated in CI (targets in ROADMAP) | requested | Must | M | PL-02 | M0 |
 | PL-04 | Single instance and open-with | Second launch forwards file paths to the running window; CLI `semola <path…>` | baseline | Should | M | PL-01 | M2 |
 | UI-01 | Workbench layout | Activity bar, left sidebar, tabbed editor area, bottom panel, status bar; resizable, collapsible (KB §a) | requested | Must | M | — | M0 |
-| UI-02 | Layout persistence | Panel sizes/visibility remembered per workspace | baseline | Should | S | UI-01, PL-01 | M1 |
+| UI-02 | Layout persistence | Panel sizes/visibility, view and tab remembered per workspace | baseline | Should | S | UI-01, PL-01 | M1 |
 | UI-03 | Title bar drawn by the app | The window's title bar, drag, double-click and buttons drawn in the selected theme's colors on Linux and Windows (native buttons on macOS), `window.titleBarStyle` to use the system's from the next start; form controls in the theme's colors too. Owner request 2026-12-12 (ROADMAP D17). Delivered by m1-title-bar | requested | Must | S | UI-01, TH-01 | M1 |
 | ED-01 | Core text editing | CodeMirror 6 editor: line numbers, folding, bracket matching, auto-indent, soft wrap toggle (KB §c) | baseline | Must | S | UI-01 | M0 |
 | ED-02 | Undo/redo | Per-buffer transactional history, survives tab switches (KB §a) | baseline | Must | S | ED-01 | M0 |
@@ -60,7 +60,7 @@ Every owner-requested feature, by exact name, with its matrix IDs:
 | ED-09 | Default keybindings | VS Code-compatible default keymap per OS | baseline | Must | S | ED-08 | M1 |
 | ED-10 | User keybinding overrides | `keybindings.json` in data dir; conflict detection | baseline | Should | M | ED-09 | M2 |
 | ED-11 | Settings | Layered JSON settings (default < user < workspace < language), settings UI with search (KB §a) | baseline | Must | M | PL-01 | M1 |
-| ED-12 | Session restore | Reopen workspace, tabs, cursor positions; hot exit backups of unsaved buffers in data dir (KB §a) | baseline | Should | M | ED-06, ED-11 | M2 |
+| ED-12 | Session restore | Reopen workspace (delivered with UI-02 in M1), tabs, cursor positions; hot exit backups of unsaved buffers in data dir (KB §a) | baseline | Should | M | ED-06, ED-11 | M2 |
 | ED-13 | Encoding handling | Detect BOM/UTF-8/legacy (chardetng); show and change encoding; reopen with encoding (KB §a) | baseline | Must | M | ED-01 | M1 |
 | ED-14 | EOL handling | Detect LF/CRLF/CR, show in status bar, convert (KB §a) | baseline | Must | S | ED-01 | M1 |
 | ED-15 | i18n IT/EN | All UI strings in catalogs; English default, Italian complete; CodeMirror phrases translated (KB §a) | requested | Must | M | UI-01 | M1 |

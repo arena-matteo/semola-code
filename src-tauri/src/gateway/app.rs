@@ -1,11 +1,12 @@
 //! App information and the command line's files and workspace, handed out once.
 
+use super::project::{project_at_start, OpenProject};
 use semola_core::data_dir::Resolved;
-use semola_core::ipc_error::IpcError;
+use semola_core::ipc_error::{IpcError, IpcErrorCode};
 use semola_core::scope::Scope;
 use semola_core::{logging, startup, Session};
 use serde::Serialize;
-use tauri::State;
+use tauri::{AppHandle, Manager, Runtime, State};
 
 /// The command line's files and workspace, handed out once to the front end (module resource;
 /// the paths themselves stay in the [`Session`]).
@@ -24,6 +25,10 @@ pub struct StartupWorkspace {
     pub workspace: Option<semola_workspace::Workspace>,
     pub error: Option<IpcError>,
     pub folders: Vec<String>,
+    /// Folders of the last project that no longer exist (m1-layout-persistence).
+    #[cfg_attr(test, ts(optional))]
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub missing: Option<Vec<String>>,
 }
 
 /// Payload of `get_app_info` (docs/ROADMAP.md §IPC contract), plus the data-dir warnings the
@@ -127,6 +132,7 @@ pub fn startup_workspace(
     if let Some(file) = &paths.workspace {
         match scope
             .allow(file)
+            .inspect(|f| scope.choose_workspace(f))
             .and_then(|f| semola_workspace::read_workspace(scope, &f))
         {
             Ok(ws) => {
@@ -148,15 +154,37 @@ pub fn startup_workspace(
     out
 }
 
-/// The command line's workspace and folders, once (later calls get an empty answer).
+/// The workspace to show at start, once: a page loaded again starts with nothing open, here and in
+/// the window. The one the command line named, else the last project (m1-layout-persistence, THINK decisions 10 and 11). On a thread of
+/// its own, so that a drive that does not answer holds neither the window nor the other commands.
 #[tauri::command]
-pub fn get_startup_workspace(handout: State<'_, StartupHandout>) -> StartupWorkspace {
-    handout
-        .workspace
-        .lock()
-        .unwrap_or_else(|e| e.into_inner())
-        .take()
-        .unwrap_or_default()
+pub async fn get_startup_workspace<R: Runtime>(
+    app: AppHandle<R>,
+) -> Result<StartupWorkspace, IpcError> {
+    let search = tauri::async_runtime::spawn_blocking(move || {
+        let state = app.state::<Session>();
+        let open = app.state::<OpenProject>();
+        let handout = app.state::<StartupHandout>();
+        let named = handout
+            .workspace
+            .lock()
+            .unwrap_or_else(|e| e.into_inner())
+            .take();
+        let Some(named) = named else {
+            open.start_over(&state.scope);
+            return StartupWorkspace::default();
+        };
+        project_at_start(
+            &state.data_dir.path,
+            &state.scope,
+            &open,
+            &state.startup,
+            named,
+        )
+    });
+    search
+        .await
+        .map_err(|e| IpcError::new(IpcErrorCode::Internal, e.to_string()))
 }
 
 #[cfg(test)]
@@ -215,7 +243,7 @@ mod tests {
         assert!(opened.error.is_none());
         assert_eq!(scope.roots().len(), 3);
         assert!(scope.check(&user.path().join("c/x.txt")).is_ok());
-        assert!(scope.check(&file).is_ok());
+        assert!(scope.check_workspace(&file).is_ok());
         // A broken workspace file: the error is handed to the front end, no folders added.
         std::fs::write(&file, "{").unwrap();
         let scope = Scope::new(data.path());

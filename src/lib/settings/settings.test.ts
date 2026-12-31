@@ -89,6 +89,7 @@ describe("schema.json", () => {
       "ui.locale",
       "ui.theme",
       "window.titleBarStyle",
+      "workbench.reopenLastWorkspace",
       "zenity.prompt",
     ]);
     for (const [key, spec] of Object.entries(SCHEMA.settings)) {
@@ -121,6 +122,7 @@ describe("schema.json", () => {
       "files.watcherExclude": [".git", "node_modules", "target"],
       "terminal.colorText": true,
       "outline.followCursor": true,
+      "workbench.reopenLastWorkspace": true,
     });
   });
 
@@ -147,6 +149,7 @@ describe("schema.json", () => {
       "files.watcherExclude": [".git", "node_modules", "target"],
       "terminal.colorText": true,
       "outline.followCursor": true,
+      "workbench.reopenLastWorkspace": true,
     });
     expect(r.issues).toEqual([
       { layer: "user", key: "log.level", value: "loud", reason: "enum", used: "info" },

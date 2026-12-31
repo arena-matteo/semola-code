@@ -454,6 +454,43 @@ describe("several terminals in the workbench (CR-001)", () => {
     expect(shells[2]!.typed).toBe("<PageUp>");
   });
 
+  it("Ctrl+Shift+W and Ctrl+Shift+O inside the terminal do not touch the project", async () => {
+    await open(["/w/app"]);
+    const ran: string[] = [];
+    const original = commands.run.bind(commands);
+    commands.run = async (id, source) => {
+      ran.push(id);
+      return source === "keyboard" ? true : original(id, source);
+    };
+    const press = async (on: EventTarget, key: string) => {
+      const init = { key, code: `Key${key}`, ctrlKey: true, shiftKey: true };
+      on.dispatchEvent(new KeyboardEvent("keydown", { ...init, bubbles: true, cancelable: true }));
+      await settle();
+    };
+    shown().screen.focus();
+    const inside = document.activeElement!;
+    expect(shown().contains(inside)).toBe(true);
+    await press(inside, "W");
+    await press(inside, "O");
+    expect(ran).toEqual([]);
+    expect(shells[0]!.typed).toBe("");
+    // Nor on a terminal's tab, or in the find bar.
+    await press(tabs()[0]!, "W");
+    expect(ran).toEqual([]);
+    await run("workbench.action.terminal.focusFind");
+    ran.length = 0;
+    const field = q<HTMLInputElement>(".terminal .find input")!;
+    await press(field, "W");
+    expect(ran).toEqual([]);
+    // The same keys work elsewhere.
+    await press(window, "W");
+    await press(window, "O");
+    expect(ran).toEqual([
+      "workbench.action.closeAndOpenFolder",
+      "workbench.action.files.openFolder",
+    ]);
+  });
+
   it("the commands rename the active terminal and move between terminals", async () => {
     await open();
     await run("workbench.action.terminal.new");

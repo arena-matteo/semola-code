@@ -9,6 +9,8 @@ macro_rules! invoke_handler {
         tauri::generate_handler![
             crate::gateway::app::get_app_info,
             crate::gateway::settings::read_settings,
+            crate::gateway::settings::read_workspace_state,
+            crate::gateway::settings::write_workspace_state,
             crate::gateway::settings::write_settings,
             crate::gateway::settings::list_user_themes,
             crate::gateway::settings::list_syntax_palettes,
@@ -30,9 +32,11 @@ macro_rules! invoke_handler {
             crate::gateway::workspace::open_workspace,
             crate::gateway::workspace::save_workspace,
             crate::gateway::workspace::remove_root,
+            crate::gateway::workspace::follow_renamed_folders,
             crate::gateway::workspace::close_workspace,
             crate::gateway::dialogs::pick_open_file,
             crate::gateway::dialogs::pick_folder,
+            crate::gateway::project::open_folder,
             crate::gateway::dialogs::pick_workspace_file,
             crate::gateway::dialogs::pick_save_file,
             crate::gateway::dialogs::confirm_save,
@@ -62,6 +66,7 @@ mod contract;
 pub mod dialogs;
 pub mod files;
 pub mod logs;
+pub mod project;
 pub mod settings;
 pub mod terminal;
 pub mod watch;

@@ -56,5 +56,11 @@
   { "key": "ctrl+`", "mac": "ctrl+`", "command": "workbench.action.terminal.toggleTerminal" },
   { "key": "ctrl+shift+`", "mac": "ctrl+shift+`", "command": "workbench.action.terminal.new" },
   { "key": "ctrl+space", "mac": "ctrl+space", "command": "editor.action.triggerSuggest" },
-  { "key": "ctrl+space", "mac": "alt+escape", "command": "editor.action.triggerSuggest" }
+  { "key": "ctrl+space", "mac": "alt+escape", "command": "editor.action.triggerSuggest" },
+  { "key": "ctrl+shift+o", "mac": "cmd+shift+o", "command": "workbench.action.files.openFolder" },
+  {
+    "key": "ctrl+shift+w",
+    "mac": "cmd+shift+w",
+    "command": "workbench.action.closeAndOpenFolder"
+  }
 ]

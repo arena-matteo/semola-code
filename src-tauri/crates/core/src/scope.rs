@@ -8,6 +8,10 @@ use std::io;
 use std::path::{Component, Path, PathBuf};
 use std::sync::Mutex;
 
+/// The file of the data directory that holds the last project (m1-layout-persistence). It decides
+/// which folders the next start makes reachable, so the commands never touch it.
+pub const RECENT_FILE: &str = "recent.json";
+
 /// Paths the commands may touch: the data dir, the files the user picked in an OS dialog (or
 /// named on the command line) during this session, and everything inside the root folders of
 /// the workspace (m1-explorer-multiroot). Paths are compared in canonical form, so `..` and
@@ -18,6 +22,8 @@ pub struct Scope {
     data_dir: PathBuf,
     picked: Mutex<HashSet<PathBuf>>,
     roots: Mutex<Vec<PathBuf>>,
+    /// The workspace files the user chose: only these open, since each one adds root folders.
+    workspaces: Mutex<HashSet<PathBuf>>,
 }
 
 /// Canonical form of `path`. A file that does not exist yet (a Save target) is its canonical
@@ -50,6 +56,7 @@ impl Scope {
             data_dir: fs::canonicalize(data_dir).unwrap_or_else(|_| data_dir.to_path_buf()),
             picked: Mutex::new(HashSet::new()),
             roots: Mutex::new(Vec::new()),
+            workspaces: Mutex::new(HashSet::new()),
         }
     }
 
@@ -68,13 +75,57 @@ impl Scope {
         Ok(path)
     }
 
-    /// Removes a root folder; true when it was one. Files opened from it stay reachable.
+    /// Adds a root folder that is known to be a folder and canonical; it does not touch the disk.
+    pub fn add_resolved_root(&self, root: PathBuf) {
+        let mut roots = self.roots.lock().unwrap_or_else(|e| e.into_inner());
+        if !roots.contains(&root) {
+            roots.push(root);
+        }
+    }
+
+    /// Whether a path is [`RECENT_FILE`], however it is written. A file that exists is asked to the
+    /// disk; for the others the name is compared without letter case, and without what a file system
+    /// may ignore or drop (accents, invisible characters, a stream after it on Windows).
+    pub fn is_protected(&self, path: &Path) -> bool {
+        let place = fs::canonicalize(path).unwrap_or_else(|_| path.to_path_buf());
+        [place.as_path(), path].iter().any(|path| {
+            let name = path.file_name().unwrap_or_default().to_string_lossy();
+            let name = if cfg!(windows) {
+                name.split(':').next().unwrap_or(&name)
+            } else {
+                &name
+            };
+            let plain: String = name
+                .chars()
+                .filter(|c| c.is_alphanumeric() || *c == '.')
+                .flat_map(char::to_uppercase)
+                .collect();
+            path.parent() == Some(self.data_dir.as_path())
+                && plain
+                    .trim_end_matches('.')
+                    .eq_ignore_ascii_case(RECENT_FILE)
+        })
+    }
+
+    /// Removes a root folder; true when it was one. Files opened from it stay reachable. A link is
+    /// never a root: removing it leaves the folder it leads to.
     pub fn remove_root(&self, path: &Path) -> bool {
-        let wanted = canonical(path).unwrap_or_else(|_| path.to_path_buf());
+        let link = std::fs::symlink_metadata(path).is_ok_and(|m| m.is_symlink());
+        let wanted = match canonical(path) {
+            Ok(place) if !link => place,
+            _ => path.to_path_buf(),
+        };
         let mut roots = self.roots.lock().unwrap_or_else(|e| e.into_inner());
         let before = roots.len();
         roots.retain(|root| root != &wanted && root.as_path() != path);
         roots.len() != before
+    }
+
+    /// A workspace folder has another name now (it is the same folder); no disk access.
+    pub fn rename_root(&self, from: &Path, to: PathBuf) {
+        let mut roots = self.roots.lock().unwrap_or_else(|e| e.into_inner());
+        roots.retain(|root| root != from && *root != to);
+        roots.push(to);
     }
 
     /// Removes every root folder (Close Workspace).
@@ -105,6 +156,35 @@ impl Scope {
             .insert(canonical.to_path_buf());
     }
 
+    /// A workspace file the user chose (its dialog, the command line, the last project).
+    pub fn choose_workspace(&self, canonical: &Path) {
+        self.keep(canonical);
+        self.workspaces
+            .lock()
+            .unwrap_or_else(|e| e.into_inner())
+            .insert(canonical.to_path_buf());
+    }
+
+    /// The canonical path of a workspace file the user chose, else `OutOfScope`: being able to
+    /// write a file is not enough to open the folders it lists.
+    pub fn check_workspace(&self, path: &Path) -> Result<PathBuf, IpcError> {
+        let canonical = self.check(path)?;
+        let chosen = self
+            .workspaces
+            .lock()
+            .unwrap_or_else(|e| e.into_inner())
+            .contains(&canonical);
+        if chosen {
+            Ok(canonical)
+        } else {
+            Err(IpcError::new(
+                IpcErrorCode::OutOfScope,
+                "not a workspace file that was chosen in its dialog",
+            )
+            .with_path(path))
+        }
+    }
+
     /// Adds a path the user picked in an OS dialog; returns its canonical form.
     pub fn allow(&self, path: &Path) -> Result<PathBuf, IpcError> {
         let path = canonical(path)?;
@@ -123,7 +203,8 @@ impl Scope {
             .lock()
             .unwrap_or_else(|e| e.into_inner())
             .contains(&canonical);
-        if picked || canonical.starts_with(&self.data_dir) || self.in_roots(&canonical) {
+        let inside = canonical.starts_with(&self.data_dir) || self.in_roots(&canonical);
+        if picked || (inside && !self.is_protected(&canonical)) {
             Ok(canonical)
         } else {
             Err(IpcError::new(
@@ -153,6 +234,32 @@ mod tests {
     fn touch(path: &Path) {
         fs::create_dir_all(path.parent().unwrap()).unwrap();
         fs::write(path, "x").unwrap();
+    }
+
+    #[test]
+    fn the_last_project_is_out_of_reach_unless_the_user_picks_it() {
+        let tmp = TempDir::new("scope-recent");
+        // The data directory is inside a workspace folder, as in a portable installation.
+        let scope = scope_with(&tmp, &["."]);
+        let recent = tmp.path().join("data").join(RECENT_FILE);
+        let refused = |path: &Path| scope.check(path).is_err();
+        assert!(refused(&recent));
+        assert!(refused(&tmp.path().join("data/RECENT.json")));
+        assert!(refused(&tmp.path().join("data/x/../recent.json")));
+        assert!(scope.check(&tmp.path().join("data/settings.json")).is_ok());
+        assert!(scope.check(&tmp.path().join("recent.json")).is_ok());
+        touch(&recent);
+        assert!(refused(&recent));
+        #[cfg(windows)]
+        assert!(refused(&tmp.path().join("data/recent.json::$DATA")));
+        #[cfg(unix)]
+        {
+            let link = tmp.path().join("link.json");
+            std::os::unix::fs::symlink(&recent, &link).unwrap();
+            assert!(refused(&link));
+        }
+        scope.allow(&recent).unwrap();
+        assert!(scope.check(&recent).is_ok());
     }
 
     #[test]
@@ -197,6 +304,16 @@ mod tests {
         assert_eq!(scope.roots().len(), 1);
         assert!(scope.remove_root(&tmp.path().join("a")));
         assert!(!scope.remove_root(&tmp.path().join("a")));
+        #[cfg(unix)]
+        {
+            // A folder that was missing and is a link now, to one that is open.
+            let open = scope.add_root(&tmp.path().join("a")).unwrap();
+            let link = tmp.path().join("link");
+            std::os::unix::fs::symlink(&open, &link).unwrap();
+            assert!(!scope.remove_root(&link));
+            assert_eq!(scope.roots(), std::slice::from_ref(&open));
+            assert!(scope.remove_root(&open));
+        }
         assert!(scope.roots().is_empty());
         assert!(scope.check(&tmp.path().join("a/opened.txt")).is_ok());
         assert!(scope.check(&tmp.path().join("a/never.txt")).is_err());
@@ -205,5 +322,55 @@ mod tests {
         assert_eq!(scope.roots().len(), 1);
         scope.clear_roots();
         assert!(scope.roots().is_empty());
+    }
+
+    #[test]
+    fn only_a_chosen_workspace_file_can_be_opened() {
+        let tmp = TempDir::new("scope-workspace");
+        fs::create_dir_all(tmp.path().join("a")).unwrap();
+        let scope = scope_with(&tmp, &["a"]);
+        // Reachable as any file: in a folder, in the data directory, picked with Open File.
+        let files = ["a/w.x", "data/w.x", "w.x"].map(|name| tmp.path().join(name));
+        for file in &files {
+            fs::write(file, "{}").unwrap();
+        }
+        scope.allow(&files[2]).unwrap();
+        for file in &files {
+            assert!(scope.check(file).is_ok());
+            let error = scope.check_workspace(file).unwrap_err();
+            assert_eq!(error.code, IpcErrorCode::OutOfScope);
+        }
+        let chosen = canonical(&files[0]).unwrap();
+        scope.choose_workspace(&chosen);
+        assert_eq!(scope.check_workspace(&files[0]).unwrap(), chosen);
+        // Also when its folder is closed, to read it again after an edit.
+        scope.clear_roots();
+        assert!(scope.check_workspace(&files[0]).is_ok());
+        assert!(scope.check_workspace(&files[1]).is_err());
+    }
+
+    #[test]
+    fn the_last_project_is_protected_in_every_spelling() {
+        let tmp = TempDir::new("scope-spelling");
+        let scope = scope_with(&tmp, &[]);
+        let data = canonical(&tmp.path().join("data")).unwrap();
+        let names = [
+            "recent.json",
+            "RECENT.JSON",
+            "recent.j\u{17f}on",
+            "re\u{200b}cent.json",
+            "recent.json.",
+        ];
+        // Before the file exists, and after.
+        for _ in 0..2 {
+            for name in names {
+                assert!(scope.is_protected(&data.join(name)), "{name:?}");
+                assert!(scope.check(&data.join(name)).is_err(), "{name:?}");
+            }
+            fs::write(data.join(RECENT_FILE), "{}").unwrap();
+        }
+        for name in ["recent2.json", "settings.json", "state/recent.json"] {
+            assert!(!scope.is_protected(&data.join(name)), "{name}");
+        }
     }
 }

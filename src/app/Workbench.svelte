@@ -66,6 +66,7 @@
   import TerminalsView from "../lib/terminal/TerminalsView.svelte";
   import TerminalTabs from "../lib/terminal/TerminalTabs.svelte";
   import { terminalCommands, terminalTabCommands } from "../lib/terminal/commands";
+  import { isOffInTerminal } from "../lib/terminal/keys";
   import { createTerminals } from "../lib/terminal/terminals";
   import { activeRoot } from "../lib/terminal/root";
   import OutlineView from "../lib/outline/OutlineView.svelte";
@@ -1240,6 +1241,8 @@
     // Bound keys never reach the webview's own handling (e.g. Ctrl+S, Ctrl+O), even when the
     // command cannot run right now.
     event.preventDefault();
+    const target = event.target instanceof Element ? event.target : null;
+    if (isOffInTerminal(command, mac) && target?.closest(".terminal, .terminal-tabs")) return;
     void commands.run(command, "keyboard");
   }
 
@@ -1247,35 +1250,16 @@
 
   // The explorer makes room for Settings and Syntax Colors (m1-syntax-palettes CR-002, THINK r4
   // 24): it closes when one of them becomes the active tab, and opens again when a file tab (or
-  // no tab) is active, if the workbench closed it. A toggle by the user in between wins.
+  // no tab) is active, if the workbench closed it. A toggle by the user in between wins: the
+  // layout store tells the two apart.
   const isWide = (key: unknown) => key === "settings" || key === "syntaxColors";
-  let closedForTab = false;
-  /** The side bar's visibility as the workbench last set it; another value is the user's doing. */
-  let setForTab: boolean | null = null;
   let shownBefore: unknown = null;
-  function toggleForTab() {
-    actions.toggle("sidebar", "tab");
-    setForTab = current.sidebarVisible;
-  }
-  $effect(() => {
-    const visible = current.sidebarVisible;
-    untrack(() => {
-      if (setForTab !== null && visible !== setForTab) {
-        closedForTab = false;
-        setForTab = null;
-      }
-    });
-  });
   $effect(() => {
     const shown = docs.active;
     untrack(() => {
-      if (isWide(shown) && !isWide(shownBefore) && current.sidebarVisible) {
-        toggleForTab();
-        closedForTab = true;
-      } else if (!isWide(shown) && isWide(shownBefore) && closedForTab) {
-        if (!current.sidebarVisible) toggleForTab();
-        closedForTab = false;
-      }
+      const closes = isWide(shown) && !isWide(shownBefore) && current.sidebarVisible;
+      const opens = !isWide(shown) && isWide(shownBefore) && store.hiddenForTab();
+      if (closes || opens) actions.toggle("sidebar", "tab");
       shownBefore = shown;
     });
   });
