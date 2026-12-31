@@ -118,6 +118,9 @@ const type = async (text: string) => {
 const sent = (cmd: string) => calls.filter(([c]) => c === cmd).map(([, args]) => args);
 const activeTab = () => q('[role="tab"][aria-selected="true"]')!;
 
+/** New File in Welcome. */
+const NEW_FILE = '.content [data-start="workbench.action.files.newUntitledFile"]';
+
 describe("New Untitled File", () => {
   it("opens from Ctrl+N, or Cmd+N on macOS, ready to type in", async () => {
     render();
@@ -136,8 +139,8 @@ describe("New Untitled File", () => {
 
   it("opens from Welcome and from the + beside the tab list", async () => {
     render();
-    expect(q(".new-file")!.textContent!.trim()).toBe("New File (Ctrl+N)");
-    q(".new-file")!.click();
+    expect(q(NEW_FILE)!.textContent).toContain("Ctrl+N");
+    q(NEW_FILE)!.click();
     await settle();
     const plus = q(".strip > .new")!;
     expect(plus.getAttribute("aria-label")).toBe("New Untitled File (Ctrl+N)");
@@ -305,12 +308,12 @@ describe("an untitled document from start to end", () => {
     picked = "/w/a.txt";
     await close();
     expect(written()).toEqual([["/w/a.txt", "text"]]);
-    expect(q(".new-file")).not.toBeNull(); // Welcome again
+    expect(q(NEW_FILE)).not.toBeNull(); // Welcome again
     await startTyping("drop");
     choice = "discard";
     await close();
     expect(written()).toHaveLength(1);
-    expect(q(".new-file")).not.toBeNull();
+    expect(q(NEW_FILE)).not.toBeNull();
     // An empty one closes without a question.
     await press({ key: "n", ctrlKey: true });
     await close();

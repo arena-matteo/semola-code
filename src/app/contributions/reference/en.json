@@ -10,10 +10,7 @@
   "editor.label": "Editor",
   "editor.tabs": "Open editors",
   "editor.welcome": "Welcome",
-  "editor.welcome.body": "Open a file with {keys}.",
-  "editor.newFile": "New File ({keys})",
   "editor.newUntitled": "New Untitled File ({keys})",
-  "editor.open": "Open File… ({keys})",
   "editor.content": "Text of {name}",
   "editor.dirty": "unsaved changes",
   "editor.dismiss": "Dismiss",
@@ -523,7 +520,7 @@
   "languageMode.saveFailed": "The language choice could not be saved in the settings",
   "command.workbench.action.selectTheme": "Color Theme…",
   "settings.ui.theme.title": "Color theme",
-  "settings.ui.theme": "The family of colors of the app and the editor: semola-classic (default), semola, github-style, solarized-style, modern, gruvbox-style, or a theme of your own in the themes folder of the data directory. Its variant follows Color scheme. Easier to choose with the command Color Theme…, which shows each family as you move through the list.",
+  "settings.ui.theme": "The family of colors of the app and the editor: semola-classic (default), semola, github-style, solarized-style, modern, gruvbox-style, or a theme of your own in the themes folder of the data directory. Its variant follows Color scheme. The command Color Theme… shows each family as you move through the list.",
   "theme.pick.title": "Select Color Theme",
   "theme.user": "your theme",
   "theme.only.light": "light only",
@@ -655,5 +652,8 @@
   "settings.workbench.reopenLastWorkspace.title": "Reopen the last project",
   "settings.workbench.reopenLastWorkspace": "When the app starts, open again the folders or the workspace that were open last. A folder or a file named on the command line comes first; a project that was closed stays closed.",
   "explorer.openFolder": "Open Folder…",
-  "explorer.opening": "Opening the last project… Its drive is slow to answer."
+  "explorer.opening": "Opening the last project… Its drive is slow to answer.",
+  "explorer.start.openFile": "Open File…",
+  "explorer.start.newFile": "New File",
+  "explorer.start.commands": "All Commands…"
 }

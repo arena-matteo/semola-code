@@ -145,8 +145,7 @@ describe("editor in the workbench", () => {
   it("shows the welcome tab with an Open button until a file is opened", async () => {
     render();
     expect(q("#editor-tab-welcome")!.textContent).toContain("Welcome");
-    expect(q(".content")!.textContent).toContain("Open a file with Ctrl+O.");
-    q("button.open")!.click();
+    q('.content [data-start="workbench.action.files.openFile"]')!.click();
     await settle();
     expect(q("#editor-tab-welcome")).toBeNull();
     const tab = q('[role="tab"][aria-selected="true"]')!;
@@ -240,7 +239,9 @@ describe("editor in the workbench", () => {
 
   it("uses Cmd on macOS and ignores Ctrl+S there", async () => {
     render(true);
-    expect(q(".content")!.textContent).toContain("Open a file with ⌘O.");
+    expect(q('.content [data-start="workbench.action.files.openFile"] kbd')!.textContent).toBe(
+      "⌘O",
+    );
     press({ key: "o", ctrlKey: true });
     await settle();
     expect(calls).toEqual([]);

@@ -11,6 +11,8 @@ macro_rules! invoke_handler {
             crate::gateway::settings::read_settings,
             crate::gateway::settings::read_workspace_state,
             crate::gateway::settings::write_workspace_state,
+            crate::gateway::settings::read_session,
+            crate::gateway::settings::write_session,
             crate::gateway::settings::write_settings,
             crate::gateway::settings::list_user_themes,
             crate::gateway::settings::list_syntax_palettes,
@@ -70,4 +72,5 @@ pub mod project;
 pub mod settings;
 pub mod terminal;
 pub mod watch;
+pub mod window;
 pub mod workspace;

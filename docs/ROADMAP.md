@@ -95,6 +95,8 @@ data/
   state/<workspace>.json   layout, open tabs, cursors (per workspace)
   backups/                 hot-exit backups of unsaved buffers (M2)
   recent.json              the last project (written and read by Rust alone)
+  window.json              size and place of the window (written and read by Rust alone)
+  session.json             terminal tabs, values of the epoch converter
   logs/                    activity logs, one per launch (see §Logging)
   logs/terminal/           terminal session logs (input and output)
 ```
@@ -183,7 +185,7 @@ npm run perf:check      # budgets (warn-only until 3 green runs, then failing)
 | Milestone | Goal | Tasks |
 | --- | --- | --- |
 | **M0 Skeleton** | Runnable Tauri app with workbench layout and a plain editor, portable data dir, activity log, CI on 3 OS, per-OS portable artifacts, measured performance baseline. | 9 |
-| **M1 MVP** | Daily-usable editor: multi-root explorer with file icons, tabs, highlighting and detection, themes, terminal, JSON/XML outline, epoch converter, save-format suggestion, basic autocomplete, text conversions (Base64, URL), log access, IT/EN UI. | 29 |
+| **M1 MVP** | Daily-usable editor: multi-root explorer with file icons, tabs, highlighting and detection, themes, terminal, JSON/XML outline, epoch converter, save-format suggestion, basic autocomplete, text conversions (Base64, URL), log access, IT/EN UI. | 31 |
 | **M2 Full** | Formatter + user-defined rules (engine and UI), JSON/XML/text comparator, split view, session restore, search, snippets, theme import, terminal profiles (with Claude Code), git status, more text conversions, language-aware auto-correction. | 25 |
 | **M3 Later** | Optional extras: minimap, .code-workspace import, external formatter hook, LSP client. | 4 |
 | **M4 Integrations** | Git history with a graph, GitHub/GitLab accounts and remote history, Claude chat (EV-003, 2026-12-12). | 4 |
@@ -911,6 +913,24 @@ Narrowest verification: npm run test -- --run layout-persist (PROPOSED; real com
 HIGH-risk triggers: file-system writes
 ```
 
+#### T73 `m1-remember-session` — The app as it was left
+
+Risk: **HIGH-risk candidate — file-system writes**. Features: UI-02. Expected plan size: 6 steps. Branch: `feat/m1-remember-session`. Added on 2026-12-31, asked by the owner in the check of T33; before T34.
+
+```text
+TASK REQUEST — paste into Promptizer
+Slug: m1-remember-session
+Intent: The window comes back with its size and place, the terminal tabs with name and folder, the epoch converter with its values; new icons for Refresh and Collapse All; the shortcuts in the empty explorer.
+Task class: substantial
+Context: UI-02; m1-layout-persistence, m1-terminal-panel, m1-epoch-converter, m1-explorer-multiroot. Project rules: project-context.md. Audit trail: WORKFLOW_HANDOFFS/m1-remember-session/.
+Constraints: data/window.json written and read by Rust alone; data/session.json with known sections; a window is never restored where it cannot be reached; a restored terminal starts its shell when it is shown. Plan ≤ 6 atomic steps, one Conventional Commit per step on branch feat/m1-remember-session, no-reply identity only, manual handoffs, human approval of the exact plan revision before any edit.
+Expected evidence: Rust and Vitest tests, a restart in the mounted workbench; owner's check.
+Out of scope: Text and programs of the terminals; open tabs (m2-session-restore). Fixes to delivered work go through skills/change-assurance/SKILL.md, not this task.
+Depends on: m1-layout-persistence
+Narrowest verification: npm run verify
+HIGH-risk triggers: file-system writes; IPC contract change
+```
+
 #### T34 `m1-text-conversions` — Text conversions: framework, Base64, URL
 
 Risk: **HIGH-risk candidate — file-system writes**. Features: TX-01, TX-02, TX-03. Expected plan size: 5 steps. Branch: `feat/m1-text-conversions`.
@@ -1019,7 +1039,7 @@ Context: Milestone M1 demo script and acceptance criteria in docs/ROADMAP.md. Pr
 Constraints: Defects found here go through change-assurance on the owning task; this task only records, tags and drafts. Plan ≤ 6 atomic steps, one Conventional Commit per step on branch chore/m1-mvp-release, no-reply identity only, manual handoffs, human approval of the exact plan revision before any edit.
 Expected evidence: Regression output on 3 OS; perf table; demo checklist ticked by the owner; draft release URL.
 Out of scope: New features. Fixes to delivered work go through skills/change-assurance/SKILL.md, not this task.
-Depends on: m1-settings-ui, m1-title-bar, m1-syntax-palettes, m1-editing-essentials, m1-large-file-mode, m1-file-watching, m1-terminal-panel, m1-outline-json-xml, m1-suggest-save-format, m1-epoch-converter, m1-autocomplete-basic, m1-layout-persistence, m1-text-conversions, m1-log-access, m1-file-icons
+Depends on: m1-settings-ui, m1-title-bar, m1-syntax-palettes, m1-editing-essentials, m1-large-file-mode, m1-file-watching, m1-terminal-panel, m1-outline-json-xml, m1-suggest-save-format, m1-epoch-converter, m1-autocomplete-basic, m1-layout-persistence, m1-remember-session, m1-text-conversions, m1-log-access, m1-file-icons
 Narrowest verification: npm run verify && npm run test:e2e && npm run perf:check (PROPOSED; real command per project-context.md after M0)
 HIGH-risk triggers: release step
 ```
@@ -1210,7 +1230,7 @@ HIGH-risk triggers: none expected
 
 Risk: **HIGH-risk candidate — file-system writes**. Features: ED-12, ED-19. Expected plan size: 5 steps. Branch: `feat/m2-session-restore`.
 
-> **Already delivered by T33 (2026-12-31)**: the last project opens again at start (`recent.json`). Tabs and cursors get their own section in `state/<hash>.json`.
+> **Already delivered by T33 (2026-12-31)**: the last project opens again at start (`recent.json`); by T73: size and place of the window, terminal tabs. Tabs and cursors get their own section in `state/<hash>.json`.
 
 ```text
 TASK REQUEST — paste into Promptizer
@@ -1746,6 +1766,7 @@ HIGH-risk triggers: credentials; network access; new dependencies (HTTP client o
 | `m1-terminal-backend` | terminal/PTY and process spawning; new dependencies (portable-pty) |
 | `m1-terminal-panel` | new dependencies (@xterm/*); terminal/PTY |
 | `m1-layout-persistence` | file-system writes |
+| `m1-remember-session` | file-system writes; IPC contract change |
 | `m1-text-conversions` | file-system writes (save decoded bytes as a file) |
 | `m1-mvp-release` | release step |
 | `m2-formatter-core` | new dependencies (jsonc-parser) |

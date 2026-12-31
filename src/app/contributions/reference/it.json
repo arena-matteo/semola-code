@@ -10,10 +10,7 @@
   "editor.label": "Editor",
   "editor.tabs": "Editor aperti",
   "editor.welcome": "Benvenuto",
-  "editor.welcome.body": "Apri un file con {keys}.",
-  "editor.newFile": "Nuovo file ({keys})",
   "editor.newUntitled": "Nuovo file senza titolo ({keys})",
-  "editor.open": "Apri file… ({keys})",
   "editor.content": "Testo di {name}",
   "editor.dirty": "modifiche non salvate",
   "editor.dismiss": "Chiudi",
@@ -523,7 +520,7 @@
   "languageMode.saveFailed": "Non è stato possibile salvare la scelta del linguaggio nelle impostazioni",
   "command.workbench.action.selectTheme": "Tema colori…",
   "settings.ui.theme.title": "Tema colori",
-  "settings.ui.theme": "La famiglia di colori dell'app e dell'editor: semola-classic (predefinita), semola, github-style, solarized-style, modern, gruvbox-style, oppure un tuo tema nella cartella themes della cartella dei dati. La variante segue Schema colori. Più comodo da scegliere con il comando Tema colori…, che mostra ogni famiglia mentre scorri l'elenco.",
+  "settings.ui.theme": "La famiglia di colori dell'app e dell'editor: semola-classic (predefinita), semola, github-style, solarized-style, modern, gruvbox-style, oppure un tuo tema nella cartella themes della cartella dei dati. La variante segue Schema colori. Il comando Tema colori… mostra ogni famiglia mentre scorri l'elenco.",
   "theme.pick.title": "Scegli il tema colori",
   "theme.user": "tuo tema",
   "theme.only.light": "solo chiaro",
@@ -655,5 +652,8 @@
   "settings.workbench.reopenLastWorkspace.title": "Riapri l'ultimo progetto",
   "settings.workbench.reopenLastWorkspace": "All'avvio dell'app riapre le cartelle o il workspace aperti per ultimi. Una cartella o un file indicati sulla riga di comando hanno la precedenza; un progetto che era stato chiuso resta chiuso.",
   "explorer.openFolder": "Apri cartella…",
-  "explorer.opening": "Apertura dell'ultimo progetto… Il suo disco tarda a rispondere."
+  "explorer.opening": "Apertura dell'ultimo progetto… Il suo disco tarda a rispondere.",
+  "explorer.start.openFile": "Apri file…",
+  "explorer.start.newFile": "Nuovo file",
+  "explorer.start.commands": "Tutti i comandi…"
 }

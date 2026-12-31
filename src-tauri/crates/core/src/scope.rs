@@ -11,6 +11,10 @@ use std::sync::Mutex;
 /// The file of the data directory that holds the last project (m1-layout-persistence). It decides
 /// which folders the next start makes reachable, so the commands never touch it.
 pub const RECENT_FILE: &str = "recent.json";
+/// The file of the data directory that holds the size and place of the window (m1-remember-session):
+/// only Rust writes it.
+pub const WINDOW_FILE: &str = "window.json";
+const PROTECTED: &[&str] = &[RECENT_FILE, WINDOW_FILE];
 
 /// Paths the commands may touch: the data dir, the files the user picked in an OS dialog (or
 /// named on the command line) during this session, and everything inside the root folders of
@@ -83,9 +87,10 @@ impl Scope {
         }
     }
 
-    /// Whether a path is [`RECENT_FILE`], however it is written. A file that exists is asked to the
-    /// disk; for the others the name is compared without letter case, and without what a file system
-    /// may ignore or drop (accents, invisible characters, a stream after it on Windows).
+    /// Whether a path is [`RECENT_FILE`] or [`WINDOW_FILE`], however it is written. A file that
+    /// exists is asked to the disk; for the others the name is compared without letter case, and
+    /// without what a file system may ignore or drop (accents, invisible characters, a stream after
+    /// it on Windows).
     pub fn is_protected(&self, path: &Path) -> bool {
         let place = fs::canonicalize(path).unwrap_or_else(|_| path.to_path_buf());
         [place.as_path(), path].iter().any(|path| {
@@ -101,9 +106,9 @@ impl Scope {
                 .flat_map(char::to_uppercase)
                 .collect();
             path.parent() == Some(self.data_dir.as_path())
-                && plain
-                    .trim_end_matches('.')
-                    .eq_ignore_ascii_case(RECENT_FILE)
+                && PROTECTED
+                    .iter()
+                    .any(|file| plain.trim_end_matches('.').eq_ignore_ascii_case(file))
         })
     }
 
@@ -360,6 +365,8 @@ mod tests {
             "recent.j\u{17f}on",
             "re\u{200b}cent.json",
             "recent.json.",
+            "window.json",
+            "Window.JSON",
         ];
         // Before the file exists, and after.
         for _ in 0..2 {
@@ -368,8 +375,14 @@ mod tests {
                 assert!(scope.check(&data.join(name)).is_err(), "{name:?}");
             }
             fs::write(data.join(RECENT_FILE), "{}").unwrap();
+            fs::write(data.join(WINDOW_FILE), "{}").unwrap();
         }
-        for name in ["recent2.json", "settings.json", "state/recent.json"] {
+        for name in [
+            "recent2.json",
+            "settings.json",
+            "session.json",
+            "state/recent.json",
+        ] {
             assert!(!scope.is_protected(&data.join(name)), "{name}");
         }
     }

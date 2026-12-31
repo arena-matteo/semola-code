@@ -85,6 +85,8 @@ interface Reading {
 export interface LayoutKeeper {
   /** Restores the layout of the workspace open now, then follows both; done when it is shown. */
   start(): Promise<void>;
+  /** Done when the layout of the workspace open now is shown, at once when it is already. */
+  shown(): Promise<void>;
   dispose(): void;
 }
 
@@ -112,6 +114,7 @@ export function createLayoutKeeper(options: {
   // One at a time, so that a workspace is never read before its last write.
   let queue: Promise<unknown> = Promise.resolve();
   let stops: (() => void)[] = [];
+  let showing: Promise<void> = Promise.resolve();
 
   function save(): void {
     clearTimeout(timer);
@@ -179,7 +182,7 @@ export function createLayoutKeeper(options: {
     else reading.left = { layout: store.chosen(), key };
     key = next;
     if (!goesOn) {
-      void restore(store.chosen(), true);
+      showing = restore(store.chosen(), true);
     } else if (!reading) {
       settled = "";
       save();
@@ -190,10 +193,11 @@ export function createLayoutKeeper(options: {
     async start() {
       key = keyOf(workspace.state());
       project = workspace.project();
-      const shown = restore(first, false);
+      showing = restore(first, false);
       stops = [store.subscribe(changed), workspace.subscribe(follow)];
-      await shown;
+      await showing;
     },
+    shown: () => showing,
     dispose() {
       save();
       stops.forEach((stop) => stop());

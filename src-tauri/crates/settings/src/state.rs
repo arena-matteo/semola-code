@@ -23,9 +23,9 @@ pub const MAX_STATE_BYTES: usize = 64 * 1024;
 static WRITING: Mutex<()> = Mutex::new(());
 
 /// The file is there, but not now: another program holds it, or a drive does not answer.
-const UNREADABLE: &str = "unreadable";
+pub(crate) const UNREADABLE: &str = "unreadable";
 
-fn unreadable() -> IpcError {
+pub(crate) fn unreadable() -> IpcError {
     IpcError::new(IpcErrorCode::Io, "the state cannot be read now")
 }
 
@@ -56,7 +56,7 @@ pub fn state_path(data_dir: &Path, file: Option<&str>, folders: &[String]) -> Pa
         .join(format!("{}.json", &hash[..32]))
 }
 
-fn read_sections(path: &Path) -> (Map<String, Value>, &'static str) {
+pub(crate) fn read_sections(path: &Path) -> (Map<String, Value>, &'static str) {
     let empty = |outcome| (Map::new(), outcome);
     let file = match fs::File::open(path) {
         Ok(file) => file,
@@ -103,18 +103,32 @@ pub fn write_workspace_state(
     section: &str,
     json: &Value,
 ) -> Result<(), IpcError> {
-    if !SECTIONS.contains(&section) {
+    write_section(
+        &state_path(data_dir, file, folders),
+        SECTIONS,
+        section,
+        json,
+    )
+}
+
+/// Writes one section, among `known`, of the state file at `path`; its folder is made when missing.
+pub(crate) fn write_section(
+    path: &Path,
+    known: &[&str],
+    section: &str,
+    json: &Value,
+) -> Result<(), IpcError> {
+    if !known.contains(&section) {
         return Err(IpcError::new(
             IpcErrorCode::OutOfScope,
-            format!("'{section}' is not a section of the workspace state"),
+            format!("'{section}' is not a section of this state"),
         ));
     }
     if !json.is_object() {
         return Err(IpcError::new(IpcErrorCode::Io, "not an object"));
     }
-    let path = state_path(data_dir, file, folders);
     let _one = WRITING.lock().unwrap_or_else(|e| e.into_inner());
-    let (mut sections, outcome) = read_sections(&path);
+    let (mut sections, outcome) = read_sections(path);
     if outcome == UNREADABLE {
         return Err(unreadable());
     }
@@ -126,9 +140,10 @@ pub fn write_workspace_state(
     if text.len() > MAX_STATE_BYTES {
         return Err(IpcError::new(IpcErrorCode::Io, "the state is too large"));
     }
-    let dir = data_dir.join(STATE_DIR);
-    fs::create_dir_all(&dir).map_err(|e| IpcError::from_io(&e, &dir))?;
-    atomic_write(&path, text.as_bytes()).map_err(|e| IpcError::from_io(&e, &path))
+    if let Some(dir) = path.parent() {
+        fs::create_dir_all(dir).map_err(|e| IpcError::from_io(&e, dir))?;
+    }
+    atomic_write(path, text.as_bytes()).map_err(|e| IpcError::from_io(&e, path))
 }
 
 #[cfg(test)]

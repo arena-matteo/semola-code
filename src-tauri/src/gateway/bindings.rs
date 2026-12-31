@@ -96,6 +96,12 @@ pub fn commands() -> Vec<Command> {
             ],
             VOID,
         ),
+        cmd("read_session", vec![], JSON_OBJECT),
+        cmd(
+            "write_session",
+            vec![arg("section", s()), arg("json", JSON_OBJECT)],
+            VOID,
+        ),
         cmd(
             "list_user_themes",
             vec![],
@@ -575,6 +581,6 @@ mod tests {
         unique.sort();
         unique.dedup();
         assert_eq!(unique.len(), names.len());
-        assert_eq!(names.len(), 47);
+        assert_eq!(names.len(), 49);
     }
 }

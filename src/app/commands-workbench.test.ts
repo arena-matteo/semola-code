@@ -197,6 +197,8 @@ describe("workbench commands", () => {
     expect(q('[data-view="settings"]')!.getAttribute("aria-label")).toBe("Settings (⌘,)");
     expect(q('[data-toggle="sidebar"]')!.getAttribute("aria-label")).toContain("⌘B");
     expect(q('[data-toggle="panel"]')!.getAttribute("aria-label")).toContain("⌘J");
-    expect(q(".content")!.textContent).toContain("Open a file with ⌘O.");
+    expect(q('.content [data-start="workbench.action.files.openFile"] kbd')!.textContent).toBe(
+      "⌘O",
+    );
   });
 });

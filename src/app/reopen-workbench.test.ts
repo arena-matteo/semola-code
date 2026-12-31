@@ -125,7 +125,18 @@ async function launch(get = getStartupWorkspace, limit?: number) {
   target = document.createElement("div");
   document.body.appendChild(target);
   const tree = createExplorerTree();
-  const props = { info, error: null, store, workspace, tree, log, startup, mac: false };
+  const layoutShown = () => keeper.shown();
+  const props = {
+    info,
+    error: null,
+    store,
+    workspace,
+    tree,
+    log,
+    startup,
+    layoutShown,
+    mac: false,
+  };
   app = mount(Workbench, { target, props });
   await startup;
   await settle();
@@ -278,9 +289,23 @@ describe("the keys", () => {
 
   it("the empty explorer offers Open Folder… first, in Italian too", async () => {
     await launch();
-    expect(q(".explorer .empty button")!.textContent!.trim()).toBe("Open Folder…");
+    expect(q(".explorer .empty button")!.textContent!.trim()).toBe("Open Folder… Ctrl+Shift+O");
     setCurrentLocale("it");
     flushSync();
-    expect(q(".explorer .empty button")!.textContent!.trim()).toBe("Apri cartella…");
+    expect(q(".explorer .empty button")!.textContent!.trim()).toBe("Apri cartella… Ctrl+Shift+O");
+  });
+
+  it.each([
+    ["the outline in view", { sidebarVisible: true, activeView: "outline" }],
+    ["the side bar hidden", { sidebarVisible: false, activeView: "explorer" }],
+  ])("Open Folder in Welcome shows the explorer, over a folder left with %s", async (_, layout) => {
+    states = { [JSON.stringify([null, ["/w/app"]])]: { layout } };
+    last = [];
+    await launch();
+    picks = ["/w/app"];
+    q('#editor-panel-welcome [data-start="workbench.action.files.openFolder"]')!.click();
+    await settle();
+    expect(paths()).toEqual(["/w/app"]);
+    expect(q(".explorer .tree")).not.toBeNull();
   });
 });

@@ -192,7 +192,26 @@ fn contract_every_command_answers_with_its_declared_type() {
         json!({ "folders": [], "section": "other", "json": {} }),
         IpcErrorCode::OutOfScope,
     );
-    // The front end cannot write the file of the last project.
+    // m1-remember-session: what the app remembers of its last use, by section.
+    let none: Value = h.ok("read_session", json!({}));
+    assert_eq!(none, json!({}));
+    let () = h.ok(
+        "write_session",
+        json!({ "section": "epoch", "json": { "epoch": "0" } }),
+    );
+    let kept: Value = h.ok("read_session", json!({}));
+    assert_eq!(kept["epoch"], json!({ "epoch": "0" }));
+    h.err(
+        "write_session",
+        json!({ "section": "layout", "json": {} }),
+        IpcErrorCode::OutOfScope,
+    );
+    // The front end cannot write the files of the last project and of the window.
+    h.err(
+        "write_file",
+        json!({ "path": h.data.join("window.json"), "text": "{}", "encoding": "UTF-8", "bom": false, "eol": "lf" }),
+        IpcErrorCode::OutOfScope,
+    );
     h.err(
         "write_file",
         json!({ "path": h.data.join("recent.json"), "text": "{}", "encoding": "UTF-8", "bom": false, "eol": "lf" }),

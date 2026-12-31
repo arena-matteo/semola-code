@@ -9,6 +9,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- The app as it was left (m1-remember-session, UI-02).
+  - The window opens with the size, the place and the maximized state it had, never larger than its screen nor on a screen that is not connected (under Wayland the place is the system's choice).
+  - The terminals come back with name, order and folder, each with a new shell that starts when its tab is shown; the epoch converter with its fields, unit and zone.
+  - The empty explorer and Welcome show what can be done and its key: Open Folder, Open File, New File and All Commands; the explorer no longer lists `.DS_Store`; the color theme is chosen from a list in Settings too; new icons for Refresh and Collapse All.
+  - New back-end commands `read_session` and `write_session`; data files `window.json`, out of reach of the front end, and `session.json`.
+  - Log events `window.restore`, `session.read`, `session.write` and `session.restore`, without names, folders or values.
 - The last project and the layout at start (m1-layout-persistence, UI-02 and the first part of ED-12).
   - The folders or the workspace that were open come back when the app starts; the command line comes first, a closed project stays closed, and new setting `workbench.reopenLastWorkspace` (default true) turns it off.
   - The visibility and the sizes of the side bar and of the panel, the view and the tab are remembered for each project, and without one. A size reduced by a small window comes back when there is room.
@@ -25,7 +31,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Epoch converter (m1-epoch-converter, EP-01): an **Epoch** tab in the bottom panel, the third icon under Terminal and Output, also opened by **Epoch: Open Converter**.
   - A value in seconds, milliseconds, microseconds or nanoseconds since 1970, with its unit read from the number of digits or chosen, gives ISO 8601 in UTC and in a time zone, an RFC 2822-like date, the time relative to now (in whole calendar months and years of that zone) and the four units; negative values and 19-digit nanoseconds are exact (`BigInt`).
   - A date and time, in the zone or with its own offset, gives the four units; a time skipped or repeated by summer time is moved or taken as the earlier one, and the tab says so.
-  - The time zone list comes from the system (UTC first, the computer's zone at the start); a live "now" in the four units ticks every second while the tab is shown, with a pause; every value has a copy button. The zone and the fields last for the session; nothing is saved.
+  - The time zone list comes from the system (UTC first, the computer's zone at the start); a live "now" in the four units ticks every second while the tab is shown, with a pause; every value has a copy button. The zone and the fields stay when the panel closes.
   - Log events `epoch.open` and `epoch.convert {direction, unit}`, never the values.
   - The themed drop-down moved to `src/lib/ui` so features can use it.
 - Icons and colors for files and folders (m1-file-icons, FX-06): the explorer shows an icon per file type and per folder kind, open or closed, and the editor's tabs show the icon of their file.

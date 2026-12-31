@@ -338,7 +338,7 @@
   "languageMode.saveFailed": "Non è stato possibile salvare la scelta del linguaggio nelle impostazioni",
   "command.workbench.action.selectTheme": "Tema colori…",
   "settings.ui.theme.title": "Tema colori",
-  "settings.ui.theme": "La famiglia di colori dell'app e dell'editor: semola-classic (predefinita), semola, github-style, solarized-style, modern, gruvbox-style, oppure un tuo tema nella cartella themes della cartella dei dati. La variante segue Schema colori. Più comodo da scegliere con il comando Tema colori…, che mostra ogni famiglia mentre scorri l'elenco.",
+  "settings.ui.theme": "La famiglia di colori dell'app e dell'editor: semola-classic (predefinita), semola, github-style, solarized-style, modern, gruvbox-style, oppure un tuo tema nella cartella themes della cartella dei dati. La variante segue Schema colori. Il comando Tema colori… mostra ogni famiglia mentre scorri l'elenco.",
   "theme.pick.title": "Scegli il tema colori",
   "theme.user": "tuo tema",
   "theme.only.light": "solo chiaro",

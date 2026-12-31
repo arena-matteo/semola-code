@@ -9,6 +9,8 @@ export interface Commands {
   write_settings: { args: { file: string; json: Record<string, unknown> }; result: void };
   read_workspace_state: { args: { file?: string | null; folders: Array<string> }; result: Record<string, unknown> };
   write_workspace_state: { args: { file?: string | null; folders: Array<string>; section: string; json: Record<string, unknown> }; result: void };
+  read_session: { args: Record<string, never>; result: Record<string, unknown> };
+  write_session: { args: { section: string; json: Record<string, unknown> }; result: void };
   list_user_themes: { args: Record<string, never>; result: UserThemes };
   list_syntax_palettes: { args: Record<string, never>; result: SyntaxPalettes };
   write_syntax_palette: { args: { id: string; json: Record<string, unknown> }; result: void };

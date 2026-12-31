@@ -17,6 +17,7 @@
     filterRows,
     groupRows,
     parseInput,
+    type Choices,
     type SettingRow,
   } from "../lib/settings/form";
   import {
@@ -31,6 +32,8 @@
     store: SettingsStore;
     /** Injected in tests; the app uses its schema. */
     schema?: SettingsSchema;
+    /** Values to choose from that the schema cannot list (the color themes). */
+    choices?: Choices;
     /** False until the data directory is known. */
     canOpenFile: boolean;
     onopenfile: () => void;
@@ -42,6 +45,7 @@
   let {
     store,
     schema = SCHEMA,
+    choices = {},
     canOpenFile,
     onopenfile,
     initialQuery = "",
@@ -57,7 +61,7 @@
 
   const rows = $derived.by(() => {
     void version;
-    return buildRows(store, schema);
+    return buildRows(store, schema, choices);
   });
   const shown = $derived(filterRows(rows, query));
 

@@ -1,5 +1,6 @@
 // What the Epoch tab shows (m1-epoch-converter, THINK 6): kept for the session in memory, so the
-// zone, the fields and the pause survive closing the panel or switching its tab. Nothing is saved.
+// zone, the fields and the pause survive closing the panel or switching its tab. The shell brings all
+// but the pause back at the next start (m1-remember-session, THINK 13).
 import { localZone, type UnitChoice } from "./epoch";
 
 export interface EpochState {
