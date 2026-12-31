@@ -58,6 +58,8 @@ const text = (body: string): ReadResult => ({
 /** The fake disk: folder → entries. */
 let disk: Record<string, DirEntry[]>;
 const renamed: { from: string; to: string }[] = [];
+/** The disk answers the search of the renamed folders when this ends. */
+let answering: Promise<void> = Promise.resolve();
 let picks: (string | null)[];
 let calls: [string, Record<string, unknown>][];
 type WatchedSet = { roots: string[]; files: string[]; exclude: string[] };
@@ -127,7 +129,7 @@ function render() {
       case "remove_root":
         return true;
       case "follow_renamed_folders":
-        return renamed.splice(0);
+        return answering.then(() => renamed.splice(0));
       case "create_entry": {
         // The fake disk's create_entry: missing folders on the way, never over an entry;
         // folders first, as Rust lists them.
@@ -429,6 +431,22 @@ describe("explorer in the workbench", () => {
     await settle();
     expect(rowNames()).toEqual(["new", ...inside, "q"]);
     expect(workspace.state().error).toBeNull();
+  });
+
+  it("Refresh lists a folder while the search of the renamed ones waits for a drive", async () => {
+    render();
+    picks.push("/p");
+    await workspace.addFolder();
+    await tree.expand("/p");
+    let end = () => {};
+    answering = new Promise((resolve) => (end = resolve));
+    disk["/p"] = [entry("/p/fresh.txt")];
+    const refreshing = commands.run("workbench.files.action.refreshFilesExplorer", "palette");
+    await settle();
+    expect(rowNames()).toEqual(["p", "  fresh.txt"]);
+    end();
+    await refreshing;
+    answering = Promise.resolve();
   });
 
   it("saving the open workspace file in the editor reads it again", async () => {

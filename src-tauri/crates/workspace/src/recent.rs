@@ -244,7 +244,9 @@ pub fn find_project(project: &Project, ids: &FolderIds) -> Result<Reopened, IpcE
             Err(e) if e.code == IpcErrorCode::OutOfScope => return Err(e),
             Err(_) => ids
                 .get(folder)
-                .and_then(|id| find_renamed(Path::new(folder), id)),
+                .and_then(|id| find_renamed(Path::new(folder), id))
+                // It took the name of another folder of the project: that one is open.
+                .filter(|to| !project.folders.iter().any(|f| Path::new(f) == to)),
             Ok(_) => None,
         };
         // The mark is asked only of a folder that has just answered.
@@ -502,6 +504,15 @@ mod tests {
         let found = find_project(&project, &ids).unwrap();
         assert_eq!(found.project, untitled(&[&new, &b]));
         assert_eq!((found.folders.len(), found.missing.len()), (2, 0));
+        // It has the name of another folder of the project now: it stays, as missing.
+        fs::remove_dir(&b).unwrap();
+        fs::rename(&new, &b).unwrap();
+        let found = find_project(&project, &ids).unwrap();
+        assert_eq!(
+            (found.folders, found.missing),
+            (vec![b.clone()], vec![a.clone()])
+        );
+        assert_eq!(found.project, project);
         // Without its mark, as in a file of before, it is missing.
         assert_eq!(find(&project).unwrap().missing, [a]);
     }

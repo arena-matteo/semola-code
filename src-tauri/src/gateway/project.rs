@@ -112,7 +112,10 @@ impl OpenProject {
             if (open.turn, open.asked) != (opening.turn, opening.asked) {
                 break;
             }
-            open.turn += 1;
+            // Read again after an edit it is the same project, also for a Save As that is ending.
+            if open.project.file.as_ref() != Some(&workspace.path) {
+                open.turn += 1;
+            }
             scope.clear_roots();
             workspace.grant(scope);
             Self::apply(open, data_dir, |project| {
@@ -198,12 +201,22 @@ impl OpenProject {
     /// Follows the project's folders that only got another name on the disk, and says which. Not
     /// those of a workspace file: its list is the user's, and is not written over by itself.
     pub fn follow_renamed(&self, data_dir: &Path, scope: &Scope) -> Vec<RenamedFolder> {
-        let (turn, ids) = {
+        let (turn, folders, ids) = {
             let open = self.lock();
-            (open.turn, open.ids.clone())
+            if open.project.file.is_some() {
+                return Vec::new();
+            }
+            (open.turn, open.project.folders.clone(), open.ids.clone())
         };
         let mut found = Vec::new();
-        for (from, id) in ids {
+        let mut present = Vec::new();
+        for from in folders {
+            // One that is there may have been deleted and made again since it was opened.
+            let now = folder_id(Path::new(&from));
+            present.extend(now.clone().map(|id| (from.clone(), id)));
+            let Some(id) = now.or_else(|| ids.get(&from).cloned()) else {
+                continue;
+            };
             if let Some(to) = find_renamed(Path::new(&from), &id) {
                 found.push((from, to, id));
             }
@@ -212,6 +225,12 @@ impl OpenProject {
         // Meanwhile another project was opened, or this one was saved to a file.
         if open.turn != turn {
             return Vec::new();
+        }
+        let before = open.ids.clone();
+        for (path, id) in present {
+            if open.project.folders.contains(&path) {
+                open.ids.insert(path, id);
+            }
         }
         let mut followed = Vec::new();
         for (from, place, id) in found {
@@ -229,7 +248,7 @@ impl OpenProject {
             open.ids.insert(to.clone(), id);
             followed.push(RenamedFolder { from, to });
         }
-        if !followed.is_empty() {
+        if open.ids != before {
             Self::write(&open, data_dir);
         }
         followed
@@ -782,6 +801,11 @@ mod tests {
         assert!(scope.check(&Path::new(&c).join("x")).is_ok());
         assert!(scope.check(&Path::new(&a).join("x")).is_err());
         assert!(open.follow_renamed(data, &scope).is_empty());
+        // Deleted and made again, then renamed.
+        std::fs::remove_dir(&c).unwrap();
+        std::thread::sleep(std::time::Duration::from_millis(60));
+        std::fs::create_dir(&c).unwrap();
+        assert!(open.follow_renamed(data, &scope).is_empty());
         // While the app is closed; then again, in the new session.
         std::fs::rename(&c, &d).unwrap();
         let (scope, open, shown) = start.launch(vec![]);
@@ -841,5 +865,34 @@ mod tests {
         write_recent(data, &project, &FolderIds::new()).unwrap();
         start.launch(vec![]);
         assert_eq!(read_ids(data), ids);
+    }
+
+    #[test]
+    fn a_save_as_that_ends_after_the_file_was_read_again_is_the_open_project() {
+        let start = Start::new("reopen-reload");
+        let data = start.data.path();
+        start.folder("a");
+        let [w1, w2] =
+            ["w1", "w2"].map(|n| start.user.path().join(format!("{n}.semola-workspace")));
+        let text = r#"{"folders": [{"path": "a"}]}"#;
+        std::fs::write(&w1, text).unwrap();
+        std::fs::write(&w2, text).unwrap();
+        let (scope, open, _) = start.launch(vec![w1.clone()]);
+        scope.choose_workspace(&canonical(&w2).unwrap());
+        let turn = open.turn();
+        let again = open_workspace_file(data, &scope, &open, open.begin(), &w1).unwrap();
+        assert!(again.is_some());
+        save_workspace_file(data, &scope, &open, turn, &w2, &json!({ "folders": [] })).unwrap();
+        let Remembered::Project(last) = start.remembered() else {
+            panic!("nothing is remembered");
+        };
+        assert_eq!(
+            last.file,
+            Some(canonical(&w2).unwrap().display().to_string())
+        );
+        // Another file is another project.
+        let turn = open.turn();
+        open_workspace_file(data, &scope, &open, open.begin(), &w1).unwrap();
+        assert_ne!(open.turn(), turn);
     }
 }
