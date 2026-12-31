@@ -169,12 +169,12 @@ Rust: `src-tauri` is a Cargo workspace. The app crate (`src-tauri/src`) is its r
 | Module today | Layer | Target |
 | --- | --- | --- |
 | `lib.rs` (module list, setup) | gateway | done (A2) |
-| `gateway/` (28 commands at A2, 30 since xdg-portal-dialogs, 32 since m1-file-watching, 43 since m1-suggest-save-format; `invoke_handler!`, bindings and contract tests) | gateway | done (A2) |
+| `gateway/` (28 commands at A2, 30 since xdg-portal-dialogs, 32 since m1-file-watching, 43 since m1-suggest-save-format, 46 since m1-layout-persistence; `invoke_handler!`, bindings and contract tests) | gateway | done (A2) |
 | `log_plugin.rs` (builds the `tauri-plugin-log` plugin) | gateway | gateway |
 | `crates/dialogs` (`semola-dialogs`, former `dialog.rs`) | BE4FE | done (A3) |
 | `crates/files` (`semola-files`: former `files.rs`, `large.rs`) | BE4FE | done (A3) |
-| `crates/workspace` (`semola-workspace`, former `workspace.rs`; `rename_file` since m1-suggest-save-format: a file renamed in its own folder, in scope, never a link or folder, an existing name only with `replace`) | BE4FE | done (A3) |
-| `crates/settings` (`semola-settings`, former `settings.rs`; allowed data files `settings.json`, `language-learning.json`, `save-format.json`) | BE4FE | done (A3) |
+| `crates/workspace` (`semola-workspace`, former `workspace.rs`; `rename_file` since m1-suggest-save-format: a file renamed in its own folder, in scope, never a link or folder, an existing name only with `replace`; `recent` since m1-layout-persistence: the last project in `recent.json`, written and read by Rust alone and out of the scope of every command, so that the front end cannot choose what the next start makes reachable) | BE4FE | done (A3) |
+| `crates/settings` (`semola-settings`, former `settings.rs`; allowed data files `settings.json`, `language-learning.json`, `save-format.json`; `state` since m1-layout-persistence: `state/<hash>.json` per workspace, one section per subject, the name made in Rust from the paths) | BE4FE | done (A3) |
 | `crates/log` (`semola-logs`: `access`, former `log_access.rs`; `retention`) | BE4FE | done (A3) |
 | `crates/watch` (`semola-watch`) | BE4FE | new (m1-file-watching) |
 | `semola-core`: `Session`, `scope`, `startup`, `data_dir`, `ipc_error`, `fsutil`, `encoding`, `redact`, `logging`, `content` | core | done (A1); no Tauri dependency |

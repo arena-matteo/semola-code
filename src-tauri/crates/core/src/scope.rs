@@ -8,6 +8,10 @@ use std::io;
 use std::path::{Component, Path, PathBuf};
 use std::sync::Mutex;
 
+/// The file of the data directory that holds the last project (m1-layout-persistence). It decides
+/// which folders the next start makes reachable, so the commands never touch it.
+pub const RECENT_FILE: &str = "recent.json";
+
 /// Paths the commands may touch: the data dir, the files the user picked in an OS dialog (or
 /// named on the command line) during this session, and everything inside the root folders of
 /// the workspace (m1-explorer-multiroot). Paths are compared in canonical form, so `..` and
@@ -68,6 +72,29 @@ impl Scope {
         Ok(path)
     }
 
+    /// Adds a root folder that is known to be a folder and canonical; it does not touch the disk.
+    pub fn add_resolved_root(&self, root: PathBuf) {
+        let mut roots = self.roots.lock().unwrap_or_else(|e| e.into_inner());
+        if !roots.contains(&root) {
+            roots.push(root);
+        }
+    }
+
+    /// Whether a canonical path is [`RECENT_FILE`]: in any case of the letters, and with the name
+    /// of a stream after it on Windows, as the file systems take them for the same file.
+    pub fn is_protected(&self, canonical: &Path) -> bool {
+        let name = canonical.file_name().and_then(|n| n.to_str());
+        canonical.parent() == Some(self.data_dir.as_path())
+            && name.is_some_and(|name| {
+                let name = if cfg!(windows) {
+                    name.split(':').next().unwrap_or(name)
+                } else {
+                    name
+                };
+                name.eq_ignore_ascii_case(RECENT_FILE)
+            })
+    }
+
     /// Removes a root folder; true when it was one. Files opened from it stay reachable.
     pub fn remove_root(&self, path: &Path) -> bool {
         let wanted = canonical(path).unwrap_or_else(|_| path.to_path_buf());
@@ -123,7 +150,8 @@ impl Scope {
             .lock()
             .unwrap_or_else(|e| e.into_inner())
             .contains(&canonical);
-        if picked || canonical.starts_with(&self.data_dir) || self.in_roots(&canonical) {
+        let inside = canonical.starts_with(&self.data_dir) || self.in_roots(&canonical);
+        if picked || (inside && !self.is_protected(&canonical)) {
             Ok(canonical)
         } else {
             Err(IpcError::new(
@@ -153,6 +181,32 @@ mod tests {
     fn touch(path: &Path) {
         fs::create_dir_all(path.parent().unwrap()).unwrap();
         fs::write(path, "x").unwrap();
+    }
+
+    #[test]
+    fn the_last_project_is_out_of_reach_unless_the_user_picks_it() {
+        let tmp = TempDir::new("scope-recent");
+        // The data directory is inside a workspace folder, as in a portable installation.
+        let scope = scope_with(&tmp, &["."]);
+        let recent = tmp.path().join("data").join(RECENT_FILE);
+        let refused = |path: &Path| scope.check(path).is_err();
+        assert!(refused(&recent));
+        assert!(refused(&tmp.path().join("data/RECENT.json")));
+        assert!(refused(&tmp.path().join("data/x/../recent.json")));
+        assert!(scope.check(&tmp.path().join("data/settings.json")).is_ok());
+        assert!(scope.check(&tmp.path().join("recent.json")).is_ok());
+        touch(&recent);
+        assert!(refused(&recent));
+        #[cfg(windows)]
+        assert!(refused(&tmp.path().join("data/recent.json::$DATA")));
+        #[cfg(unix)]
+        {
+            let link = tmp.path().join("link.json");
+            std::os::unix::fs::symlink(&recent, &link).unwrap();
+            assert!(refused(&link));
+        }
+        scope.allow(&recent).unwrap();
+        assert!(scope.check(&recent).is_ok());
     }
 
     #[test]

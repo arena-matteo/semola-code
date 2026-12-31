@@ -124,7 +124,11 @@ export type SaveChoice = "save" | "discard" | "cancel";
 
 export type SavePrompt = { title: string, message: string, save: string, discard: string, cancel: string, };
 
-export type StartupWorkspace = { workspace: WorkspaceFile | null, error: IpcError | null, folders: Array<string>, };
+export type StartupWorkspace = { workspace: WorkspaceFile | null, error: IpcError | null, folders: Array<string>, 
+/**
+ * Folders of the last project that no longer exist (m1-layout-persistence).
+ */
+missing?: Array<string>, };
 
 export type SyntaxPalettes = { palettes: Array<PaletteFile>, errors: Array<PaletteFileError>, skipped: number, };
 

@@ -1,4 +1,5 @@
-//! Settings files (`read_settings`, `write_settings`), the user's themes (`list_user_themes`) and
+//! Settings files (`read_settings`, `write_settings`), what is remembered of each workspace
+//! (`read_workspace_state`, `write_workspace_state`), the user's themes (`list_user_themes`) and
 //! syntax palettes (`list_syntax_palettes`, `write_syntax_palette`, `delete_syntax_palette`).
 
 use semola_core::ipc_error::IpcError;
@@ -47,6 +48,43 @@ pub fn write_settings(
         &file,
         result.as_ref().map(|_| &json),
     );
+    result
+}
+
+/// What is remembered of a workspace, by section (m1-layout-persistence); logs `state.read` without
+/// path nor name of the file. A missing or damaged file is an empty object.
+#[tauri::command]
+pub async fn read_workspace_state(
+    state: State<'_, Session>,
+    file: Option<String>,
+    folders: Vec<String>,
+) -> Result<Value, IpcError> {
+    let read =
+        semola_settings::read_workspace_state(&state.data_dir.path, file.as_deref(), &folders);
+    logging::log_event("state.read", serde_json::json!({ "outcome": read.outcome }));
+    Ok(read.json)
+}
+
+/// Writes one section of it; logs `state.write`, with the code alone of an error.
+#[tauri::command]
+pub async fn write_workspace_state(
+    state: State<'_, Session>,
+    file: Option<String>,
+    folders: Vec<String>,
+    section: String,
+    json: Value,
+) -> Result<(), IpcError> {
+    let dir = &state.data_dir.path;
+    let result =
+        semola_settings::write_workspace_state(dir, file.as_deref(), &folders, &section, &json);
+    match &result {
+        Ok(()) => logging::log_event("state.write", serde_json::json!({ "section": section })),
+        Err(e) => log::warn!(
+            target: logging::EVENT_TARGET,
+            "{}",
+            logging::event("state.write", &serde_json::json!({ "error": e.code }))
+        ),
+    }
     result
 }
 

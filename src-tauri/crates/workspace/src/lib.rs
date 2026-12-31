@@ -5,6 +5,7 @@
 
 pub mod create;
 pub mod names;
+pub mod recent;
 pub mod rename;
 
 pub use create::{create_entry, Created, NewEntryKind};

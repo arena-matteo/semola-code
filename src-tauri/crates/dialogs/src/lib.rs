@@ -159,14 +159,23 @@ pub fn pick_folder<R: Runtime>(
     scope: &Scope,
     title: Option<String>,
 ) -> Result<Option<PathBuf>, IpcError> {
+    match choose_folder(window, title)? {
+        None => Ok(None),
+        Some(path) => Ok(Some(scope.add_root(&path)?)),
+    }
+}
+
+/// Shows the folder dialog; the picked folder is returned as it is, not yet reachable, or None if
+/// cancelled.
+pub fn choose_folder<R: Runtime>(
+    window: &WebviewWindow<R>,
+    title: Option<String>,
+) -> Result<Option<PathBuf>, IpcError> {
     let mut dialog = window.dialog().file().set_parent(window);
     if let Some(title) = title {
         dialog = dialog.set_title(title);
     }
-    match picked_path(dialog.blocking_pick_folder())? {
-        None => Ok(None),
-        Some(path) => Ok(Some(scope.add_root(&path)?)),
-    }
+    picked_path(dialog.blocking_pick_folder())
 }
 
 /// Shows the Open or Save dialog for a workspace file (`.semola-workspace`); the file joins the

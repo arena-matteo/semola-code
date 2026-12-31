@@ -1,5 +1,6 @@
 //! App information and the command line's files and workspace, handed out once.
 
+use super::project::{project_at_start, OpenProject};
 use semola_core::data_dir::Resolved;
 use semola_core::ipc_error::IpcError;
 use semola_core::scope::Scope;
@@ -24,6 +25,10 @@ pub struct StartupWorkspace {
     pub workspace: Option<semola_workspace::Workspace>,
     pub error: Option<IpcError>,
     pub folders: Vec<String>,
+    /// Folders of the last project that no longer exist (m1-layout-persistence).
+    #[cfg_attr(test, ts(optional))]
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub missing: Option<Vec<String>>,
 }
 
 /// Payload of `get_app_info` (docs/ROADMAP.md §IPC contract), plus the data-dir warnings the
@@ -148,15 +153,30 @@ pub fn startup_workspace(
     out
 }
 
-/// The command line's workspace and folders, once (later calls get an empty answer).
+/// The workspace to show at start, once (later calls get an empty answer): the one the command line
+/// named, else the last project (m1-layout-persistence, THINK decisions 10 and 11). Asynchronous,
+/// so that a drive that does not answer cannot keep the window from appearing.
 #[tauri::command]
-pub fn get_startup_workspace(handout: State<'_, StartupHandout>) -> StartupWorkspace {
-    handout
+pub async fn get_startup_workspace(
+    state: State<'_, Session>,
+    handout: State<'_, StartupHandout>,
+    open: State<'_, OpenProject>,
+) -> Result<StartupWorkspace, IpcError> {
+    let named = handout
         .workspace
         .lock()
         .unwrap_or_else(|e| e.into_inner())
-        .take()
-        .unwrap_or_default()
+        .take();
+    Ok(match named {
+        None => StartupWorkspace::default(),
+        Some(named) => project_at_start(
+            &state.data_dir.path,
+            &state.scope,
+            &open,
+            &state.startup,
+            named,
+        ),
+    })
 }
 
 #[cfg(test)]

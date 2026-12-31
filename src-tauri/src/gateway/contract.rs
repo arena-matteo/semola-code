@@ -69,6 +69,7 @@ impl Harness {
             .manage(super::watch::WatchState::default())
             .manage(super::terminal::TerminalState::default())
             .manage(StartupHandout::default())
+            .manage(super::project::OpenProject::default())
             .invoke_handler(invoke_handler!())
             .build(mock_context(noop_assets()))
             .expect("mock app");
@@ -172,6 +173,29 @@ fn contract_every_command_answers_with_its_declared_type() {
     h.err(
         "read_settings",
         json!({ "file": "../x.json" }),
+        IpcErrorCode::OutOfScope,
+    );
+    // m1-layout-persistence: the state of a workspace, by section.
+    let none: Value = h.ok(
+        "read_workspace_state",
+        json!({ "file": null, "folders": [] }),
+    );
+    assert_eq!(none, json!({}));
+    let () = h.ok(
+        "write_workspace_state",
+        json!({ "folders": ["/a", "/b"], "section": "layout", "json": { "x": 1 } }),
+    );
+    let kept: Value = h.ok("read_workspace_state", json!({ "folders": ["/b", "/a"] }));
+    assert_eq!(kept["layout"], json!({ "x": 1 }));
+    h.err(
+        "write_workspace_state",
+        json!({ "folders": [], "section": "other", "json": {} }),
+        IpcErrorCode::OutOfScope,
+    );
+    // The front end cannot write the file of the last project.
+    h.err(
+        "write_file",
+        json!({ "path": h.data.join("recent.json"), "text": "{}", "encoding": "UTF-8", "bom": false, "eol": "lf" }),
         IpcErrorCode::OutOfScope,
     );
     // m1-themes: the user's themes folder, read-only.
@@ -337,7 +361,12 @@ fn contract_every_command_answers_with_its_declared_type() {
         json!({ "path": root }),
         IpcErrorCode::OutOfScope,
     );
+    // The open workspace is remembered at every change, and forgotten when it is closed.
+    let recent = h.data.join("recent.json");
+    let last = || -> Value { serde_json::from_slice(&std::fs::read(&recent).unwrap()).unwrap() };
+    assert_eq!(last()["last"]["file"], json!(ws));
     let () = h.ok("close_workspace", json!({}));
+    assert_eq!(last(), json!({ "version": 1, "last": null }));
 
     let () = h.ok(
         "set_dirty",
@@ -363,6 +392,7 @@ fn contract_every_command_answers_with_its_declared_type() {
     h.registered("pick_open_file", json!({ "title": 5 }));
     h.registered("pick_save_file", json!({ "title": 5 }));
     h.registered("pick_folder", json!({ "title": 5 }));
+    h.registered("open_folder", json!({ "title": 5 }));
     h.registered("pick_workspace_file", json!({}));
     h.registered("confirm_save", json!({}));
     // Last: it closes the test window.

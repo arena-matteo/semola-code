@@ -7,6 +7,8 @@ export interface Commands {
   get_app_info: { args: Record<string, never>; result: AppInfo };
   read_settings: { args: { file: string }; result: Record<string, unknown> };
   write_settings: { args: { file: string; json: Record<string, unknown> }; result: void };
+  read_workspace_state: { args: { file?: string | null; folders: Array<string> }; result: Record<string, unknown> };
+  write_workspace_state: { args: { file?: string | null; folders: Array<string>; section: string; json: Record<string, unknown> }; result: void };
   list_user_themes: { args: Record<string, never>; result: UserThemes };
   list_syntax_palettes: { args: Record<string, never>; result: SyntaxPalettes };
   write_syntax_palette: { args: { id: string; json: Record<string, unknown> }; result: void };
@@ -31,6 +33,7 @@ export interface Commands {
   close_workspace: { args: Record<string, never>; result: void };
   pick_open_file: { args: { title?: string }; result: string | null };
   pick_folder: { args: { title?: string }; result: string | null };
+  open_folder: { args: { title?: string }; result: string | null };
   pick_workspace_file: { args: { save: boolean; title?: string; filterName?: string; suggestedName?: string }; result: string | null };
   pick_save_file: { args: { title?: string; suggestedName?: string }; result: string | null };
   confirm_save: { args: { prompt: SavePrompt }; result: SaveChoice };

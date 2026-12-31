@@ -23,6 +23,11 @@ export function pickFolder(title?: string): Promise<string | null> {
   return call("pick_folder", { title });
 }
 
+/** The folder dialog; the picked folder takes the place of the open project. Null when cancelled. */
+export function openFolder(title?: string): Promise<string | null> {
+  return call("open_folder", { title });
+}
+
 /** The Open (or Save) dialog for a `.semola-workspace` file. Null when cancelled. */
 export function pickWorkspaceFile(options: {
   save: boolean;
@@ -56,7 +61,27 @@ export function closeWorkspace(): Promise<void> {
   return call("close_workspace");
 }
 
-/** The command line's workspace file and folders, once. */
+/** The workspace to show at start, once: the command line's, else the last project. */
 export function getStartupWorkspace(): Promise<StartupWorkspace> {
   return call("get_startup_workspace");
+}
+
+/** A workspace as its remembered state is found: its file, else its folders in any order. */
+export interface WorkspaceKey {
+  file: string | null;
+  folders: string[];
+}
+
+/** What is remembered of a workspace, by section; empty when there is nothing usable. */
+export function readWorkspaceState(key: WorkspaceKey): Promise<Record<string, unknown>> {
+  return call("read_workspace_state", { file: key.file, folders: key.folders });
+}
+
+/** Writes one section of what is remembered of a workspace; the others stay. */
+export function writeWorkspaceState(
+  key: WorkspaceKey,
+  section: "layout",
+  json: Record<string, unknown>,
+): Promise<void> {
+  return call("write_workspace_state", { file: key.file, folders: key.folders, section, json });
 }

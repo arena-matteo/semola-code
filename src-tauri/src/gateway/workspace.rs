@@ -6,6 +6,8 @@ use serde_json::Value;
 use tauri::State;
 
 use super::files::{file_event_fields, log_file_event};
+use super::project::OpenProject;
+use semola_workspace::recent::Project;
 
 pub(crate) fn log_workspace_open(ws: &semola_workspace::Workspace, source: &str) {
     let settings = ws.settings.as_object().map_or(0, |m| m.len());
@@ -103,6 +105,7 @@ pub async fn rename_file(
 #[tauri::command]
 pub async fn open_workspace(
     state: State<'_, Session>,
+    open: State<'_, OpenProject>,
     path: String,
     source: Option<String>,
 ) -> Result<semola_workspace::Workspace, IpcError> {
@@ -110,8 +113,12 @@ pub async fn open_workspace(
     // Read first, so a broken file leaves the current folders alone.
     let text = std::fs::read_to_string(&file).map_err(|e| IpcError::from_io(&e, &file))?;
     semola_workspace::parse_workspace(&file, &text)?;
+    open.touch();
     state.scope.clear_roots();
     let ws = semola_workspace::read_workspace(&state.scope, &file)?;
+    open.change(&state.data_dir.path, |project| {
+        *project = Project::of_file(ws.path.clone())
+    });
     log_workspace_open(&ws, source.as_deref().unwrap_or("dialog"));
     Ok(ws)
 }
@@ -120,12 +127,19 @@ pub async fn open_workspace(
 #[tauri::command]
 pub async fn save_workspace(
     state: State<'_, Session>,
+    open: State<'_, OpenProject>,
     path: String,
     json: Value,
 ) -> Result<(), IpcError> {
     let started = std::time::Instant::now();
     let result =
         semola_workspace::write_workspace(&state.scope, std::path::Path::new(&path), &json);
+    if let (Ok(()), Ok(file)) = (&result, state.scope.check(std::path::Path::new(&path))) {
+        // Saved under this name: from now on it is the open workspace.
+        open.change(&state.data_dir.path, |project| {
+            *project = Project::of_file(file.display().to_string())
+        });
+    }
     let mut fields = file_event_fields(&path, started, result.as_ref().err());
     let folders = json
         .get("folders")
@@ -138,18 +152,30 @@ pub async fn save_workspace(
 
 /// Removes a workspace folder from the scope (files opened from it stay reachable).
 #[tauri::command]
-pub fn remove_root(state: State<'_, Session>, path: String) -> bool {
+pub async fn remove_root(
+    state: State<'_, Session>,
+    open: State<'_, OpenProject>,
+    path: String,
+) -> Result<bool, IpcError> {
     let removed = state.scope.remove_root(std::path::Path::new(&path));
+    open.change(&state.data_dir.path, |project| project.remove_folder(&path));
     logging::log_event(
         "explorer.root",
         serde_json::json!({"action": "remove", "path": path, "removed": removed}),
     );
-    removed
+    Ok(removed)
 }
 
 /// Closes the workspace: no workspace folders any more.
 #[tauri::command]
-pub fn close_workspace(state: State<'_, Session>) {
-    state.scope.clear_roots();
+pub async fn close_workspace(
+    state: State<'_, Session>,
+    open: State<'_, OpenProject>,
+) -> Result<(), IpcError> {
+    open.change(&state.data_dir.path, |project| {
+        state.scope.clear_roots();
+        *project = Project::default();
+    });
     logging::log_event("workspace.close", Value::Null);
+    Ok(())
 }

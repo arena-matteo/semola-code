@@ -179,6 +179,7 @@ pub fn run() {
             app.manage(semola_files::large::Sessions::default());
             app.manage(gateway::watch::WatchState::default());
             app.manage(gateway::terminal::TerminalState::new(log_plugin::local_now));
+            app.manage(gateway::project::OpenProject::default());
             app.manage(gateway::app::StartupHandout {
                 files: std::sync::Mutex::new(named),
                 workspace: std::sync::Mutex::new(Some(opened)),
