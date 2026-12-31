@@ -39,8 +39,10 @@
     onready: (api: EditorApi | null) => void;
     /** A right click in the text, Shift+F10 or the menu key: where to open the menu. */
     onmenu?: (x: number, y: number) => void;
+    /** On macOS Ctrl+click is a right click. */
+    mac?: boolean;
   }
-  let { doc, openIds, label, onchange, oncursor, onready, onmenu }: Props = $props();
+  let { doc, openIds, label, onchange, oncursor, onready, onmenu, mac = false }: Props = $props();
 
   interface Kept {
     state: EditorState;
@@ -127,6 +129,14 @@
       target.dispatch({ selection: { anchor: at } });
     }
     target.dispatch({ effects: before.scroll });
+  }
+
+  /** Kept from CodeMirror, which would take it for a click and drop the selection (macOS). */
+  function onmousedowncapture(event: MouseEvent) {
+    if (!mac || !onmenu || event.button !== 0 || !event.ctrlKey) return;
+    if (!view?.contentDOM.contains(event.target as Node)) return;
+    event.preventDefault();
+    event.stopPropagation();
   }
 
   function oncontextmenu(event: MouseEvent) {
@@ -225,6 +235,7 @@
 <!-- svelte-ignore a11y_no_static_element_interactions -->
 <div
   class="code-editor"
+  {onmousedowncapture}
   {oncontextmenu}
   {onkeydown}
   bind:this={host}

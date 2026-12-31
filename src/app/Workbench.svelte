@@ -1510,6 +1510,7 @@
           outlineModel.changed();
         }}
         onmenu={(x, y) => (editorMenu = { x, y })}
+        {mac}
         onactivate={activate}
         onclose={(key) => void closeTab(key)}
         onpin={(id) => documents.pin(id)}

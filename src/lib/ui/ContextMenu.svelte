@@ -69,6 +69,7 @@
   role="menu"
   aria-label={label}
   bind:this={menu}
+  oncontextmenu={(e) => e.preventDefault()}
   style:left="{place?.x ?? x}px"
   style:top="{place?.y ?? y}px"
   {onkeydown}

@@ -53,10 +53,13 @@ export function editorMenuItems(
     }
     // The question of the system may have stayed open while another tab was chosen.
     if (ctx.documents.current()?.id !== doc!.id || view!.state.readOnly) return;
-    view!.dispatch(view!.state.replaceSelection(text), {
-      userEvent: "input.paste",
-      scrollIntoView: true,
-    });
+    // Nothing to paste, for example an image: the selection stays.
+    if (text === "") return;
+    // CodeMirror's own paste: one line for each cursor, whole lines above the current one.
+    const event = new Event("paste", { bubbles: true, cancelable: true });
+    const getData = (type: string) => (type === "text/plain" ? text : "");
+    Object.defineProperty(event, "clipboardData", { value: { getData } });
+    view!.contentDOM.dispatchEvent(event);
   }
 
   return [

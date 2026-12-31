@@ -116,6 +116,10 @@ beforeEach(async () => {
   await settings.load();
   target = document.createElement("div");
   document.body.appendChild(target);
+  render();
+});
+
+function render(mac = false) {
   app = mount(Workbench, {
     target,
     props: {
@@ -123,7 +127,7 @@ beforeEach(async () => {
       error: null,
       store: createLayoutStore(),
       log: (name: string, fields: unknown) => void logged.push([name, fields]),
-      mac: false,
+      mac,
       documents: docs,
       commands,
       settings,
@@ -131,7 +135,7 @@ beforeEach(async () => {
     },
   });
   flushSync();
-});
+}
 
 afterEach(async () => {
   setCurrentLocale("en");
@@ -432,6 +436,59 @@ describe("context menu of the editor", () => {
     await openMenu();
     await click("paste");
     expect(text()).toBe("Z1\n2v");
+  });
+
+  it("pastes as the key does: one line for each cursor", async () => {
+    await open("a b c");
+    clipboard.readText.mockResolvedValue("1\n2\n3");
+    select([0, 1], [2, 3], [4, 5]);
+    await openMenu();
+    await click("paste");
+    expect(text()).toBe("1 2 3");
+    undo(view());
+    expect(text()).toBe("a b c");
+  });
+
+  it("leaves the selection when the clipboard has no text", async () => {
+    await open("foo");
+    select([0, 3]);
+    await openMenu();
+    await click("paste");
+    expect(clipboard.readText).toHaveBeenCalled();
+    expect(text()).toBe("foo");
+    expect(selected()).toEqual(["foo"]);
+  });
+
+  it("on macOS Ctrl+click never reaches CodeMirror, elsewhere it does", async () => {
+    const press = (init: MouseEventInit) => {
+      const event = new MouseEvent("mousedown", { bubbles: true, cancelable: true, ...init });
+      let seen = false;
+      const see = () => (seen = true);
+      q(".cm-content")!.addEventListener("mousedown", see, { once: true });
+      q(".cm-content")!.dispatchEvent(event);
+      q(".cm-content")!.removeEventListener("mousedown", see);
+      window.dispatchEvent(new MouseEvent("mouseup"));
+      return seen;
+    };
+    await open("foo");
+    expect(press({ ctrlKey: true })).toBe(true);
+    await unmount(app);
+    render(true);
+    await settle();
+    select([0, 3]);
+    expect(press({ ctrlKey: true })).toBe(false);
+    expect(selected()).toEqual(["foo"]);
+    expect(press({ ctrlKey: true, button: 2 })).toBe(true);
+    expect(press({})).toBe(true);
+  });
+
+  it("the menu key of Windows does not open the menu of the webview over it", async () => {
+    await open("foo");
+    await openMenu();
+    const late = new MouseEvent("contextmenu", { bubbles: true, cancelable: true });
+    document.activeElement!.dispatchEvent(late);
+    expect(items()).toHaveLength(9);
+    expect(late.defaultPrevented).toBe(true);
   });
 
   it("says which key to use when the system refuses the clipboard", async () => {
