@@ -18,7 +18,7 @@ use std::collections::BTreeSet;
 use tauri::ipc::{CallbackFn, InvokeBody};
 use tauri::test::{get_ipc_response, mock_builder, mock_context, noop_assets, MockRuntime};
 use tauri::webview::InvokeRequest;
-use tauri::WebviewWindow;
+use tauri::{Manager, WebviewWindow};
 use ts_rs::TS;
 
 /// `IpcError` as it travels (the core type is serialize-only).
@@ -271,6 +271,15 @@ fn contract_every_command_answers_with_its_declared_type() {
 
     h.file("root/sub/x.txt", "x");
     let ws = h.file("w.semola-workspace", r#"{"folders": [{"path": "root"}]}"#);
+    // Written by a command inside the data directory, but not chosen by the user.
+    h.err(
+        "open_workspace",
+        json!({ "path": ws, "source": "dialog" }),
+        IpcErrorCode::OutOfScope,
+    );
+    let session = h.webview.state::<Session>();
+    assert!(session.scope.roots().is_empty());
+    session.scope.choose_workspace(std::path::Path::new(&ws));
     let opened: semola_workspace::Workspace =
         h.ok("open_workspace", json!({ "path": ws, "source": "dialog" }));
     assert_eq!(opened.folders.len(), 1);

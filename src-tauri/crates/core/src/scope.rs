@@ -22,6 +22,8 @@ pub struct Scope {
     data_dir: PathBuf,
     picked: Mutex<HashSet<PathBuf>>,
     roots: Mutex<Vec<PathBuf>>,
+    /// The workspace files the user chose: only these open, since each one adds root folders.
+    workspaces: Mutex<HashSet<PathBuf>>,
 }
 
 /// Canonical form of `path`. A file that does not exist yet (a Save target) is its canonical
@@ -54,6 +56,7 @@ impl Scope {
             data_dir: fs::canonicalize(data_dir).unwrap_or_else(|_| data_dir.to_path_buf()),
             picked: Mutex::new(HashSet::new()),
             roots: Mutex::new(Vec::new()),
+            workspaces: Mutex::new(HashSet::new()),
         }
     }
 
@@ -135,6 +138,35 @@ impl Scope {
             .lock()
             .unwrap_or_else(|e| e.into_inner())
             .insert(canonical.to_path_buf());
+    }
+
+    /// A workspace file the user chose (its dialog, the command line, the last project).
+    pub fn choose_workspace(&self, canonical: &Path) {
+        self.keep(canonical);
+        self.workspaces
+            .lock()
+            .unwrap_or_else(|e| e.into_inner())
+            .insert(canonical.to_path_buf());
+    }
+
+    /// The canonical path of a workspace file the user chose, else `OutOfScope`: being able to
+    /// write a file is not enough to open the folders it lists.
+    pub fn check_workspace(&self, path: &Path) -> Result<PathBuf, IpcError> {
+        let canonical = self.check(path)?;
+        let chosen = self
+            .workspaces
+            .lock()
+            .unwrap_or_else(|e| e.into_inner())
+            .contains(&canonical);
+        if chosen {
+            Ok(canonical)
+        } else {
+            Err(IpcError::new(
+                IpcErrorCode::OutOfScope,
+                "not a workspace file that was chosen in its dialog",
+            )
+            .with_path(path))
+        }
     }
 
     /// Adds a path the user picked in an OS dialog; returns its canonical form.
@@ -274,5 +306,30 @@ mod tests {
         assert_eq!(scope.roots().len(), 1);
         scope.clear_roots();
         assert!(scope.roots().is_empty());
+    }
+
+    #[test]
+    fn only_a_chosen_workspace_file_can_be_opened() {
+        let tmp = TempDir::new("scope-workspace");
+        fs::create_dir_all(tmp.path().join("a")).unwrap();
+        let scope = scope_with(&tmp, &["a"]);
+        // Reachable as any file: in a folder, in the data directory, picked with Open File.
+        let files = ["a/w.x", "data/w.x", "w.x"].map(|name| tmp.path().join(name));
+        for file in &files {
+            fs::write(file, "{}").unwrap();
+        }
+        scope.allow(&files[2]).unwrap();
+        for file in &files {
+            assert!(scope.check(file).is_ok());
+            let error = scope.check_workspace(file).unwrap_err();
+            assert_eq!(error.code, IpcErrorCode::OutOfScope);
+        }
+        let chosen = canonical(&files[0]).unwrap();
+        scope.choose_workspace(&chosen);
+        assert_eq!(scope.check_workspace(&files[0]).unwrap(), chosen);
+        // Also when its folder is closed, to read it again after an edit.
+        scope.clear_roots();
+        assert!(scope.check_workspace(&files[0]).is_ok());
+        assert!(scope.check_workspace(&files[1]).is_err());
     }
 }

@@ -202,7 +202,7 @@ impl Reopened {
     /// Makes the project reachable, as when the user chose it. It does not touch the disk.
     pub fn grant(&self, scope: &Scope) {
         if let Some(workspace) = &self.workspace {
-            scope.keep(Path::new(&workspace.path));
+            scope.choose_workspace(Path::new(&workspace.path));
             for folder in workspace.folders.iter().filter(|f| f.exists) {
                 scope.add_resolved_root(PathBuf::from(&folder.path));
             }
@@ -324,7 +324,7 @@ mod tests {
             assert_eq!(found.workspace.as_ref().unwrap().folders.len(), 2);
             let scope = Scope::new(&base.join("data"));
             found.grant(&scope);
-            assert!(scope.check(&file).is_ok());
+            assert!(scope.check_workspace(&file).is_ok());
             (scope.roots(), found.project)
         };
         assert_eq!(roots(&project), (vec![PathBuf::from(&a)], project.clone()));

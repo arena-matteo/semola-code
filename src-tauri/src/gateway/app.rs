@@ -132,6 +132,7 @@ pub fn startup_workspace(
     if let Some(file) = &paths.workspace {
         match scope
             .allow(file)
+            .inspect(|f| scope.choose_workspace(f))
             .and_then(|f| semola_workspace::read_workspace(scope, &f))
         {
             Ok(ws) => {
@@ -239,7 +240,7 @@ mod tests {
         assert!(opened.error.is_none());
         assert_eq!(scope.roots().len(), 3);
         assert!(scope.check(&user.path().join("c/x.txt")).is_ok());
-        assert!(scope.check(&file).is_ok());
+        assert!(scope.check_workspace(&file).is_ok());
         // A broken workspace file: the error is handed to the front end, no folders added.
         std::fs::write(&file, "{").unwrap();
         let scope = Scope::new(data.path());

@@ -100,7 +100,7 @@ pub async fn rename_file(
     result
 }
 
-/// Opens a workspace file in scope (picked, or the open one again after an edit): its folders
+/// Opens a workspace file the user chose (picked, or the open one again after an edit): its folders
 /// replace the current workspace folders (`workspace.open`).
 #[tauri::command]
 pub async fn open_workspace(
@@ -109,7 +109,7 @@ pub async fn open_workspace(
     path: String,
     source: Option<String>,
 ) -> Result<semola_workspace::Workspace, IpcError> {
-    let file = state.scope.check(std::path::Path::new(&path))?;
+    let file = state.scope.check_workspace(std::path::Path::new(&path))?;
     // Read first, so a broken file leaves the current folders alone.
     let text = std::fs::read_to_string(&file).map_err(|e| IpcError::from_io(&e, &file))?;
     semola_workspace::parse_workspace(&file, &text)?;

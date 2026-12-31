@@ -203,7 +203,11 @@ pub fn pick_workspace_file<R: Runtime>(
     } else {
         dialog.blocking_pick_file()
     };
-    register_pick(scope, picked_path(picked)?)
+    let picked = register_pick(scope, picked_path(picked)?)?;
+    if let Some(file) = &picked {
+        scope.choose_workspace(std::path::Path::new(file));
+    }
+    Ok(picked)
 }
 
 fn ask<R: Runtime>(
