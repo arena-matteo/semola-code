@@ -116,8 +116,8 @@ pub async fn open_workspace(
     open.touch();
     state.scope.clear_roots();
     let ws = semola_workspace::read_workspace(&state.scope, &file)?;
-    open.change(&state.data_dir.path, |project| {
-        *project = Project::of_file(ws.path.clone())
+    open.replace(&state.data_dir.path, |project| {
+        *project = Project::of_workspace(&ws)
     });
     log_workspace_open(&ws, source.as_deref().unwrap_or("dialog"));
     Ok(ws)
@@ -132,13 +132,13 @@ pub async fn save_workspace(
     json: Value,
 ) -> Result<(), IpcError> {
     let started = std::time::Instant::now();
+    let turn = open.turn();
+    let file = std::path::Path::new(&path);
     let result =
-        semola_workspace::write_workspace(&state.scope, std::path::Path::new(&path), &json);
+        semola_workspace::write_workspace_keeping(&state.scope, file, &json, &open.closed());
     if let (Ok(()), Ok(file)) = (&result, state.scope.check(std::path::Path::new(&path))) {
         // Saved under this name: from now on it is the open workspace.
-        open.change(&state.data_dir.path, |project| {
-            *project = Project::of_file(file.display().to_string())
-        });
+        open.saved_as(&state.data_dir.path, turn, file.display().to_string());
     }
     let mut fields = file_event_fields(&path, started, result.as_ref().err());
     let folders = json
@@ -172,7 +172,7 @@ pub async fn close_workspace(
     state: State<'_, Session>,
     open: State<'_, OpenProject>,
 ) -> Result<(), IpcError> {
-    open.change(&state.data_dir.path, |project| {
+    open.replace(&state.data_dir.path, |project| {
         state.scope.clear_roots();
         *project = Project::default();
     });

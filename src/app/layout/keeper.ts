@@ -72,10 +72,14 @@ export function mergeLayout(
   };
 }
 
-/** A layout being read: the screen when the reading began, and when the workspace was left. */
+/** A layout being read. */
 interface Reading {
+  /** The screen when the reading began. */
   before: LayoutState;
-  left: LayoutState | null;
+  /** The project got another key meanwhile: its layout goes on under that one. */
+  moved: boolean;
+  /** Another project was opened meanwhile: the screen then, and the last key of this one. */
+  left: { layout: LayoutState; key: WorkspaceKey } | null;
 }
 
 export interface LayoutKeeper {
@@ -129,15 +133,16 @@ export function createLayoutKeeper(options: {
    */
   async function restore(before: LayoutState, opened: boolean): Promise<void> {
     const target = key;
-    const mine: Reading = { before, left: null };
+    const mine: Reading = { before, moved: false, left: null };
     reading = mine;
     const work = queue.then(async () => {
       const state = await read(target).catch(() => ({}) as Record<string, unknown>);
       const stored = readLayout(state.layout);
       // Left in the meantime: only what the user moved there is added to it.
-      if (mine.left && different(mine.left, before)) {
-        const layout = mergeLayout(stored ?? before, before, mine.left);
-        await write(target, "layout", { ...layout });
+      const { left } = mine;
+      if (left && (mine.moved || different(left.layout, before))) {
+        const layout = mergeLayout(stored ?? before, before, left.layout);
+        await write(left.key, "layout", { ...layout });
       }
       return stored;
     });
@@ -153,6 +158,7 @@ export function createLayoutKeeper(options: {
     } else {
       settled = opened ? "" : JSON.stringify(before);
     }
+    if (mine.moved) settled = "";
     void log("layout.restore", { outcome: stored ? (moved ? "merged" : "done") : "none" });
     changed();
   }
@@ -160,18 +166,19 @@ export function createLayoutKeeper(options: {
   function follow(state: WorkspaceState): void {
     const next = keyOf(state);
     // Folders added or removed and Save As go on with the same project, under another key.
-    const goesOn = workspace.project() === project && !reading;
+    const goesOn = workspace.project() === project;
+    project = workspace.project();
     if (sameKey(key, next)) return;
     // The last change belongs to the workspace that was open.
-    if (reading) reading.left = store.chosen();
-    else save();
+    if (!reading) save();
+    else if (goesOn) reading.moved = true;
+    else reading.left = { layout: store.chosen(), key };
     key = next;
-    project = workspace.project();
-    if (goesOn) {
+    if (!goesOn) {
+      void restore(store.chosen(), true);
+    } else if (!reading) {
       settled = "";
       save();
-    } else {
-      void restore(store.chosen(), true);
     }
   }
 

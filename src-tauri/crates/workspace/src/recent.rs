@@ -3,7 +3,7 @@
 //! project again gives access to its folders without a new choice, so the front end never sends a
 //! path to remember and cannot write the file (`Scope::is_protected`).
 
-use crate::{parse_workspace, Workspace};
+use crate::{parse_known_workspace, Workspace};
 use semola_core::fsutil::atomic_write;
 use semola_core::ipc_error::{IpcError, IpcErrorCode};
 use semola_core::scope::{Scope, RECENT_FILE};
@@ -15,8 +15,8 @@ use std::path::{Path, PathBuf};
 /// A larger file is not one of ours.
 const MAX_RECENT_BYTES: u64 = 1024 * 1024;
 
-/// What is open: a workspace file (its folders are written in it), else the folders of an untitled
-/// workspace in the order they were added, else nothing.
+/// What is open: a workspace file with the folders that were open from it, else the folders of an
+/// untitled workspace in the order they were added, else nothing.
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(default)]
 pub struct Project {
@@ -25,10 +25,12 @@ pub struct Project {
 }
 
 impl Project {
-    pub fn of_file(file: String) -> Self {
+    /// The folders that do not exist are left out: they were not opened.
+    pub fn of_workspace(workspace: &Workspace) -> Self {
+        let open = workspace.folders.iter().filter(|f| f.exists);
         Project {
-            file: Some(file),
-            folders: Vec::new(),
+            file: Some(workspace.path.clone()),
+            folders: open.map(|f| f.path.clone()).collect(),
         }
     }
 
@@ -36,9 +38,9 @@ impl Project {
         self.file.is_some() || !self.folders.is_empty()
     }
 
-    /// A folder joins the project. With a workspace file, that file is what keeps the list.
+    /// A folder the user chose joins the project.
     pub fn add_folder(&mut self, folder: &str) {
-        if self.file.is_none() && !self.folders.iter().any(|f| f == folder) {
+        if !self.folders.iter().any(|f| f == folder) {
             self.folders.push(folder.to_string());
         }
     }
@@ -110,25 +112,20 @@ pub struct Reopened {
     pub missing: Vec<String>,
 }
 
-/// The path as it was remembered, if it still leads to itself. It was canonical: when it leads
-/// elsewhere now, a link took its place, to somewhere the user did not choose. Only the case of the
-/// letters may differ, where the file system ignores it.
+/// The path as it was remembered, if it still leads to itself. It was canonical: with a link
+/// anywhere on the way it leads now to somewhere the user did not choose. The text is not compared:
+/// the same folder can come back with other letter case or another Unicode form.
 fn same_place(remembered: &str) -> io::Result<PathBuf> {
-    let now = fs::canonicalize(remembered)?;
-    let shown = now.display().to_string();
-    let same = if cfg!(any(windows, target_os = "macos")) {
-        shown.to_lowercase() == remembered.to_lowercase()
-    } else {
-        shown == remembered
-    };
-    if same {
-        Ok(now)
-    } else {
-        Err(io::Error::new(
-            io::ErrorKind::NotFound,
-            "it leads to another place now",
-        ))
+    for step in Path::new(remembered).ancestors() {
+        // The root (`/`, a drive, a share) is no link, and on Windows it may not be asked.
+        if step.parent().is_some() && fs::symlink_metadata(step)?.is_symlink() {
+            return Err(io::Error::new(
+                io::ErrorKind::NotFound,
+                "it leads to another place now",
+            ));
+        }
     }
+    fs::canonicalize(remembered)
 }
 
 /// Looks for the project on the disk. It may take long, on a drive that does not answer. An error
@@ -138,9 +135,18 @@ pub fn find_project(project: &Project) -> Result<Reopened, IpcError> {
         let written = Path::new(file);
         let path = same_place(file).map_err(|e| IpcError::from_io(&e, written))?;
         let text = fs::read_to_string(&path).map_err(|e| IpcError::from_io(&e, &path))?;
-        let workspace = parse_workspace(&path, &text)?;
+        let known: Vec<_> = project
+            .folders
+            .iter()
+            .filter_map(|f| same_place(f).ok())
+            .collect();
+        let workspace = parse_known_workspace(&path, &text, Some(&known))?;
         return Ok(Reopened {
-            project: Project::of_file(workspace.path.clone()),
+            // All the folders stay remembered, as a drive may be connected again.
+            project: Project {
+                file: Some(workspace.path.clone()),
+                folders: project.folders.clone(),
+            },
             workspace: Some(workspace),
             folders: Vec::new(),
             missing: Vec::new(),
@@ -173,6 +179,15 @@ pub fn find_project(project: &Project) -> Result<Reopened, IpcError> {
 }
 
 impl Reopened {
+    /// The folders that the workspace file lists and that were not opened.
+    pub fn closed(&self) -> Vec<String> {
+        let listed = self.workspace.iter().flat_map(|w| &w.folders);
+        listed
+            .filter(|f| !f.exists)
+            .map(|f| f.path.clone())
+            .collect()
+    }
+
     /// Makes the project reachable, as when the user chose it. It does not touch the disk.
     pub fn grant(&self, scope: &Scope) {
         if let Some(workspace) = &self.workspace {
@@ -205,6 +220,13 @@ mod tests {
         }
     }
 
+    fn of_file(file: String, folders: &[&String]) -> Project {
+        Project {
+            file: Some(file),
+            ..untitled(folders)
+        }
+    }
+
     #[test]
     fn recent_round_trip_and_a_closed_project_is_nothing() {
         let tmp = TempDir::new("recent-round");
@@ -234,7 +256,7 @@ mod tests {
     }
 
     #[test]
-    fn recent_project_follows_folders_but_a_workspace_file_keeps_its_own() {
+    fn recent_project_follows_its_folders() {
         let mut project = Project::default();
         project.add_folder("/a");
         project.add_folder("/b");
@@ -244,9 +266,7 @@ mod tests {
         assert_eq!(project.folders, ["/b"]);
         project.remove_folder("/b");
         assert!(!project.is_open());
-        let mut named = Project::of_file("/w.semola-workspace".into());
-        named.add_folder("/a");
-        assert!(named.folders.is_empty() && named.is_open());
+        assert!(of_file("/w.semola-workspace".into(), &[]).is_open());
     }
 
     #[test]
@@ -280,16 +300,25 @@ mod tests {
     fn recent_workspace_file_comes_back_with_its_folders() {
         let tmp = TempDir::new("recent-file");
         let a = folder(&tmp, "a");
-        let file = tmp.path().join("w.semola-workspace");
-        fs::write(&file, r#"{"folders": [{"path": "a"}, {"path": "gone"}]}"#).unwrap();
-        let project = Project::of_file(file.display().to_string());
+        folder(&tmp, "new");
+        let base = fs::canonicalize(tmp.path()).unwrap();
+        let file = base.join("w.semola-workspace");
+        let text = r#"{"folders": [{"path": "a"}, {"path": "gone"}, {"path": "./new"}]}"#;
+        fs::write(&file, text).unwrap();
+        let project = of_file(file.display().to_string(), &[&a]);
         let found = find_project(&project).unwrap();
+        assert_eq!(found.project, project);
         let data = TempDir::new("recent-file-data");
         let scope = Scope::new(data.path());
         found.grant(&scope);
         assert_eq!(scope.roots(), [PathBuf::from(a)]);
         assert!(scope.check(&file).is_ok());
-        assert_eq!(found.workspace.unwrap().folders.len(), 2);
+        // Written in the file while the app was closed: listed, but the user did not open it.
+        let folders = found.workspace.unwrap().folders;
+        let shown: Vec<_> = folders.iter().map(|f| (f.path.clone(), f.exists)).collect();
+        let at = |name: &str| base.join(name).display().to_string();
+        let expected = [("a", true), ("gone", false), ("new", false)];
+        assert_eq!(shown, expected.map(|(name, exists)| (at(name), exists)));
         fs::write(&file, "{").unwrap();
         assert_eq!(find_project(&project).unwrap_err().code, IpcErrorCode::Io);
         fs::remove_file(&file).unwrap();
@@ -310,8 +339,39 @@ mod tests {
         assert_eq!(error.code, IpcErrorCode::NotFound);
         // A folder above it, and a workspace file.
         let inside = format!("{a}/w.semola-workspace");
-        assert!(find_project(&Project::of_file(inside)).is_err());
+        assert!(find_project(&of_file(inside, &[])).is_err());
         let file = format!("{secret}/w.semola-workspace");
-        assert!(find_project(&Project::of_file(file)).is_ok());
+        assert!(find_project(&of_file(file, &[])).is_ok());
+        // A folder listed in the workspace file.
+        let base = fs::canonicalize(tmp.path()).unwrap();
+        let list = base.join("list.semola-workspace");
+        fs::write(&list, r#"{"folders": [{"path": "a"}]}"#).unwrap();
+        let found = find_project(&of_file(list.display().to_string(), &[&a])).unwrap();
+        let scope = Scope::new(&base.join("data"));
+        found.grant(&scope);
+        assert!(scope.roots().is_empty());
+        let shown = &found.workspace.unwrap().folders[0];
+        assert_eq!((&shown.path, shown.exists), (&a, false));
+        // A link that was there when the user opened it is no replacement.
+        let opened = of_file(list.display().to_string(), &[&secret]);
+        assert!(find_project(&opened).unwrap().workspace.unwrap().folders[0].exists);
+    }
+
+    #[cfg(target_os = "macos")]
+    #[test]
+    fn recent_folder_comes_back_in_another_unicode_form_or_letter_case() {
+        let tmp = TempDir::new("recent-forms");
+        let base = fs::canonicalize(tmp.path()).unwrap();
+        fs::create_dir(base.join("Cafe\u{301}")).unwrap();
+        for name in ["Caf\u{e9}", "cafe\u{301}"] {
+            let remembered = base.join(name).display().to_string();
+            assert_eq!(
+                find_project(&untitled(&[&remembered]))
+                    .unwrap()
+                    .folders
+                    .len(),
+                1
+            );
+        }
     }
 }

@@ -1,5 +1,5 @@
 // Open Folder… and Close Folder and Open Another… (m1-layout-persistence, THINK decisions 14, 15).
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { createSettingsStore } from "../settings/store";
 import { createWorkspaceStore, type WorkspaceIpc } from "./workspace";
 
@@ -76,6 +76,49 @@ describe("open folder", () => {
     expect(await workspace.closeAndOpenFolder()).toBe("failed");
     expect(calls).toEqual(["close"]);
     expect(workspace.state().file).toBe("/w.semola-workspace");
+  });
+});
+
+describe("a save that ends after another project was opened", () => {
+  it("does not bring its file back", async () => {
+    for (const act of ["save", "removeFolder", "updateSetting"] as const) {
+      let end = () => {};
+      const saved: string[] = [];
+      const ipc = {
+        openFolder: async () => "/b",
+        removeRoot: async () => true,
+        saveWorkspace: (file: string) => {
+          saved.push(file);
+          return new Promise<void>((resolve) => (end = resolve));
+        },
+        openWorkspace: async (path: string) => ({
+          path,
+          folders: [{ path: "/a", name: null, exists: true }],
+          settings: null,
+          raw: {},
+        }),
+      } as unknown as WorkspaceIpc;
+      const settings = createSettingsStore({
+        read: () => Promise.resolve({}),
+        write: () => Promise.resolve(),
+      });
+      const workspace = createWorkspaceStore({ ipc, settings: () => settings });
+      await workspace.openPath("/w.semola-workspace");
+      const saving =
+        act === "save"
+          ? workspace.save()
+          : act === "removeFolder"
+            ? workspace.removeFolder("/a")
+            : workspace.updateSetting("ui.colorScheme", "dark");
+      await vi.waitFor(() => expect(saved).toEqual(["/w.semola-workspace"]));
+      await workspace.openFolder();
+      const now = workspace.state();
+      end();
+      expect(await saving).toBe("done");
+      expect(workspace.state()).toEqual(now);
+      expect(now).toMatchObject({ file: null, folders: [{ path: "/b" }], raw: {} });
+      expect(settings.get("ui.colorScheme")).toBe("system");
+    }
   });
 });
 

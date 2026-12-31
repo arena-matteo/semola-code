@@ -24,6 +24,10 @@ struct Open {
     project: Project,
     /// Something was opened or closed since the start: the last project comes too late.
     touched: bool,
+    /// Changes when another project takes the place of the open one.
+    turn: u64,
+    /// Folders of the last project that its file lists and the start did not open.
+    closed: Vec<String>,
 }
 
 impl OpenProject {
@@ -36,10 +40,38 @@ impl OpenProject {
         self.lock().touched = true;
     }
 
+    pub fn closed(&self) -> Vec<String> {
+        self.lock().closed.clone()
+    }
+
+    /// Which project is open, for [`Self::saved_as`].
+    pub fn turn(&self) -> u64 {
+        self.lock().turn
+    }
+
     /// Changes the open project and remembers it, if it is another one. `change` must not touch
     /// the disk. A failure to write is logged only: the project is open all the same.
     pub fn change(&self, data_dir: &Path, change: impl FnOnce(&mut Project)) {
+        Self::apply(self.lock(), data_dir, change);
+    }
+
+    /// As [`Self::change`], when another project takes the place of the open one.
+    pub fn replace(&self, data_dir: &Path, change: impl FnOnce(&mut Project)) {
         let mut open = self.lock();
+        open.turn += 1;
+        open.closed.clear();
+        Self::apply(open, data_dir, change);
+    }
+
+    /// The project of `turn` was saved as `file`; nothing, if another one is open by now.
+    pub fn saved_as(&self, data_dir: &Path, turn: u64, file: String) {
+        let open = self.lock();
+        if open.turn == turn {
+            Self::apply(open, data_dir, |project| project.file = Some(file));
+        }
+    }
+
+    fn apply(mut open: MutexGuard<'_, Open>, data_dir: &Path, change: impl FnOnce(&mut Project)) {
         open.touched = true;
         let before = open.project.clone();
         change(&mut open.project);
@@ -71,9 +103,9 @@ pub fn project_at_start(
 ) -> StartupWorkspace {
     if startup.workspace.is_some() || !startup.folders.is_empty() {
         if named.workspace.is_some() || !named.folders.is_empty() {
-            open.change(data_dir, |project| {
+            open.replace(data_dir, |project| {
                 if let Some(workspace) = &named.workspace {
-                    *project = Project::of_file(workspace.path.clone());
+                    *project = Project::of_workspace(workspace);
                 }
                 for folder in &named.folders {
                     project.add_folder(folder);
@@ -117,6 +149,8 @@ pub fn project_at_start(
             return named;
         }
         found.grant(scope);
+        now.turn += 1;
+        now.closed = found.closed();
         now.project = found.project.clone();
     }
     logging::log_event(
@@ -153,7 +187,7 @@ pub fn replace_with_folder(
         return Err(IpcError::new(IpcErrorCode::InvalidName, "not a folder").with_path(&root));
     }
     let path = root.display().to_string();
-    open.change(data_dir, |project| {
+    open.replace(data_dir, |project| {
         scope.clear_roots();
         scope.add_resolved_root(root);
         *project = Project::default();
@@ -342,5 +376,30 @@ mod tests {
         std::fs::remove_dir(&a).unwrap();
         let shown = project_at_start(data, &scope, &open, &paths, StartupWorkspace::default());
         assert_eq!(shown, StartupWorkspace::default());
+    }
+
+    #[test]
+    fn a_save_that_ends_after_another_project_was_opened_does_not_bring_it_back() {
+        let start = Start::new("reopen-save");
+        let (a, b) = (start.folder("a"), start.folder("b"));
+        let data = start.data.path();
+        let (scope, open, _) = start.launch(vec![PathBuf::from(&a)]);
+        let file = "/w.semola-workspace".to_string();
+        let turn = open.turn();
+        // A folder added meanwhile is still the same project.
+        open.change(data, |project| project.add_folder(&b));
+        open.saved_as(data, turn, file.clone());
+        let saved = Project {
+            file: Some(file.clone()),
+            folders: vec![a, b.clone()],
+        };
+        assert_eq!(start.remembered(), Remembered::Project(saved));
+        replace_with_folder(data, &scope, &open, Path::new(&b)).unwrap();
+        open.saved_as(data, turn, file);
+        let now = Project {
+            file: None,
+            folders: vec![b],
+        };
+        assert_eq!(start.remembered(), Remembered::Project(now));
     }
 }

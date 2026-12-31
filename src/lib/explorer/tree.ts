@@ -253,7 +253,8 @@ export function createExplorerTree(
             hidden: false,
           };
           if (old && s.roots.includes(folder.path) && folder.exists) {
-            restore(nodes, folder.path, { ...old, entry }, s.nodes);
+            // It may have been missing: a drive connected again.
+            restore(nodes, folder.path, { ...old, entry, missing: false }, s.nodes);
           } else {
             nodes.set(folder.path, {
               entry,

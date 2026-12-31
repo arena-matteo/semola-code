@@ -250,6 +250,42 @@ describe("the layout of a workspace", () => {
     expect(again.store.current()).toMatchObject({ panelVisible: false, sidebarWidth: 450 });
   });
 
+  it("the same folder opened again is the same project for the next change", async () => {
+    const on = disk();
+    on.files.set("/a+/b", { layout: { ...DEFAULT_LAYOUT, sidebarWidth: 555 } });
+    const w = open(on, ["/a"]);
+    await w.keeper.start();
+    w.store.resizeSidebar(310);
+    w.pick("/a");
+    await w.workspace.openFolder();
+    w.pick("/b");
+    await w.workspace.addFolder();
+    await settle();
+    expect(w.store.current().sidebarWidth).toBe(310);
+    expect(on.files.get("/a+/b")!.layout).toMatchObject({ sidebarWidth: 310 });
+  });
+
+  it("a folder added while the layout is read goes on with that layout", async () => {
+    for (const leave of [false, true]) {
+      const on = disk();
+      const stored = { ...DEFAULT_LAYOUT, sidebarWidth: 500, panelVisible: false };
+      on.files.set("/a", { layout: stored });
+      on.files.set("/a+/b", { layout: { ...DEFAULT_LAYOUT, sidebarWidth: 555 } });
+      const w = open(on, ["/a"]);
+      const release = on.hold();
+      const started = w.keeper.start();
+      w.pick("/b");
+      await w.workspace.addFolder();
+      if (leave) await w.workspace.close();
+      release();
+      await started;
+      await settle();
+      if (!leave) expect(w.store.current()).toEqual(stored);
+      expect(on.files.get("/a+/b")!.layout).toEqual(stored);
+      expect(on.files.get("/a")!.layout).toEqual(stored);
+    }
+  });
+
   it("removing a folder goes on with the same layout", async () => {
     const on = disk();
     on.files.set("/a", { layout: { ...DEFAULT_LAYOUT, sidebarWidth: 555 } });

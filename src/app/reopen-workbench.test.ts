@@ -83,6 +83,8 @@ function backend() {
         }
         return { workspace: null, error: null, folders, ...(missing.length ? { missing } : {}) };
       }
+      case "pick_folder":
+        return picks.shift() ?? null;
       case "open_folder": {
         const path = picks.shift() ?? null;
         if (path !== null) last = [path];
@@ -186,6 +188,22 @@ describe("the last project", () => {
     expect(paths()).toEqual([]);
     expect(q('.explorer [role="alert"]')!.textContent).toContain("/a");
     expect(q(".explorer .empty")).not.toBeNull();
+  });
+
+  it("a missing folder added again can be opened in the tree", async () => {
+    last = ["/a", "/b"];
+    gone = ["/b"];
+    await launch();
+    const row = () =>
+      [...target.querySelectorAll<HTMLElement>('.explorer [role="treeitem"]')].at(-1)!;
+    expect(row().getAttribute("aria-expanded")).toBeNull();
+    picks = ["/b"];
+    await workspace.addFolder();
+    await settle();
+    expect(row().getAttribute("aria-expanded")).toBe("false");
+    row().click();
+    await settle();
+    expect(row().getAttribute("aria-expanded")).toBe("true");
   });
 
   it("starts the shell in its folder, and none when its panel was hidden", async () => {

@@ -136,11 +136,14 @@ export function createWorkspaceStore(
 
   async function saveTo(file: string): Promise<WorkspaceOutcome> {
     const same = file === current().file;
+    const saved = project;
     try {
       await io.saveWorkspace(file, serialize(same));
     } catch (e) {
       return fail(e);
     }
+    // Another project was opened meanwhile: the file is written, and is not the open one.
+    if (project !== saved) return "done";
     // A new file has only the folders that exist: the others leave the workspace with it, or the
     // next save would name folders that the file does not know.
     store.update((s) => ({
@@ -230,11 +233,13 @@ export function createWorkspaceStore(
 
     async removeFolder(path) {
       if (!current().folders.some((f) => samePath(f.path, path))) return "cancelled";
+      const from = project;
       try {
         await io.removeRoot(path);
       } catch (e) {
         return fail(e);
       }
+      if (project !== from) return "done";
       store.update((s) => ({ ...s, folders: s.folders.filter((f) => !samePath(f.path, path)) }));
       const file = current().file;
       return file ? saveTo(file) : "done";
@@ -288,7 +293,9 @@ export function createWorkspaceStore(
       if (value === undefined) delete next[key];
       else next[key] = value;
       store.update((s) => ({ ...s, raw: { ...s.raw, settings: next } }));
+      const changed = project;
       const outcome = await saveTo(file);
+      if (project !== changed) return outcome;
       if (outcome === "done") applySettings(next);
       else store.update((s) => ({ ...s, raw: before }));
       return outcome;

@@ -2,11 +2,11 @@
 
 use super::project::{project_at_start, OpenProject};
 use semola_core::data_dir::Resolved;
-use semola_core::ipc_error::IpcError;
+use semola_core::ipc_error::{IpcError, IpcErrorCode};
 use semola_core::scope::Scope;
 use semola_core::{logging, startup, Session};
 use serde::Serialize;
-use tauri::State;
+use tauri::{AppHandle, Manager, Runtime, State};
 
 /// The command line's files and workspace, handed out once to the front end (module resource;
 /// the paths themselves stay in the [`Session`]).
@@ -154,29 +154,33 @@ pub fn startup_workspace(
 }
 
 /// The workspace to show at start, once (later calls get an empty answer): the one the command line
-/// named, else the last project (m1-layout-persistence, THINK decisions 10 and 11). Asynchronous,
-/// so that a drive that does not answer cannot keep the window from appearing.
+/// named, else the last project (m1-layout-persistence, THINK decisions 10 and 11). On a thread of
+/// its own, so that a drive that does not answer holds neither the window nor the other commands.
 #[tauri::command]
-pub async fn get_startup_workspace(
-    state: State<'_, Session>,
-    handout: State<'_, StartupHandout>,
-    open: State<'_, OpenProject>,
+pub async fn get_startup_workspace<R: Runtime>(
+    app: AppHandle<R>,
 ) -> Result<StartupWorkspace, IpcError> {
-    let named = handout
-        .workspace
-        .lock()
-        .unwrap_or_else(|e| e.into_inner())
-        .take();
-    Ok(match named {
-        None => StartupWorkspace::default(),
-        Some(named) => project_at_start(
-            &state.data_dir.path,
-            &state.scope,
-            &open,
-            &state.startup,
-            named,
-        ),
-    })
+    let search = tauri::async_runtime::spawn_blocking(move || {
+        let state = app.state::<Session>();
+        let named = app
+            .state::<StartupHandout>()
+            .workspace
+            .lock()
+            .unwrap_or_else(|e| e.into_inner())
+            .take();
+        named.map_or_else(StartupWorkspace::default, |named| {
+            project_at_start(
+                &state.data_dir.path,
+                &state.scope,
+                &app.state::<OpenProject>(),
+                &state.startup,
+                named,
+            )
+        })
+    });
+    search
+        .await
+        .map_err(|e| IpcError::new(IpcErrorCode::Internal, e.to_string()))
 }
 
 #[cfg(test)]
