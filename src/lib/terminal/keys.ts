@@ -41,6 +41,11 @@ const OFF_IN_TERMINAL: readonly string[] = [
   "workbench.action.closeAndOpenFolder",
 ];
 
+/** Whether the keys of `command` do nothing in the terminal, its find bar and its tabs. */
+export function isOffInTerminal(command: string, mac: boolean): boolean {
+  return !mac && OFF_IN_TERMINAL.includes(command);
+}
+
 export type KeyInfo = Pick<
   KeyboardEvent,
   "key" | "code" | "ctrlKey" | "metaKey" | "altKey" | "shiftKey" | "repeat" | "defaultPrevented"
@@ -79,7 +84,7 @@ export function keyAction(e: KeyInfo, ctx: KeyContext): KeyAction {
     if ((commandForEvent(held, ctx.bindings) ?? "") in STEPS) return "none";
   }
   if (command && APP_COMMANDS_IN_TERMINAL.includes(command)) return "app";
-  if (!ctx.mac && command && OFF_IN_TERMINAL.includes(command)) return "none";
+  if (command && isOffInTerminal(command, ctx.mac)) return "none";
   // On macOS the Cmd shortcuts belong to the app, as in the system's terminals.
   if (ctx.mac && e.metaKey) return "app";
   return "shell";

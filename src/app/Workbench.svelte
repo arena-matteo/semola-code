@@ -66,6 +66,7 @@
   import TerminalsView from "../lib/terminal/TerminalsView.svelte";
   import TerminalTabs from "../lib/terminal/TerminalTabs.svelte";
   import { terminalCommands, terminalTabCommands } from "../lib/terminal/commands";
+  import { isOffInTerminal } from "../lib/terminal/keys";
   import { createTerminals } from "../lib/terminal/terminals";
   import { activeRoot } from "../lib/terminal/root";
   import OutlineView from "../lib/outline/OutlineView.svelte";
@@ -1240,6 +1241,8 @@
     // Bound keys never reach the webview's own handling (e.g. Ctrl+S, Ctrl+O), even when the
     // command cannot run right now.
     event.preventDefault();
+    const target = event.target instanceof Element ? event.target : null;
+    if (isOffInTerminal(command, mac) && target?.closest(".terminal, .terminal-tabs")) return;
     void commands.run(command, "keyboard");
   }
 

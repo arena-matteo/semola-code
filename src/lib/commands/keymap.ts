@@ -121,13 +121,24 @@ type KeyInfo = Pick<
   "key" | "code" | "ctrlKey" | "metaKey" | "altKey" | "shiftKey" | "repeat" | "defaultPrevented"
 >;
 
+/**
+ * Whether the key's place on the keyboard counts, besides what it types. It does for the layouts
+ * that type no Latin letters. It does not when the key types another Latin letter, or a sign in the
+ * place of a letter: Ctrl+Shift+Z of a French keyboard is on the W key, and is not Ctrl+Shift+W.
+ */
+function usesPhysicalKey({ key, code, altKey }: KeyInfo): boolean {
+  if (/^[a-z]$/i.test(key)) return false;
+  // Alt types signs of its own on macOS.
+  return altKey || !code.startsWith("Key") || !/^[!-~]$/.test(key);
+}
+
 /** The command `event` triggers, or null. Held-down repeats and handled events trigger nothing. */
 export function commandForEvent(event: KeyInfo, bindings: readonly Binding[]): string | null {
   if (event.defaultPrevented || event.repeat) return null;
   const codes = new Set<string>();
   const fromKey = event.key.length === 1 || /^F\d+$/.test(event.key) ? keyCode(event.key) : null;
   if (fromKey) codes.add(fromKey);
-  if (event.code) codes.add(event.code);
+  if (event.code && usesPhysicalKey(event)) codes.add(event.code);
   for (const { chord, command } of bindings) {
     if (
       chord.ctrl === event.ctrlKey &&

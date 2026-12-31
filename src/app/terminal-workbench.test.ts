@@ -457,7 +457,11 @@ describe("several terminals in the workbench (CR-001)", () => {
   it("Ctrl+Shift+W and Ctrl+Shift+O inside the terminal do not touch the project", async () => {
     await open(["/w/app"]);
     const ran: string[] = [];
-    commands.run = async (id) => (ran.push(id), true);
+    const original = commands.run.bind(commands);
+    commands.run = async (id, source) => {
+      ran.push(id);
+      return source === "keyboard" ? true : original(id, source);
+    };
     const press = async (on: EventTarget, key: string) => {
       const init = { key, code: `Key${key}`, ctrlKey: true, shiftKey: true };
       on.dispatchEvent(new KeyboardEvent("keydown", { ...init, bubbles: true, cancelable: true }));
@@ -470,6 +474,14 @@ describe("several terminals in the workbench (CR-001)", () => {
     await press(inside, "O");
     expect(ran).toEqual([]);
     expect(shells[0]!.typed).toBe("");
+    // Nor on a terminal's tab, or in the find bar.
+    await press(tabs()[0]!, "W");
+    expect(ran).toEqual([]);
+    await run("workbench.action.terminal.focusFind");
+    ran.length = 0;
+    const field = q<HTMLInputElement>(".terminal .find input")!;
+    await press(field, "W");
+    expect(ran).toEqual([]);
     // The same keys work elsewhere.
     await press(window, "W");
     await press(window, "O");

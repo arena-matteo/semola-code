@@ -234,6 +234,22 @@ describe("shortcuts kept from before the keymap", () => {
     expect(run({ key: "ы", code: "KeyS", ctrlKey: true })).toBe("workbench.action.files.save");
   });
 
+  it("does not take a letter for the one in its place on another layout", () => {
+    // French (AZERTY): Redo is on the W key, and must not close the project.
+    expect(run({ key: "Z", code: "KeyW", ctrlKey: true, shiftKey: true })).toBeNull();
+    expect(run({ key: "Z", code: "KeyW", metaKey: true, shiftKey: true }, true)).toBeNull();
+    expect(run({ key: "W", code: "KeyZ", ctrlKey: true, shiftKey: true })).toBe(
+      "workbench.action.closeAndOpenFolder",
+    );
+    // Dvorak: the comma is on the W key.
+    expect(run({ key: "<", code: "KeyW", ctrlKey: true, shiftKey: true })).toBeNull();
+    expect(run({ key: ",", code: "KeyW", ctrlKey: true })).toBe("workbench.action.openSettings");
+    // Russian: the W key types no Latin letter.
+    expect(run({ key: "Ц", code: "KeyW", ctrlKey: true, shiftKey: true })).toBe(
+      "workbench.action.closeAndOpenFolder",
+    );
+  });
+
   it("file shortcuts: Ctrl on Windows/Linux, Cmd on macOS", () => {
     expect(run({ key: "o", ctrlKey: true })).toBe("workbench.action.files.openFile");
     expect(run({ key: "s", ctrlKey: true })).toBe("workbench.action.files.save");
