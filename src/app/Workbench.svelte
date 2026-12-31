@@ -150,6 +150,9 @@
   import { findCommands, type FindOption } from "../lib/editor/find-commands";
   import { suggestCommands } from "../lib/editor/completion";
   import { selectionCommands } from "./commands/selection";
+  import { convertCommands, createConvertActions } from "./commands/convert";
+  import { editorMenuItems } from "./commands/editor-menu";
+  import ContextMenu from "../lib/ui/ContextMenu.svelte";
   import { createExplorerActions, explorerAndWorkspaceCommands } from "./commands/explorer";
 
   interface Props {
@@ -477,6 +480,9 @@
   const logs = createLogActions(ctx);
   const encoding = createEncodingActions(ctx);
   const indent = createIndentationActions(ctx);
+  const conversions = createConvertActions(ctx);
+  /** The menu of the editor's text, when it is open. */
+  let editorMenu = $state<{ x: number; y: number } | null>(null);
 
   // Language switch shared by the status-bar item and the command.
   let localeError = $state<string | null>(null);
@@ -1279,6 +1285,7 @@
       selectionCommands(ctx, { open: openGoto, isOpen: () => gotoOpen }),
       indentationCommands(ctx, indent),
       suggestCommands(ctx),
+      convertCommands(conversions),
       findCommands(ctx, {
         isOpen: () => findOpen,
         canReplace: () => findOpen && findOptions.search !== "" && !findReadOnly(),
@@ -1502,6 +1509,7 @@
           editor = api;
           outlineModel.changed();
         }}
+        onmenu={(x, y) => (editorMenu = { x, y })}
         onactivate={activate}
         onclose={(key) => void closeTab(key)}
         onpin={(id) => documents.pin(id)}
@@ -1682,6 +1690,18 @@
   {/if}
   {#if install}
     <ZenityPrompt actions={install.actions} onclose={install.onclose} />
+  {/if}
+  {#if editorMenu}
+    <ContextMenu
+      label={t("editor.menu")}
+      items={editorMenuItems(ctx, commands, mac)}
+      x={editorMenu.x}
+      y={editorMenu.y}
+      onclose={() => {
+        editorMenu = null;
+        editor?.focus();
+      }}
+    />
   {/if}
   {#if question}
     <QuestionDialog

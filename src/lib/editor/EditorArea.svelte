@@ -32,6 +32,8 @@
     onchange: (update: ViewUpdate) => void;
     oncursor: (cursor: Cursor) => void;
     onready: (api: EditorApi | null) => void;
+    /** Where to open the menu of the text (m1-text-conversions). */
+    onmenu?: (x: number, y: number) => void;
     onactivate?: (key: TabKey) => void;
     onclose?: (key: TabKey) => void;
     onpin?: (id: number) => void;
@@ -62,6 +64,7 @@
     onchange,
     oncursor,
     onready,
+    onmenu,
     onactivate = () => undefined,
     onclose = () => undefined,
     onpin = () => undefined,
@@ -252,6 +255,7 @@
           {onchange}
           {oncursor}
           {onready}
+          {onmenu}
         />
       </div>
     </div>

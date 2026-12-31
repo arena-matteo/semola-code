@@ -37,8 +37,10 @@
     onchange: (update: ViewUpdate) => void;
     oncursor: (cursor: Cursor) => void;
     onready: (api: EditorApi | null) => void;
+    /** A right click in the text, Shift+F10 or the menu key: where to open the menu. */
+    onmenu?: (x: number, y: number) => void;
   }
-  let { doc, openIds, label, onchange, oncursor, onready }: Props = $props();
+  let { doc, openIds, label, onchange, oncursor, onready, onmenu }: Props = $props();
 
   interface Kept {
     state: EditorState;
@@ -127,6 +129,27 @@
     target.dispatch({ effects: before.scroll });
   }
 
+  function oncontextmenu(event: MouseEvent) {
+    if (!view || !onmenu || !view.contentDOM.contains(event.target as Node)) return;
+    event.preventDefault();
+    // Outside the selection the click moves the cursor, as in any editor.
+    const at = view.posAtCoords({ x: event.clientX, y: event.clientY });
+    const within = view.state.selection.ranges.some(
+      (range) => at !== null && !range.empty && range.from <= at && at <= range.to,
+    );
+    if (at !== null && !within) view.dispatch({ selection: { anchor: at } });
+    onmenu(event.clientX, event.clientY);
+  }
+
+  function onkeydown(event: KeyboardEvent) {
+    if (event.key !== "ContextMenu" && !(event.key === "F10" && event.shiftKey)) return;
+    if (!view || !onmenu || !view.contentDOM.contains(event.target as Node)) return;
+    event.preventDefault();
+    const at = view.coordsAtPos(view.state.selection.main.head);
+    const box = view.contentDOM.getBoundingClientRect();
+    onmenu(at?.left ?? box.left, at?.bottom ?? box.top);
+  }
+
   onMount(() => {
     show(doc);
     onready({
@@ -199,8 +222,11 @@
   });
 </script>
 
+<!-- svelte-ignore a11y_no_static_element_interactions -->
 <div
   class="code-editor"
+  {oncontextmenu}
+  {onkeydown}
   bind:this={host}
   data-doc={doc.id}
   data-read-only={doc.readOnly}

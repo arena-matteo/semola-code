@@ -299,6 +299,26 @@
     "title": "command.editor.action.triggerSuggest",
     "category": "command.category.editor"
   },
+  "editor.action.base64Encode": {
+    "title": "command.editor.action.base64Encode",
+    "category": "command.category.convert"
+  },
+  "editor.action.base64UrlEncode": {
+    "title": "command.editor.action.base64UrlEncode",
+    "category": "command.category.convert"
+  },
+  "editor.action.base64Decode": {
+    "title": "command.editor.action.base64Decode",
+    "category": "command.category.convert"
+  },
+  "editor.action.urlEncode": {
+    "title": "command.editor.action.urlEncode",
+    "category": "command.category.convert"
+  },
+  "editor.action.urlDecode": {
+    "title": "command.editor.action.urlDecode",
+    "category": "command.category.convert"
+  },
   "workbench.action.files.openFolder": {
     "title": "command.workbench.action.files.openFolder",
     "category": "command.category.file"
