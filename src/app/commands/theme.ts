@@ -4,6 +4,7 @@
 // `ui.colorScheme` and the OS.
 import { t } from "../../lib/i18n";
 import { activeSettingsStore } from "../../lib/settings/app";
+import type { SettingOption } from "../../lib/settings/form";
 import type { ThemeFamily } from "../style/bundled-themes";
 import { THEME_SETTING, type SchemeController } from "../style/scheme";
 import type { QuickPickItem } from "../QuickPick.svelte";
@@ -29,6 +30,14 @@ export function themeItems(families: readonly ThemeFamily[]): QuickPickItem[] {
       ...(notes.length > 0 ? { description: notes.join(" · ") } : {}),
     };
   });
+}
+
+/** The families as the drop-down of `ui.theme` in the Settings tab lists them. */
+export function themeChoices(families: readonly ThemeFamily[]): SettingOption[] {
+  return themeItems(families).map(({ id, label, description }) => ({
+    value: id,
+    label: description ? `${label} (${description})` : label,
+  }));
 }
 
 export function createSelectTheme(

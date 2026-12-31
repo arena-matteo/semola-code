@@ -129,8 +129,9 @@
   import { preferenceCommands } from "./commands/preferences";
   import { createClearLearning, languageCommands } from "./commands/languages";
   import { createChangeLanguageMode } from "./commands/language-mode";
-  import { createSelectTheme, themeCommands } from "./commands/theme";
-  import { activeThemeController, SCHEME_SETTING } from "./style/scheme";
+  import { createSelectTheme, themeChoices, themeCommands } from "./commands/theme";
+  import { activeThemeController, SCHEME_SETTING, THEME_SETTING } from "./style/scheme";
+  import type { ThemeFamily } from "./style/bundled-themes";
   import { loadUserThemes } from "./style/user-themes";
   import { languageById, languages, learning, PLAIN_TEXT } from "../lib/languages";
   import {
@@ -281,13 +282,17 @@
     });
     return [
       item("workbench.action.files.openFolder", t("explorer.openFolder"), () => {
-        void explorerCommand("openFolder");
+        void openFolderInView();
       }),
       item("workbench.action.files.openFile", t("explorer.start.openFile")),
       item("workbench.action.files.newUntitledFile", t("explorer.start.newFile")),
       item(SHOW_COMMANDS, t("explorer.start.commands")),
     ];
   });
+  /** From Welcome the explorer may be out of sight: it shows the folder, or why it did not open. */
+  async function openFolderInView() {
+    if ((await workspace.openFolder()) !== "cancelled") actions.showView("explorer", "button");
+  }
   const panelTitle = $derived(t("toggle.panel", { keys: keys("workbench.action.togglePanel") }));
 
   // The open document: editor API, cursor, and edits batched for the activity log.
@@ -328,7 +333,18 @@
   let settingsQuery = $state("");
   let settingsView = $state(0);
 
+  // The themes to choose from in Settings, the user's read again each time it opens.
+  let families = $state.raw<readonly ThemeFamily[]>([]);
+  async function listThemes() {
+    const themes = activeThemeController();
+    if (!themes) return;
+    families = themes.families();
+    await loadUserThemes(themes);
+    families = themes.families();
+  }
+
   function openSettings(query?: string) {
+    void listThemes();
     settingsStore = settings ?? activeSettingsStore();
     if (query !== undefined) {
       settingsQuery = query;
@@ -1522,6 +1538,7 @@
             {#key settingsView}
               <SettingsView
                 store={settingsStore}
+                choices={{ [THEME_SETTING]: themeChoices(families) }}
                 canOpenFile={info !== null}
                 onopenfile={() => void openSettingsFile()}
                 initialQuery={settingsQuery}

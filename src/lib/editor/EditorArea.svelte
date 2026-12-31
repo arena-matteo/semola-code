@@ -263,28 +263,30 @@
       id="editor-panel-welcome"
       aria-labelledby="editor-tab-welcome"
     >
-      <h1>{t("app.title")}</h1>
-      <div class="start">
-        {#each start as item (item.id)}
-          <button type="button" data-start={item.id} onclick={item.run}>
-            <span>{item.label}</span>
-            {#if item.keys}<kbd>{item.keys}</kbd>{/if}
-          </button>
-        {/each}
-      </div>
-      <!-- Data-directory notice; the status bar shows the short form. -->
-      {#if info}
-        <p class="data-dir">{t("status.dataDir", { path: info.dataDir })}</p>
-        {#if info.dataDirWarnings.length > 0}
-          <ul class="warnings" role="status">
-            {#each info.dataDirWarnings as warning (warning)}
-              <li>{warning}</li>
-            {/each}
-          </ul>
+      <div class="welcome">
+        <h1>{t("app.title")}</h1>
+        <div class="start">
+          {#each start as item (item.id)}
+            <button type="button" data-start={item.id} onclick={item.run}>
+              <span>{item.label}</span>
+              {#if item.keys}<kbd>{item.keys}</kbd>{/if}
+            </button>
+          {/each}
+        </div>
+        <!-- Data-directory notice; the status bar shows the short form. -->
+        {#if info}
+          <p class="data-dir">{t("status.dataDir", { path: info.dataDir })}</p>
+          {#if info.dataDirWarnings.length > 0}
+            <ul class="warnings" role="status">
+              {#each info.dataDirWarnings as warning (warning)}
+                <li>{warning}</li>
+              {/each}
+            </ul>
+          {/if}
+        {:else if error}
+          <p class="warnings" role="alert">{t("status.appInfoError", { error })}</p>
         {/if}
-      {:else if error}
-        <p class="warnings" role="alert">{t("status.appInfoError", { error })}</p>
-      {/if}
+      </div>
     </div>
   {/if}
 </main>
@@ -390,9 +392,13 @@
   .content {
     flex: 1;
     overflow: auto;
-    display: grid;
-    place-content: center;
+    display: flex;
     text-align: center;
+  }
+  /* In the middle, and from the top when it does not fit, so that all of it can be reached. */
+  .welcome {
+    margin: auto;
+    max-width: 100%;
   }
   h1 {
     margin: 0 0 0.5rem;

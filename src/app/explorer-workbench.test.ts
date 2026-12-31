@@ -619,11 +619,20 @@ describe("explorer in the workbench", () => {
     expect(docs.current()?.path).toBe("");
   });
 
-  it("Open Folder in Welcome opens the folder in the explorer", async () => {
+  it("Open Folder in Welcome opens the folder in the explorer, also with the side bar hidden", async () => {
     render();
-    picks.push("/p");
-    q('#editor-panel-welcome [data-start="workbench.action.files.openFolder"]')!.click();
+    await commands.run("workbench.action.toggleSidebarVisibility", "keyboard");
     await settle();
+    expect(q(".explorer")).toBeNull();
+    const button = q('#editor-panel-welcome [data-start="workbench.action.files.openFolder"]')!;
+    // Cancelled: nothing moves.
+    button.click();
+    await settle();
+    expect(q(".explorer")).toBeNull();
+    picks.push("/p");
+    button.click();
+    await settle();
+    expect(row("/p").getAttribute("aria-expanded")).toBe("true");
     expect(workspace.state().folders.map((folder) => folder.path)).toEqual(["/p"]);
   });
 

@@ -210,7 +210,7 @@ The layout is inspired by Xcode: a light navigator-like side, rounded tabs, segm
 
 The palettes are our own values, inspired by those styles; no theme file is copied. In every bundled theme all text meets a 4.5:1 contrast ratio on its background (a test checks it).
 
-- **Color Theme…** (command palette) lists the families; moving through the list shows each one at once, **Enter** keeps it (saved as `ui.theme` in `settings.json`), **Esc** goes back.
+- **Color Theme…** (command palette) lists the families; moving through the list shows each one at once, **Enter** keeps it (saved as `ui.theme` in `settings.json`), **Esc** goes back. In **Settings**, Appearance, **Color theme** is a list of the same families.
 - **Light or dark** follows the operating system and switches live. To force one, set `ui.colorScheme`: `"system"` (default), `"light"` or `"dark"`; any other value counts as `"system"` and shows the [invalid-settings warning](#settings).
 
 ```json
@@ -219,7 +219,7 @@ The palettes are our own values, inspired by those styles; no theme file is copi
 
 - A family that does not exist, or has no variant for the current light or dark, uses Semola Classic's.
 
-**Your own themes.** Put theme files in the `themes` folder of the data directory (`<data>/themes/*.json`); they are read at start and each time **Color Theme…** opens, and listed after the bundled families (marked *your theme*). The format is a subset of VS Code's color theme JSON, comments allowed:
+**Your own themes.** Put theme files in the `themes` folder of the data directory (`<data>/themes/*.json`); they are read at start and each time **Color Theme…** or Settings opens, and listed after the bundled families (marked *your theme*). The format is a subset of VS Code's color theme JSON, comments allowed:
 
 ```jsonc
 {
