@@ -33,7 +33,7 @@ pub struct WindowState {
     pub place: Option<(f64, f64)>,
     pub maximized: bool,
     /// The screen it is on, by its [`Screen::bounds`]; None when it is not known.
-    pub screen: Option<[f64; 4]>,
+    pub screen: Option<[f64; 5]>,
 }
 
 /// The part of a screen a window may use, in the units of the desktop.
@@ -45,8 +45,9 @@ pub struct Screen {
     pub height: f64,
     /// How many of those units a logical pixel is.
     pub unit: f64,
-    /// The whole screen, whole numbers: x, y, width and height. Tells one screen from another.
-    pub bounds: [f64; 4],
+    /// The whole screen, x, y, width and height in whole numbers, and its `unit`. Tells one screen
+    /// from another, and from itself with another scale.
+    pub bounds: [f64; 5],
 }
 
 /// What the window is now.
@@ -69,13 +70,14 @@ fn length(json: &Value, name: &str) -> Option<f64> {
     (value.abs() <= MAX_LENGTH).then_some(value)
 }
 
-fn read_screen(json: &Value) -> Option<[f64; 4]> {
+fn read_screen(json: &Value) -> Option<[f64; 5]> {
     let screen = json.get("screen")?;
     Some([
         length(screen, "x")?,
         length(screen, "y")?,
         length(screen, "width")?,
         length(screen, "height")?,
+        length(screen, "unit")?,
     ])
 }
 
@@ -122,8 +124,8 @@ pub fn write_window(data_dir: &Path, state: &WindowState) -> Result<(), IpcError
         json["x"] = x.round().into();
         json["y"] = y.round().into();
     }
-    if let Some([x, y, width, height]) = state.screen {
-        json["screen"] = json!({ "x": x, "y": y, "width": width, "height": height });
+    if let Some([x, y, width, height, unit]) = state.screen {
+        json["screen"] = json!({ "x": x, "y": y, "width": width, "height": height, "unit": unit });
     }
     let path = data_dir.join(WINDOW_FILE);
     atomic_write(&path, format!("{json:#}\n").as_bytes()).map_err(|e| IpcError::from_io(&e, &path))
@@ -317,7 +319,7 @@ mod tests {
         width: 1440.0,
         height: 875.0,
         unit: 1.0,
-        bounds: [0.0, 0.0, 1440.0, 900.0],
+        bounds: [0.0, 0.0, 1440.0, 900.0, 1.0],
     };
     const RIGHT: Screen = Screen {
         x: 1440.0,
@@ -325,7 +327,7 @@ mod tests {
         width: 1920.0,
         height: 1080.0,
         unit: 1.0,
-        bounds: [1440.0, 0.0, 1920.0, 1080.0],
+        bounds: [1440.0, 0.0, 1920.0, 1080.0, 1.0],
     };
 
     fn state(width: f64, height: f64, place: Option<(f64, f64)>) -> WindowState {
@@ -431,7 +433,7 @@ mod tests {
             width: 1920.0,
             height: 1040.0,
             unit: 1.0,
-            bounds: [0.0, 0.0, 1920.0, 1080.0],
+            bounds: [0.0, 0.0, 1920.0, 1080.0, 1.0],
         };
         let second = Screen {
             x: 1920.0,
@@ -439,7 +441,7 @@ mod tests {
             width: 3840.0,
             height: 2100.0,
             unit: 1.5,
-            bounds: [1920.0, 0.0, 3840.0, 2160.0],
+            bounds: [1920.0, 0.0, 3840.0, 2160.0, 1.5],
         };
         for saved in [
             on(first, state(900.0, 700.0, Some((1400.0, 200.0)))),
@@ -513,7 +515,7 @@ mod tests {
             width: 2560.0,
             height: 1528.0,
             unit: 1.5,
-            bounds: [0.0, 0.0, 2560.0, 1600.0],
+            bounds: [0.0, 0.0, 2560.0, 1600.0, 1.5],
         };
         let snapped = on(screen, state(853.0, 1019.0, Some((1280.0, 0.0))));
         assert_eq!(open(snapped, &[screen]), snapped);
@@ -528,7 +530,7 @@ mod tests {
         let gone = Screen {
             width: 2560.0,
             height: 1415.0,
-            bounds: [0.0, 0.0, 2560.0, 1440.0],
+            bounds: [0.0, 0.0, 2560.0, 1440.0, 1.0],
             ..MAIN
         };
         for (saved, place, height) in [
@@ -543,6 +545,24 @@ mod tests {
         // With room for the system's title bar.
         let saved = on(gone, state(900.0, 800.0, Some((100.0, 600.0))));
         assert_eq!(fit(saved, &[MAIN], LEAST, 40.0).place, Some((100.0, 60.0)));
+    }
+
+    #[test]
+    fn window_on_a_screen_with_another_scale_is_brought_wholly_inside() {
+        // Windows: 1920 x 1080 at 100 %, then at 150 %, in the same position.
+        let at = |unit: f64| Screen {
+            x: 0.0,
+            y: 0.0,
+            width: 1920.0,
+            height: 1040.0,
+            unit,
+            bounds: [0.0, 0.0, 1920.0, 1080.0, unit],
+        };
+        let saved = on(at(1.0), state(1200.0, 600.0, Some((600.0, 200.0))));
+        assert_eq!(open(saved, &[at(1.0)]), saved);
+        let found = open(saved, &[at(1.5)]);
+        let inside = state(1200.0, 600.0, Some((120.0, 140.0)));
+        assert_eq!(found, on(at(1.5), inside));
     }
 
     #[test]
