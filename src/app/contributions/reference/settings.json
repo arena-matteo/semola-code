@@ -163,6 +163,14 @@
       "title": "settings.files.watcherExclude.title",
       "description": "settings.files.watcherExclude"
     },
+    "workbench.reopenLastWorkspace": {
+      "type": "boolean",
+      "default": true,
+      "scope": "application",
+      "section": "files",
+      "title": "settings.workbench.reopenLastWorkspace.title",
+      "description": "settings.workbench.reopenLastWorkspace"
+    },
     "explorer.showHiddenFiles": {
       "type": "boolean",
       "default": true,

@@ -9,6 +9,8 @@ import { workspaceCommands } from "../../lib/workspace/commands";
 import type { Handlers, WorkbenchContext } from "./context";
 
 export type ExplorerAction =
+  | "openFolder"
+  | "closeAndOpenFolder"
   | "addFolder"
   | "openWorkspace"
   | "saveWorkspaceAs"
@@ -42,6 +44,12 @@ export function createExplorerActions(ctx: WorkbenchContext, showExplorer: () =>
 
   async function explorerCommand(id: ExplorerAction, path?: string) {
     switch (id) {
+      case "openFolder":
+        await workspace.openFolder();
+        break;
+      case "closeAndOpenFolder":
+        await workspace.closeAndOpenFolder();
+        break;
       case "addFolder":
         await workspace.addFolder();
         break;
@@ -86,6 +94,8 @@ export function explorerAndWorkspaceCommands(
   return [
     workspaceCommands({
       state: () => workspace.state(),
+      openFolder: () => explorer.explorerCommand("openFolder"),
+      closeAndOpenFolder: () => explorer.explorerCommand("closeAndOpenFolder"),
       addFolder: () => explorer.explorerCommand("addFolder"),
       removeFolder: () => explorer.explorerCommand("removeFolder"),
       open: () => explorer.explorerCommand("openWorkspace"),

@@ -31,6 +31,10 @@ export interface WorkspaceStore extends Readable<WorkspaceState> {
   state(): WorkspaceState;
   /** Add Folder to Workspace…: the folder dialog; saved at once when there is a file. */
   addFolder(): Promise<WorkspaceOutcome>;
+  /** Open Folder…: the folder dialog, then that folder in the place of the open project. */
+  openFolder(): Promise<WorkspaceOutcome>;
+  /** Close Folder and Open Another…: when the dialog is cancelled, nothing is open. */
+  closeAndOpenFolder(): Promise<WorkspaceOutcome>;
   /** Remove Folder from Workspace; saved at once when there is a file. */
   removeFolder(path: string): Promise<WorkspaceOutcome>;
   /** Open Workspace…: the open dialog, then the file's folders and settings. */
@@ -50,7 +54,7 @@ export interface WorkspaceStore extends Readable<WorkspaceState> {
   updateSetting(key: string, value: unknown): Promise<WorkspaceOutcome>;
   /** After the workspace file was saved in the editor: read it again. False for other files. */
   reloadIfOpen(path: string): Promise<boolean>;
-  /** The command line's workspace file and folders (already reachable in Rust). */
+  /** The workspace of the start (already reachable in Rust): the command line's, or the last. */
   applyStartup(startup: StartupWorkspace): void;
   /**
    * The object written to the workspace file. Missing folders are kept when writing the file
@@ -138,6 +142,30 @@ export function createWorkspaceStore(
     } catch (e) {
       return fail(e);
     }
+  }
+
+  async function openFolder(): Promise<WorkspaceOutcome> {
+    let path: string | null;
+    try {
+      path = await io.openFolder(t("workspace.dialog.openFolder"));
+    } catch (e) {
+      return fail(e);
+    }
+    if (path === null) return "cancelled";
+    store.set({ ...EMPTY, folders: [{ path, name: null, exists: true }] });
+    applySettings(undefined);
+    return "done";
+  }
+
+  async function close(): Promise<WorkspaceOutcome> {
+    try {
+      await io.closeWorkspace();
+    } catch (e) {
+      return fail(e);
+    }
+    store.set({ ...EMPTY });
+    applySettings(undefined);
+    return "done";
   }
 
   return {
@@ -231,16 +259,18 @@ export function createWorkspaceStore(
       return outcome;
     },
 
-    async close() {
-      try {
-        await io.closeWorkspace();
-      } catch (e) {
-        return fail(e);
+    openFolder,
+
+    async closeAndOpenFolder() {
+      const { file, folders } = current();
+      if (file !== null || folders.length > 0) {
+        const closed = await close();
+        if (closed !== "done") return closed;
       }
-      store.set({ ...EMPTY });
-      applySettings(undefined);
-      return "done";
+      return openFolder();
     },
+
+    close,
 
     async reloadIfOpen(path) {
       const file = current().file;
@@ -253,9 +283,11 @@ export function createWorkspaceStore(
       if (startup.workspace) apply(startup.workspace);
       else if (startup.error) fail(startup.error);
       const known = new Set(current().folders.map((f) => f.path));
-      const added = startup.folders
-        .filter((path) => !known.has(path))
-        .map((path) => ({ path, name: null, exists: true }));
+      const folders = [
+        ...startup.folders.map((path) => ({ path, name: null, exists: true })),
+        ...(startup.missing ?? []).map((path) => ({ path, name: null, exists: false })),
+      ];
+      const added = folders.filter((folder) => !known.has(folder.path));
       if (added.length > 0) {
         store.update((s) => ({ ...s, folders: [...s.folders, ...added] }));
       }

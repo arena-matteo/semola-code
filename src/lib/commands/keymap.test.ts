@@ -241,7 +241,9 @@ describe("shortcuts kept from before the keymap", () => {
     expect(run({ key: "s", metaKey: true }, true)).toBe("workbench.action.files.save");
     expect(run({ key: "s", ctrlKey: true }, true)).toBeNull();
     expect(run({ key: "s", metaKey: true })).toBeNull();
-    expect(run({ key: "O", ctrlKey: true, shiftKey: true })).toBeNull();
+    expect(run({ key: "O", ctrlKey: true, shiftKey: true })).toBe(
+      "workbench.action.files.openFolder",
+    );
     expect(run({ key: "s", ctrlKey: true, altKey: true })).toBeNull();
     expect(run({ key: "s", ctrlKey: true, repeat: true })).toBeNull();
   });

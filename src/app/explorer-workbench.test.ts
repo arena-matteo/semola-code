@@ -221,7 +221,8 @@ describe("explorer in the workbench", () => {
   it("empty state, Add Folder, a single folder opens expanded, folders first", async () => {
     render();
     expect(q(".explorer .empty")!.textContent).toContain("No folder open.");
-    const [add, openWs] = [...q(".explorer .empty")!.querySelectorAll("button")];
+    const [open, add, openWs] = [...q(".explorer .empty")!.querySelectorAll("button")];
+    expect(open!.textContent).toBe("Open Folder…");
     expect(add!.textContent).toBe("Add Folder…");
     expect(openWs!.textContent).toBe("Open Workspace…");
     picks.push("/p");

@@ -648,5 +648,11 @@
   "settings.editor.autocomplete.title": "Suggerisci mentre scrivi",
   "settings.editor.autocomplete": "Suggerisce parole chiave, parole del file, nomi di JSON, XML, HTML e CSS e parole imparate mentre scrivi; Tab accetta, Invio va sempre a capo, Esc chiude. Nel testo semplice, in Markdown e nei linguaggi senza colori della sintassi solo con Mostra suggerimenti. Se disattivato: nessun suggerimento. Si può impostare per linguaggio, in un blocco \"[linguaggio]\" di settings.json.",
   "settings.editor.learnedSuggestions.title": "Suggerisci le parole imparate",
-  "settings.editor.learnedSuggestions": "Include le parole imparate dai file di cui hai corretto il linguaggio. Serve anche \"Impara dalle correzioni del linguaggio\". Si può impostare per linguaggio."
+  "settings.editor.learnedSuggestions": "Include le parole imparate dai file di cui hai corretto il linguaggio. Serve anche \"Impara dalle correzioni del linguaggio\". Si può impostare per linguaggio.",
+  "workspace.dialog.openFolder": "Apri cartella",
+  "command.workbench.action.files.openFolder": "Apri cartella…",
+  "command.workbench.action.closeAndOpenFolder": "Chiudi cartella e aprine un'altra…",
+  "settings.workbench.reopenLastWorkspace.title": "Riapri l'ultimo progetto",
+  "settings.workbench.reopenLastWorkspace": "All'avvio dell'app riapre le cartelle o il workspace aperti per ultimi. Una cartella o un file indicati sulla riga di comando hanno la precedenza; un progetto che era stato chiuso resta chiuso.",
+  "explorer.openFolder": "Apri cartella…"
 }

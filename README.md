@@ -92,7 +92,7 @@ The side bar and the panel are resized by dragging the bar between regions. With
 - move it with the arrow keys (10 px; 50 px with Shift);
 - jump to the smallest or largest size with Home or End.
 
-Double-click a bar to restore the default size. Sizes always leave the editor at least 300 px wide and 150 px high. They reset at every start; remembering them is planned (`m1-layout-persistence`).
+Double-click a bar to restore the default size. Sizes always leave the editor at least 300 px wide and 150 px high. The app remembers them, see below.
 
 | Shortcut | Windows / Linux | macOS |
 | --- | --- | --- |
@@ -106,6 +106,8 @@ Double-click a bar to restore the default size. Sizes always leave the editor at
 Show the Explorer and Show Search open their view and never hide the side bar; clicking the view's icon in the activity bar still toggles it.
 
 Every layout change is recorded in the activity log (`layout.toggle`, `layout.resize`, `layout.view`, `layout.panelTab`).
+
+**The layout is remembered for each project**, and for a window without one: which of the side bar and the panel are shown, their sizes, the view of the side bar and the tab of the panel. It comes back when the app starts and when you open that project again; a project seen for the first time keeps what is on the screen. A window too small for a size shows less and gives it back when there is room. It is kept in the `state` folder of the data directory, in files that name no folder; without them, or with a damaged one, the layout is the default one. A change is saved a moment after it is made.
 
 The regions show placeholders until the features that fill them arrive.
 
@@ -130,6 +132,8 @@ Every action of the workbench is a command with an id, as in VS Code (for exampl
 | View: Show Search | Ctrl+Shift+F | Cmd+Shift+F |
 | File: New Untitled File | Ctrl+N | Cmd+N |
 | File: Open File… | Ctrl+O | Cmd+O |
+| File: Open Folder… | Ctrl+Shift+O | Cmd+Shift+O |
+| File: Close Folder and Open Another… | Ctrl+Shift+W | Cmd+Shift+W |
 | File: Save | Ctrl+S | Cmd+S |
 | File: Save As… | Ctrl+Shift+S | Cmd+Shift+S |
 | Preferences: Open Settings | Ctrl+, | Cmd+, |
@@ -417,7 +421,7 @@ All of Linguist's rules (450 Ruby patterns) are translated to JavaScript, none d
 - Saving is atomic: the new text goes to a temporary file that then replaces the old one, and the file's permissions are kept.
 
 **Access and safety.**
-- The Open and Save dialogs are opened by the Rust side. The app reads and writes only the files picked there during the session, the folders in the explorer (added from a dialog, a workspace file you open or the command line), plus its data directory. The web view has no file-system or dialog permission.
+- The Open and Save dialogs are opened by the Rust side. The app reads and writes only the files picked there during the session, the folders in the explorer (added from a dialog, a workspace file you open, the command line or the last project), plus its data directory. The file that names the last project (`recent.json`) is written and read by the Rust side alone, unless you pick it yourself in a dialog. The web view has no file-system or dialog permission.
 - Closing the window with unsaved changes asks first (Discard / Cancel); the message names the file, or says how many files have unsaved changes. Saving from that question is not available yet.
 
 **Dialogs on Linux.** The Open, Save and folder dialogs go through the desktop portal (`xdg-desktop-portal`), so KDE shows its own dialogs and GNOME its own. Without a portal they fall back to `zenity`. The two questions (save a tab's changes, discard on window close) are shown by `zenity`, which is **recommended**: install it with the system's package manager (for example `sudo dnf install zenity`, `sudo apt install zenity`, `sudo zypper install zenity`, `sudo pacman -S zenity`). Without it:
@@ -438,7 +442,10 @@ Windows and macOS always show their own questions, so nothing is offered there.
 
 ## Explorer and workspaces
 
-The **Explorer** view of the side bar (Ctrl/Cmd+Shift+E) shows the folders of the workspace, as in VS Code. With none, it offers **Add Folder…** and **Open Workspace…**.
+The **Explorer** view of the side bar (Ctrl/Cmd+Shift+E) shows the folders of the workspace, as in VS Code. With none, it offers **Open Folder…**, **Add Folder…** and **Open Workspace…**.
+
+- **Open Folder…** (Ctrl/Cmd+Shift+O) puts a folder in the place of the open project; cancelled, nothing changes. **Close Folder and Open Another…** (Ctrl/Cmd+Shift+W) closes the project first: cancelled, nothing is open. The open files stay in their tabs either way.
+- **The last project opens again** when the app starts, with its folders or its workspace file. A folder, a workspace or a file named on the command line comes first, and a project you closed stays closed. A folder that no longer exists is dimmed; when nothing is left, the explorer says why, and the project comes back at the next start if its folder does. The setting `workbench.reopenLastWorkspace` (default `true`, in Settings, section Files and explorer) turns it off. Open files and unsaved texts are not reopened yet (`m2-session-restore`).
 
 - **Folders.** Add Folder to Workspace… (the **+** in the header) adds a folder; several folders make a multi-root workspace. A single folder opens expanded. The header also has **Refresh** and **Collapse All**, and shows the workspace's name (its file name, or Untitled).
 - **The tree.** Folders come first, then files, case-insensitive; a folder is listed when first expanded. Every file is shown, hidden ones included (names starting with `.`, and the hidden attribute on Windows); the setting `explorer.showHiddenFiles` hides them. Only the rows in view are drawn, so a folder with thousands of entries stays smooth.
@@ -475,7 +482,7 @@ The **Explorer** view of the side bar (Ctrl/Cmd+Shift+E) shows the folders of th
 - While a workspace file is open, adding or removing a folder saves it at once. A folder listed in the file that does not exist now is kept in it, dimmed in the explorer.
 - `settings` is the [workspace level](#settings) of the settings. Saving the open workspace file in the editor applies it again.
 
-**Log events.** `app.args {files, folders, workspace}`, `explorer.root {action, path, source}`, `explorer.list {path, entries, skipped, ms}`, `explorer.open {preview, outcome}`, `explorer.create {path, kind, outcome, folders, warnings, code}`, `workspace.open {path, folders, missing, settings, source}`, `workspace.save {folders}`, `workspace.close`, `watch.set {roots, files, ignored, polled, exclude}`, `watch.change {created, modified, removed, rescan}`, `watch.fallback {path, error}`, `doc.reload {reason, outcome}`, `doc.externalChange {dirty, large, choice}` and `doc.deleted {dirty}`.
+**Log events.** `app.args {files, folders, workspace}`, `explorer.root {action, path, source}`, `explorer.list {path, entries, skipped, ms}`, `explorer.open {preview, outcome}`, `explorer.create {path, kind, outcome, folders, warnings, code}`, `workspace.open {path, folders, missing, settings, source}`, `workspace.save {folders}`, `workspace.close`, `workspace.reopen {outcome, file, folders, missing}`, `state.read {outcome}`, `state.write {section}`, `layout.restore {outcome}` (these four without paths), `watch.set {roots, files, ignored, polled, exclude}`, `watch.change {created, modified, removed, rescan}`, `watch.fallback {path, error}`, `doc.reload {reason, outcome}`, `doc.externalChange {dirty, large, choice}` and `doc.deleted {dirty}`.
 
 ## Outline
 
@@ -633,6 +640,7 @@ Settings are stored in `settings.json` in the data directory, as one flat JSON o
 | `log.level` | `error`, `warn`, `info`, `debug`, `trace` | `info` | at the next start |
 | `files.largeFileThresholdMB` | 1–2048 | `20` | at the next file opened |
 | `files.maxFileSizeMB` | 1–2048 | `256` | at the next file opened |
+| `workbench.reopenLastWorkspace` | `true`, `false` | `true` | at the next start |
 | `explorer.showHiddenFiles` | `true`, `false` | `true` | at once |
 | `zenity.prompt` | `ask`, `declined` | `ask` | at the next question (Linux without zenity) |
 | `languages.learning` | `true`, `false` | `true` | at the next file opened |

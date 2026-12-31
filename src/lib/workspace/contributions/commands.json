@@ -18,5 +18,13 @@
   "workbench.action.closeFolder": {
     "title": "command.workbench.action.closeFolder",
     "category": "command.category.file"
+  },
+  "workbench.action.files.openFolder": {
+    "title": "command.workbench.action.files.openFolder",
+    "category": "command.category.file"
+  },
+  "workbench.action.closeAndOpenFolder": {
+    "title": "command.workbench.action.closeAndOpenFolder",
+    "category": "command.category.file"
   }
 }

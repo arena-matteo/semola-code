@@ -30,6 +30,7 @@
     onopen: (path: string, preview: boolean) => void;
     oncommand: (
       id:
+        | "openFolder"
         | "addFolder"
         | "openWorkspace"
         | "saveWorkspaceAs"
@@ -394,6 +395,9 @@
   {#if ws.folders.length === 0}
     <div class="empty">
       <p>{t("explorer.empty")}</p>
+      <button type="button" onclick={() => oncommand("openFolder")}>
+        {t("explorer.openFolder")}
+      </button>
       <button type="button" onclick={() => oncommand("addFolder")}>
         {t("explorer.addFolder")}
       </button>

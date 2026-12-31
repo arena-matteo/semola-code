@@ -116,7 +116,7 @@ describe("settings editor", () => {
     // In sections (m1-settings-ui CR-001): the sections' order, each in contribution order.
     const bySection = (key: string) => SECTIONS.indexOf(TEST.settings[key]!.section ?? "advanced");
     expect(keys()).toEqual(Object.keys(TEST.settings).sort((x, y) => bySection(x) - bySection(y)));
-    expect(count()).toBe("23 of 23 settings");
+    expect(count()).toBe("24 of 24 settings");
     expect(document.activeElement).toBe(search());
     const scheme = row("ui.colorScheme")!;
     expect(scheme.querySelector("label")!.textContent).toBe("Color scheme");
@@ -143,7 +143,7 @@ describe("settings editor", () => {
     type(search(), "log");
     flushSync();
     expect(keys()).toEqual(["log.captureContent", "log.level"]);
-    expect(count()).toBe("2 of 23 settings");
+    expect(count()).toBe("2 of 24 settings");
     type(search(), "dark");
     flushSync();
     expect(keys()).toEqual(["ui.colorScheme"]);
@@ -153,7 +153,7 @@ describe("settings editor", () => {
     expect(count()).toBe("No settings match “nothing here”.");
     type(search(), "");
     flushSync();
-    expect(keys()).toHaveLength(23);
+    expect(keys()).toHaveLength(24);
   });
 
   it("saves a choice at once, keeping the other keys of settings.json, and marks it modified", async () => {
@@ -270,7 +270,7 @@ describe("settings editor", () => {
     setCurrentLocale("it");
     flushSync();
     expect(row("ui.colorScheme")!.querySelector("label")!.textContent).toBe("Schema dei colori");
-    expect(count()).toBe("23 di 23 impostazioni");
+    expect(count()).toBe("24 di 24 impostazioni");
     type(search(), "scuro");
     flushSync();
     expect(keys()).toEqual(["ui.colorScheme"]);
@@ -295,11 +295,11 @@ describe("sections", () => {
     expect(index()).toEqual([
       ["appearance", "4", false],
       ["editor", "6", false],
-      ["files", "6", false],
+      ["files", "7", false],
       ["language", "1", false],
       ["log", "2", false],
       // zenity.prompt, and the test schema's settings without a section.
-      ["advanced", String(Object.keys(TEST.settings).length - 19), false],
+      ["advanced", String(Object.keys(TEST.settings).length - 20), false],
     ]);
     expect(target.querySelector(".index")!.getAttribute("aria-label")).toBe("Sections");
     expect(toggle("appearance").textContent).toContain("Appearance");
@@ -319,7 +319,7 @@ describe("sections", () => {
     flushSync();
     expect(toggle("appearance").getAttribute("aria-expanded")).toBe("false");
     expect(row("ui.colorScheme")).toBeNull();
-    expect(count()).toBe("23 of 23 settings");
+    expect(count()).toBe("24 of 24 settings");
     if (app) unmount(app);
     app = null;
     target.remove();
