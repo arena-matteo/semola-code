@@ -139,10 +139,12 @@ mod tests {
     fn the_first_folder_of_a_disk_has_no_mark() {
         use std::os::unix::fs::MetadataExt;
         assert_eq!(folder_id(Path::new("/")), None);
-        // `/dev` is a disk of its own on Linux and macOS.
-        let dev = |path: &str| fs::metadata(path).unwrap().dev();
-        if dev("/dev") != dev("/") {
-            assert_eq!(folder_id(Path::new("/dev")), None);
+        // Disks of their own: `/dev` everywhere, the second one on macOS, with a time as any folder.
+        let dev = |path: &Path| fs::metadata(path).unwrap().dev();
+        for path in ["/dev", "/System/Volumes/VM"].map(Path::new) {
+            if path.exists() && dev(path) != dev(path.parent().unwrap()) {
+                assert_eq!(folder_id(path), None, "{}", path.display());
+            }
         }
     }
 
