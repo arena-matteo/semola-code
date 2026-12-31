@@ -122,35 +122,34 @@ type KeyInfo = Pick<
 >;
 
 /**
- * Whether the key's place on the keyboard counts, besides what it types. It does for the layouts
- * that type no Latin letters. It does not when the key types another Latin letter, or a sign in the
- * place of a letter: Ctrl+Shift+Z of a French keyboard is on the W key, and is not Ctrl+Shift+W.
+ * Never run by a key that types a sign in the place of its letter: on a Dvorak keyboard the W key
+ * types the comma. The project would close for a key that is not its own.
  */
-function usesPhysicalKey({ key, code, altKey }: KeyInfo): boolean {
-  if (/^[a-z]$/i.test(key)) return false;
-  // Alt types signs of its own on macOS.
-  return altKey || !code.startsWith("Key") || !/^[!-~]$/.test(key);
-}
+const CLOSES_THE_PROJECT = "workbench.action.closeAndOpenFolder";
 
-/** The command `event` triggers, or null. Held-down repeats and handled events trigger nothing. */
+/**
+ * The command `event` triggers, or null. Held-down repeats and handled events trigger nothing.
+ * What the key types comes first, then its place on the keyboard, for the layouts whose letters are
+ * not Latin (some of their letter keys type signs). A key that types a Latin letter is only that
+ * letter: Ctrl+Shift+Z of a French keyboard is on the W key, and is not Ctrl+Shift+W.
+ */
 export function commandForEvent(event: KeyInfo, bindings: readonly Binding[]): string | null {
   if (event.defaultPrevented || event.repeat) return null;
-  const codes = new Set<string>();
-  const fromKey = event.key.length === 1 || /^F\d+$/.test(event.key) ? keyCode(event.key) : null;
-  if (fromKey) codes.add(fromKey);
-  if (event.code && usesPhysicalKey(event)) codes.add(event.code);
-  for (const { chord, command } of bindings) {
-    if (
-      chord.ctrl === event.ctrlKey &&
-      chord.shift === event.shiftKey &&
-      chord.alt === event.altKey &&
-      chord.meta === event.metaKey &&
-      codes.has(chord.code)
-    ) {
-      return command;
-    }
-  }
-  return null;
+  const { key, code } = event;
+  const find = (wanted: string) =>
+    bindings.find(
+      ({ chord }) =>
+        chord.ctrl === event.ctrlKey &&
+        chord.shift === event.shiftKey &&
+        chord.alt === event.altKey &&
+        chord.meta === event.metaKey &&
+        chord.code === wanted,
+    )?.command ?? null;
+  const typed = key.length === 1 || /^F\d+$/.test(key) ? keyCode(key) : null;
+  const byKey = typed ? find(typed) : null;
+  if (byKey || !code || /^[a-z]$/i.test(key)) return byKey;
+  const byPlace = find(code);
+  return byPlace === CLOSES_THE_PROJECT && /^[!-~]$/.test(key) ? null : byPlace;
 }
 
 /** Arrow keys: "Up" on Windows and Linux, "↑" on macOS (m1-editing-essentials). */

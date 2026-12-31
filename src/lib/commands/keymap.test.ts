@@ -235,7 +235,8 @@ describe("shortcuts kept from before the keymap", () => {
   });
 
   it("does not take a letter for the one in its place on another layout", () => {
-    // French (AZERTY): Redo is on the W key, and must not close the project.
+    // French (AZERTY): Undo and Redo are on the W key, and must not close the tab or the project.
+    expect(run({ key: "z", code: "KeyW", ctrlKey: true })).toBeNull();
     expect(run({ key: "Z", code: "KeyW", ctrlKey: true, shiftKey: true })).toBeNull();
     expect(run({ key: "Z", code: "KeyW", metaKey: true, shiftKey: true }, true)).toBeNull();
     expect(run({ key: "W", code: "KeyZ", ctrlKey: true, shiftKey: true })).toBe(
@@ -247,6 +248,18 @@ describe("shortcuts kept from before the keymap", () => {
     // Russian: the W key types no Latin letter.
     expect(run({ key: "Ц", code: "KeyW", ctrlKey: true, shiftKey: true })).toBe(
       "workbench.action.closeAndOpenFolder",
+    );
+  });
+
+  it("uses the place of a letter key that types a sign, as in Hebrew and Arabic", () => {
+    const closeTab = run({ key: "w", code: "KeyW", ctrlKey: true });
+    expect(closeTab).not.toBeNull();
+    expect(run({ key: "'", code: "KeyW", ctrlKey: true })).toBe(closeTab);
+    expect(run({ key: "[", code: "KeyF", ctrlKey: true, shiftKey: true })).toBe(
+      "workbench.view.search",
+    );
+    expect(run({ key: "/", code: "KeyL", ctrlKey: true, shiftKey: true })).toBe(
+      "editor.action.selectHighlights",
     );
   });
 
