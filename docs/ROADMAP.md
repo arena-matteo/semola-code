@@ -875,6 +875,8 @@ HIGH-risk triggers: none expected
 
 Risk: **not a HIGH-risk candidate (Planner computes LOW/MEDIUM)**. Features: AC-01. Expected plan size: 4 steps. Branch: `feat/m1-autocomplete-basic`.
 
+> **Delivered (2026-12-30)**: suggestions while typing and on request. The keyword lists are one per highlighter, generated from the installed packages, not one per language id.
+
 ```text
 TASK REQUEST — paste into Promptizer
 Slug: m1-autocomplete-basic

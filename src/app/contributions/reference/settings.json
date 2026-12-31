@@ -139,6 +139,22 @@
       "title": "settings.files.suggestSaveFormat.title",
       "description": "settings.files.suggestSaveFormat"
     },
+    "editor.autocomplete": {
+      "type": "boolean",
+      "default": true,
+      "scope": "language",
+      "section": "editor",
+      "title": "settings.editor.autocomplete.title",
+      "description": "settings.editor.autocomplete"
+    },
+    "editor.learnedSuggestions": {
+      "type": "boolean",
+      "default": true,
+      "scope": "language",
+      "section": "editor",
+      "title": "settings.editor.learnedSuggestions.title",
+      "description": "settings.editor.learnedSuggestions"
+    },
     "files.watcherExclude": {
       "type": "array",
       "default": [".git", "node_modules", "target"],

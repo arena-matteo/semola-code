@@ -1,0 +1,138 @@
+{
+  "record_version": "1.1",
+  "task_id": "m1-autocomplete-basic",
+  "round": 12,
+  "created_at": "2026-12-30T18:07:33Z",
+  "plan": {
+    "path": "WORKFLOW_HANDOFFS/m1-autocomplete-basic/plan.r1.approved.json",
+    "from_revision": 1
+  },
+  "reviewer": {
+    "kind": "tool",
+    "name": "/code-review high with the round files as explicit targets (Claude Code skill, forked context apart from the session that wrote the work)"
+  },
+  "compared": "The seven files listed: the corrections of F66-F69, and their whole difference from 4ea5f85",
+  "limits": [
+    "The app was not run by the reviewer; the findings were reproduced in a mounted editor or by calling the sources."
+  ],
+  "files": [
+    {
+      "path": "CHANGELOG.md",
+      "sha256": "944df9e6a401245d6e6d3ee628d8fa9761306e88075ed2ea48ff9f2ef85b68ad"
+    },
+    {
+      "path": "src/app/contributions/reference/en.json",
+      "sha256": "b959115d719d33e581bb03688708c8249a42fe2fbf4fd45018a12332f7ed80e5"
+    },
+    {
+      "path": "src/app/contributions/reference/it.json",
+      "sha256": "5963006ee84892e7bce20ac40e7bbde7926adc6df933fdb2338c9f4d5e28467a"
+    },
+    {
+      "path": "src/lib/editor/completion-sources.ts",
+      "sha256": "287066b7dc2e44ade618da18c28a7de17163875fc7d5e7811bfe9c5abf988869"
+    },
+    {
+      "path": "src/lib/editor/completion.test.ts",
+      "sha256": "725402cdffe2e53e0da224e28b7ec52ed23b18c0a0d2844e1bbcfebf059714fb"
+    },
+    {
+      "path": "src/lib/editor/contributions/locales/en.json",
+      "sha256": "f110f28d7e12908606b9d15432f0b1e81ffe26bc730d76180aa7c47b2df3d3fa"
+    },
+    {
+      "path": "src/lib/editor/contributions/locales/it.json",
+      "sha256": "79ded86087b286f6c84fe2f3c12a8c0ec8c70f9f9a3614932fdd2093c11cac3c"
+    }
+  ],
+  "excluded": [],
+  "findings": [
+    {
+      "id": "F66",
+      "severity": "important",
+      "origin": "correction",
+      "from": "F2",
+      "path": "src/lib/editor/contributions/locales/en.json",
+      "status": "fixed",
+      "summary": "The settings, in English and Italian, and the changelog still say that Enter accepts.",
+      "check": "src/lib/editor/completion.test.ts: Enter is always a new line, and closes the list (the texts were compared with it)"
+    },
+    {
+      "id": "F67",
+      "severity": "important",
+      "origin": "correction",
+      "from": "F65",
+      "path": "src/lib/editor/completion-sources.ts",
+      "status": "fixed",
+      "summary": "A name after a # made of the letters a-f, such as #feedback, gets no list.",
+      "check": "src/lib/editor/completion.test.ts: F65, F67: a hex color"
+    },
+    {
+      "id": "F68",
+      "severity": "important",
+      "origin": "correction",
+      "from": "F58",
+      "path": "src/lib/editor/completion-sources.ts",
+      "status": "fixed",
+      "summary": "In a style sheet of 10 MB or more every letter of a variable stops the editor for 200 ms or more: the whole document is read.",
+      "check": "src/lib/editor/completion.test.ts: F68: reads the variables of a huge"
+    },
+    {
+      "id": "F69",
+      "severity": "important",
+      "origin": "correction",
+      "from": "F61",
+      "path": "src/lib/editor/completion-sources.ts",
+      "status": "fixed",
+      "summary": "The freeze of F61 is still there when an escape is followed by a Unicode space.",
+      "check": "src/lib/editor/completion.test.ts: F61: names full of escapes"
+    },
+    {
+      "id": "F70",
+      "severity": "important",
+      "origin": "correction",
+      "from": "F68",
+      "path": "src/lib/editor/completion-sources.ts",
+      "status": "open",
+      "summary": "The first variable typed in a style sheet of 1 MB stops the editor for seconds: the CSS package reads the whole tree for an answer that is thrown away."
+    },
+    {
+      "id": "F71",
+      "severity": "important",
+      "origin": "correction",
+      "from": "F67",
+      "path": "src/lib/editor/completion-sources.ts",
+      "status": "open",
+      "summary": "While a hex color is typed the list opens at its second letter and stays: Tab turns #def into #default."
+    },
+    {
+      "id": "F72",
+      "severity": "important",
+      "origin": "correction",
+      "from": "F67",
+      "path": "src/lib/editor/completion-sources.ts",
+      "status": "open",
+      "summary": "In Less and indented Sass an id made of the letters a-f gets no list when a pseudo-class comes before it on the line."
+    },
+    {
+      "id": "F73",
+      "severity": "important",
+      "origin": "correction",
+      "from": "F68",
+      "path": "src/lib/editor/completion-sources.ts",
+      "status": "open",
+      "summary": "In a style sheet with more than 5,000 variables those nearest the cursor are not offered; the same for the keys of JSON."
+    }
+  ],
+  "acceptance": null,
+  "approach_change": {
+    "summary": "The texts that name the keys were searched in the whole repository and say what the code does. A hex color is told by the grammar (`ColorLiteral`), not by its letters; since Enter no longer accepts, no rule of its own is needed elsewhere. The variables are read within the same reach as the keys of JSON, so the time no longer grows with the document. In the pattern of a name an escape ends with the white space of CSS only, which no other part of the pattern accepts: one reading for every text.",
+    "approved_by": null,
+    "findings": [
+      "F66",
+      "F67",
+      "F68",
+      "F69"
+    ]
+  }
+}

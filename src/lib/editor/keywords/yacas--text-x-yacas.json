@@ -1,0 +1,25 @@
+{
+  "ignoreCase": false,
+  "words": [
+    "Echo",
+    "Expand",
+    "Factor",
+    "False",
+    "For",
+    "ForEach",
+    "Function",
+    "If",
+    "Integrate",
+    "Limit",
+    "Local",
+    "Prog",
+    "Set",
+    "Simplify",
+    "Solve",
+    "Sum",
+    "Taylor",
+    "True",
+    "Until",
+    "While"
+  ]
+}

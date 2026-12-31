@@ -1,0 +1,80 @@
+{
+  "record_version": "1.1",
+  "task_id": "m1-autocomplete-basic",
+  "round": 19,
+  "created_at": "2026-12-30T19:49:22Z",
+  "plan": {
+    "path": "WORKFLOW_HANDOFFS/m1-autocomplete-basic/plan.r1.approved.json",
+    "from_revision": 1
+  },
+  "reviewer": {
+    "kind": "tool",
+    "name": "/code-review high with the round files as explicit targets (Claude Code skill, forked context apart from the session that wrote the work)"
+  },
+  "compared": "The two files listed: the corrections of F107-F109",
+  "limits": [
+    "The app was not run by the reviewer; the findings were reproduced with the function of the suggestions."
+  ],
+  "files": [
+    {
+      "path": "src/lib/editor/completion-sources.ts",
+      "sha256": "0d4ad313e60f9a04927740d3f0cde85d727319925027cf35d0d9749de71d7614"
+    },
+    {
+      "path": "src/lib/editor/completion.test.ts",
+      "sha256": "28c2828cfaa02f9ac9b441482e09d9e8e1c79f834720ded14d23fa015a6bb439"
+    }
+  ],
+  "excluded": [],
+  "findings": [
+    {
+      "id": "F107",
+      "severity": "important",
+      "origin": "correction",
+      "from": "F102",
+      "path": "src/lib/editor/completion-sources.ts",
+      "status": "fixed",
+      "summary": "In a nowdoc of PHP, or after an escaped dollar in a heredoc, the list opens by itself.",
+      "check": "src/lib/editor/completion.test.ts: F107, F108: a dollar that is only text"
+    },
+    {
+      "id": "F108",
+      "severity": "important",
+      "origin": "correction",
+      "from": "F102",
+      "path": "src/lib/editor/completion-sources.ts",
+      "status": "fixed",
+      "summary": "In a heredoc of PHP a price or a numbered placeholder opens the list by itself.",
+      "check": "src/lib/editor/completion.test.ts: F107, F108: a dollar that is only text"
+    },
+    {
+      "id": "F109",
+      "severity": "important",
+      "origin": "correction",
+      "from": "F106",
+      "path": "src/lib/editor/completion-sources.ts",
+      "status": "fixed",
+      "summary": "In SCSS and Less, after a very long inline image the next declaration gets pseudo-classes.",
+      "check": "src/lib/editor/completion.test.ts: F109: two slashes inside"
+    },
+    {
+      "id": "F110",
+      "severity": "important",
+      "origin": "correction",
+      "from": "F109",
+      "path": "src/lib/editor/completion-sources.ts",
+      "status": "open",
+      "summary": "After a block comment of almost 2,000 characters the next declaration gets pseudo-classes and not values."
+    }
+  ],
+  "acceptance": null,
+  "approach_change": {
+    "summary": "A dollar in a heredoc is a use only by the rules of PHP itself: not quoted, not escaped, followed by a letter. What a limit has cut is left out instead of being guessed.",
+    "approved_by": null,
+    "findings": [
+      "F107",
+      "F108",
+      "F109"
+    ]
+  }
+}

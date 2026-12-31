@@ -1,0 +1,115 @@
+{
+  "record_version": "1.1",
+  "task_id": "m1-autocomplete-basic",
+  "round": 3,
+  "created_at": "2026-12-30T14:59:23Z",
+  "plan": {
+    "path": "WORKFLOW_HANDOFFS/m1-autocomplete-basic/plan.r1.approved.json",
+    "from_revision": 1
+  },
+  "reviewer": {
+    "kind": "tool",
+    "name": "/code-review high with the round files as explicit targets (Claude Code skill, forked context apart from the session that wrote the work)"
+  },
+  "compared": "The two files listed: the correction of F17 and F18, and their whole difference from 4ea5f85",
+  "limits": [
+    "The app was not run by the reviewer; the findings were reproduced in a mounted editor or by calling the sources."
+  ],
+  "files": [
+    {
+      "path": "src/lib/editor/completion-sources.ts",
+      "sha256": "ccaa5f15281251070f7c239163d06209184a730e014906c3ca406e9528a61a9e"
+    },
+    {
+      "path": "src/lib/editor/completion.test.ts",
+      "sha256": "1bfae426d3e06406e9f6f590e6d3a1711edb5ab0ecb15568c65a97092df959b0"
+    }
+  ],
+  "excluded": [],
+  "findings": [
+    {
+      "id": "F17",
+      "severity": "important",
+      "origin": "correction",
+      "from": "F5",
+      "path": "src/lib/editor/completion-sources.ts",
+      "status": "fixed",
+      "summary": "Accepting a JSON key typed before another key on the same line deletes the text between them and breaks the document.",
+      "check": "src/lib/editor/completion.test.ts: F17: a JSON key written before another one; what its cases left out is F20"
+    },
+    {
+      "id": "F18",
+      "severity": "important",
+      "origin": "correction",
+      "from": "F3",
+      "path": "src/lib/editor/completion-sources.ts",
+      "status": "fixed",
+      "summary": "In SQL, Pascal and the other languages that ignore case, Enter after a finished name writes it in the case of another place of the file instead of a new line.",
+      "check": "src/lib/editor/completion.test.ts: F18: does not offer a finished name in another case"
+    },
+    {
+      "id": "F19",
+      "severity": "important",
+      "origin": "correction",
+      "from": "F17",
+      "path": "src/lib/editor/completion-sources.ts",
+      "status": "open",
+      "summary": "A long string with many escaped quotes in a JSON file freezes the editor for seconds: the expression that reads the keys starts again at each of them."
+    },
+    {
+      "id": "F20",
+      "severity": "important",
+      "origin": "correction",
+      "from": "F17",
+      "path": "src/lib/editor/completion-sources.ts",
+      "status": "open",
+      "summary": "Accepting a JSON key still deletes the text after it when the next string of the line begins with a colon, a comma or a brace."
+    },
+    {
+      "id": "F21",
+      "severity": "important",
+      "origin": "correction",
+      "from": "F17",
+      "path": "src/lib/editor/completion-sources.ts",
+      "status": "open",
+      "summary": "Accepting a suggestion inside a JSON key that has both its quotes but no colon yet writes a second closing quote."
+    },
+    {
+      "id": "F22",
+      "severity": "important",
+      "origin": "correction",
+      "from": "F5",
+      "path": "src/lib/editor/completion-sources.ts",
+      "status": "open",
+      "summary": "Accepting a JSON key whose first quote follows a value directly writes that quote twice."
+    },
+    {
+      "id": "F23",
+      "severity": "important",
+      "origin": "correction",
+      "from": "F5",
+      "path": "src/lib/editor/completion-sources.ts",
+      "status": "open",
+      "summary": "No key is offered without quotes when the value before it on the line ends with a space, a comma or a brace."
+    },
+    {
+      "id": "F24",
+      "severity": "important",
+      "origin": "correction",
+      "from": "F2",
+      "path": "src/lib/editor/completion-sources.ts",
+      "status": "open",
+      "summary": "After Ctrl+Space, a word finished by typing does not close the list, so Enter writes another word."
+    },
+    {
+      "id": "F25",
+      "severity": "important",
+      "origin": "correction",
+      "from": "F2",
+      "path": "src/lib/editor/completion-sources.ts",
+      "status": "open",
+      "summary": "With several cursors on JSON keys or XML tags the list never opens by itself: the half-typed name at another cursor counts as a name of the file."
+    }
+  ],
+  "acceptance": null
+}

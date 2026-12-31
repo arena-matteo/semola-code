@@ -1,0 +1,269 @@
+{
+  "schema_version": "2.0",
+  "task_id": "m1-autocomplete-basic",
+  "handoff_id": "m1-autocomplete-basic.report.S1.r1",
+  "revision": 1,
+  "created_at": "2026-12-30T14:09:33Z",
+  "stage": "report",
+  "producer": "Executor",
+  "consumer": "User",
+  "predecessor": {
+    "path": "WORKFLOW_HANDOFFS/m1-autocomplete-basic/plan.r1.approved.json",
+    "handoff_id": "m1-autocomplete-basic.plan.r1.approved",
+    "revision": 1,
+    "sha256": "f463626d8dcc842b901dd7a539211032f80afaa97b1a188318b648288401bc17"
+  },
+  "intent": {
+    "objective": "While typing, the editor suggests the keywords of the language, the words of the file, the symbols of JSON, XML, HTML and CSS, and the words learned from the user's corrections; it can be turned off in the settings.",
+    "task_class": "substantial"
+  },
+  "scope": {
+    "allowed_paths": [
+      "src",
+      "scripts/languages",
+      "package.json",
+      "package-lock.json",
+      "README.md",
+      "CHANGELOG.md",
+      "docs/ARCHITECTURE.md",
+      "docs/FEATURES.md",
+      "docs/DEPENDENCIES.md",
+      "docs/ROADMAP.md",
+      "WORKFLOW_HANDOFFS/m1-autocomplete-basic"
+    ],
+    "exclusions": [
+      "Snippets, language servers, auto-correction, completions from other files",
+      "Any back-end, IPC contract or file write change",
+      "docs/architecture/layers.json and the CI workflow",
+      "Promotion to main"
+    ],
+    "constraints": [
+      "Owner: suggestions by themselves while typing and with Ctrl+Space; Enter and Tab accept; keywords for as many languages as possible",
+      "The only new direct dependency is @codemirror/autocomplete, at the installed version, pinned",
+      "Off in large and read-only files; loaded on first use",
+      "Words never logged",
+      "IT and EN strings (parity test), reference catalogs updated",
+      "Existing tests stay unchanged, except the reference catalogs and those that count settings, commands or phrases",
+      "Starts after PR #92 is merged, with env/dev merged into the branch",
+      "Merge only after green CI on the three systems, SonarQube green, the review and the owner's check",
+      "No-reply identity only"
+    ]
+  },
+  "context": {
+    "facts": [],
+    "assumptions": [],
+    "blocking_unknowns": []
+  },
+  "artifacts": [
+    {
+      "id": "PLAN",
+      "path": "WORKFLOW_HANDOFFS/m1-autocomplete-basic/plan.r1.approved.json",
+      "purpose": "Approved plan executed by this report",
+      "sha256": "f463626d8dcc842b901dd7a539211032f80afaa97b1a188318b648288401bc17"
+    }
+  ],
+  "acceptance_criteria": [
+    {
+      "id": "AC1",
+      "condition": "THINK 1: the keyword lists are generated from the installed packages, with the hand-made ones merged; --check is part of npm run verify; a test counts the languages covered (at least 199); npm run verify passes.",
+      "verification": {
+        "kind": "command",
+        "instruction": "npm run verify",
+        "expected_result": "exit 0",
+        "match": {
+          "exit_code": 0
+        }
+      }
+    },
+    {
+      "id": "AC2",
+      "condition": "THINK 2, 3, 6, 8: the merged sources with their order and case, when the list shows, loaded on first use, log events without words; @codemirror/autocomplete declared and in docs/DEPENDENCIES.md; tests per source; npm run verify passes.",
+      "verification": {
+        "kind": "command",
+        "instruction": "npm run verify",
+        "expected_result": "exit 0",
+        "match": {
+          "exit_code": 0
+        }
+      }
+    },
+    {
+      "id": "AC3",
+      "condition": "THINK 4, 5, 7, 9: keys, Trigger Suggest, the two settings live, theme colors, EN and IT texts, end-to-end test in the workbench; times and script sizes in evidence/S3.speed.txt; docs updated; npm run verify passes.",
+      "verification": {
+        "kind": "command",
+        "instruction": "npm run verify",
+        "expected_result": "exit 0",
+        "match": {
+          "exit_code": 0
+        }
+      }
+    },
+    {
+      "id": "AC4",
+      "condition": "THINK 10: the independent review is recorded and passes, with the findings of SonarQube on the draft pull request settled.",
+      "verification": {
+        "kind": "command",
+        "instruction": ".venv/bin/python skills/independent-review/check_review.py check m1-autocomplete-basic",
+        "expected_result": "exit 0: every file reviewed in its present form, no important finding open",
+        "match": {
+          "exit_code": 0
+        }
+      }
+    },
+    {
+      "id": "AC5",
+      "condition": "THINK \"Owner's check\": the owner answers every point, recorded in evidence/S5.owner.txt; what the owner asks to correct is corrected and reviewed.",
+      "verification": {
+        "kind": "command",
+        "instruction": "test -s WORKFLOW_HANDOFFS/m1-autocomplete-basic/evidence/S5.owner.txt && .venv/bin/python skills/independent-review/check_review.py check m1-autocomplete-basic",
+        "expected_result": "exit 0: the answers are recorded and every file is still as reviewed",
+        "match": {
+          "exit_code": 0
+        }
+      }
+    },
+    {
+      "id": "AC6",
+      "condition": "PR into env/dev, every job and SonarQube green on the last commit, review closed after the last report, squash-merge.",
+      "verification": {
+        "kind": "command",
+        "instruction": "git fetch -q origin && .venv/bin/python scripts/ci/check_reviewed_files.py origin/env/dev && test \"$(gh run list --branch feat/m1-autocomplete-basic --workflow CI --event pull_request --limit 1 --json headSha,conclusion --jq '.[0].headSha + \" \" + .[0].conclusion')\" = \"$(git rev-parse HEAD) success\" && test \"$(gh api \"repos/arena-matteo/semola-code/commits/$(git rev-parse HEAD)/check-runs\" --jq '.check_runs[] | select(.app.slug == \"sonarqubecloud\") | .conclusion')\" = success",
+        "expected_result": "exit 0: the files to merge are the reviewed ones, and the CI and SonarQube are green on the present commit",
+        "match": {
+          "exit_code": 0
+        }
+      }
+    }
+  ],
+  "approval": {
+    "status": "pending",
+    "evidence": null
+  },
+  "payload": {
+    "plan_ref": "PLAN",
+    "step_id": "S1",
+    "status": "PASS",
+    "correction_cycles": 0,
+    "changed_paths": [
+      "WORKFLOW_HANDOFFS/m1-autocomplete-basic/evidence/S1.AC1.r1.json",
+      "package.json",
+      "scripts/languages/keywords-extra.json",
+      "scripts/languages/keywords.mjs",
+      "scripts/languages/keywords.test.mjs",
+      "src/lib/editor/keywords.test.ts",
+      "src/lib/editor/keywords.ts",
+      "src/lib/editor/keywords/asn.1--text-x-ttcn-asn.json",
+      "src/lib/editor/keywords/clike--text-x-cppsrc.json",
+      "src/lib/editor/keywords/clike--text-x-csharp.json",
+      "src/lib/editor/keywords/clike--text-x-csrc.json",
+      "src/lib/editor/keywords/clike--text-x-java.json",
+      "src/lib/editor/keywords/clike--text-x-kotlin.json",
+      "src/lib/editor/keywords/clike--text-x-objectivec.json",
+      "src/lib/editor/keywords/clike--text-x-objectivecpp.json",
+      "src/lib/editor/keywords/clike--text-x-scala.json",
+      "src/lib/editor/keywords/clike--text-x-squirrel.json",
+      "src/lib/editor/keywords/clojure--application-edn.json",
+      "src/lib/editor/keywords/clojure--text-x-clojure.json",
+      "src/lib/editor/keywords/cmake--text-x-cmake.json",
+      "src/lib/editor/keywords/cobol--text-x-cobol.json",
+      "src/lib/editor/keywords/coffeescript--text-x-coffeescript.json",
+      "src/lib/editor/keywords/commonlisp--text-x-common-lisp.json",
+      "src/lib/editor/keywords/crystal--text-x-crystal.json",
+      "src/lib/editor/keywords/css--text-css.json",
+      "src/lib/editor/keywords/css--text-x-less.json",
+      "src/lib/editor/keywords/css--text-x-scss.json",
+      "src/lib/editor/keywords/cypher--application-x-cypher-query.json",
+      "src/lib/editor/keywords/d--text-x-d.json",
+      "src/lib/editor/keywords/dart--application-dart.json",
+      "src/lib/editor/keywords/dockerfile--text-x-dockerfile.json",
+      "src/lib/editor/keywords/dylan--text-x-dylan.json",
+      "src/lib/editor/keywords/ecl--text-x-ecl.json",
+      "src/lib/editor/keywords/eiffel--text-x-eiffel.json",
+      "src/lib/editor/keywords/elm--text-x-elm.json",
+      "src/lib/editor/keywords/erlang--text-x-erlang.json",
+      "src/lib/editor/keywords/factor--text-x-factor.json",
+      "src/lib/editor/keywords/forth--text-x-forth.json",
+      "src/lib/editor/keywords/fortran--text-x-fortran.json",
+      "src/lib/editor/keywords/gherkin--text-x-feature.json",
+      "src/lib/editor/keywords/go--text-x-go.json",
+      "src/lib/editor/keywords/groovy--text-x-groovy.json",
+      "src/lib/editor/keywords/haskell--text-x-haskell.json",
+      "src/lib/editor/keywords/haxe--text-x-haxe.json",
+      "src/lib/editor/keywords/idl--text-x-idl.json",
+      "src/lib/editor/keywords/javascript--application-javascript.json",
+      "src/lib/editor/keywords/javascript--application-json.json",
+      "src/lib/editor/keywords/javascript--application-ldpjson.json",
+      "src/lib/editor/keywords/javascript--application-typescript.json",
+      "src/lib/editor/keywords/javascript--text-javascript.json",
+      "src/lib/editor/keywords/jinja2--text-jinja2.json",
+      "src/lib/editor/keywords/jsx--text-jsx.json",
+      "src/lib/editor/keywords/jsx--text-typescript-jsx.json",
+      "src/lib/editor/keywords/julia--text-x-julia.json",
+      "src/lib/editor/keywords/livescript--text-x-livescript.json",
+      "src/lib/editor/keywords/lua--text-x-lua.json",
+      "src/lib/editor/keywords/mathematica--text-x-mathematica.json",
+      "src/lib/editor/keywords/mirc--text-mirc.json",
+      "src/lib/editor/keywords/mllike--text-x-fsharp.json",
+      "src/lib/editor/keywords/mllike--text-x-ocaml.json",
+      "src/lib/editor/keywords/mllike--text-x-sml.json",
+      "src/lib/editor/keywords/modelica--text-x-modelica.json",
+      "src/lib/editor/keywords/mumps--text-x-mumps.json",
+      "src/lib/editor/keywords/nginx--text-x-nginx-conf.json",
+      "src/lib/editor/keywords/nsis--text-x-nsis.json",
+      "src/lib/editor/keywords/octave--text-x-octave.json",
+      "src/lib/editor/keywords/oz--text-x-oz.json",
+      "src/lib/editor/keywords/pascal--text-x-pascal.json",
+      "src/lib/editor/keywords/perl--text-x-perl.json",
+      "src/lib/editor/keywords/php--application-x-httpd-php.json",
+      "src/lib/editor/keywords/pig--text-x-pig.json",
+      "src/lib/editor/keywords/powershell--application-x-powershell.json",
+      "src/lib/editor/keywords/protobuf--text-x-protobuf.json",
+      "src/lib/editor/keywords/puppet--text-x-puppet.json",
+      "src/lib/editor/keywords/python--text-x-cython.json",
+      "src/lib/editor/keywords/python--text-x-python.json",
+      "src/lib/editor/keywords/q--text-x-q.json",
+      "src/lib/editor/keywords/r--text-x-rsrc.json",
+      "src/lib/editor/keywords/rpm--text-x-rpm-spec.json",
+      "src/lib/editor/keywords/ruby--text-x-ruby.json",
+      "src/lib/editor/keywords/rust--text-x-rustsrc.json",
+      "src/lib/editor/keywords/sas--text-x-sas.json",
+      "src/lib/editor/keywords/sass--text-x-sass.json",
+      "src/lib/editor/keywords/scheme--text-x-scheme.json",
+      "src/lib/editor/keywords/shell--text-x-sh.json",
+      "src/lib/editor/keywords/sieve--application-sieve.json",
+      "src/lib/editor/keywords/smalltalk--text-x-stsrc.json",
+      "src/lib/editor/keywords/sparql--application-sparql-query.json",
+      "src/lib/editor/keywords/sql--text-x-plsql.json",
+      "src/lib/editor/keywords/sql--text-x-sql.json",
+      "src/lib/editor/keywords/stylus--text-x-styl.json",
+      "src/lib/editor/keywords/swift--text-x-swift.json",
+      "src/lib/editor/keywords/tcl--text-x-tcl.json",
+      "src/lib/editor/keywords/toml--text-x-toml.json",
+      "src/lib/editor/keywords/vb--text-x-vb.json",
+      "src/lib/editor/keywords/vbscript--text-vbscript.json",
+      "src/lib/editor/keywords/velocity--text-velocity.json",
+      "src/lib/editor/keywords/verilog--text-x-systemverilog.json",
+      "src/lib/editor/keywords/verilog--text-x-verilog.json",
+      "src/lib/editor/keywords/vhdl--text-x-vhdl.json",
+      "src/lib/editor/keywords/wast--text-webassembly.json",
+      "src/lib/editor/keywords/webidl--text-x-webidl.json",
+      "src/lib/editor/keywords/xquery--application-xquery.json",
+      "src/lib/editor/keywords/yacas--text-x-yacas.json",
+      "src/lib/editor/keywords/yaml--text-x-yaml.json"
+    ],
+    "results": [
+      {
+        "criterion_ref": "AC1",
+        "status": "PASS",
+        "evidence": "exit_code=0; output_sha256=cfcfc156d81bb41ec859d44ac7f5f39a18cb0c7ffa1a62457815e8a17545aaef RUST_TEST_THREADS=1, for the known openpty error of macOS. Coverage: 98 lists; 235 languages; 214 without the values of JSON, YAML, TOML. More hand-made words than THINK 1 names: also the builtin types and constants that the grammars do not list (C, C++, Java, Go, Rust, PHP, Python, JavaScript) and a few languages more (Erlang, Jinja, Velocity, RPM, Mathematica, Yacas, WebAssembly); COBOL, Common Lisp and MUMPS were derived; Z80 has no loader in the app. env/dev (d079cc3) was merged into the branch before the step (c39dc18).",
+        "evidence_ref": {
+          "path": "WORKFLOW_HANDOFFS/m1-autocomplete-basic/evidence/S1.AC1.r1.json",
+          "sha256": "1ce42879b196470456dd43f14baedb2fc72338df34b7f06e8c499b169968a73c"
+        }
+      }
+    ],
+    "next_step": "S2"
+  },
+  "next_action": "Human reviews the report; the next step starts only on an explicit go-ahead."
+}

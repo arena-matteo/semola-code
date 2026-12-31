@@ -18,13 +18,16 @@
     "format:check": "prettier --check .",
     "typecheck": "svelte-check --tsconfig ./tsconfig.json --fail-on-warnings",
     "test": "vitest",
-    "verify": "npm run check:no-logs && npm run check:layers && npm run test:arch && npm run lint && npm run format:check && npm run typecheck && npm run test -- --run && cargo fmt --manifest-path src-tauri/Cargo.toml --all --check && cargo clippy --manifest-path src-tauri/Cargo.toml --workspace --all-targets -- -D warnings && cargo test --manifest-path src-tauri/Cargo.toml --workspace",
+    "verify": "npm run check:no-logs && npm run check:layers && npm run test:arch && npm run test:keywords && npm run check:keywords && npm run lint && npm run format:check && npm run typecheck && npm run test -- --run && cargo fmt --manifest-path src-tauri/Cargo.toml --all --check && cargo clippy --manifest-path src-tauri/Cargo.toml --workspace --all-targets -- -D warnings && cargo test --manifest-path src-tauri/Cargo.toml --workspace",
     "check:layers": "node scripts/arch/check-layers.mjs",
     "test:arch": "node --test scripts/arch/check-layers.test.mjs",
+    "check:keywords": "node scripts/languages/keywords.mjs --check",
+    "test:keywords": "node --test scripts/languages/keywords.test.mjs",
     "perf:check": "python3 scripts/perf/measure.py --check",
     "check:no-logs": "node -e \"const o=require('node:child_process').execFileSync('git',['ls-files','--','*.log',':(glob)**/logs/**'],{encoding:'utf8'});if(o){console.error('Tracked log files (never commit logs):\\n'+o);process.exit(1)}console.log('check:no-logs: no tracked log files')\""
   },
   "dependencies": {
+    "@codemirror/autocomplete": "6.20.4",
     "@codemirror/commands": "6.11.2",
     "@codemirror/lang-cpp": "6.0.3",
     "@codemirror/lang-css": "6.3.1",

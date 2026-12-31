@@ -1,0 +1,209 @@
+{
+  "record_version": "1.1",
+  "task_id": "m1-autocomplete-basic",
+  "round": 4,
+  "created_at": "2026-12-30T15:15:01Z",
+  "plan": {
+    "path": "WORKFLOW_HANDOFFS/m1-autocomplete-basic/plan.r1.approved.json",
+    "from_revision": 1
+  },
+  "reviewer": {
+    "kind": "tool",
+    "name": "/code-review high with the round files as explicit targets (Claude Code skill, forked context apart from the session that wrote the work)"
+  },
+  "compared": "The three files listed: the change of approach for F19-F25, and their whole difference from 4ea5f85",
+  "limits": [
+    "The app was not run by the reviewer; the findings were reproduced in a mounted editor or by calling the sources."
+  ],
+  "files": [
+    {
+      "path": "src/lib/editor/completion-sources.ts",
+      "sha256": "0e33e053a870828b8bc24c60978ae602b865c04277e73724411c49102b1e1170"
+    },
+    {
+      "path": "src/lib/editor/completion.test.ts",
+      "sha256": "ab490a70b4633c850ed440787ee64c151f99b1afa20ae80f1a6565396f9649ff"
+    },
+    {
+      "path": "src/lib/editor/completion.ts",
+      "sha256": "fab84c25b68753ce15d57ac98b115b9b4ceafee6de46367d49d0526c7586c1ca"
+    }
+  ],
+  "excluded": [],
+  "findings": [
+    {
+      "id": "F19",
+      "severity": "important",
+      "origin": "correction",
+      "from": "F17",
+      "path": "src/lib/editor/completion-sources.ts",
+      "status": "fixed",
+      "summary": "A long string with many escaped quotes in a JSON file freezes the editor for seconds: the expression that reads the keys starts again at each of them.",
+      "check": "src/lib/editor/completion.test.ts: F19: reads a long string"
+    },
+    {
+      "id": "F20",
+      "severity": "important",
+      "origin": "correction",
+      "from": "F17",
+      "path": "src/lib/editor/completion-sources.ts",
+      "status": "fixed",
+      "summary": "Accepting a JSON key still deletes the text after it when the next string of the line begins with a colon, a comma or a brace.",
+      "check": "src/lib/editor/completion.test.ts: F5, F6, F17, F20-F22, F26-F30: a choice completes the word"
+    },
+    {
+      "id": "F21",
+      "severity": "important",
+      "origin": "correction",
+      "from": "F17",
+      "path": "src/lib/editor/completion-sources.ts",
+      "status": "fixed",
+      "summary": "Accepting a suggestion inside a JSON key that has both its quotes but no colon yet writes a second closing quote.",
+      "check": "src/lib/editor/completion.test.ts: F5, F6, F17, F20-F22, F26-F30: a choice completes the word"
+    },
+    {
+      "id": "F22",
+      "severity": "important",
+      "origin": "correction",
+      "from": "F5",
+      "path": "src/lib/editor/completion-sources.ts",
+      "status": "fixed",
+      "summary": "Accepting a JSON key whose first quote follows a value directly writes that quote twice.",
+      "check": "src/lib/editor/completion.test.ts: F5, F6, F17, F20-F22, F26-F30: a choice completes the word"
+    },
+    {
+      "id": "F23",
+      "severity": "important",
+      "origin": "correction",
+      "from": "F5",
+      "path": "src/lib/editor/completion-sources.ts",
+      "status": "fixed",
+      "summary": "No key is offered without quotes when the value before it on the line ends with a space, a comma or a brace.",
+      "check": "src/lib/editor/completion.test.ts: F23: offers a key after any value"
+    },
+    {
+      "id": "F24",
+      "severity": "important",
+      "origin": "correction",
+      "from": "F2",
+      "path": "src/lib/editor/completion-sources.ts",
+      "status": "fixed",
+      "summary": "After Ctrl+Space, a word finished by typing does not close the list, so Enter writes another word.",
+      "check": "src/lib/editor/completion.test.ts: F24: a list asked for by hand closes too"
+    },
+    {
+      "id": "F25",
+      "severity": "important",
+      "origin": "correction",
+      "from": "F2",
+      "path": "src/lib/editor/completion-sources.ts",
+      "status": "fixed",
+      "summary": "With several cursors on JSON keys or XML tags the list never opens by itself: the half-typed name at another cursor counts as a name of the file.",
+      "check": "src/lib/editor/completion.test.ts: F25: the half-typed names"
+    },
+    {
+      "id": "F26",
+      "severity": "important",
+      "origin": "correction",
+      "from": "F20",
+      "path": "src/lib/editor/completion-sources.ts",
+      "status": "open",
+      "summary": "Accepting a JSON key deletes the text after it when another string of the line has no end, or when a second cursor on the line has just opened a key."
+    },
+    {
+      "id": "F27",
+      "severity": "important",
+      "origin": "correction",
+      "from": "F22",
+      "path": "src/lib/editor/completion-sources.ts",
+      "status": "open",
+      "summary": "While a decimal number is typed as a JSON value, keys that begin with its decimals are offered, and Enter breaks the number."
+    },
+    {
+      "id": "F28",
+      "severity": "important",
+      "origin": "correction",
+      "from": "F5",
+      "path": "src/lib/editor/completion-sources.ts",
+      "status": "open",
+      "summary": "With several cursors on JSON keys, accepting leaves broken quotes where the keys differ in their quotes."
+    },
+    {
+      "id": "F29",
+      "severity": "important",
+      "origin": "correction",
+      "from": "F22",
+      "path": "src/lib/editor/completion-sources.ts",
+      "status": "open",
+      "summary": "Accepting a JSON key that has its closing quote but no opening one writes the closing quote twice."
+    },
+    {
+      "id": "F30",
+      "severity": "important",
+      "origin": "correction",
+      "from": "F20",
+      "path": "src/lib/editor/completion-sources.ts",
+      "status": "open",
+      "summary": "With the cursor between a backslash and the quote it escapes, accepting a JSON key leaves the rest of the old key in the line."
+    },
+    {
+      "id": "F31",
+      "severity": "important",
+      "origin": "correction",
+      "from": "F23",
+      "path": "src/lib/editor/completion-sources.ts",
+      "status": "open",
+      "summary": "Ctrl+Space where a key goes, at the end of a JSON document not closed yet, offers words without quotes and constants."
+    },
+    {
+      "id": "F32",
+      "severity": "important",
+      "origin": "correction",
+      "from": "F24",
+      "path": "src/lib/editor/completion-sources.ts",
+      "status": "open",
+      "summary": "Trigger Suggest shows nothing when text is selected from left to right."
+    },
+    {
+      "id": "F33",
+      "severity": "important",
+      "origin": "correction",
+      "from": "F25",
+      "path": "src/lib/editor/completion-sources.ts",
+      "status": "open",
+      "summary": "Typing with thousands of cursors freezes the editor at each request."
+    },
+    {
+      "id": "F34",
+      "severity": "important",
+      "origin": "correction",
+      "from": "F24",
+      "path": "src/lib/editor/completion-sources.ts",
+      "status": "open",
+      "summary": "In languages that ignore case, the list asked for by hand disappears when a capital letter is typed."
+    },
+    {
+      "id": "F35",
+      "severity": "important",
+      "origin": "correction",
+      "from": "F24",
+      "path": "src/lib/editor/completion-sources.ts",
+      "status": "open",
+      "summary": "Ctrl+Space followed at once by a letter opens no list where it does not come by itself."
+    }
+  ],
+  "acceptance": null,
+  "approach_change": {
+    "summary": "What a JSON key is, and where it ends, is no longer guessed from the characters next to a quote, nor from a tree that a quote just opened turns inside out. The quotes of the line are counted: a JSON string stays on its line, so an odd number before the cursor means inside a string, and an odd number after it means that the string has its end. From that alone come what a choice replaces (never past the cursor unless the key has both quotes) and which quotes it writes. The keys are read by one plain scan of the text around the key, with no expression that can start again. A request counts as made by hand only at the place where Trigger Suggest was run, and not when the package repeats it after more typing. What any of the cursors is typing is left out in one place, typedIn, for words, keys and names. The tree is first completed up to the cursor, within 30 ms.",
+    "approved_by": null,
+    "findings": [
+      "F19",
+      "F20",
+      "F21",
+      "F22",
+      "F23",
+      "F24",
+      "F25"
+    ]
+  }
+}

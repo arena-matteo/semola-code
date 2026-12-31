@@ -1,0 +1,19 @@
+{
+  "ignoreCase": false,
+  "words": [
+    "charset",
+    "container",
+    "font-face",
+    "import",
+    "important",
+    "keyframes",
+    "media",
+    "namespace",
+    "page",
+    "property",
+    "scope",
+    "selector",
+    "supports",
+    "to"
+  ]
+}

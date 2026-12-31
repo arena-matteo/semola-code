@@ -1,0 +1,52 @@
+{
+  "record_version": "1.1",
+  "task_id": "m1-autocomplete-basic",
+  "round": 21,
+  "created_at": "2026-12-30T19:59:20Z",
+  "plan": {
+    "path": "WORKFLOW_HANDOFFS/m1-autocomplete-basic/plan.r1.approved.json",
+    "from_revision": 1
+  },
+  "reviewer": {
+    "kind": "tool",
+    "name": "/code-review high with the round files as explicit targets (Claude Code skill, forked context apart from the session that wrote the work)"
+  },
+  "compared": "The two files listed: the correction of F111",
+  "limits": [
+    "The app was not run by the reviewer; the function of the suggestions was, on the version before and on this one."
+  ],
+  "files": [
+    {
+      "path": "src/lib/editor/completion-sources.ts",
+      "sha256": "35996357abc80949868b60d10b1a65db488ab809106c569c7c941b68a9687a0b"
+    },
+    {
+      "path": "src/lib/editor/completion.test.ts",
+      "sha256": "f85c58c531eea5828441bd61ee4a531d71b43a3b3137bf6c53f989c04b942e30"
+    }
+  ],
+  "excluded": [],
+  "findings": [
+    {
+      "id": "F111",
+      "severity": "important",
+      "origin": "correction",
+      "from": "F110",
+      "path": "src/lib/editor/completion-sources.ts",
+      "status": "fixed",
+      "summary": "Far down a style sheet, a `*/` in a line comment or a string before the cursor hides the values.",
+      "check": "src/lib/editor/completion.test.ts: F111: a sign that closes no comment"
+    }
+  ],
+  "acceptance": null,
+  "approach_change": {
+    "summary": "Whether the limit cuts a comment is asked to the grammar, no longer guessed from the characters. F43, F44 and F45 are named here for the record: the first pass of round 6 was stopped, they were corrected before its second pass, and the different implementation is written in round 6 itself, not in a later one. What removed them since: the variables are read from the text of the document (rounds 8 and 10) and Enter no longer accepts (round 11), for F43; a language without a fitting grammar has no list by itself (rounds 6 and 15), for F44; whether a word is finished asks the learned words only when they are on (round 6), for F45.",
+    "approved_by": null,
+    "findings": [
+      "F111",
+      "F43",
+      "F44",
+      "F45"
+    ]
+  }
+}

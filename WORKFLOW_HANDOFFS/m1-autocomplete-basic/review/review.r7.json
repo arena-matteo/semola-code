@@ -1,0 +1,105 @@
+{
+  "record_version": "1.1",
+  "task_id": "m1-autocomplete-basic",
+  "round": 7,
+  "created_at": "2026-12-30T16:59:06Z",
+  "plan": {
+    "path": "WORKFLOW_HANDOFFS/m1-autocomplete-basic/plan.r1.approved.json",
+    "from_revision": 1
+  },
+  "reviewer": {
+    "kind": "tool",
+    "name": "/code-review high with the round files as explicit targets (Claude Code skill, forked context apart from the session that wrote the work)"
+  },
+  "compared": "The two files listed: the corrections of F46 and F47, and their whole difference from 4ea5f85",
+  "limits": [
+    "The app was not run by the reviewer; the findings were reproduced in a mounted editor or by calling the sources."
+  ],
+  "files": [
+    {
+      "path": "src/lib/editor/completion-sources.ts",
+      "sha256": "ead0047aa04fb1b32f4d6b45b65c6d2fffad2482a6c292527003ce3a0d14bc6d"
+    },
+    {
+      "path": "src/lib/editor/completion.test.ts",
+      "sha256": "02b169c407c61d5d89542f24526615c63b82201b95e2f2146caa176bd796d917"
+    }
+  ],
+  "excluded": [],
+  "findings": [
+    {
+      "id": "F46",
+      "severity": "important",
+      "origin": "correction",
+      "from": "F43",
+      "path": "src/lib/editor/completion-sources.ts",
+      "status": "fixed",
+      "summary": "Enter after a finished CSS property or value, or a finished HTML tag or attribute, writes a longer one: every option typed whole was dropped as if it were a variable being named.",
+      "check": "src/lib/editor/completion.test.ts: F46: a finished name of CSS or HTML"
+    },
+    {
+      "id": "F47",
+      "severity": "important",
+      "origin": "correction",
+      "from": "F43",
+      "path": "src/lib/editor/completion-sources.ts",
+      "status": "fixed",
+      "summary": "In a long stylesheet a variable declared more than 100,000 characters from the cursor does not count as finished, and Enter writes a longer one.",
+      "check": "src/lib/editor/completion.test.ts: F47: finds a variable declared far"
+    },
+    {
+      "id": "F48",
+      "severity": "important",
+      "origin": "correction",
+      "from": "F46",
+      "path": "src/lib/editor/completion-sources.ts",
+      "status": "open",
+      "summary": "Enter after a finished variable that the CSS package does not list (a mixin parameter, a detached ruleset, `@property`, one declared in another file) writes a longer one."
+    },
+    {
+      "id": "F49",
+      "severity": "important",
+      "origin": "correction",
+      "from": "F47",
+      "path": "src/lib/editor/completion-sources.ts",
+      "status": "open",
+      "summary": "The same for a variable declared far after the cursor, in the part of the document not read yet."
+    },
+    {
+      "id": "F50",
+      "severity": "important",
+      "origin": "correction",
+      "from": "F41",
+      "path": "src/lib/editor/completion-sources.ts",
+      "status": "open",
+      "summary": "Inside the name of the variable being declared the list offers that same name, and accepting it doubles its end."
+    },
+    {
+      "id": "F51",
+      "severity": "important",
+      "origin": "correction",
+      "from": "F47",
+      "path": "src/lib/editor/completion-sources.ts",
+      "status": "open",
+      "summary": "While a variable is named the list closes when a longer name goes on with a letter outside ASCII."
+    },
+    {
+      "id": "F52",
+      "severity": "important",
+      "origin": "correction",
+      "from": "F23",
+      "path": "src/lib/editor/completion-sources.ts",
+      "status": "open",
+      "summary": "The keys of JSON do not come for a property written before the comma that must precede it."
+    }
+  ],
+  "acceptance": null,
+  "approach_change": {
+    "summary": "The default is turned round. Until now every option equal to the typed text had to prove that it was a name of the file to count as finished; now every such option is a finished word, whatever its source, and the only exception is told by its own place: a variable (`--`, `@`, `$`) with a colon after the cursor, which is being declared there, and only while the whole document has it nowhere else.",
+    "approved_by": null,
+    "findings": [
+      "F46",
+      "F47"
+    ]
+  }
+}

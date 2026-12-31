@@ -1,0 +1,136 @@
+{
+  "record_version": "1.1",
+  "task_id": "m1-autocomplete-basic",
+  "round": 17,
+  "created_at": "2026-12-30T19:30:19Z",
+  "plan": {
+    "path": "WORKFLOW_HANDOFFS/m1-autocomplete-basic/plan.r1.approved.json",
+    "from_revision": 1
+  },
+  "reviewer": {
+    "kind": "tool",
+    "name": "/code-review high with the round files as explicit targets (Claude Code skill, forked context apart from the session that wrote the work)"
+  },
+  "compared": "The two files listed: the corrections of F97-F100, and their whole difference from 4ea5f85",
+  "limits": [
+    "The app was not run by the reviewer; the findings were reproduced with the function of the suggestions."
+  ],
+  "files": [
+    {
+      "path": "src/lib/editor/completion-sources.ts",
+      "sha256": "49216e29758f85f550f456fcb0113f5beca52ec8d6632fa8a3ca57c3c4d678dd"
+    },
+    {
+      "path": "src/lib/editor/completion.test.ts",
+      "sha256": "77fd549154982106b850af450871600d0028535d3687f2065e180b0b83b82d19"
+    }
+  ],
+  "excluded": [],
+  "findings": [
+    {
+      "id": "F97",
+      "severity": "important",
+      "origin": "correction",
+      "from": "F92",
+      "path": "src/lib/editor/completion-sources.ts",
+      "status": "fixed",
+      "summary": "In Dart and Groovy the second variable of a string, or the first of a line of a long string, does not find its name.",
+      "check": "src/lib/editor/completion.test.ts: F97: finds the name"
+    },
+    {
+      "id": "F98",
+      "severity": "important",
+      "origin": "correction",
+      "from": "F90",
+      "path": "src/lib/editor/completion-sources.ts",
+      "status": "fixed",
+      "summary": "In PHP a conflict marker, or a heredoc named in a comment, stops the list in the code that follows.",
+      "check": "src/lib/editor/completion.test.ts: F98: a conflict marker"
+    },
+    {
+      "id": "F99",
+      "severity": "important",
+      "origin": "correction",
+      "from": "F94",
+      "path": "src/lib/editor/completion-sources.ts",
+      "status": "fixed",
+      "summary": "In a style sheet, after a string that holds two slashes the next property gets values or nothing.",
+      "check": "src/lib/editor/completion.test.ts: F99: a string with two slashes"
+    },
+    {
+      "id": "F100",
+      "severity": "important",
+      "origin": "correction",
+      "from": "F81",
+      "path": "src/lib/editor/completion-sources.ts",
+      "status": "fixed",
+      "summary": "After `@page :` the list has the values of CSS and not the pages.",
+      "check": "src/lib/editor/completion.test.ts: F100: after @page"
+    },
+    {
+      "id": "F101",
+      "severity": "important",
+      "origin": "correction",
+      "from": "F97",
+      "path": "src/lib/editor/completion-sources.ts",
+      "status": "open",
+      "summary": "In a Groovy string a variable after a property access does not find its name."
+    },
+    {
+      "id": "F102",
+      "severity": "important",
+      "origin": "correction",
+      "from": "F98",
+      "path": "src/lib/editor/completion-sources.ts",
+      "status": "open",
+      "summary": "In a closed heredoc of PHP the variables are not offered."
+    },
+    {
+      "id": "F103",
+      "severity": "important",
+      "origin": "correction",
+      "from": "F81",
+      "path": "src/lib/editor/completion-sources.ts",
+      "status": "open",
+      "summary": "In the first rule of a style sheet in HTML or Vue the place is told from the markup before it."
+    },
+    {
+      "id": "F104",
+      "severity": "important",
+      "origin": "correction",
+      "from": "F100",
+      "path": "src/lib/editor/completion-sources.ts",
+      "status": "open",
+      "summary": "After the second colon of an `@page` rule the list has values."
+    },
+    {
+      "id": "F105",
+      "severity": "important",
+      "origin": "correction",
+      "from": "F100",
+      "path": "src/lib/editor/completion-sources.ts",
+      "status": "open",
+      "summary": "A Less variable whose name begins with `@page-` has no values right after its colon."
+    },
+    {
+      "id": "F106",
+      "severity": "important",
+      "origin": "correction",
+      "from": "F99",
+      "path": "src/lib/editor/completion-sources.ts",
+      "status": "open",
+      "summary": "In SCSS and Less a line comment with no space before it is read as a declaration."
+    }
+  ],
+  "acceptance": null,
+  "approach_change": {
+    "summary": "The text is read in one pass, where what starts first wins (comments, strings, addresses), and a sign found in the text is confirmed by the grammar before it counts, for heredocs as for comments. At-rules are no longer taken for variables.",
+    "approved_by": null,
+    "findings": [
+      "F97",
+      "F98",
+      "F99",
+      "F100"
+    ]
+  }
+}
