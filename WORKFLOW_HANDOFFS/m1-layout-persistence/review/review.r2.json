@@ -148,7 +148,7 @@
       "origin": "pre-existing",
       "status": "accepted",
       "path": "src-tauri/src/gateway/workspace.rs",
-      "summary": "Code in the page can write a workspace file and open it, so protecting recent.json is no barrier against it, as docs/ARCHITECTURE.md claimed. The claim is corrected after round 1; the behaviour is older than this work.",
+      "summary": "Code in the page can write a workspace file and open it, so protecting recent.json is no barrier against it, as docs/ARCHITECTURE.md claimed. The claim is corrected after round 1; the behaviour is older than this work and waits for the owner's decision.",
       "accepted_by": "owner (arena-matteo)",
       "reason": "Accepted by the owner on 2026-12-31 for this task: the same code can already use the terminal, so closing only this way protects nothing. A task of its own, asked by the owner, deals with the whole before the MVP (T35)."
     },
