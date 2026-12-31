@@ -29,6 +29,7 @@ export function editorMenuItems(
     ctx.say(t("editor.menu.refused", { keys: mac ? `⌘${key}` : `Ctrl+${key}` }), true);
 
   async function copy(cut: boolean) {
+    if (ctx.documents.current()?.id !== doc!.id) return;
     view!.focus();
     if (document.execCommand?.(cut ? "cut" : "copy")) return;
     const { state } = view!;

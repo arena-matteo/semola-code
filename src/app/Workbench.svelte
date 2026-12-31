@@ -482,7 +482,11 @@
   const indent = createIndentationActions(ctx);
   const conversions = createConvertActions(ctx, { ask: askInApp });
   /** The menu of the editor's text, when it is open. */
-  let editorMenu = $state<{ x: number; y: number } | null>(null);
+  let editorMenu = $state<{ x: number; y: number; tab: unknown } | null>(null);
+  // Its entries are those of one document: a shortcut that shows another tab closes it.
+  $effect(() => {
+    if (editorMenu && editorMenu.tab !== docs.active) editorMenu = null;
+  });
 
   // Language switch shared by the status-bar item and the command.
   let localeError = $state<string | null>(null);
@@ -1509,7 +1513,7 @@
           editor = api;
           outlineModel.changed();
         }}
-        onmenu={(x, y) => (editorMenu = { x, y })}
+        onmenu={(x, y) => (editorMenu = { x, y, tab: docs.active })}
         {mac}
         onactivate={activate}
         onclose={(key) => void closeTab(key)}

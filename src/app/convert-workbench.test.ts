@@ -491,6 +491,24 @@ describe("context menu of the editor", () => {
     expect(late.defaultPrevented).toBe(true);
   });
 
+  it("closes when another tab is shown, and with a click outside that keeps the focus", async () => {
+    await open("one");
+    await open("two", {}, "/w/b.txt");
+    await openMenu();
+    docs.activate(docs.current()!.id - 1);
+    await settle();
+    expect(text()).toBe("one");
+    expect(items()).toEqual([]);
+    await openMenu();
+    expect(items()).toHaveLength(9);
+    const outside = new MouseEvent("mousedown", { bubbles: true, cancelable: true });
+    q(".backdrop")!.dispatchEvent(outside);
+    await settle();
+    expect(outside.defaultPrevented).toBe(true);
+    expect(items()).toEqual([]);
+    expect(document.activeElement).toBe(q(".cm-content"));
+  });
+
   it("says which key to use when the system refuses the clipboard", async () => {
     await open("foo");
     clipboard.readText.mockRejectedValue(new Error("no"));

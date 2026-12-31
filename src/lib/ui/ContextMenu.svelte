@@ -61,7 +61,7 @@
 <!-- svelte-ignore a11y_no_static_element_interactions -->
 <div
   class="backdrop"
-  onmousedown={onclose}
+  onmousedown={(e) => (e.preventDefault(), onclose())}
   oncontextmenu={(e) => (e.preventDefault(), onclose())}
 ></div>
 <ul
