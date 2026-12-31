@@ -26,6 +26,8 @@
   import { documents } from "./lib/editor/documents";
   import { openStartupFiles, openStartupWorkspace } from "./app/startup";
   import { workspace } from "./lib/workspace/workspace";
+  import { createLayoutKeeper } from "./app/layout/keeper";
+  import { layout } from "./app/layout/store";
   import {
     COLOR_NAMES_SETTING,
     refreshIcons,
@@ -48,7 +50,8 @@
   let info = $state<AppInfo | null>(null);
   let error = $state<string | null>(null);
 
-  // The command line's folders and files are open (the terminal starts in their folder).
+  // The workspace of the start is open and its layout is shown, the command line's files too (the
+  // terminal starts in their folder, and not at all in a hidden panel).
   let startupDone: () => void = () => {};
   const startup = new Promise<void>((resolve) => (startupDone = resolve));
 
@@ -77,6 +80,8 @@
     const palettes = createPaletteController({ theme: scheme });
     setActivePaletteController(palettes);
     void palettes.load();
+    // The layout of each workspace (m1-layout-persistence).
+    const layoutKeeper = createLayoutKeeper({ store: layout, workspace });
     const settings = createSettingsStore(realSettingsIo);
     setActiveSettingsStore(settings);
     // Suggestions while typing, per language (m1-autocomplete-basic).
@@ -127,6 +132,7 @@
           // The command line's workspace and folders first (their settings apply), then files.
           try {
             await openStartupWorkspace(workspace);
+            await layoutKeeper.start();
             await openStartupFiles(documents);
           } finally {
             startupDone();
@@ -135,6 +141,7 @@
       );
     return () => {
       disconnect();
+      layoutKeeper.dispose();
       setActiveSettingsStore(null);
       setCompletionSettings(null);
       scheme.dispose();
