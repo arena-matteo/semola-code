@@ -3,6 +3,7 @@
 // Several terminals in their tabs (CR-001), with a fake xterm and a fake back end.
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { flushSync, mount, unmount } from "svelte";
+import { createSessionKeeper, SESSION_DELAY, type SessionKeeper } from "./session.svelte";
 import type { TerminalEvent } from "../lib/ipc/types";
 
 /** A shell started by the workbench, as the back end sees it. */
@@ -204,8 +205,9 @@ describe("several terminals in the workbench (CR-001)", () => {
     for (let i = 0; i < 6; i++) await new Promise((r) => setTimeout(r, 0));
     flushSync();
   };
-  async function open(folders: string[] = []) {
+  async function open(folders: string[] = [], session?: SessionKeeper, panel = true) {
     store = createLayoutStore();
+    if (!panel) store.togglePanel();
     const workspace = createWorkspaceStore();
     const state: WorkspaceState = {
       ...workspace.state(),
@@ -226,7 +228,16 @@ describe("several terminals in the workbench (CR-001)", () => {
     const log = (name: string, fields: unknown) => void logged.push([name, fields]);
     app = mount(Workbench, {
       target,
-      props: { info, error: null, store, log, mac: false, commands, workspace: withFolders },
+      props: {
+        info,
+        error: null,
+        store,
+        log,
+        mac: false,
+        commands,
+        workspace: withFolders,
+        session,
+      },
     });
     await painted();
     await settle();
@@ -277,6 +288,71 @@ describe("several terminals in the workbench (CR-001)", () => {
       ["terminal.new", { source: "keyboard", count: 2 }],
       ["terminal.new", { source: "button", count: 3 }],
     ]);
+  });
+
+  /** The session file with these terminals, and what is written in it. */
+  async function lastTime(tabs: unknown[], active: number) {
+    const disk: Record<string, unknown> = { terminals: { tabs, active } };
+    const session = createSessionKeeper({
+      read: () => Promise.resolve({ ...disk }),
+      write: (section, json) => {
+        disk[section] = json;
+        return Promise.resolve();
+      },
+      log: () => undefined,
+    });
+    await session.start();
+    return { session, disk };
+  }
+  const TABS = [
+    { number: 1, name: "server", folder: "/w/app" },
+    { number: 3, folder: "/w/docs" },
+    { number: 2, name: "old", folder: "/w/gone" },
+    { number: 4, name: "home", folder: null },
+  ];
+
+  it("comes back with names, order and folders; a shell starts when its tab is shown", async () => {
+    const { session, disk } = await lastTime(TABS, 1);
+    await open(["/w/app", "/w/docs"], session);
+    expect(names()).toEqual(["server", "Terminal 3", "old", "home"]);
+    expect(selected()).toBe("Terminal 3");
+    expect(shells.map((shell) => shell.cwd)).toEqual(["/w/docs"]);
+    await click(tabs()[0]!);
+    expect(shown().contains(document.activeElement)).toBe(true);
+    // Its folder is not of the project: the one of a new terminal.
+    await click(tabs()[2]!);
+    await click(tabs()[3]!);
+    expect(shells.map((shell) => shell.cwd)).toEqual(["/w/docs", "/w/app", "/w/app", undefined]);
+    // Shown again: the same shell.
+    await click(tabs()[1]!);
+    expect(shells).toHaveLength(4);
+    await vi.waitFor(() =>
+      expect(disk.terminals).toEqual({
+        tabs: TABS.map((tab) => ({ ...tab, folder: tab.name === "old" ? "/w/app" : tab.folder })),
+        active: 1,
+      }),
+    );
+  });
+
+  it("a hidden panel starts no shell and forgets no terminal", async () => {
+    const { session, disk } = await lastTime(TABS, 0);
+    await open(["/w/app"], session, false);
+    expect(shells).toHaveLength(0);
+    await new Promise((resolve) => setTimeout(resolve, SESSION_DELAY + 50));
+    expect(disk.terminals).toEqual({ tabs: TABS, active: 0 });
+    await run("workbench.action.terminal.toggleTerminal");
+    expect(names()).toEqual(["server", "Terminal 3", "old", "home"]);
+    expect(shells).toHaveLength(1);
+  });
+
+  it("a new terminal asked with the panel hidden comes after those of the last time", async () => {
+    const { session } = await lastTime(TABS.slice(0, 2), 0);
+    await open(["/w/app"], session, false);
+    await run("workbench.action.terminal.new");
+    expect(names()).toEqual(["server", "Terminal 3", "Terminal 2"]);
+    expect(selected()).toBe("Terminal 2");
+    // Only the one on the screen has a shell.
+    expect(shells).toHaveLength(1);
   });
 
   it("each keeps its own shell and text; a hidden one goes on working", async () => {

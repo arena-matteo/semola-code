@@ -149,4 +149,43 @@ describe("the terminal tabs' commands", () => {
   it("New Terminal's key works from inside the terminal", () => {
     expect(APP_COMMANDS_IN_TERMINAL).toContain("workbench.action.terminal.new");
   });
+
+  it("brings back the tabs of the last time; one waits until it is shown", () => {
+    const terminals = createTerminals();
+    const waiting = () => terminals.state().list.map((entry) => entry.waiting === true);
+    terminals.restore([], 0);
+    expect(terminals.state()).toEqual({ list: [], active: null });
+    terminals.restore(
+      [
+        { number: 3, name: "server", cwd: "/a" },
+        { number: 1, cwd: undefined },
+        { number: 2, cwd: "/b" },
+        { number: 5, cwd: "/c" },
+      ],
+      1,
+    );
+    const keys = terminals.state().list.map((entry) => entry.key);
+    expect(terminals.state().active).toBe(keys[1]);
+    expect(waiting()).toEqual([true, false, true, true]);
+    terminals.activate(keys[0]!);
+    expect(waiting()).toEqual([false, false, true, true]);
+    terminals.step(-1);
+    expect(terminals.state().active).toBe(keys[3]);
+    expect(waiting()).toEqual([false, false, true, false]);
+    // The neighbor of a closed one is shown.
+    terminals.close(keys[3]!);
+    expect(terminals.state().active).toBe(keys[2]);
+    expect(waiting()).toEqual([false, false, false]);
+    // The numbers go on from the ones in use; nothing is brought back over open terminals.
+    terminals.open(undefined);
+    expect(terminals.state().list.at(-1)!.number).toBe(4);
+    terminals.restore([{ number: 9, cwd: undefined }], 0);
+    expect(terminals.state().list).toHaveLength(4);
+  });
+
+  it("a wrong place of the active one is the first", () => {
+    const terminals = createTerminals();
+    terminals.restore([{ number: 7, cwd: undefined }], 4);
+    expect(terminals.state().active).toBe(terminals.state().list[0]!.key);
+  });
 });

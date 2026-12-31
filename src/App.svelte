@@ -28,6 +28,7 @@
   import { workspace } from "./lib/workspace/workspace";
   import { createLayoutKeeper } from "./app/layout/keeper";
   import { layout } from "./app/layout/store";
+  import { createSessionKeeper } from "./app/session.svelte";
   import {
     COLOR_NAMES_SETTING,
     refreshIcons,
@@ -54,6 +55,9 @@
   // terminal starts in their folder, and not at all in a hidden panel).
   let startupDone: () => void = () => {};
   const startup = new Promise<void>((resolve) => (startupDone = resolve));
+
+  // The terminals and the epoch converter as they were left (m1-remember-session).
+  const session = createSessionKeeper();
 
   onMount(() => {
     // Applied before the settings arrive (follows the system), then per ui.colorScheme.
@@ -132,7 +136,7 @@
           // The command line's workspace and folders first (their settings apply), then files.
           try {
             await openStartupWorkspace(workspace, undefined, () => workspace.showOpening());
-            await layoutKeeper.start();
+            await Promise.all([layoutKeeper.start(), session.start()]);
             await openStartupFiles(documents);
           } finally {
             startupDone();
@@ -142,6 +146,7 @@
     return () => {
       disconnect();
       layoutKeeper.dispose();
+      session.dispose();
       setActiveSettingsStore(null);
       setCompletionSettings(null);
       scheme.dispose();
@@ -153,7 +158,7 @@
   });
 </script>
 
-<Workbench {info} {error} {startup} />
+<Workbench {info} {error} {startup} {session} />
 
 <style>
   :global(html, body) {

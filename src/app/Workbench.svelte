@@ -102,6 +102,7 @@
   import { activeSettingsStore } from "../lib/settings/app";
   import type { SettingsStore } from "../lib/settings/store";
   import { layout as appLayout, type LayoutStore } from "./layout/store";
+  import type { SessionKeeper } from "./session.svelte";
   import { logContent, logEvent, type ContentKind } from "../lib/log";
   import {
     documents as appDocuments,
@@ -156,6 +157,8 @@
     /** Settles once the command line's folders and files are open (App); the terminal waits for
      * it, so it starts in their folder. */
     startup?: Promise<unknown>;
+    /** What is remembered of the last use (m1-remember-session); tests may leave it out. */
+    session?: Pick<SessionKeeper, "takeTerminals" | "followTerminals"> | null;
     /** Injected in tests; the app uses its single layout store, the activity log and the real platform. */
     store?: LayoutStore;
     log?: LogFn;
@@ -214,6 +217,7 @@
     titleBarStyle = appTitleBarStyle,
     titleBarNext = appTitleBarNext,
     startup = Promise.resolve(),
+    session = null,
   }: Props = $props();
   const customTitleBar = $derived($titleBarStyle === "custom");
   // A changed title bar applies at the next start: said once per change.
@@ -1032,8 +1036,30 @@
   $effect(() => {
     if (!painted || terminalOpened) return;
     if (!current.panelVisible || current.activePanelTab !== "terminal") return;
-    untrack(() => terminals.open(terminalFolder()));
+    untrack(() => {
+      if (!restoreTerminals()) terminals.open(terminalFolder());
+    });
   });
+
+  /**
+   * The terminals of the last time, when the first one is asked for (m1-remember-session, THINK
+   * 9-12): a folder that is not of the open project is the one a new terminal gets. With `another`
+   * one more is about to open, and none of them is shown. False: there are none.
+   */
+  function restoreTerminals(another = false): boolean {
+    const saved = terminalOpened ? null : session?.takeTerminals();
+    if (!saved) return false;
+    const { folders } = workspace.state();
+    const here = (cwd: string) => folders.some((folder) => folder.exists && folder.path === cwd);
+    terminals.restore(
+      saved.tabs.map((tab) => ({
+        ...tab,
+        cwd: tab.cwd === undefined || here(tab.cwd) ? tab.cwd : terminalFolder(),
+      })),
+      another ? null : saved.active,
+    );
+    return true;
+  }
 
   const terminalFolder = () => activeRoot(workspace.state().folders, documents.current()?.path);
 
@@ -1070,6 +1096,7 @@
   async function newTerminal(source: CommandSource): Promise<void> {
     const folder = await pickTerminalFolder();
     if (!folder) return;
+    restoreTerminals(true);
     terminals.open(folder.cwd);
     void log("terminal.new", { source, count: terminals.state().list.length });
     showTerminal();
@@ -1324,6 +1351,7 @@
     // File watching (m1-file-watching): Rust watches the open folders and files.
     const stopExclude = settings?.onChange(WATCH_EXCLUDE_SETTING, setWatchExclude);
     if (settings) setWatchExclude(settings.get(WATCH_EXCLUDE_SETTING));
+    const stopSession = session?.followTerminals(terminals);
     const stopWatch = startWatchSync({
       workspace,
       documents,
@@ -1341,6 +1369,7 @@
       outlineModel.dispose();
       stopExclude?.();
       stopWatch();
+      stopSession?.();
       observer?.disconnect();
       window.removeEventListener("resize", measure);
       window.removeEventListener("keydown", onkeydown);
