@@ -11,7 +11,8 @@ use semola_workspace::recent::{
 };
 use semola_workspace::Workspace;
 use serde_json::{json, Value};
-use std::path::Path;
+use std::collections::HashMap;
+use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex, MutexGuard};
 use tauri::{Runtime, State, WebviewWindow};
 
@@ -31,8 +32,9 @@ struct Open {
     turn: u64,
     /// The workspace files asked for: the last one wins.
     asked: u64,
-    /// Held while a workspace file is written, and while one just read takes its place.
-    file: Arc<Mutex<()>>,
+    /// By workspace file: held while it is written, and while what was just read of it takes its
+    /// place. A file that waits for a drive does not hold the others.
+    files: HashMap<PathBuf, Arc<Mutex<()>>>,
 }
 
 /// A workspace file that is being opened: see [`OpenProject::begin`].
@@ -89,10 +91,11 @@ impl OpenProject {
         data_dir: &Path,
         scope: &Scope,
         opening: Opening,
+        file: &Path,
         mut read: impl FnMut() -> Result<Workspace, IpcError>,
         mut text: impl FnMut() -> Result<String, IpcError>,
     ) -> Result<Option<Workspace>, IpcError> {
-        let one = self.lock().file.clone();
+        let one = self.lock().files.entry(file.into()).or_default().clone();
         let mut before = text()?;
         while self.is_current(opening) {
             let workspace = read()?;
@@ -124,9 +127,10 @@ impl OpenProject {
         &self,
         data_dir: &Path,
         turn: u64,
+        file: &Path,
         write: impl FnOnce() -> Result<Project, IpcError>,
     ) -> Result<(), IpcError> {
-        let one = self.lock().file.clone();
+        let one = self.lock().files.entry(file.into()).or_default().clone();
         let _writing = one.lock().unwrap_or_else(|e| e.into_inner());
         let saved = write()?;
         let mut open = self.lock();
@@ -262,7 +266,7 @@ pub fn open_workspace_file(
     let text = || std::fs::read_to_string(&file).map_err(|e| IpcError::from_io(&e, &file));
     // Read first, so a broken file leaves the current folders alone.
     let read = || semola_workspace::parse_workspace(&file, &text()?);
-    open.open_file(data_dir, scope, opening, read, text)
+    open.open_file(data_dir, scope, opening, &file, read, text)
 }
 
 /// Writes a workspace file the user chose; returns its path as the disk gives it.
@@ -275,7 +279,7 @@ pub fn save_workspace_file(
     json: &Value,
 ) -> Result<String, IpcError> {
     let mut file = scope.check_workspace(path)?;
-    open.save_file(data_dir, turn, || {
+    open.save_file(data_dir, turn, &file.clone(), || {
         semola_workspace::write_workspace(scope, &file, json)?;
         // Now that it exists, the disk may write its name in another form.
         if let Ok(written) = std::fs::canonicalize(&file) {
@@ -335,7 +339,6 @@ mod tests {
     use super::*;
     use semola_core::data_dir::test_support::TempDir;
     use semola_core::startup::sort_startup_paths;
-    use std::path::PathBuf;
 
     struct Start {
         data: TempDir,
@@ -502,7 +505,10 @@ mod tests {
             file: Some(start.user.path().join(name).display().to_string()),
             folders: folders.iter().map(|f| f.to_string()).collect(),
         };
-        let save = |turn, project: Project| open.save_file(data, turn, || Ok(project)).unwrap();
+        let save = |turn, project: Project| {
+            let file = PathBuf::from(project.file.clone().unwrap());
+            open.save_file(data, turn, &file, || Ok(project)).unwrap()
+        };
         let turn = open.turn();
         // A folder added meanwhile is still the same project.
         open.change(data, |project| project.add_folder(&b));
@@ -511,7 +517,9 @@ mod tests {
         // What the file lists is remembered when it is written, not before, nor if it is not.
         open.change(data, |project| project.remove_folder(&b));
         let failed = || Err(IpcError::new(IpcErrorCode::PermissionDenied, "x"));
-        assert!(open.save_file(data, open.turn(), failed).is_err());
+        assert!(open
+            .save_file(data, open.turn(), Path::new("w"), failed)
+            .is_err());
         assert_eq!(start.remembered(), Remembered::Project(of("w", &[&a, &b])));
         save(open.turn(), of("w", &[&a]));
         assert_eq!(start.remembered(), Remembered::Project(of("w", &[&a])));
@@ -549,7 +557,7 @@ mod tests {
             }
             read
         };
-        open.open_file(start.data.path(), scope, open.begin(), read, text)
+        open.open_file(start.data.path(), scope, open.begin(), &file, read, text)
     }
 
     #[test]
@@ -594,12 +602,46 @@ mod tests {
                 let json = serde_json::from_str(text).unwrap();
                 Ok(project_written(file, &json))
             };
-            open.save_file(start.data.path(), open.turn() + 1, write)
+            open.save_file(start.data.path(), open.turn() + 1, file, write)
                 .unwrap();
         });
         assert_eq!(opened.unwrap().unwrap().folders.len(), 2);
         assert_eq!(scope.roots(), [PathBuf::from(&a), PathBuf::from(&b)]);
         assert_eq!(start.launch(vec![]).2.workspace.unwrap().folders.len(), 2);
+    }
+
+    #[test]
+    fn a_save_that_waits_for_a_drive_does_not_hold_another_file() {
+        let start = Start::new("reopen-held");
+        let (a, b) = (start.folder("a"), start.folder("b"));
+        let (scope, open, _) = start.launch(vec![PathBuf::from(&b)]);
+        let (held, waiting) = std::sync::mpsc::channel();
+        let (done, end) = std::sync::mpsc::channel::<()>();
+        std::thread::scope(|threads| {
+            let (open, data) = (&open, start.data.path());
+            let turn = open.turn();
+            threads.spawn(move || {
+                let slow = Path::new("slow");
+                let write = || {
+                    held.send(()).unwrap();
+                    // Ends when the other file is open, or its opening failed.
+                    let _ = end.recv_timeout(std::time::Duration::from_secs(5));
+                    Ok(project_written(slow, &json!({})))
+                };
+                open.save_file(data, turn, slow, write).unwrap();
+            });
+            waiting.recv().unwrap();
+            let before = std::time::Instant::now();
+            assert!(open_slowly(&start, &scope, open, |_| ()).unwrap().is_some());
+            assert!(
+                before.elapsed().as_secs() < 4,
+                "it waited for the other file"
+            );
+            drop(done);
+        });
+        // And that save, which ends late, does not take its place.
+        assert_eq!(scope.roots(), [PathBuf::from(&a)]);
+        assert!(start.launch(vec![]).2.workspace.is_some());
     }
 
     #[test]
@@ -611,7 +653,9 @@ mod tests {
         let scope = Scope::new(data);
         let (open, paths) = (OpenProject::default(), sort_startup_paths(vec![]));
         let wrong = || Err(IpcError::new(IpcErrorCode::Io, "x"));
-        let opened = open.open_file(data, &scope, open.begin(), wrong, || Ok("{".into()));
+        let opened = open.open_file(data, &scope, open.begin(), Path::new("w"), wrong, || {
+            Ok("{".into())
+        });
         assert!(opened.is_err());
         // Another one is still being read when the last project comes: it opens after it.
         let asked = open.begin();
