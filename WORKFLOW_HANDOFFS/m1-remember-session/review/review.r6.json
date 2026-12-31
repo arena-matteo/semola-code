@@ -1,0 +1,166 @@
+{
+  "record_version": "1.1",
+  "task_id": "m1-remember-session",
+  "round": 6,
+  "created_at": "2026-12-31T16:18:09Z",
+  "plan": {
+    "path": "WORKFLOW_HANDOFFS/m1-remember-session/plan.r1.approved.json",
+    "from_revision": 1
+  },
+  "reviewer": {
+    "kind": "tool",
+    "name": "/code-review high with the round files as explicit targets (Claude Code skill, forked context apart from the session that wrote the work)"
+  },
+  "compared": "The files listed and their difference from env/dev (49c97d0), against plan r1 and THINK.md; the corrections of the round before first",
+  "limits": [
+    "The app was not run by the reviewer.",
+    "The behaviour on Windows and Linux was judged from the sources of Tauri and tao."
+  ],
+  "files": [
+    {
+      "path": "CHANGELOG.md",
+      "sha256": "53459669fd4b0f2746f886137f10e99569353d6751e560e7c30e972ab4fede1f"
+    },
+    {
+      "path": "README.md",
+      "sha256": "ec26d0c3532b8dd379b2e1365164e9c0117e6c178caa3e4fa0420e9bfbe9a6fe"
+    },
+    {
+      "path": "src/app/Workbench.svelte",
+      "sha256": "1aabc80b9cbf73b93b5c764fe93b372dd4334652964c1c2c1103b8f3d70cf746"
+    },
+    {
+      "path": "src/app/contributions/reference/en.json",
+      "sha256": "4d63d0056eb3e8f4ee15492459a3ae9d00d8e500fd78601ac93ec70a7142455c"
+    },
+    {
+      "path": "src/app/contributions/reference/it.json",
+      "sha256": "4380426b3e9cff830c1fa0a076f2b3107bcd02fe3a83f7ce71a1a40638f8b10f"
+    },
+    {
+      "path": "src/app/explorer-workbench.test.ts",
+      "sha256": "356d32e197bab6e5bd8e9235f6916c1875e75ba11b78148d3bd9d1d580eb1854"
+    }
+  ],
+  "excluded": [],
+  "findings": [
+    {
+      "id": "F1",
+      "severity": "important",
+      "origin": "pre-existing",
+      "status": "fixed",
+      "path": "src-tauri/src/gateway/window.rs",
+      "summary": "Under Wayland with the system's title bar drawn by GTK the window is larger at every start.",
+      "check": "cargo test: only_wayland_hides_the_place_of_a_window, tracker_keeps_the_size_the_system_does_not_say"
+    },
+    {
+      "id": "F2",
+      "severity": "important",
+      "origin": "pre-existing",
+      "status": "fixed",
+      "path": "src-tauri/crates/settings/src/window.rs",
+      "summary": "On Windows with two screens of different scales the window reopens on the other screen, or cut to the wrong one.",
+      "check": "cargo test: window_between_screens_of_different_scales"
+    },
+    {
+      "id": "F3",
+      "severity": "important",
+      "origin": "pre-existing",
+      "status": "fixed",
+      "path": "src-tauri/crates/settings/src/window.rs",
+      "summary": "On Windows a window whose screen is gone opens with its right and bottom edges outside the screen.",
+      "check": "cargo test: window_that_nobody_could_take_goes_to_the_middle_of_the_main_screen, window_size_stays_between_the_least_and_the_screen"
+    },
+    {
+      "id": "F4",
+      "severity": "important",
+      "origin": "pre-existing",
+      "status": "fixed",
+      "path": "src-tauri/crates/settings/src/window.rs",
+      "summary": "A window maximized on the second screen reopens maximized on the first.",
+      "check": "cargo test: tracker_remembers_the_screen_the_window_is_maximized_on"
+    },
+    {
+      "id": "F5",
+      "severity": "important",
+      "origin": "pre-existing",
+      "status": "fixed",
+      "path": "src/app/session.svelte.ts",
+      "summary": "The remembered terminals are written over when the file was not read before the first terminal opens.",
+      "check": "vitest: session.test.ts, writes nothing over terminals it could not read; terminal-workbench.test.ts, a new terminal asked while the app starts"
+    },
+    {
+      "id": "F6",
+      "severity": "important",
+      "origin": "pre-existing",
+      "status": "fixed",
+      "path": "src/app/Workbench.svelte",
+      "summary": "One start without the usual project makes the terminals forget their folders for good.",
+      "check": "vitest: terminal-workbench.test.ts, comes back with names, order and folders"
+    },
+    {
+      "id": "F7",
+      "severity": "important",
+      "origin": "pre-existing",
+      "status": "fixed",
+      "path": "src-tauri/src/gateway/window.rs",
+      "summary": "On Windows a window that hangs over the left edge of the screens does not come back to its place.",
+      "check": "read against the source of tao: on Windows the place is set after the window is made (gateway/window.rs, show); no test runs a window on Windows"
+    },
+    {
+      "id": "F8",
+      "severity": "important",
+      "origin": "pre-existing",
+      "status": "fixed",
+      "path": "src-tauri/crates/settings/src/window.rs",
+      "summary": "A window as high as its screen, or cut by less than a pixel, loses its place and reopens in the middle.",
+      "check": "cargo test: window_as_high_as_the_screen_stays_where_it_is"
+    },
+    {
+      "id": "F9",
+      "severity": "important",
+      "origin": "pre-existing",
+      "status": "fixed",
+      "path": "src-tauri/crates/settings/src/window.rs",
+      "summary": "Under Wayland a window on the larger of two screens reopens cut to the first one.",
+      "check": "cargo test: window_without_a_place_may_be_as_large_as_any_screen"
+    },
+    {
+      "id": "F10",
+      "severity": "important",
+      "origin": "correction",
+      "status": "fixed",
+      "path": "src-tauri/crates/settings/src/window.rs",
+      "summary": "After a larger main screen is unplugged, the window reopens partly outside the one that took its position.",
+      "check": "cargo test: window_whose_screen_became_another_is_brought_wholly_inside",
+      "from": "F8"
+    },
+    {
+      "id": "F11",
+      "severity": "important",
+      "origin": "correction",
+      "status": "fixed",
+      "path": "src-tauri/crates/settings/src/window.rs",
+      "summary": "On Windows a screen of the same resolution and another scale counts as the same one, and the window reopens partly outside it.",
+      "check": "cargo test: window_on_a_screen_with_another_scale_is_brought_wholly_inside",
+      "from": "F10"
+    },
+    {
+      "id": "F12",
+      "severity": "important",
+      "origin": "pre-existing",
+      "status": "open",
+      "path": "src/app/Workbench.svelte",
+      "summary": "Open Folder in Welcome shows nothing when the side bar is hidden or on another view."
+    },
+    {
+      "id": "F13",
+      "severity": "important",
+      "origin": "pre-existing",
+      "status": "open",
+      "path": "src/lib/editor/EditorArea.svelte",
+      "summary": "In a low window the top of Welcome is cut off and scrolling cannot reach it."
+    }
+  ],
+  "acceptance": null
+}

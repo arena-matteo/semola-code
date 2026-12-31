@@ -28,7 +28,7 @@ from wflib.inst_model import (
     artifacts_summary,
     coerce_options,
 )
-from wflib.inst_plan import plan_adopt, plan_uninstall, plan_upgrade
+from wflib.inst_plan import SECOND_COPY, plan_adopt, plan_uninstall, plan_upgrade
 from wflib.inst_scan import scan_artifacts
 from wflib.inst_state import load_source, load_state
 from wflib.inst_task import adopt_task
@@ -77,8 +77,8 @@ def _guarded(handler: Callable[[argparse.Namespace], int]) -> Callable[[argparse
     return run
 
 
-def _print_plan(plan: Plan, dry_run: bool, journal: Optional[Journal]) -> None:
-    mode = "dry-run" if dry_run else "applied"
+def _print_plan(plan: Plan, dry_run: bool, journal: Optional[Journal], refused: bool = False) -> None:
+    mode = "refused, nothing applied" if refused else "dry-run" if dry_run else "applied"
     print("agent-workflow %s (%s)" % (plan.operation, mode))
     print("  target:   %s" % plan.target)
     if plan.source_version:
@@ -118,24 +118,28 @@ def _print_plan(plan: Plan, dry_run: bool, journal: Optional[Journal]) -> None:
         for action in plan.actions:
             if action.kind == "report" and action.path in (REPORT_FILE, UPGRADE_REPORT_FILE) and action.mutates:
                 print("report: %s" % action.path)
-    if dry_run:
+    if refused:
+        print("REFUSED: nothing was written; the finding above says why and what to read.")
+    elif dry_run:
         print("DRY-RUN: nothing was written. Add --apply to perform these actions." if plan.has_changes else "DRY-RUN: nothing to do.")
 
 
-def _plan_json(plan: Plan, dry_run: bool, journal: Optional[Journal]) -> Dict[str, Any]:
+def _plan_json(plan: Plan, dry_run: bool, journal: Optional[Journal], refused: bool = False) -> Dict[str, Any]:
     data = plan.to_dict(dry_run=dry_run)
     data["ok"] = True
+    if refused:
+        data["refused"] = True
     if journal is not None:
         data["applied"] = {"backup_id": journal.id, "status": journal.status, "entries": len(journal.entries)}
     return data
 
 
-def _finish(plan: Plan, args: argparse.Namespace, journal: Optional[Journal]) -> int:
-    dry_run = not getattr(args, "apply", False)
+def _finish(plan: Plan, args: argparse.Namespace, journal: Optional[Journal], refused: bool = False) -> int:
+    dry_run = refused or not getattr(args, "apply", False)  # a refused --apply changed nothing: report it as a dry-run
     if args.json:
-        _emit(_plan_json(plan, dry_run, journal))
+        _emit(_plan_json(plan, dry_run, journal, refused))
     else:
-        _print_plan(plan, dry_run, journal)
+        _print_plan(plan, dry_run, journal, refused)
     return EXIT_FAIL if plan.findings else EXIT_OK
 
 
@@ -237,8 +241,9 @@ def _run_install(args: argparse.Namespace, operation: str) -> int:
     source = load_source(args.source)
     planner = plan_adopt if operation == "adopt" else plan_upgrade
     plan = planner(source, _target(args), _options(args))
-    journal = apply_plan(plan) if args.apply else None
-    return _finish(plan, args, journal)
+    refused = bool(args.apply) and operation == "adopt" and any(text.startswith(SECOND_COPY) for text in plan.findings)
+    journal = apply_plan(plan) if args.apply and not refused else None  # the finding says why: exit 1, nothing changed
+    return _finish(plan, args, journal, refused)
 
 
 @_guarded

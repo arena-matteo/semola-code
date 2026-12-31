@@ -1,6 +1,7 @@
 //! OS dialogs: Open, Save, folder and workspace-file pickers, the save question, and the
 //! unsaved-changes report of the close guard. The dialogs themselves are in `semola_dialogs`.
 
+use super::project::OpenProject;
 use semola_core::ipc_error::IpcError;
 use semola_core::{logging, Session};
 use semola_dialogs::{self as dialog, Guard, Prompt, SaveChoice, SavePrompt};
@@ -37,11 +38,15 @@ pub async fn pick_save_file<R: Runtime>(
 pub async fn pick_folder<R: Runtime>(
     window: WebviewWindow<R>,
     state: State<'_, Session>,
+    open: State<'_, OpenProject>,
     title: Option<String>,
 ) -> Result<Option<String>, IpcError> {
     let Some(root) = dialog::pick_folder(&window, &state.scope, title)? else {
         return Ok(None);
     };
+    let path = root.display().to_string();
+    open.change(&state.data_dir.path, |project| project.add_folder(&path));
+    open.note_folders(&state.data_dir.path, std::slice::from_ref(&path));
     logging::log_event(
         "explorer.root",
         serde_json::json!({"action": "add", "path": root.display().to_string(), "source": "dialog"}),

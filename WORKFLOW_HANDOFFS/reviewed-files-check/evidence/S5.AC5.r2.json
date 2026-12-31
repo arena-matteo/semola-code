@@ -1,0 +1,20 @@
+{
+  "schema": 1,
+  "task_id": "reviewed-files-check",
+  "plan_path": "WORKFLOW_HANDOFFS/reviewed-files-check/plan.r1.approved.json",
+  "plan_sha256": "60b5d64394e6bfe1d1d8ddafbf65af45c0ed5dcf6f4557acd88722b39d1033eb",
+  "step_id": "S5",
+  "criterion_ref": "AC5",
+  "command": "git fetch -q origin && .venv/bin/python scripts/ci/check_reviewed_files.py origin/env/dev && test \"$(gh run list --branch chore/reviewed-files-check --workflow CI --event pull_request --limit 1 --json headSha,conclusion --jq '.[0].headSha + \" \" + .[0].conclusion')\" = \"$(git rev-parse HEAD) success\"",
+  "cwd": ".",
+  "started_at": "2026-12-23T11:52:10Z",
+  "duration_seconds": 0.915,
+  "exit_code": 2,
+  "timed_out": false,
+  "output_tail": "BLOCKED: uncommitted files: WORKFLOW_HANDOFFS/reviewed-files-check/evidence/S5.AC5.r1.json\n",
+  "output_sha256": "87cd4614a6d114cfba1f80bc050e897330867d50001bd70165575757837980cd",
+  "match": {
+    "exit_code": 0
+  },
+  "match_result": false
+}

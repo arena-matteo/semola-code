@@ -1,0 +1,13 @@
+Owner's check of T73 (plan r1, step S5), debug build on macOS, 2026-12-31.
+
+First pass, code of commit 541b071, 8 points (empty explorer and its buttons; window moved and resized; window
+maximized and restored; the two icons in a light and a dark theme; terminals with name and folder; panel hidden;
+epoch converter filled; epoch converter cleared): "sembra funzionare tutto", with three requests:
+- the file .DS_Store must not be seen in the explorer;
+- in the empty explorer, no "Add Folder" and no "Open Workspace";
+- the other actions, which are fine, also in the Welcome tab when the app opens.
+All three done in 6b4f58d.
+
+Then: "aggiungi anche che pure in properties ho la possibilita di selezionare da menu a tendina un theme e non solo
+con cmd+shift+p" (Settings, Appearance, Color theme: a list in place of the text field). Done in the commit that adds
+this line. On the proposal to merge PR #96 once the review and the CI are clean: "ok, procedi come consigliato".

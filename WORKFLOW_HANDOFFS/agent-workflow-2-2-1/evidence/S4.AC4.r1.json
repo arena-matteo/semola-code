@@ -1,0 +1,20 @@
+{
+  "schema": 1,
+  "task_id": "agent-workflow-2-2-1",
+  "plan_path": "WORKFLOW_HANDOFFS/agent-workflow-2-2-1/plan.r1.approved.json",
+  "plan_sha256": "5b40ed749aafe6e3dd331a821b53cb06a782ddc5ece1e988a6eb5ac69c757488",
+  "step_id": "S4",
+  "criterion_ref": "AC4",
+  "command": "test \"$(gh run list --branch chore/agent-workflow-2-2-1 --workflow CI --limit 1 --json headSha,conclusion --jq '.[0].headSha + \" \" + .[0].conclusion')\" = \"$(git rev-parse HEAD) success\"",
+  "cwd": ".",
+  "started_at": "2026-12-23T10:10:12Z",
+  "duration_seconds": 1.12,
+  "exit_code": 0,
+  "timed_out": false,
+  "output_tail": "",
+  "output_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "match": {
+    "exit_code": 0
+  },
+  "match_result": true
+}

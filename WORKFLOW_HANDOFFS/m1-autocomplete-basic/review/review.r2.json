@@ -1,0 +1,218 @@
+{
+  "record_version": "1.1",
+  "task_id": "m1-autocomplete-basic",
+  "round": 2,
+  "created_at": "2026-12-30T14:47:35Z",
+  "plan": {
+    "path": "WORKFLOW_HANDOFFS/m1-autocomplete-basic/plan.r1.approved.json",
+    "from_revision": 1
+  },
+  "reviewer": {
+    "kind": "tool",
+    "name": "/code-review high with the round files as explicit targets (Claude Code skill, forked context apart from the session that wrote the work)"
+  },
+  "compared": "The files listed, whole, and their difference from 4ea5f85 (the corrections of F1-F16)",
+  "limits": [
+    "The app was not run by the reviewer; both findings were reproduced in a mounted editor."
+  ],
+  "files": [
+    {
+      "path": "README.md",
+      "sha256": "33b6739e4ac58ec0f038f3e0cbd44c3ec989876c6b702e3c5fa6f0a8013fb61e"
+    },
+    {
+      "path": "scripts/languages/keywords-extra.json",
+      "sha256": "8517fa68370d1155b270925ccb558d464525f116dcccb87adebd4123f92d18e1"
+    },
+    {
+      "path": "src/app/completion-workbench.test.ts",
+      "sha256": "a8d3977b2403c49f777c2468ebf4b9d05867e766a59b46de30776d87de206266"
+    },
+    {
+      "path": "src/lib/editor/CodeEditor.svelte",
+      "sha256": "aa596d26befb133b4fd99613576a98b73d5a57f2b6f1e7a0dfcd307b975b5115"
+    },
+    {
+      "path": "src/lib/editor/completion-sources.ts",
+      "sha256": "682b7196a9f9ed58197201410644caff13cd0ea08e92b348f82c11eb996b329b"
+    },
+    {
+      "path": "src/lib/editor/completion.test.ts",
+      "sha256": "b8490b7270693ae7e224e9becbffeddd5219104d3727edeac2dd161519b9be80"
+    },
+    {
+      "path": "src/lib/editor/completion.ts",
+      "sha256": "5503c52e7703c3d14b420bb6a89b6ffdf4a67a75059867172f57bdc3c6053f87"
+    },
+    {
+      "path": "src/lib/editor/keywords.test.ts",
+      "sha256": "f1aab16f9761902b793d389a47b7dcbff93972d4e2cb8a85ff0a427c2718bc55"
+    }
+  ],
+  "excluded": [],
+  "findings": [
+    {
+      "id": "F1",
+      "severity": "important",
+      "origin": "pre-existing",
+      "status": "fixed",
+      "path": "src/lib/editor/completion-sources.ts",
+      "summary": "Typing on a line with a long unbroken run of letters or digits freezes the editor for seconds: the expression that looks for the previous word is quadratic (SonarQube S8786 names the same two).",
+      "check": "src/lib/editor/completion.test.ts: F1: a long unbroken run"
+    },
+    {
+      "id": "F2",
+      "severity": "important",
+      "origin": "pre-existing",
+      "status": "fixed",
+      "path": "src/lib/editor/completion-sources.ts",
+      "summary": "Enter after a finished keyword writes another word instead of a new line: `do` gives `done`, `pass` gives `password`.",
+      "check": "src/lib/editor/completion.test.ts: F2: Enter after a finished keyword"
+    },
+    {
+      "id": "F3",
+      "severity": "important",
+      "origin": "pre-existing",
+      "status": "fixed",
+      "path": "scripts/languages/keywords.mjs",
+      "summary": "Lua, Protobuf and Tcl are taken for languages that ignore case: `player` is hidden by `Player`, and `END` is offered in Lua.",
+      "check": "src/lib/editor/completion.test.ts: F3: tells Player from player"
+    },
+    {
+      "id": "F4",
+      "severity": "important",
+      "origin": "pre-existing",
+      "status": "fixed",
+      "path": "src/lib/editor/completion-sources.ts",
+      "summary": "The list opens by itself inside strings without a closing quote yet in JSON, Java and CSS, and in the heredocs of PHP.",
+      "check": "src/lib/editor/completion.test.ts: F4: stays out of a string"
+    },
+    {
+      "id": "F5",
+      "severity": "important",
+      "origin": "pre-existing",
+      "status": "fixed",
+      "path": "src/lib/editor/completion-sources.ts",
+      "summary": "Accepting a JSON key in the middle of an existing key breaks the document.",
+      "check": "src/lib/editor/completion.test.ts: F5: a JSON key takes the place"
+    },
+    {
+      "id": "F6",
+      "severity": "important",
+      "origin": "pre-existing",
+      "status": "fixed",
+      "path": "src/lib/editor/completion-sources.ts",
+      "summary": "Accepting a CSS property that already has its value writes a second colon.",
+      "check": "src/lib/editor/completion.test.ts: F6: writes no second colon"
+    },
+    {
+      "id": "F7",
+      "severity": "important",
+      "origin": "pre-existing",
+      "status": "fixed",
+      "path": "src/lib/editor/completion-sources.ts",
+      "summary": "One Esc closes both the list and the find box.",
+      "check": "src/app/completion-workbench.test.ts: F7: Escape"
+    },
+    {
+      "id": "F8",
+      "severity": "important",
+      "origin": "pre-existing",
+      "status": "fixed",
+      "path": "src/lib/editor/completion-sources.ts",
+      "summary": "In XML the tags are offered inside comments and CDATA.",
+      "check": "src/lib/editor/completion.test.ts: F8: offers no tag in the comments"
+    },
+    {
+      "id": "F9",
+      "severity": "important",
+      "origin": "pre-existing",
+      "status": "fixed",
+      "path": "src/lib/editor/completion-sources.ts",
+      "summary": "In the style attribute of HTML the names of tags are offered, not CSS.",
+      "check": "src/lib/editor/completion.test.ts: F9: offers CSS, not tags"
+    },
+    {
+      "id": "F10",
+      "severity": "important",
+      "origin": "pre-existing",
+      "status": "fixed",
+      "path": "src/lib/editor/completion-sources.ts",
+      "summary": "The list opens by itself in the text of JSX elements and of XML documents.",
+      "check": "src/lib/editor/completion.test.ts: F10: stays quiet in the text"
+    },
+    {
+      "id": "F11",
+      "severity": "important",
+      "origin": "pre-existing",
+      "status": "fixed",
+      "path": "src/lib/editor/completion-sources.ts",
+      "summary": "A choice made with the arrows is lost when one more letter is typed.",
+      "check": "src/lib/editor/completion.test.ts: F11: a choice made with the arrows"
+    },
+    {
+      "id": "F12",
+      "severity": "important",
+      "origin": "pre-existing",
+      "status": "fixed",
+      "path": "src/lib/editor/CodeEditor.svelte",
+      "summary": "A list left open when the tab changes from the keyboard is open again on return, and Enter accepts it.",
+      "check": "src/app/completion-workbench.test.ts: F12: a list left open"
+    },
+    {
+      "id": "F13",
+      "severity": "important",
+      "origin": "pre-existing",
+      "status": "fixed",
+      "path": "src/lib/editor/completion.ts",
+      "summary": "The suggestions of the previous language stay when it loads slower than the next one; the colors have the same weakness.",
+      "check": "src/app/completion-workbench.test.ts: F13: the last language wins"
+    },
+    {
+      "id": "F14",
+      "severity": "important",
+      "origin": "pre-existing",
+      "status": "fixed",
+      "path": "src/lib/editor/completion-sources.ts",
+      "summary": "Learned words beyond the first 50 for two letters are never offered.",
+      "check": "src/lib/editor/completion.test.ts: F14: every learned word"
+    },
+    {
+      "id": "F15",
+      "severity": "important",
+      "origin": "pre-existing",
+      "status": "fixed",
+      "path": "src/lib/editor/completion-sources.ts",
+      "summary": "In a file with many different words, those next to the cursor are not offered.",
+      "check": "src/lib/editor/completion.test.ts: F15: prefers the words near"
+    },
+    {
+      "id": "F16",
+      "severity": "important",
+      "origin": "pre-existing",
+      "status": "fixed",
+      "path": "src/lib/editor/completion-sources.ts",
+      "summary": "On a very long line every request reads it from its start, not only its reach.",
+      "check": "src/lib/editor/completion.test.ts: F16: reads no more than its reach"
+    },
+    {
+      "id": "F17",
+      "severity": "important",
+      "origin": "correction",
+      "from": "F5",
+      "path": "src/lib/editor/completion-sources.ts",
+      "status": "open",
+      "summary": "Accepting a JSON key typed before another key on the same line deletes the text between them and breaks the document."
+    },
+    {
+      "id": "F18",
+      "severity": "important",
+      "origin": "correction",
+      "from": "F3",
+      "path": "src/lib/editor/completion-sources.ts",
+      "status": "open",
+      "summary": "In SQL, Pascal and the other languages that ignore case, Enter after a finished name writes it in the case of another place of the file instead of a new line."
+    }
+  ],
+  "acceptance": null
+}

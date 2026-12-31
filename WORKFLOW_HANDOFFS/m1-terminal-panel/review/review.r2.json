@@ -1,0 +1,45 @@
+{
+  "record_version": "1.1",
+  "task_id": "m1-terminal-panel",
+  "round": 2,
+  "created_at": "2026-12-23T14:48:17Z",
+  "plan": {
+    "path": "WORKFLOW_HANDOFFS/m1-terminal-panel/plan.r7.approved.json",
+    "from_revision": 7
+  },
+  "reviewer": {
+    "kind": "tool",
+    "name": "/code-review high (Claude Code), run apart from the session that wrote the work"
+  },
+  "compared": "The three files listed, whole, and their difference from 202c930 (the correction of F1)",
+  "limits": [
+    "The reviewer ran no check on Windows; the CI of the pull request does"
+  ],
+  "files": [
+    {
+      "path": "CHANGELOG.md",
+      "sha256": "b6d96a29b2aa2e36fd884f62dde4ce4973b58c8685d9bfe6fefa8804f5620561"
+    },
+    {
+      "path": "src/lib/terminal/session.test.ts",
+      "sha256": "ef6d46b6b45bcb742237734183ce56cf63c686f3654e953f1409dc9000b3cf6b"
+    },
+    {
+      "path": "src/lib/terminal/session.ts",
+      "sha256": "55c6c9ab27f72fb7e9811a4e133eb4264837f2fa3b460731ddebf6662542448b"
+    }
+  ],
+  "excluded": [],
+  "findings": [
+    {
+      "id": "F1",
+      "severity": "important",
+      "origin": "pre-existing",
+      "status": "fixed",
+      "path": "src/lib/terminal/session.ts",
+      "summary": "A new shell can receive xterm's answers to questions asked by the shell that ended: they arrive after its end, the first one starts a new shell as a key would, and the next ones are kept and sent to it as typed input.",
+      "check": "src/lib/terminal/session.test.ts: keeps the answers to an ended shell from starting the next one or reaching it"
+    }
+  ],
+  "acceptance": null
+}

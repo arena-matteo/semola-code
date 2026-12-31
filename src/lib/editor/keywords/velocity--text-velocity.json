@@ -1,0 +1,19 @@
+{
+  "ignoreCase": false,
+  "words": [
+    "break",
+    "define",
+    "else",
+    "elseif",
+    "end",
+    "evaluate",
+    "foreach",
+    "if",
+    "include",
+    "macro",
+    "parse",
+    "set",
+    "stop",
+    "velocityCount"
+  ]
+}

@@ -105,6 +105,8 @@ Roles are declared on the added steps in `replan[].role`:
 
 Every added step carries criteria (`CRn`, `REGn`) so the existing validator's coverage rule still holds.
 
+A change plan is at least MEDIUM risk, so it has a review step by default (`skills/independent-review/SKILL.md`): an added step with the role `change`, after the other `change` steps and before `verify` and `post`, so that its corrections are re-verified too. It uses the review folder of the task: list `WORKFLOW_HANDOFFS/<slug>/review` in `impact.expected_collateral`. A small isolated change may leave it out with a reason in `payload.summary`.
+
 ### C6 Certificate
 
 Executor, after the `post` step passes, from the workspace root:

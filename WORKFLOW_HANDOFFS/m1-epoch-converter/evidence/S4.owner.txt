@@ -1,0 +1,28 @@
+Owner's check of m1-epoch-converter in the debug build (npm run tauri dev), 2026-12-21, Linux (KDE).
+
+Round 1, the twelve points of THINK "Owner's check" (owner's words):
+"tutto funziona, si pero` dobbiamo aggiustare i layout ... Inoltre messaggio d'errore in rosso.
+Oltre al fatto di rendere il tutto in generale piu` legginile. La sezione ok, il funzionamento
+anche. I temi pure, tasti per copiare testati e funzionano oltre ai temi e il cambiamento
+chiaro/scuro. Oltre al layout studia un modo per rendere graficamente, anche attraverso
+l'utilizzo di colori, piu leggibili le date e i valori."
+- Points 1-11 (icon and command, detection of 10/13/16/19 digits, negative value, unit selector,
+  wrong input, zones, summer time in Rome, reverse, copy, live now and pause, languages): ok.
+- Point 12 (light and dark themes): ok.
+- Asked corrections: (a) layout: the unit drop-down overlapped the date field, dates wrapped in
+  the middle; (b) error message in red; (c) more readable overall, with colors for dates and values.
+
+Corrections made in S4 (with tests):
+- Cards for the three sections, columns that stack when the panel is narrow, the unit drop-down
+  in its own place, values on one line, larger value text.
+- Error note and the field's border in red (palette's "invalid" color made readable on the panel).
+- Values split in colored parts (src/lib/epoch/parts.ts): date, time, fraction, zone, day name;
+  numbers in the palette's number color, spaced in groups of three (spacing only, copy unchanged);
+  colors from the syntax palette made readable on the panel background (lib/ui/file-colors.ts),
+  following theme and palette changes.
+
+Round 2, after the corrections: layout (wide and narrow panel), colors of dates and numbers in
+light and dark themes, error in red. Owner's answer: "tutto ok".
+
+The log of the session shows epoch.open, layout.panelTab and epoch.convert {direction, unit}
+events only, no values.

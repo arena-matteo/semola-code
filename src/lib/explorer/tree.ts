@@ -87,6 +87,7 @@ export interface ExplorerWorkspace extends Readable<{
   file: string | null;
   folders: readonly unknown[];
   error: string | null;
+  opening?: boolean;
 }> {
   dismissError(): void;
 }
@@ -95,6 +96,9 @@ export function isInside(path: string, folder: string): boolean {
   if (path === folder) return true;
   return path.startsWith(`${folder}/`) || path.startsWith(`${folder}\\`);
 }
+
+/** The file the Finder leaves in the folders it shows: nothing of the user's, never listed. */
+const isLitter = (entry?: DirEntry) => entry?.kind === "file" && entry.name === ".DS_Store";
 
 export function createExplorerTree(
   listDir: (path: string) => Promise<Listing> = ipcListDir,
@@ -223,7 +227,7 @@ export function createExplorerTree(
       });
       if (expandable && node.expanded && node.children) {
         const visible = node.children.filter(
-          (c) => showHidden || !(s.nodes.get(c)?.entry.hidden ?? false),
+          (c) => !isLitter(s.nodes.get(c)?.entry) && (showHidden || !s.nodes.get(c)?.entry.hidden),
         );
         visible.forEach((child, i) => visit(child, depth + 1, false, i + 1, visible.length));
       }
@@ -252,7 +256,8 @@ export function createExplorerTree(
             hidden: false,
           };
           if (old && s.roots.includes(folder.path) && folder.exists) {
-            restore(nodes, folder.path, { ...old, entry }, s.nodes);
+            // It may have been missing: a drive connected again.
+            restore(nodes, folder.path, { ...old, entry, missing: false }, s.nodes);
           } else {
             nodes.set(folder.path, {
               entry,

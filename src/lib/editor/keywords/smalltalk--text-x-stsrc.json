@@ -1,0 +1,21 @@
+{
+  "ignoreCase": false,
+  "words": [
+    "category",
+    "classVariableNames",
+    "false",
+    "ifFalse",
+    "ifTrue",
+    "instanceVariableNames",
+    "nil",
+    "self",
+    "subclass",
+    "super",
+    "thisContext",
+    "timesRepeat",
+    "true",
+    "whileFalse",
+    "whileTrue",
+    "yourself"
+  ]
+}

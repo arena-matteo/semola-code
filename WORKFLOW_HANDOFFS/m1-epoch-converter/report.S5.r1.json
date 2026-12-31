@@ -1,0 +1,185 @@
+{
+  "schema_version": "2.0",
+  "task_id": "m1-epoch-converter",
+  "handoff_id": "m1-epoch-converter.report.S5.r1",
+  "revision": 1,
+  "created_at": "2026-12-21T20:57:26Z",
+  "stage": "report",
+  "producer": "Executor",
+  "consumer": "User",
+  "predecessor": {
+    "path": "WORKFLOW_HANDOFFS/m1-epoch-converter/plan.r1.approved.json",
+    "handoff_id": "m1-epoch-converter.plan.r1.approved",
+    "revision": 1,
+    "sha256": "b0a67fa456202e457720c33bee826f598d6076a52cbc9c8fb2edcdafb1a06dd6"
+  },
+  "intent": {
+    "objective": "An Epoch tab in the bottom panel converts s, ms, µs and ns since 1970 to dates in a chosen time zone and back, with unit detection, a live \"now\" and copy buttons; it is also the first trial of the independent review of method 2.1.0.",
+    "task_class": "substantial"
+  },
+  "scope": {
+    "allowed_paths": [
+      "src",
+      "docs/architecture/layers.json",
+      "README.md",
+      "CHANGELOG.md",
+      "docs/ARCHITECTURE.md",
+      "docs/FEATURES.md",
+      "docs/ROADMAP.md",
+      "WORKFLOW_HANDOFFS/m1-epoch-converter"
+    ],
+    "exclusions": [
+      "Convert selection as epoch (T55 m2-epoch-selection)",
+      "Any back-end, IPC contract, file write or dependency change",
+      "Saving the chosen zone or unit across restarts",
+      "Promotion to main"
+    ],
+    "constraints": [
+      "BigInt nanoseconds; no Temporal; Intl.supportedValuesOf only behind feature detection",
+      "Values never logged",
+      "IT and EN strings (parity test), reference catalogs updated",
+      "Existing tests stay unchanged, except the reference catalogs and the panel tabs",
+      "Verification commands are single exact commands",
+      "Every edited file must be inside the current step's paths",
+      "Merge only after green CI on the three systems, the owner's check and the review",
+      "No-reply identity only"
+    ]
+  },
+  "context": {
+    "facts": [],
+    "assumptions": [],
+    "blocking_unknowns": []
+  },
+  "artifacts": [
+    {
+      "id": "PLAN",
+      "path": "WORKFLOW_HANDOFFS/m1-epoch-converter/plan.r1.approved.json",
+      "purpose": "Approved plan executed by this report",
+      "sha256": "b0a67fa456202e457720c33bee826f598d6076a52cbc9c8fb2edcdafb1a06dd6"
+    }
+  ],
+  "acceptance_criteria": [
+    {
+      "id": "AC1",
+      "condition": "THINK 1-5, 11: the model converts, detects and formats as decided, with the table tests; lib/epoch is a feature module.",
+      "verification": {
+        "kind": "command",
+        "instruction": "npm run verify",
+        "expected_result": "exit 0",
+        "match": {
+          "exit_code": 0
+        }
+      }
+    },
+    {
+      "id": "AC2",
+      "condition": "THINK 6-10: the Epoch tab, the command, the zone list, live now, copy, log events and strings.",
+      "verification": {
+        "kind": "command",
+        "instruction": "npm run verify",
+        "expected_result": "exit 0",
+        "match": {
+          "exit_code": 0
+        }
+      }
+    },
+    {
+      "id": "AC3",
+      "condition": "THINK 11: end-to-end test in the workbench; README, CHANGELOG, ARCHITECTURE, FEATURES and ROADMAP updated.",
+      "verification": {
+        "kind": "command",
+        "instruction": "npm run verify",
+        "expected_result": "exit 0",
+        "match": {
+          "exit_code": 0
+        }
+      }
+    },
+    {
+      "id": "AC4",
+      "condition": "THINK \"Owner's check\": every point answered by the owner and recorded in evidence/S4.owner.txt; what the owner asks to correct is corrected.",
+      "verification": {
+        "kind": "command",
+        "instruction": "npm run verify",
+        "expected_result": "exit 0",
+        "match": {
+          "exit_code": 0
+        }
+      }
+    },
+    {
+      "id": "AC5",
+      "condition": "THINK 12: the independent review is recorded and passes; important findings fixed or rejected with a reason.",
+      "verification": {
+        "kind": "command",
+        "instruction": ".venv/bin/python skills/independent-review/check_review.py check m1-epoch-converter",
+        "expected_result": "REVIEW: PASS",
+        "match": {
+          "exit_code": 0,
+          "regex": "REVIEW: PASS"
+        }
+      }
+    },
+    {
+      "id": "AC6",
+      "condition": "PR into env/dev, CI green on the three systems on the last commit, review closed after the last report, squash-merge.",
+      "verification": {
+        "kind": "command",
+        "instruction": "gh run list --branch feat/m1-epoch-converter --workflow CI --limit 1 --json conclusion --jq .[0].conclusion",
+        "expected_result": "success",
+        "match": {
+          "exit_code": 0,
+          "regex": "^success"
+        }
+      }
+    }
+  ],
+  "approval": {
+    "status": "pending",
+    "evidence": null
+  },
+  "payload": {
+    "plan_ref": "PLAN",
+    "step_id": "S5",
+    "status": "BLOCKED",
+    "correction_cycles": 5,
+    "changed_paths": [
+      "WORKFLOW_HANDOFFS/m1-epoch-converter/evidence/S5.AC5.r1.json",
+      "WORKFLOW_HANDOFFS/m1-epoch-converter/review/review.r1.json",
+      "WORKFLOW_HANDOFFS/m1-epoch-converter/review/review.r10.json",
+      "WORKFLOW_HANDOFFS/m1-epoch-converter/review/review.r2.json",
+      "WORKFLOW_HANDOFFS/m1-epoch-converter/review/review.r3.json",
+      "WORKFLOW_HANDOFFS/m1-epoch-converter/review/review.r4.json",
+      "WORKFLOW_HANDOFFS/m1-epoch-converter/review/review.r5.json",
+      "WORKFLOW_HANDOFFS/m1-epoch-converter/review/review.r6.json",
+      "WORKFLOW_HANDOFFS/m1-epoch-converter/review/review.r7.json",
+      "WORKFLOW_HANDOFFS/m1-epoch-converter/review/review.r8.json",
+      "WORKFLOW_HANDOFFS/m1-epoch-converter/review/review.r9.json",
+      "src/app/Workbench.svelte",
+      "src/app/contributions/reference/en.json",
+      "src/app/contributions/reference/it.json",
+      "src/app/epoch-workbench.test.ts",
+      "src/lib/epoch/EpochView.svelte",
+      "src/lib/epoch/contributions/locales/en.json",
+      "src/lib/epoch/contributions/locales/it.json",
+      "src/lib/epoch/epoch-view.svelte.test.ts",
+      "src/lib/epoch/epoch.test.ts",
+      "src/lib/epoch/epoch.ts",
+      "src/lib/epoch/parts.ts",
+      "src/lib/epoch/state.svelte.ts"
+    ],
+    "results": [
+      {
+        "criterion_ref": "AC5",
+        "status": "FAIL",
+        "evidence": "exit_code=1; output_sha256=01602fd918b4d9edd5e2df41f2854b0ab28076b0d6a49f03620d781faefd1636",
+        "evidence_ref": {
+          "path": "WORKFLOW_HANDOFFS/m1-epoch-converter/evidence/S5.AC5.r1.json",
+          "sha256": "9b8671c1c854e702e1c9d6d7d4a90f423456bbff1fffea5a60044cd61eab1fa2"
+        }
+      }
+    ],
+    "next_step": null
+  },
+  "next_action": "Human reviews the report; the next step starts only on an explicit go-ahead."
+}

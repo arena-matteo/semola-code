@@ -1,0 +1,20 @@
+{
+  "ignoreCase": false,
+  "words": [
+    "alias",
+    "as",
+    "case",
+    "else",
+    "exposing",
+    "if",
+    "import",
+    "in",
+    "let",
+    "module",
+    "of",
+    "port",
+    "then",
+    "type",
+    "where"
+  ]
+}

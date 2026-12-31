@@ -1,0 +1,138 @@
+{
+  "record_version": "1.1",
+  "task_id": "m1-autocomplete-basic",
+  "round": 8,
+  "created_at": "2026-12-30T17:07:47Z",
+  "plan": {
+    "path": "WORKFLOW_HANDOFFS/m1-autocomplete-basic/plan.r1.approved.json",
+    "from_revision": 1
+  },
+  "reviewer": {
+    "kind": "tool",
+    "name": "/code-review high with the round files as explicit targets (Claude Code skill, forked context apart from the session that wrote the work)"
+  },
+  "compared": "The two files listed: the corrections of F48-F52, and their whole difference from 4ea5f85",
+  "limits": [
+    "The app was not run by the reviewer; the findings were reproduced by calling the sources."
+  ],
+  "files": [
+    {
+      "path": "src/lib/editor/completion-sources.ts",
+      "sha256": "94e57110764edec2f72f5e1be6b8dbb93bb7276788e63f6ca204a20519db9e65"
+    },
+    {
+      "path": "src/lib/editor/completion.test.ts",
+      "sha256": "5080f0966fbe5f5d0ba1174ad7b2f3f8c898a7218226206125340a864c5d6c32"
+    }
+  ],
+  "excluded": [],
+  "findings": [
+    {
+      "id": "F48",
+      "severity": "important",
+      "origin": "correction",
+      "from": "F46",
+      "path": "src/lib/editor/completion-sources.ts",
+      "status": "fixed",
+      "summary": "Enter after a finished variable that the CSS package does not list (a mixin parameter, a detached ruleset, `@property`, one declared in another file) writes a longer one.",
+      "check": "src/lib/editor/completion.test.ts: F43, F47-F50, F54-F57: closes on a finished variable"
+    },
+    {
+      "id": "F49",
+      "severity": "important",
+      "origin": "correction",
+      "from": "F47",
+      "path": "src/lib/editor/completion-sources.ts",
+      "status": "fixed",
+      "summary": "The same for a variable declared far after the cursor, in the part of the document not read yet.",
+      "check": "src/lib/editor/completion.test.ts: F43, F47-F50, F54-F57: closes on a finished variable"
+    },
+    {
+      "id": "F50",
+      "severity": "important",
+      "origin": "correction",
+      "from": "F41",
+      "path": "src/lib/editor/completion-sources.ts",
+      "status": "fixed",
+      "summary": "Inside the name of the variable being declared the list offers that same name, and accepting it doubles its end.",
+      "check": "src/lib/editor/completion.test.ts: F43, F47-F50, F54-F57: closes on a finished variable"
+    },
+    {
+      "id": "F51",
+      "severity": "important",
+      "origin": "correction",
+      "from": "F47",
+      "path": "src/lib/editor/completion-sources.ts",
+      "status": "fixed",
+      "summary": "While a variable is named the list closes when a longer name goes on with a letter outside ASCII.",
+      "check": "src/lib/editor/completion.test.ts: F41, F51, F53-F60: offers the variables by itself"
+    },
+    {
+      "id": "F52",
+      "severity": "important",
+      "origin": "correction",
+      "from": "F23",
+      "path": "src/lib/editor/completion-sources.ts",
+      "status": "fixed",
+      "summary": "The keys of JSON do not come for a property written before the comma that must precede it.",
+      "check": "src/lib/editor/completion.test.ts: F52: offers the keys of JSON"
+    },
+    {
+      "id": "F53",
+      "severity": "important",
+      "origin": "correction",
+      "from": "F48",
+      "path": "src/lib/editor/completion-sources.ts",
+      "status": "open",
+      "summary": "The list of CSS variables does not come after `--` or a prefix that the file has on its own, as in an HTML comment or an interpolation."
+    },
+    {
+      "id": "F54",
+      "severity": "important",
+      "origin": "correction",
+      "from": "F48",
+      "path": "src/lib/editor/completion-sources.ts",
+      "status": "open",
+      "summary": "A Less or Sass variable that the file has only with a minus before it does not count as finished: Enter writes a longer one."
+    },
+    {
+      "id": "F55",
+      "severity": "important",
+      "origin": "correction",
+      "from": "F48",
+      "path": "src/lib/editor/completion-sources.ts",
+      "status": "open",
+      "summary": "The same in a long file when the package lists no variable at all."
+    },
+    {
+      "id": "F56",
+      "severity": "important",
+      "origin": "correction",
+      "from": "F51",
+      "path": "src/lib/editor/completion-sources.ts",
+      "status": "open",
+      "summary": "The same, or the list closes, for names with an escape or a combining accent."
+    },
+    {
+      "id": "F57",
+      "severity": "important",
+      "origin": "correction",
+      "from": "F48",
+      "path": "src/lib/editor/completion-sources.ts",
+      "status": "open",
+      "summary": "The same for a Less variable that the file has only as `@{name}`."
+    }
+  ],
+  "acceptance": null,
+  "approach_change": {
+    "summary": "The variables of CSS, Less and Sass are no longer judged by the options of the package, which lists only those it read and declared in one way. The document answers both questions, with one search of the whole text: a variable is finished when the text has it anywhere else, and the one at the cursor, read on both its sides, is left out of the options unless the text has it elsewhere. No case looks at how or where it is declared. In JSON the object or list around the cursor says what goes there also when the comma is missing.",
+    "approved_by": null,
+    "findings": [
+      "F48",
+      "F49",
+      "F50",
+      "F51",
+      "F52"
+    ]
+  }
+}

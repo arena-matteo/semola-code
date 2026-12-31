@@ -4,6 +4,7 @@
 
 | Situation | Go to |
 | --- | --- |
+| I want to know what this is for and how to use it, end to end | [docs/USER_GUIDE.md](./docs/USER_GUIDE.md) |
 | I want to run my first task | [QUICKSTART.md](./QUICKSTART.md) (5 min) |
 | My project already exists (even partly built without the method) | [ADOPTION_GUIDE.md](./ADOPTION_GUIDE.md) |
 | My project uses an older version of the method | [UPGRADE_GUIDE.md](./UPGRADE_GUIDE.md) |
@@ -23,7 +24,7 @@
 | [ARCHITECTURE.md](./ARCHITECTURE.md) | Design, roles, communication contract, state, failure and change paths |
 | [OPERATIONS_GUIDE.md](./OPERATIONS_GUIDE.md) | Decision trees |
 | [INTEGRATED_FLOW_EXAMPLE.md](./INTEGRATED_FLOW_EXAMPLE.md) | Neutral end-to-end example with commands |
-| [ADOPTION_GUIDE.md](./ADOPTION_GUIDE.md), [UPGRADE_GUIDE.md](./UPGRADE_GUIDE.md) | Bring the method into a project, move an older installation to 2.0 |
+| [ADOPTION_GUIDE.md](./ADOPTION_GUIDE.md), [UPGRADE_GUIDE.md](./UPGRADE_GUIDE.md) | Bring the method into a project, move an older installation to the current version |
 | [CHANGELOG.md](./CHANGELOG.md) | Release history |
 | [project-context.example.md](./project-context.example.md) | Model of the short global context file |
 
@@ -36,6 +37,7 @@
 | Planner | [agents/planner.agent.md](./agents/planner.agent.md) | [create-plan](./skills/create-plan/SKILL.md), [approval-gate](./skills/approval-gate/SKILL.md), [orchestration-guide](./skills/orchestration-guide/SKILL.md), [envelope reference](./skills/agent-workflow/references/envelope.md), `templates/plan.template.json` |
 | Executor | [agents/executor.agent.md](./agents/executor.agent.md) | [validation reference](./skills/agent-workflow/references/validation.md), [validate-output](./skills/validate-output/SKILL.md), [tooling reference](./skills/agent-workflow/references/tooling.md) |
 | MCP Agent (optional) | [agents/mcp-agent.agent.md](./agents/mcp-agent.agent.md) | [mcp-integration instruction](./instructions/mcp-integration.instructions.md) |
+| Reviewer (tool, agent or person) | | [independent-review](./skills/independent-review/SKILL.md) |
 | Any (late change) | | [change-assurance](./skills/change-assurance/SKILL.md) |
 
 ## Skills (alphabetical)
@@ -53,6 +55,7 @@
 | [context-efficiency](./skills/context-efficiency/SKILL.md) | Techniques to reduce context |
 | [create-plan](./skills/create-plan/SKILL.md) | Decompose into atomic steps |
 | [feedback-loop](./skills/feedback-loop/SKILL.md) | Failed step: 5 cycles, outcomes R1-R6, human-approved replan |
+| [independent-review](./skills/independent-review/SKILL.md) | Review of MEDIUM and HIGH risk work before integration, with a checked record |
 | [model-selection](./skills/model-selection/SKILL.md) | Lightweight / Versatile / Powerful / Auto, per-role model preference |
 | [multi-agent-scalability](./skills/multi-agent-scalability/SKILL.md) | Opt-in parallel sub-agents |
 | [orchestration-guide](./skills/orchestration-guide/SKILL.md) | Step ordering, independence, LOW-risk batch |
@@ -63,11 +66,13 @@
 
 ## Tooling
 
-`python skills/agent-workflow/wf.py --help` lists every command; the table with who runs what is in the [tooling reference](./skills/agent-workflow/references/tooling.md). Other scripts: `validate_handoff.py` (same as `wf validate`), `certify_change.py` (change certificate), `workflow_state.py` and `audit_log.py` (optional manual logs).
+`python skills/agent-workflow/wf.py --help` lists every command; the table with who runs what is in the [tooling reference](./skills/agent-workflow/references/tooling.md). Other scripts: `validate_handoff.py` (same as `wf validate`), `certify_change.py` (change certificate), `check_review.py` (independent review), `workflow_state.py` and `audit_log.py` (optional manual logs).
 
 ```text
 wf validate <file> [--check-files] [--require-approved-plan] [--strict]    exit 0 valid | 1 invalid | 2 blocked
 python skills/change-assurance/certify_change.py <change-record.rN.json> [--root DIR] [--task-dir DIR] [--write]   exit 0 certified | 1 not certified | 2 blocked
+python skills/independent-review/check_review.py start|check|close <slug> [--dir DIR] [--root DIR]   exit 0 passed | 1 failed | 2 blocked
+python skills/independent-review/check_review.py pending [<slug>]   exit 0 none | 1 deferred or unsettled findings to fix before a promotion | 2 blocked: do not promote either
 wf selftest [--quick]                                                       unit tests + documentation checks
 ```
 

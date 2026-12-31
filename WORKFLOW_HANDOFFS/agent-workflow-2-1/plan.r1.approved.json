@@ -1,0 +1,223 @@
+{
+  "schema_version": "2.0",
+  "task_id": "agent-workflow-2-1",
+  "handoff_id": "agent-workflow-2-1.plan.r1.approved",
+  "revision": 1,
+  "created_at": "2026-12-18T10:47:04Z",
+  "stage": "plan",
+  "producer": "Planner",
+  "consumer": "Executor",
+  "predecessor": null,
+  "intent": {
+    "objective": "Upgrade the agent-workflow method of this project from 2.0.0 to 2.1.0 and record its stricter review rule, without changing the app.",
+    "task_class": "substantial"
+  },
+  "scope": {
+    "allowed_paths": [
+      "agents",
+      "skills",
+      ".agent-workflow",
+      "project-context.md",
+      "CONTRIBUTING.md",
+      "WORKFLOW_HANDOFFS/agent-workflow-2-1"
+    ],
+    "exclusions": [
+      "Any code, test, build or CI change of the app",
+      "The protected paths .githooks/ and instructions/",
+      "Task records of other tasks",
+      "Promotion to main"
+    ],
+    "constraints": [
+      "Only the owner runs wf upgrade --apply",
+      "Installed files are never edited by hand",
+      "Merge only after the required checks are green",
+      "No-reply identity only"
+    ]
+  },
+  "context": {
+    "facts": [
+      {
+        "id": "F1",
+        "statement": "The dry run adds 4 files and replaces 10, with no conflict; task records are untouched.",
+        "source_ref": "A1",
+        "locator": "Evidence"
+      }
+    ],
+    "assumptions": [],
+    "blocking_unknowns": []
+  },
+  "artifacts": [
+    {
+      "id": "A1",
+      "path": "WORKFLOW_HANDOFFS/agent-workflow-2-1/THINK.r1.md",
+      "purpose": "Request, evidence and decisions"
+    }
+  ],
+  "acceptance_criteria": [
+    {
+      "id": "AC1",
+      "condition": "THINK 1: method 2.1.0 is installed, its selftest passes and every installed file equals the template.",
+      "verification": {
+        "kind": "command",
+        "instruction": "python3 skills/agent-workflow/wf.py selftest",
+        "expected_result": "exit 0, \"selftest: OK\"",
+        "match": {
+          "exit_code": 0,
+          "regex": "selftest: OK"
+        }
+      }
+    },
+    {
+      "id": "AC2",
+      "condition": "THINK 2-3: project-context.md and CONTRIBUTING.md state the stricter rule and the record.",
+      "verification": {
+        "kind": "command",
+        "instruction": "python3 -c \"import pathlib,sys; sys.exit(0 if all('check_review.py' in pathlib.Path(f).read_text(encoding='utf-8') for f in ('project-context.md','CONTRIBUTING.md')) and '**2.1.0**' in pathlib.Path('project-context.md').read_text(encoding='utf-8') else 1)\"",
+        "expected_result": "exit 0",
+        "match": {
+          "exit_code": 0
+        }
+      }
+    },
+    {
+      "id": "AC3",
+      "condition": "THINK 4: the work is reviewed and recorded; important findings settled.",
+      "verification": {
+        "kind": "command",
+        "instruction": "python3 skills/independent-review/check_review.py check agent-workflow-2-1",
+        "expected_result": "REVIEW: PASS",
+        "match": {
+          "exit_code": 0,
+          "regex": "REVIEW: PASS"
+        }
+      }
+    },
+    {
+      "id": "AC4",
+      "condition": "PR into env/dev with the required checks green on the last commit; squash-merge.",
+      "verification": {
+        "kind": "command",
+        "instruction": "gh run list --branch chore/agent-workflow-2-1 --workflow CI --limit 1",
+        "expected_result": "the latest run is listed",
+        "match": {
+          "exit_code": 0
+        }
+      }
+    }
+  ],
+  "approval": {
+    "status": "approved",
+    "evidence": {
+      "source_ref": "wf approve WORKFLOW_HANDOFFS/agent-workflow-2-1/plan.r1.json",
+      "statement": "Approvo l aggiornamento del metodo alla 2.1.0 in semola-code: ho letto che il rischio e alto perche tocca piu di 10 file e le cartelle protette agents e skills, e che si annulla con wf rollback o con il revert",
+      "approved_revision": 1,
+      "approved_sha256": "856865644a601bb34558f7bf7ffab11a2d356d72cddd958f9a13146214df4fde",
+      "approved_by": "semola",
+      "approved_at": "2026-12-18T10:47:04Z"
+    }
+  },
+  "payload": {
+    "summary": "Upgrade of the method to 2.1.0: the owner runs wf upgrade --apply; then the project rule, the review recorded with the new checker, CI and squash-merge into env/dev. Risk HIGH (more than 10 files, protected paths agents/ and skills/). Rollback: wf rollback --apply before the commit, revert of the squash commit afterwards.",
+    "decision_record": "A1",
+    "risk": {
+      "level": "HIGH",
+      "triggers": [
+        "More than 10 files",
+        "Protected paths agents/ and skills/"
+      ]
+    },
+    "steps": [
+      {
+        "id": "S1",
+        "action": "THINK 1: the owner runs wf upgrade --apply from the template; doctor, selftest, comparison with the template.",
+        "paths": [
+          "agents",
+          "skills",
+          ".agent-workflow"
+        ],
+        "depends_on": [],
+        "acceptance_refs": [
+          "AC1"
+        ],
+        "verification": {
+          "kind": "command",
+          "instruction": "python3 skills/agent-workflow/wf.py selftest",
+          "expected_result": "exit 0, \"selftest: OK\"",
+          "match": {
+            "exit_code": 0,
+            "regex": "selftest: OK"
+          }
+        }
+      },
+      {
+        "id": "S2",
+        "action": "THINK 2-3: the review rule in project-context.md and rule 7 of CONTRIBUTING.md.",
+        "paths": [
+          "project-context.md",
+          "CONTRIBUTING.md"
+        ],
+        "depends_on": [
+          "S1"
+        ],
+        "acceptance_refs": [
+          "AC2"
+        ],
+        "verification": {
+          "kind": "command",
+          "instruction": "python3 -c \"import pathlib,sys; sys.exit(0 if all('check_review.py' in pathlib.Path(f).read_text(encoding='utf-8') for f in ('project-context.md','CONTRIBUTING.md')) and '**2.1.0**' in pathlib.Path('project-context.md').read_text(encoding='utf-8') else 1)\"",
+          "expected_result": "exit 0",
+          "match": {
+            "exit_code": 0
+          }
+        }
+      },
+      {
+        "id": "S3",
+        "action": "THINK 4: independent review recorded in review/, and its corrections.",
+        "paths": [
+          "project-context.md",
+          "CONTRIBUTING.md",
+          "WORKFLOW_HANDOFFS/agent-workflow-2-1/review"
+        ],
+        "depends_on": [
+          "S2"
+        ],
+        "acceptance_refs": [
+          "AC3"
+        ],
+        "verification": {
+          "kind": "command",
+          "instruction": "python3 skills/independent-review/check_review.py check agent-workflow-2-1",
+          "expected_result": "REVIEW: PASS",
+          "match": {
+            "exit_code": 0,
+            "regex": "REVIEW: PASS"
+          }
+        }
+      },
+      {
+        "id": "S4",
+        "action": "PR into env/dev, required checks, squash-merge; the review is closed after the report of this step and before the merge.",
+        "paths": [
+          "WORKFLOW_HANDOFFS/agent-workflow-2-1/evidence",
+          "WORKFLOW_HANDOFFS/agent-workflow-2-1/review"
+        ],
+        "depends_on": [
+          "S3"
+        ],
+        "acceptance_refs": [
+          "AC4"
+        ],
+        "verification": {
+          "kind": "command",
+          "instruction": "gh run list --branch chore/agent-workflow-2-1 --workflow CI --limit 1",
+          "expected_result": "the latest run is listed",
+          "match": {
+            "exit_code": 0
+          }
+        }
+      }
+    ]
+  },
+  "next_action": "Human reviews the exact revision and approves it with `wf approve`."
+}

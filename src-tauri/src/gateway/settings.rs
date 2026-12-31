@@ -1,4 +1,6 @@
-//! Settings files (`read_settings`, `write_settings`), the user's themes (`list_user_themes`) and
+//! Settings files (`read_settings`, `write_settings`), what is remembered of each workspace
+//! (`read_workspace_state`, `write_workspace_state`) and of the last use of the app
+//! (`read_session`, `write_session`), the user's themes (`list_user_themes`) and
 //! syntax palettes (`list_syntax_palettes`, `write_syntax_palette`, `delete_syntax_palette`).
 
 use semola_core::ipc_error::IpcError;
@@ -47,6 +49,71 @@ pub fn write_settings(
         &file,
         result.as_ref().map(|_| &json),
     );
+    result
+}
+
+/// What is remembered of a workspace, by section (m1-layout-persistence); logs `state.read` without
+/// path nor name of the file. A missing or damaged file is an empty object; one that cannot be read
+/// is an error.
+#[tauri::command]
+pub async fn read_workspace_state(
+    state: State<'_, Session>,
+    file: Option<String>,
+    folders: Vec<String>,
+) -> Result<Value, IpcError> {
+    let read =
+        semola_settings::read_workspace_state(&state.data_dir.path, file.as_deref(), &folders);
+    let outcome = read.as_ref().map_or("unreadable", |read| read.outcome);
+    logging::log_event("state.read", serde_json::json!({ "outcome": outcome }));
+    read.map(|read| read.json)
+}
+
+/// Writes one section of it; logs `state.write`, with the code alone of an error.
+#[tauri::command]
+pub async fn write_workspace_state(
+    state: State<'_, Session>,
+    file: Option<String>,
+    folders: Vec<String>,
+    section: String,
+    json: Value,
+) -> Result<(), IpcError> {
+    let dir = &state.data_dir.path;
+    let result =
+        semola_settings::write_workspace_state(dir, file.as_deref(), &folders, &section, &json);
+    log_section_written("state.write", &section, &result);
+    result
+}
+
+fn log_section_written(name: &str, section: &str, result: &Result<(), IpcError>) {
+    match result {
+        Ok(()) => logging::log_event(name, serde_json::json!({ "section": section })),
+        Err(e) => log::warn!(
+            target: logging::EVENT_TARGET,
+            "{}",
+            logging::event(name, &serde_json::json!({ "error": e.code }))
+        ),
+    }
+}
+
+/// What the app remembers of its last use, by section (m1-remember-session): the terminals and the
+/// epoch converter. Logs `session.read` with the outcome alone.
+#[tauri::command]
+pub async fn read_session(state: State<'_, Session>) -> Result<Value, IpcError> {
+    let read = semola_settings::read_session(&state.data_dir.path);
+    let outcome = read.as_ref().map_or("unreadable", |read| read.outcome);
+    logging::log_event("session.read", serde_json::json!({ "outcome": outcome }));
+    read.map(|read| read.json)
+}
+
+/// Writes one section of it; logs `session.write`, with the code alone of an error.
+#[tauri::command]
+pub async fn write_session(
+    state: State<'_, Session>,
+    section: String,
+    json: Value,
+) -> Result<(), IpcError> {
+    let result = semola_settings::write_session(&state.data_dir.path, &section, &json);
+    log_section_written("session.write", &section, &result);
     result
 }
 

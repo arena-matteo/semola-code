@@ -1,0 +1,15 @@
+{
+  "ignoreCase": false,
+  "words": [
+    "charset",
+    "from",
+    "import",
+    "keyframes",
+    "media",
+    "namespace",
+    "selector",
+    "supports",
+    "to",
+    "when"
+  ]
+}

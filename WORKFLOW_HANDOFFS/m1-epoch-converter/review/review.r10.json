@@ -1,0 +1,90 @@
+{
+  "record_version": "1.0",
+  "task_id": "m1-epoch-converter",
+  "round": 10,
+  "created_at": "2026-12-21T20:46:44Z",
+  "plan": {
+    "path": "WORKFLOW_HANDOFFS/m1-epoch-converter/plan.r1.approved.json",
+    "from_revision": 1
+  },
+  "reviewer": {
+    "kind": "tool",
+    "name": "/code-review high with the round files as explicit targets (Claude Code skill, forked context apart from the session that wrote the work)"
+  },
+  "compared": "the listed files read whole",
+  "limits": [
+    "The app was not run by the reviewer."
+  ],
+  "files": [
+    {
+      "path": "src/app/contributions/reference/en.json",
+      "sha256": "bc2fb107f330e043fc61f1e7da07c3065208dc31be3dff7953afc56d80b60a21",
+      "reviewed": true
+    },
+    {
+      "path": "src/app/contributions/reference/it.json",
+      "sha256": "54e48598cbde60fb6438e775ae54ead3461e7add3f1e5c4b79c082a5d2fcf93d",
+      "reviewed": true
+    },
+    {
+      "path": "src/lib/epoch/contributions/locales/en.json",
+      "sha256": "69a3d19bc94ba1684b05d61432efda7845efba52cbfc42292a09043ee432aa90",
+      "reviewed": true
+    },
+    {
+      "path": "src/lib/epoch/contributions/locales/it.json",
+      "sha256": "72bf426db3b06f0f225d8d61cf12ab38351a70b5abbc2636656145a08daba3a0",
+      "reviewed": true
+    },
+    {
+      "path": "src/lib/epoch/epoch.test.ts",
+      "sha256": "95edaae89940cd88530780715d84f826fec59d4afe031949c128bca23309aacd",
+      "reviewed": true
+    },
+    {
+      "path": "src/lib/epoch/epoch.ts",
+      "sha256": "9816baafd0f9cc85760724e78ce26a691a17fc11008c3d3906fe5182d6774ecd",
+      "reviewed": true
+    },
+    {
+      "path": "src/lib/epoch/parts.ts",
+      "sha256": "39ec86cdc206a1d692141de1bd0947197eeb7df249fa2b5ad6b6bf66da8ea4a2",
+      "reviewed": true
+    }
+  ],
+  "excluded": [],
+  "findings": [
+    {
+      "id": "R17",
+      "severity": "important",
+      "path": "src/lib/epoch/epoch.ts",
+      "summary": "RFC 2822 output uses the years 0 to 9999, but the RFC asks for 1900 or later and allows more than four digits.",
+      "status": "fixed",
+      "check": "src/lib/epoch/epoch.test.ts: review round 8 > R16, R17, R18"
+    },
+    {
+      "id": "R18",
+      "severity": "important",
+      "path": "src/lib/epoch/epoch.ts",
+      "summary": "RFC 2822 output writes an offset with seconds (+004956) for zones in local mean time, which the RFC and its parsers do not allow.",
+      "status": "fixed",
+      "check": "src/lib/epoch/epoch.test.ts: review round 8 > R16, R17, R18"
+    },
+    {
+      "id": "R19",
+      "severity": "important",
+      "path": "src/lib/epoch/epoch.ts",
+      "summary": "Before 1582 the zone offset may be read about ten days wrong in a webview whose ICU uses the Julian calendar there; the Node tests cannot show it.",
+      "status": "fixed",
+      "check": "src/lib/epoch/epoch.test.ts: review round 8 > R19"
+    },
+    {
+      "id": "R20",
+      "severity": "important",
+      "path": "src/lib/epoch/epoch.ts",
+      "summary": "Relative time can say one month fewer than the calendar months passed (59 days, 1 January to 1 March, reads \"1 month ago\"): months have no tolerance, unlike years after R13.",
+      "status": "open"
+    }
+  ],
+  "acceptance": null
+}

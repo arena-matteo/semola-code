@@ -36,6 +36,7 @@ import { findExtensions } from "./find";
 import { largeExtensions } from "./large";
 import { syntaxColors } from "./syntax";
 import { highlightExtensions } from "./highlight";
+import { completionExtensions } from "./completion";
 import {
   DEFAULT_INDENTATION,
   indentationCompartment,
@@ -55,6 +56,7 @@ export const CM_PHRASES = [
   "close",
   "Control character",
   "Selection deleted",
+  "Completions",
 ] as const;
 
 export function phrases(): Record<string, string> {
@@ -277,6 +279,7 @@ export function editorExtensions(
     // Syntax colors (m1-syntax-highlighting); a document's language is added by its editor.
     syntaxColors(),
     highlightExtensions(),
+    completionExtensions(),
     findExtensions(),
     EditorView.updateListener.of((update) => {
       if (update.docChanged) callbacks.onDocChanged?.(update);

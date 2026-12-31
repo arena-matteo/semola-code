@@ -1,0 +1,92 @@
+{
+  "record_version": "1.1",
+  "task_id": "agent-workflow-2-2-1",
+  "round": 2,
+  "created_at": "2026-12-23T08:34:17Z",
+  "plan": {
+    "path": "WORKFLOW_HANDOFFS/agent-workflow-2-2-1/plan.r1.approved.json",
+    "from_revision": 1
+  },
+  "reviewer": {
+    "kind": "tool",
+    "name": "code-review (medium) in a separate context"
+  },
+  "compared": "The corrections of round 1 in the five listed files, against the installed method, SECURITY.md and .githooks/pre-push",
+  "limits": [],
+  "files": [
+    {
+      "path": "CHANGELOG.md",
+      "sha256": "392b3d87b9a8ec00d9cd05311c9eedd410adfbfce974d8f00a65f99149643101"
+    },
+    {
+      "path": "CONTRIBUTING.md",
+      "sha256": "a2b4985fdba18b380cef41b3c6f76f29847906e4bbeca40dd31262b22664dd0d"
+    },
+    {
+      "path": "README.md",
+      "sha256": "c3aba4a4b29ed77f71165718ad25442c155f324a3c5cd4e4c611a6bc77780bcf"
+    },
+    {
+      "path": "docs/ROADMAP.md",
+      "sha256": "56747e9465909b9fc800e833263a7cc393d2fbdb43d84a12da589bf3f94a4d24"
+    },
+    {
+      "path": "project-context.md",
+      "sha256": "b0579b5890c7820b0b7469533ad42b6609edc6a3e7bb87170eface54ba44e650"
+    }
+  ],
+  "excluded": [],
+  "findings": [
+    {
+      "id": "G1",
+      "severity": "important",
+      "path": "CONTRIBUTING.md",
+      "line": 75,
+      "summary": "Rule 7 sends a deferred finding to a GitHub issue without an exception for security, while this repository is public and security problems are never reported in a public issue.",
+      "origin": "pre-existing",
+      "status": "fixed",
+      "check": "Rule 7 and project-context.md never defer a security problem and keep its details in a private advisory; round 2 read both"
+    },
+    {
+      "id": "G2",
+      "severity": "important",
+      "path": "CONTRIBUTING.md",
+      "line": 60,
+      "summary": "A hotfix reaches main without the promotion gate, so a deferred finding can reach PROD.",
+      "origin": "pre-existing",
+      "status": "fixed",
+      "check": "CONTRIBUTING.md, project-context.md and README.md ask for the gate before a hotfix is merged and allow no deferral there; round 2 read them"
+    },
+    {
+      "id": "G3",
+      "severity": "important",
+      "path": "CONTRIBUTING.md",
+      "line": 59,
+      "summary": "The gate runs before the promotion pull request is opened, not on the commit that is merged: work merged into env/dev meanwhile is promoted without it.",
+      "origin": "pre-existing",
+      "status": "fixed",
+      "check": "The gate runs right before the merge on the head commit, again if env/dev moves; round 2 read every file that names it"
+    },
+    {
+      "id": "G4",
+      "severity": "important",
+      "path": "CONTRIBUTING.md",
+      "line": 60,
+      "summary": "The gate of a hotfix cannot run as written on a branch cut from main before the next promotion: main has no check_review.py yet.",
+      "origin": "correction",
+      "from": "G2",
+      "status": "open"
+    },
+    {
+      "id": "G5",
+      "severity": "minor",
+      "path": "CONTRIBUTING.md",
+      "line": 75,
+      "summary": "Rule 7 keeps only the review records general on a security problem, not the other public texts of the task (reports, evidence, commits, pull request).",
+      "origin": "correction",
+      "from": "G1",
+      "status": "open"
+    }
+  ],
+  "acceptance": null
+}

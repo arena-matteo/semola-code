@@ -58,3 +58,9 @@ After the merge of CR-001 (PR #83). Asked what to color where programs give no c
 ## CR-002, revision 6 (2026-12-16): the defects found by the review
 
 The owner asked for an independent review before every merge ("va bene, integriamolo"). The one of PR #84 found eleven defects in the coloring and the merge was stopped. Asked whether to prepare a revision that fixes them before the merge: "si, procedi".
+
+## CR-003 (2026-12-23): the silent terminal on Windows
+
+The Windows check of the terminal failed twice in CI with no output from the shell. Told of it, and asked whether to handle it first, as its own task before T31, and to prepare its plan:
+
+> si, procedi

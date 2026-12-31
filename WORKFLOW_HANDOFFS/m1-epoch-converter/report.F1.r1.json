@@ -1,0 +1,194 @@
+{
+  "schema_version": "2.0",
+  "task_id": "m1-epoch-converter",
+  "handoff_id": "m1-epoch-converter.report.F1.r1",
+  "revision": 1,
+  "created_at": "2026-12-29T17:43:22Z",
+  "stage": "report",
+  "producer": "Executor",
+  "consumer": "User",
+  "predecessor": {
+    "path": "WORKFLOW_HANDOFFS/m1-epoch-converter/plan.r2.approved.json",
+    "handoff_id": "m1-epoch-converter.plan.r2.approved",
+    "revision": 2,
+    "sha256": "c8caaa54b57e5f423ed442457445247a32c7a88f3537666c4e884b101bc6178e"
+  },
+  "intent": {
+    "objective": "An Epoch tab in the bottom panel converts s, ms, µs and ns since 1970 to dates in a chosen time zone and back, with unit detection, a live \"now\" and copy buttons; it is also the first trial of the independent review of method 2.1.0.",
+    "task_class": "substantial"
+  },
+  "scope": {
+    "allowed_paths": [
+      "src",
+      "docs/architecture/layers.json",
+      "README.md",
+      "CHANGELOG.md",
+      "docs/ARCHITECTURE.md",
+      "docs/FEATURES.md",
+      "docs/ROADMAP.md",
+      "WORKFLOW_HANDOFFS/m1-epoch-converter"
+    ],
+    "exclusions": [
+      "Convert selection as epoch (T55 m2-epoch-selection)",
+      "Any back-end, IPC contract, file write or dependency change",
+      "Saving the chosen zone or unit across restarts",
+      "Promotion to main"
+    ],
+    "constraints": [
+      "BigInt nanoseconds; no Temporal; Intl.supportedValuesOf only behind feature detection",
+      "Values never logged",
+      "IT and EN strings (parity test), reference catalogs updated",
+      "Existing tests stay unchanged, except the reference catalogs and the panel tabs",
+      "Verification commands are single exact commands",
+      "Every edited file must be inside the current step's paths",
+      "Merge only after green CI on the three systems, the owner's check and the review",
+      "No-reply identity only",
+      "Revision 2, owner (2026-12-25): R20 is corrected in this task, not deferred; relative time counts whole calendar months in the chosen zone",
+      "Revision 2: starts after PR #91 is merged, with env/dev merged into the branch; of the tests of this task only two assertions on relative time change"
+    ]
+  },
+  "context": {
+    "facts": [],
+    "assumptions": [],
+    "blocking_unknowns": []
+  },
+  "artifacts": [
+    {
+      "id": "PLAN",
+      "path": "WORKFLOW_HANDOFFS/m1-epoch-converter/plan.r2.approved.json",
+      "purpose": "Approved plan executed by this report",
+      "sha256": "c8caaa54b57e5f423ed442457445247a32c7a88f3537666c4e884b101bc6178e"
+    }
+  ],
+  "acceptance_criteria": [
+    {
+      "id": "AC1",
+      "condition": "THINK 1-5, 11: the model converts, detects and formats as decided, with the table tests; lib/epoch is a feature module.",
+      "verification": {
+        "kind": "command",
+        "instruction": "npm run verify",
+        "expected_result": "exit 0",
+        "match": {
+          "exit_code": 0
+        }
+      }
+    },
+    {
+      "id": "AC2",
+      "condition": "THINK 6-10: the Epoch tab, the command, the zone list, live now, copy, log events and strings.",
+      "verification": {
+        "kind": "command",
+        "instruction": "npm run verify",
+        "expected_result": "exit 0",
+        "match": {
+          "exit_code": 0
+        }
+      }
+    },
+    {
+      "id": "AC3",
+      "condition": "THINK 11: end-to-end test in the workbench; README, CHANGELOG, ARCHITECTURE, FEATURES and ROADMAP updated.",
+      "verification": {
+        "kind": "command",
+        "instruction": "npm run verify",
+        "expected_result": "exit 0",
+        "match": {
+          "exit_code": 0
+        }
+      }
+    },
+    {
+      "id": "AC4",
+      "condition": "THINK \"Owner's check\": every point answered by the owner and recorded in evidence/S4.owner.txt; what the owner asks to correct is corrected.",
+      "verification": {
+        "kind": "command",
+        "instruction": "npm run verify",
+        "expected_result": "exit 0",
+        "match": {
+          "exit_code": 0
+        }
+      }
+    },
+    {
+      "id": "AC5",
+      "condition": "THINK 12 and r2 4: the independent review is recorded and passes; important findings fixed or rejected with a reason; the change of approach on relative time is recorded.",
+      "verification": {
+        "kind": "command",
+        "instruction": ".venv/bin/python skills/independent-review/check_review.py check m1-epoch-converter",
+        "expected_result": "exit 0: every file reviewed in its present form, no important finding open",
+        "match": {
+          "exit_code": 0
+        }
+      }
+    },
+    {
+      "id": "AC6",
+      "condition": "PR into env/dev, every job green on the last commit, reviewed-files included, review closed after the last report, squash-merge.",
+      "verification": {
+        "kind": "command",
+        "instruction": "git fetch -q origin && .venv/bin/python scripts/ci/check_reviewed_files.py origin/env/dev && test \"$(gh run list --branch feat/m1-epoch-converter --workflow CI --event pull_request --limit 1 --json headSha,conclusion --jq '.[0].headSha + \" \" + .[0].conclusion')\" = \"$(git rev-parse HEAD) success\"",
+        "expected_result": "exit 0: the files to merge are the reviewed ones and the latest CI run is green on the present commit",
+        "match": {
+          "exit_code": 0
+        }
+      }
+    },
+    {
+      "id": "AC7",
+      "condition": "THINK r2 1, 2, 5: relative time counts whole calendar months in the chosen zone; the cases of R20 failed on the code before (evidence/F1.before.txt); docs/ROADMAP.md names the check by hand before a merge; npm run verify passes.",
+      "verification": {
+        "kind": "command",
+        "instruction": "npm run verify",
+        "expected_result": "exit 0",
+        "match": {
+          "exit_code": 0
+        }
+      }
+    },
+    {
+      "id": "AC8",
+      "condition": "THINK r2 \"Owner's check\": the owner answers every point, recorded in evidence/C1.owner.txt; what the owner asks to correct is corrected and reviewed.",
+      "verification": {
+        "kind": "command",
+        "instruction": "test -s WORKFLOW_HANDOFFS/m1-epoch-converter/evidence/C1.owner.txt && .venv/bin/python skills/independent-review/check_review.py check m1-epoch-converter",
+        "expected_result": "exit 0: the answers are recorded and every file is still as reviewed",
+        "match": {
+          "exit_code": 0
+        }
+      }
+    }
+  ],
+  "approval": {
+    "status": "pending",
+    "evidence": null
+  },
+  "payload": {
+    "plan_ref": "PLAN",
+    "step_id": "F1",
+    "status": "PASS",
+    "correction_cycles": 0,
+    "changed_paths": [
+      "CHANGELOG.md",
+      "WORKFLOW_HANDOFFS/m1-epoch-converter/evidence/F1.AC7.r1.json",
+      "WORKFLOW_HANDOFFS/m1-epoch-converter/evidence/F1.before.txt",
+      "docs/ROADMAP.md",
+      "src/lib/epoch/EpochView.svelte",
+      "src/lib/epoch/epoch-view.svelte.test.ts",
+      "src/lib/epoch/epoch.test.ts",
+      "src/lib/epoch/epoch.ts"
+    ],
+    "results": [
+      {
+        "criterion_ref": "AC7",
+        "status": "PASS",
+        "evidence": "exit_code=0; output_sha256=1e47c8fb0b285983d9171fc12c67173ecb7f2c4fccd6e558b2b9bdec9bbad338 RUST_TEST_THREADS=1, for the known openpty error of macOS. New cases on the code before: 6 failed, R20 among them (evidence/F1.before.txt). A test of the view fails when the zone is not passed. Compared also with another way of counting on 4000 random pairs of dates in four zones: same answers (throwaway test, not kept). env/dev (87d7e78) was merged into the branch before the step (7a713ad), without conflicts.",
+        "evidence_ref": {
+          "path": "WORKFLOW_HANDOFFS/m1-epoch-converter/evidence/F1.AC7.r1.json",
+          "sha256": "7db44e29b3632934a39ffb5a5029fc7a9d33760ad3717e3fe2c71c8058104819"
+        }
+      }
+    ],
+    "next_step": "S5"
+  },
+  "next_action": "Human reviews the report; the next step starts only on an explicit go-ahead."
+}

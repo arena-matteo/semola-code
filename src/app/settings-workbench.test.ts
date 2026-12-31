@@ -12,6 +12,8 @@ import { realSettingsIo } from "../lib/settings/app";
 import { createSettingsStore, type SettingsStore } from "../lib/settings/store";
 import type { AppInfo, ReadResult } from "../lib/ipc/types";
 import { setCurrentLocale } from "../lib/i18n/state.svelte";
+import { BUNDLED_FAMILIES } from "./style/bundled-themes";
+import { createSchemeController, setActiveThemeController } from "./style/scheme";
 
 beforeAll(() => {
   const rect = { x: 0, y: 0, top: 0, left: 0, right: 0, bottom: 0, width: 0, height: 0 };
@@ -186,6 +188,40 @@ describe("Settings tab in the workbench", () => {
       json: { "editor.wordWrap": "on", "ui.colorScheme": "dark" },
     });
     expect(settings.get("ui.colorScheme")).toBe("dark");
+  });
+
+  it("the color theme is chosen from a list: bundled, then the user's; one that is gone stays", async () => {
+    await render('{\n  "ui.theme": "gone"\n}\n');
+    const themes = createSchemeController({ root: document.createElement("div"), media: null });
+    const mine = { ...BUNDLED_FAMILIES[0]!, id: "mine", user: true };
+    themes.setUserFamilies([mine]);
+    setActiveThemeController(themes);
+    const stop = settings.onChange("ui.theme", (value) => themes.setFamily(value));
+    try {
+      gear().click();
+      await settle();
+      const control = () => document.getElementById("setting-control-ui.theme")!;
+      expect(control().dataset.value).toBe("gone");
+      control().click();
+      flushSync();
+      const options = [...document.querySelectorAll<HTMLElement>('[role="option"]')];
+      expect(options.map((o) => o.dataset.value)).toEqual([
+        ...BUNDLED_FAMILIES.map((f) => f.id),
+        "mine",
+        "gone",
+      ]);
+      expect(options.map((o) => o.textContent!.trim())).toContain("Semola Classic");
+      expect(options.at(-2)!.textContent).toContain("(your theme)");
+      options.find((o) => o.dataset.value === "modern")!.click();
+      await settle();
+      expect(JSON.parse(disk!)).toEqual({ "ui.theme": "modern" });
+      expect(themes.current().family).toBe("modern");
+      expect(control().dataset.value).toBe("modern");
+    } finally {
+      stop();
+      setActiveThemeController(null);
+      themes.dispose();
+    }
   });
 
   it("Open settings.json creates the missing file as {} and opens it in the editor", async () => {

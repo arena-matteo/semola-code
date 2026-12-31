@@ -1,0 +1,73 @@
+{
+  "record_version": "1.0",
+  "task_id": "agent-workflow-2-1",
+  "round": 2,
+  "created_at": "2026-12-18T10:55:29Z",
+  "plan": {
+    "path": "WORKFLOW_HANDOFFS/agent-workflow-2-1/plan.r1.approved.json",
+    "from_revision": 1
+  },
+  "reviewer": {
+    "kind": "tool",
+    "name": "code-review (low) in a separate context"
+  },
+  "compared": "commit 2be1c05, the corrections of L2-L4",
+  "limits": [],
+  "files": [
+    {
+      "path": "CONTRIBUTING.md",
+      "sha256": "6a1b98ed44bed1fcee381e3c633d3ce01c8006f9008e03880f79f34fcac62c55"
+    },
+    {
+      "path": "project-context.md",
+      "sha256": "7940d7191b760dfc6549f8d58398969f6c5a6419043f4f924c04bdef727cefc3"
+    }
+  ],
+  "excluded": [],
+  "findings": [
+    {
+      "id": "L1",
+      "severity": "important",
+      "path": "WORKFLOW_HANDOFFS/agent-workflow-2-1/plan.r1.json",
+      "line": 111,
+      "summary": "The command of AC4 does not fail when the CI is red or missing.",
+      "status": "rejected",
+      "reason": "The merge does not rely on that command: the required checks of the exact SHA are read before the merge and saved in evidence/S4.ci.txt, and the merge call names that SHA."
+    },
+    {
+      "id": "L2",
+      "severity": "important",
+      "path": "project-context.md",
+      "line": 57,
+      "summary": "The rule does not say how to start the review of a change on a task delivered before method 2.1.0.",
+      "status": "open"
+    },
+    {
+      "id": "L3",
+      "severity": "important",
+      "path": "CONTRIBUTING.md",
+      "line": 75,
+      "summary": "Rule 7 wants serious findings fixed, while the checker passes when one is accepted.",
+      "status": "fixed",
+      "check": "project-context.md and CONTRIBUTING.md rule 7, read by the reviewer in round 2"
+    },
+    {
+      "id": "L4",
+      "severity": "important",
+      "path": "project-context.md",
+      "line": 54,
+      "summary": "The project files do not say who reviews and who starts the review.",
+      "status": "fixed",
+      "check": "project-context.md and CONTRIBUTING.md rule 7, read by the reviewer in round 2"
+    },
+    {
+      "id": "L5",
+      "severity": "important",
+      "path": "project-context.md",
+      "line": 63,
+      "summary": "\"The new plan\" is ambiguous when a change is replanned before its first review round.",
+      "status": "open"
+    }
+  ],
+  "acceptance": null
+}

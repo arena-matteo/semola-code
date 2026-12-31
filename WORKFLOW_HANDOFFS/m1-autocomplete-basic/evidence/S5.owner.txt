@@ -1,0 +1,29 @@
+Owner's check of T32, 2026-12-30, debug build on macOS, sample files in a folder of their own.
+
+First session (code with the corrections of review rounds 1-14). The owner was given a table with
+what to write and what to expect. Answer: "funziona tutto!"
+- prova.py: `con` gives `config` first, Tab completes; one more letter brings `config_file`; Enter with
+  the list open goes to a new line; the arrows, Esc; nothing in a comment; Ctrl+Space.
+- prova.css: `color: re` gives `red`; `var(--co` the variable; `#def` no list.
+- prova.json: a key after its first quote. prova.html: `background` in a style attribute.
+- prova.sql: `SELECT` in capitals. prova.sh: `$conf` finds `config_dir`.
+- prova.md: nothing by itself, the words of the file with Ctrl+Space.
+  At first `rest` came in place of `red`: the line was `p: color: re`, because the instruction was
+  written badly. With `color: re` it is right; since round 15 the other line gives `red` too.
+
+Second session (code with the corrections of rounds 1-16). Seven points. Answer: "tutto ok"
+1. prova.xml: `<pro` gives `prodotto`.
+2. prova.py: `# con` nothing; `de` gives `def`.
+3. Ctrl+Space opens, Esc closes, Option+Esc opens.
+4. prova.css: `color: re` gives `red`.
+5. "Suggest while typing" and "Suggest learned words", off and on again.
+6. Dark theme.
+7. Italian.
+
+Decided by the owner on the same day, in place of THINK 2 and 4: only Tab accepts and Enter is always
+a new line; the shortest word comes first; the variables of CSS, Less and Sass come while typing.
+
+Not seen by the owner in the app: the corrections made after the second session (round 17 and later),
+rare cases of Groovy, PHP, Less, Sass and `@page`, covered by tests.
+
+The owner opened the app once more after the second session and said again: "Confermo tutto ok".

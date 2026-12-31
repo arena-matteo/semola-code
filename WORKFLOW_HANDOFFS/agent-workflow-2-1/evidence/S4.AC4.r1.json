@@ -1,0 +1,20 @@
+{
+  "schema": 1,
+  "task_id": "agent-workflow-2-1",
+  "plan_path": "WORKFLOW_HANDOFFS/agent-workflow-2-1/plan.r1.approved.json",
+  "plan_sha256": "05c04c1c8d1bc6a046591fe603af35b9d49af671ece30badd7b410a7bbf3dfca",
+  "step_id": "S4",
+  "criterion_ref": "AC4",
+  "command": "gh run list --branch chore/agent-workflow-2-1 --workflow CI --limit 1",
+  "cwd": ".",
+  "started_at": "2026-12-21T17:49:49Z",
+  "duration_seconds": 1.224,
+  "exit_code": 0,
+  "timed_out": false,
+  "output_tail": "completed\tfailure\tchore(workflow): upgrade the method to 2.1.0\tCI\tchore/agent-workflow-2-1\tpull_request\t50856194804\t15m4s\t2026-12-21T17:33:56Z\n",
+  "output_sha256": "dbe3debf3557935d3fec6720358bef4e19205b65ef08b105eea592c88553983e",
+  "match": {
+    "exit_code": 0
+  },
+  "match_result": true
+}

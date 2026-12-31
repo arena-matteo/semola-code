@@ -1,0 +1,17 @@
+{
+  "ignoreCase": false,
+  "words": [
+    "And",
+    "Background",
+    "But",
+    "Example",
+    "Examples",
+    "Feature",
+    "Given",
+    "Outline",
+    "Rule",
+    "Scenario",
+    "Then",
+    "When"
+  ]
+}

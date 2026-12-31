@@ -66,12 +66,15 @@
   import TerminalsView from "../lib/terminal/TerminalsView.svelte";
   import TerminalTabs from "../lib/terminal/TerminalTabs.svelte";
   import { terminalCommands, terminalTabCommands } from "../lib/terminal/commands";
+  import { isOffInTerminal } from "../lib/terminal/keys";
   import { createTerminals } from "../lib/terminal/terminals";
   import { activeRoot } from "../lib/terminal/root";
   import OutlineView from "../lib/outline/OutlineView.svelte";
   import { OutlineController, jumpTo } from "../lib/outline/controller";
   import { outlineCommands } from "../lib/outline/commands";
   import { outlineOptions, setFollowCursor } from "../lib/outline/options.svelte";
+  import EpochView from "../lib/epoch/EpochView.svelte";
+  import { epochCommands } from "../lib/epoch/commands";
   import { COLOR_TEXT_SETTING, setColorText } from "../lib/terminal/options.svelte";
   import Sidebar from "./Sidebar.svelte";
   import Explorer from "../lib/explorer/Explorer.svelte";
@@ -99,6 +102,7 @@
   import { activeSettingsStore } from "../lib/settings/app";
   import type { SettingsStore } from "../lib/settings/store";
   import { layout as appLayout, type LayoutStore } from "./layout/store";
+  import type { SessionKeeper } from "./session.svelte";
   import { logContent, logEvent, type ContentKind } from "../lib/log";
   import {
     documents as appDocuments,
@@ -125,8 +129,9 @@
   import { preferenceCommands } from "./commands/preferences";
   import { createClearLearning, languageCommands } from "./commands/languages";
   import { createChangeLanguageMode } from "./commands/language-mode";
-  import { createSelectTheme, themeCommands } from "./commands/theme";
-  import { activeThemeController, SCHEME_SETTING } from "./style/scheme";
+  import { createSelectTheme, themeChoices, themeCommands } from "./commands/theme";
+  import { activeThemeController, SCHEME_SETTING, THEME_SETTING } from "./style/scheme";
+  import type { ThemeFamily } from "./style/bundled-themes";
   import { loadUserThemes } from "./style/user-themes";
   import { languageById, languages, learning, PLAIN_TEXT } from "../lib/languages";
   import {
@@ -143,6 +148,7 @@
   import { createEncodingActions, encodingCommands } from "./commands/encoding";
   import { createIndentationActions, indentationCommands } from "./commands/indentation";
   import { findCommands, type FindOption } from "../lib/editor/find-commands";
+  import { suggestCommands } from "../lib/editor/completion";
   import { selectionCommands } from "./commands/selection";
   import { createExplorerActions, explorerAndWorkspaceCommands } from "./commands/explorer";
 
@@ -152,6 +158,10 @@
     /** Settles once the command line's folders and files are open (App); the terminal waits for
      * it, so it starts in their folder. */
     startup?: Promise<unknown>;
+    /** Done when the layout remembered for the open project is shown (m1-layout-persistence). */
+    layoutShown?: () => Promise<void>;
+    /** What is remembered of the last use (m1-remember-session); tests may leave it out. */
+    session?: Pick<SessionKeeper, "takeTerminals" | "followTerminals"> | null;
     /** Injected in tests; the app uses its single layout store, the activity log and the real platform. */
     store?: LayoutStore;
     log?: LogFn;
@@ -210,6 +220,8 @@
     titleBarStyle = appTitleBarStyle,
     titleBarNext = appTitleBarNext,
     startup = Promise.resolve(),
+    layoutShown = async () => undefined,
+    session = null,
   }: Props = $props();
   const customTitleBar = $derived($titleBarStyle === "custom");
   // A changed title bar applies at the next start: said once per change.
@@ -262,6 +274,31 @@
   const sidebarTitle = $derived(
     t("toggle.sidebar", { keys: keys("workbench.action.toggleSidebarVisibility") }),
   );
+  // What the empty explorer and Welcome offer, each with its key (m1-remember-session, THINK 17 and
+  // the owner's check).
+  const startItems = $derived.by(() => {
+    const item = (id: CommandId, label: string, run = () => void commands.run(id, "button")) => ({
+      id,
+      label,
+      keys: keys(id),
+      run,
+    });
+    return [
+      item("workbench.action.files.openFolder", t("explorer.openFolder"), () => {
+        void openFolderInView();
+      }),
+      item("workbench.action.files.openFile", t("explorer.start.openFile")),
+      item("workbench.action.files.newUntitledFile", t("explorer.start.newFile")),
+      item(SHOW_COMMANDS, t("explorer.start.commands")),
+    ];
+  });
+  /** From Welcome the explorer may be out of sight: it shows the folder, or why it did not open. */
+  async function openFolderInView() {
+    if ((await workspace.openFolder()) === "cancelled") return;
+    // After the layout remembered for that folder, which may have it hidden.
+    await layoutShown().catch(() => undefined);
+    actions.showView("explorer", "button");
+  }
   const panelTitle = $derived(t("toggle.panel", { keys: keys("workbench.action.togglePanel") }));
 
   // The open document: editor API, cursor, and edits batched for the activity log.
@@ -302,7 +339,18 @@
   let settingsQuery = $state("");
   let settingsView = $state(0);
 
+  // The themes to choose from in Settings, the user's read again each time it opens.
+  let families = $state.raw<readonly ThemeFamily[]>([]);
+  async function listThemes() {
+    const themes = activeThemeController();
+    if (!themes) return;
+    families = themes.families();
+    await loadUserThemes(themes);
+    families = themes.families();
+  }
+
   function openSettings(query?: string) {
+    void listThemes();
     settingsStore = settings ?? activeSettingsStore();
     if (query !== undefined) {
       settingsQuery = query;
@@ -1015,7 +1063,11 @@
   // The terminal (m1-terminal-panel, THINK decision 3): started the first time the panel shows
   // the Terminal tab, in the active root, and kept mounted (its shell running) while the panel is
   // hidden or shows Output. More can be opened, each in its tab (CR-001, THINK r3 2-4).
-  const terminals = createTerminals();
+  const terminals = createTerminals((remembered) => {
+    const { folders } = workspace.state();
+    const open = folders.some((folder) => folder.exists && folder.path === remembered);
+    return open ? remembered : terminalFolder();
+  });
   const terminalOpened = $derived($terminals.list.length > 0);
   let terminalFocus = $state(false);
   let terminalsView: ReturnType<typeof TerminalsView> | undefined = $state();
@@ -1028,8 +1080,22 @@
   $effect(() => {
     if (!painted || terminalOpened) return;
     if (!current.panelVisible || current.activePanelTab !== "terminal") return;
-    untrack(() => terminals.open(terminalFolder()));
+    untrack(() => {
+      if (!restoreTerminals()) terminals.open(terminalFolder());
+    });
   });
+
+  /**
+   * The terminals of the last time, when the first one is asked for (m1-remember-session, THINK
+   * 9-12): a folder that is not of the open project is the one a new terminal gets. With `another`
+   * one more is about to open, and none of them is shown. False: there are none.
+   */
+  function restoreTerminals(another = false): boolean {
+    const saved = terminalOpened ? null : session?.takeTerminals();
+    if (!saved) return false;
+    terminals.restore(saved.tabs, another ? null : saved.active);
+    return true;
+  }
 
   const terminalFolder = () => activeRoot(workspace.state().folders, documents.current()?.path);
 
@@ -1064,8 +1130,11 @@
   }
 
   async function newTerminal(source: CommandSource): Promise<void> {
+    // Not before the project and the terminals of the last time are known.
+    await startup.catch(() => undefined);
     const folder = await pickTerminalFolder();
     if (!folder) return;
+    restoreTerminals(true);
     terminals.open(folder.cwd);
     void log("terminal.new", { source, count: terminals.state().list.length });
     showTerminal();
@@ -1142,6 +1211,12 @@
         followCursor: () => outlineOptions.followCursor,
         setFollowCursor: (on) => void saveFollowCursor(on),
       }),
+      epochCommands({
+        open: () => {
+          actions.selectPanelTab("epoch");
+          void log("epoch.open", {});
+        },
+      }),
       layoutCommands(() => actions, openPalette),
       terminalCommands({
         terminalShown: () => current.panelVisible && current.activePanelTab === "terminal",
@@ -1203,6 +1278,7 @@
       encodingCommands(ctx, encoding),
       selectionCommands(ctx, { open: openGoto, isOpen: () => gotoOpen }),
       indentationCommands(ctx, indent),
+      suggestCommands(ctx),
       findCommands(ctx, {
         isOpen: () => findOpen,
         canReplace: () => findOpen && findOptions.search !== "" && !findReadOnly(),
@@ -1230,6 +1306,8 @@
     // Bound keys never reach the webview's own handling (e.g. Ctrl+S, Ctrl+O), even when the
     // command cannot run right now.
     event.preventDefault();
+    const target = event.target instanceof Element ? event.target : null;
+    if (isOffInTerminal(command, mac) && target?.closest(".terminal, .terminal-tabs")) return;
     void commands.run(command, "keyboard");
   }
 
@@ -1237,35 +1315,16 @@
 
   // The explorer makes room for Settings and Syntax Colors (m1-syntax-palettes CR-002, THINK r4
   // 24): it closes when one of them becomes the active tab, and opens again when a file tab (or
-  // no tab) is active, if the workbench closed it. A toggle by the user in between wins.
+  // no tab) is active, if the workbench closed it. A toggle by the user in between wins: the
+  // layout store tells the two apart.
   const isWide = (key: unknown) => key === "settings" || key === "syntaxColors";
-  let closedForTab = false;
-  /** The side bar's visibility as the workbench last set it; another value is the user's doing. */
-  let setForTab: boolean | null = null;
   let shownBefore: unknown = null;
-  function toggleForTab() {
-    actions.toggle("sidebar", "tab");
-    setForTab = current.sidebarVisible;
-  }
-  $effect(() => {
-    const visible = current.sidebarVisible;
-    untrack(() => {
-      if (setForTab !== null && visible !== setForTab) {
-        closedForTab = false;
-        setForTab = null;
-      }
-    });
-  });
   $effect(() => {
     const shown = docs.active;
     untrack(() => {
-      if (isWide(shown) && !isWide(shownBefore) && current.sidebarVisible) {
-        toggleForTab();
-        closedForTab = true;
-      } else if (!isWide(shown) && isWide(shownBefore) && closedForTab) {
-        if (!current.sidebarVisible) toggleForTab();
-        closedForTab = false;
-      }
+      const closes = isWide(shown) && !isWide(shownBefore) && current.sidebarVisible;
+      const opens = !isWide(shown) && isWide(shownBefore) && store.hiddenForTab();
+      if (closes || opens) actions.toggle("sidebar", "tab");
       shownBefore = shown;
     });
   });
@@ -1330,6 +1389,7 @@
     // File watching (m1-file-watching): Rust watches the open folders and files.
     const stopExclude = settings?.onChange(WATCH_EXCLUDE_SETTING, setWatchExclude);
     if (settings) setWatchExclude(settings.get(WATCH_EXCLUDE_SETTING));
+    const stopSession = session?.followTerminals(terminals);
     const stopWatch = startWatchSync({
       workspace,
       documents,
@@ -1347,6 +1407,7 @@
       outlineModel.dispose();
       stopExclude?.();
       stopWatch();
+      stopSession?.();
       observer?.disconnect();
       window.removeEventListener("resize", measure);
       window.removeEventListener("keydown", onkeydown);
@@ -1392,6 +1453,7 @@
             showHidden={explorerOptions.showHidden}
             colorNames={explorerOptions.colorNames}
             icons={explorerOptions.icons}
+            start={startItems}
             onopen={(path, preview) => void openFromExplorer(path, preview)}
             oncommand={(id, path) => void explorerCommand(id, path)}
           />
@@ -1424,10 +1486,9 @@
         {info}
         {error}
         {docs}
-        openKeys={keys("workbench.action.files.openFile")}
+        start={startItems}
         newKeys={keys("workbench.action.files.newUntitledFile")}
         onnew={() => void commands.run("workbench.action.files.newUntitledFile", "button")}
-        onopen={() => void commands.run("workbench.action.files.openFile", "button")}
         ondismiss={() => documents.dismissError()}
         onchange={(update) => {
           onchange(update);
@@ -1483,6 +1544,7 @@
             {#key settingsView}
               <SettingsView
                 store={settingsStore}
+                choices={{ [THEME_SETTING]: themeChoices(families) }}
                 canOpenFile={info !== null}
                 onopenfile={() => void openSettingsFile()}
                 initialQuery={settingsQuery}
@@ -1517,6 +1579,22 @@
           autofocus={terminalFocus}
           onstep={stepTerminal}
           e2eInput={info?.e2eTerminalInput}
+        />
+      {/snippet}
+      {#snippet epochSnippet()}
+        <EpochView
+          active={current.panelVisible && current.activePanelTab === "epoch"}
+          copy={(text) => navigator.clipboard.writeText(text)}
+          say={(text, error) => say(text, error)}
+          pickZone={async (zones, current) => {
+            const picked = await quickPick(
+              t("epoch.zone"),
+              zones.map((zone) => ({ id: zone, label: zone })),
+              current,
+            );
+            closePick();
+            return picked;
+          }}
         />
       {/snippet}
       {#snippet terminalTabsSnippet()}
@@ -1554,6 +1632,7 @@
           hidden={!current.panelVisible}
           terminal={terminalOpened ? terminalSnippet : undefined}
           terminalTabs={terminalOpened ? terminalTabsSnippet : undefined}
+          epoch={epochSnippet}
           onselect={(tab) => actions.selectPanelTab(tab)}
           onclose={() => actions.toggle("panel", "button")}
         />

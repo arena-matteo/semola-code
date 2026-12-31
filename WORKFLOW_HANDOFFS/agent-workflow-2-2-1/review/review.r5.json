@@ -1,0 +1,154 @@
+{
+  "record_version": "1.1",
+  "task_id": "agent-workflow-2-2-1",
+  "round": 5,
+  "created_at": "2026-12-23T09:12:16Z",
+  "plan": {
+    "path": "WORKFLOW_HANDOFFS/agent-workflow-2-2-1/plan.r1.approved.json",
+    "from_revision": 1
+  },
+  "reviewer": {
+    "kind": "tool",
+    "name": "code-review (medium) in a separate context"
+  },
+  "compared": "The corrections up to the suspension of hotfixes in the five listed files, against the installed method, SECURITY.md and .githooks",
+  "limits": [
+    "The final list of the reviewer was empty although its text named findings: the seven below come from the full list in its transcript, which it had filtered (pre-existing and minor ones)",
+    "The reviewer did not run git push or gh"
+  ],
+  "files": [
+    {
+      "path": "CHANGELOG.md",
+      "sha256": "6944a2a4a5fccd1a7b9a5a2d141f791b2f8a809ed0e9cb7a89800f3241762b89"
+    },
+    {
+      "path": "CONTRIBUTING.md",
+      "sha256": "1cf53a87754a6be63c4fe3fff68b6c3448f724eb6c7ba3b86e6f7c0025f1adb6"
+    },
+    {
+      "path": "README.md",
+      "sha256": "3a2f7d26de2993bbee04cbbaf1eb81d8bfd0c0752e82c12538dc4a152f67b8c1"
+    },
+    {
+      "path": "docs/ROADMAP.md",
+      "sha256": "518d57f267dd31f33edaabb2ff347cd510b8f3faa013f3bc50f2e222c153aa07"
+    },
+    {
+      "path": "project-context.md",
+      "sha256": "93fb64582625dde0e611d326aac135cd95f7f710f27a516176d9ef38b780096c"
+    }
+  ],
+  "excluded": [],
+  "findings": [
+    {
+      "id": "G10",
+      "severity": "important",
+      "path": "CONTRIBUTING.md",
+      "line": 60,
+      "summary": "After the closing of a review, check no longer notices a later change of a reviewed file: a hotfix changed after it passes both commands.",
+      "origin": "correction",
+      "from": "G9",
+      "status": "fixed",
+      "check": "No hotfix exists any more; round 5 found no text that allows one"
+    },
+    {
+      "id": "G11",
+      "severity": "important",
+      "path": "CONTRIBUTING.md",
+      "line": 60,
+      "summary": "The gates read the files of the project folder, not the commit: with uncommitted files they can pass on a content that is not in the pull request (promotion and hotfix).",
+      "origin": "correction",
+      "from": "G3",
+      "status": "fixed",
+      "check": "The promotion gate asks for the head commit with nothing uncommitted; round 5 read it"
+    },
+    {
+      "id": "G12",
+      "severity": "important",
+      "path": "CONTRIBUTING.md",
+      "line": 60,
+      "summary": "The hotfix rule does not say what to do when main moves after the two commands: the squash can produce a content that no round reviewed.",
+      "origin": "correction",
+      "from": "G9",
+      "status": "fixed",
+      "check": "No hotfix exists any more; round 5 found no text that allows one"
+    },
+    {
+      "id": "G13",
+      "severity": "important",
+      "path": "CONTRIBUTING.md",
+      "line": 58,
+      "summary": "The task pull request rules do not ask for a check on the merged commit nor for a new round after the closing: a reviewed file changed after close reaches env/dev, and then main, unreviewed.",
+      "origin": "pre-existing",
+      "status": "open"
+    },
+    {
+      "id": "G14",
+      "severity": "minor",
+      "path": "CONTRIBUTING.md",
+      "line": 59,
+      "summary": "The fast-forward command pushes the local main, which may be missing or old; it fails without harm.",
+      "origin": "pre-existing",
+      "status": "open"
+    },
+    {
+      "id": "G15",
+      "severity": "minor",
+      "path": "CONTRIBUTING.md",
+      "line": 59,
+      "summary": "The prescribed title of a promotion uses the type release, which the commit convention does not allow.",
+      "origin": "pre-existing",
+      "status": "open"
+    },
+    {
+      "id": "G16",
+      "severity": "minor",
+      "path": "CONTRIBUTING.md",
+      "line": 59,
+      "summary": "The merge command of a promotion names neither the pull request nor the checked commit.",
+      "origin": "correction",
+      "from": "G11",
+      "status": "open"
+    },
+    {
+      "id": "G17",
+      "severity": "minor",
+      "path": "CONTRIBUTING.md",
+      "line": 61,
+      "summary": "The reason for suspending hotfixes names only unreviewed work, while the rounds found other gaps too.",
+      "origin": "correction",
+      "from": "G10",
+      "status": "open"
+    },
+    {
+      "id": "G18",
+      "severity": "minor",
+      "path": "CONTRIBUTING.md",
+      "line": 62,
+      "summary": "The cost of having no hotfixes does not mention a security fix, visible in env/dev while the promotion waits.",
+      "origin": "correction",
+      "from": "G10",
+      "status": "open"
+    },
+    {
+      "id": "G19",
+      "severity": "minor",
+      "path": "CONTRIBUTING.md",
+      "line": 63,
+      "summary": "The text does not say that the work to bring hotfixes back must itself be promoted before it can be used.",
+      "origin": "correction",
+      "from": "G10",
+      "status": "open"
+    }
+  ],
+  "acceptance": null,
+  "approach_change": {
+    "summary": "Hotfixes are suspended: one path to main, through env/dev and a promotion, so every rule of the hotfix gate is removed. The text says why, what it costs and that bringing them back becomes urgent work if one is needed. The promotion gate asks for a clean working tree on the head commit.",
+    "approved_by": "semola",
+    "findings": [
+      "G10",
+      "G11",
+      "G12"
+    ]
+  }
+}

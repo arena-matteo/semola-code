@@ -1,0 +1,20 @@
+{
+  "schema": 1,
+  "task_id": "reviewed-files-check",
+  "plan_path": "WORKFLOW_HANDOFFS/reviewed-files-check/plan.r1.approved.json",
+  "plan_sha256": "60b5d64394e6bfe1d1d8ddafbf65af45c0ed5dcf6f4557acd88722b39d1033eb",
+  "step_id": "S4",
+  "criterion_ref": "AC4",
+  "command": ".venv/bin/python skills/independent-review/check_review.py check reviewed-files-check",
+  "cwd": ".",
+  "started_at": "2026-12-23T11:26:36Z",
+  "duration_seconds": 0.419,
+  "exit_code": 0,
+  "timed_out": false,
+  "output_tail": "REVIEW: PASS\n  NOTE: limit of round 1: The reviewer marked F4 as pre-existing without a severity: recorded as minor\n  NOTE: limit of round 2: Departures from THINK decision 1, made by the corrections of F1 and F3: only the rounds that the change adds count, not those it modifies; the task records are the folder WORKFLOW_HANDOFFS alone, not the list of check_review.py\n  NOTE: limit of round 3: Departures from THINK decision 1 made by the corrections of F11, F15 and F16, besides those in round 2: every folder that names a file must agree; a round equal to a merged one does not count; a text file that holds a CR is refused\n  NOTE: limit of round 3: F28 is minor by the reviewer, who notes that F16, judged by the wrong result alone, was important: no tracked text file holds a CR and git normalizes CRLF, so only a lone CR gets through; the owner is told\n  NOTE: limit of round 4: F28 stays open: the digest of a review cannot show it, so only the message asks for a new review; it is a stated limit\n  NOTE: minor, open: F13 (The git flow of a task leaves out the check by hand before the merge (file outside the scope of this plan).)\n  NOTE: minor, open: F24 (A rename that changes only upper and lower case, reviewed on a disk that ignores case, is refused.)\n  NOTE: minor, open: F26 (The check by hand is blocked by an untracked hook-state.json, where the guard hooks are enabled.)\n  NOTE: minor, open: F28 (A text file reviewed with a lone CR and then changed to LF passes without a new review, and the advice of the check leads there.)\n  NOTE: minor, open: F34 (A symbolic link whose target name holds a CR is refused with a wrong reason.)\n  NOTE: minor, open: F35 (If env/dev moves between the check by hand and the merge command, git can join files that nobody reviewed: the command is tied only to the head.)\n  NOTE: minor, open: F36 (The text announces three limits, while the docstring of the script names two more.)\n  NOTE: minor, open: F37 (The text does not say that carriage returns are looked for in the committed content: a .bat file with CRLF on disk passes.)\n  NOTE: minor, open: F38 (A binary file without a NUL byte at the beginning is taken for text: if it holds a CR, the advice to use line feeds would damage it.)\n  NOTE: minor, open: F39 (In the check by hand, a changed submodule with ignore = all whose folder is missing from the disk counts as deleted.)\n",
+  "output_sha256": "1bcdfb0c2ffa272ae7d34047b5d2619715c7efc3e24fa2d0e9d21328ba6a701b",
+  "match": {
+    "exit_code": 0
+  },
+  "match_result": true
+}

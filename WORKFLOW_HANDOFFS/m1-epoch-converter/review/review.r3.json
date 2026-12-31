@@ -1,0 +1,72 @@
+{
+  "record_version": "1.0",
+  "task_id": "m1-epoch-converter",
+  "round": 3,
+  "created_at": "2026-12-21T19:46:40Z",
+  "plan": {
+    "path": "WORKFLOW_HANDOFFS/m1-epoch-converter/plan.r1.approved.json",
+    "from_revision": 1
+  },
+  "reviewer": {
+    "kind": "tool",
+    "name": "/code-review high (Claude Code skill, forked context apart from the session that wrote the work)"
+  },
+  "compared": "the uncommitted corrections of R1-R7 against 354be50 (git diff incl. the two new files), every listed file read whole",
+  "limits": [
+    "The app was not run by the reviewer: R8 depends on how WebKit scrolls for scrollIntoView and was not reproduced."
+  ],
+  "files": [
+    {
+      "path": "src/lib/epoch/epoch.test.ts",
+      "sha256": "af56f399901beb8f6c6d58e43fafdf35f05469b8087c0578c44c209b10fc9a9b",
+      "reviewed": true
+    },
+    {
+      "path": "src/lib/epoch/epoch.ts",
+      "sha256": "08e5cdac0cf0a03edeae4e5eb2346a4e7c4fc53aa8e34196225abeefbc2dacac",
+      "reviewed": true
+    },
+    {
+      "path": "src/lib/ui/Dropdown.svelte",
+      "sha256": "ec53221f4c8fc928900a6af58916b23bbad6f85666a38029b54a5c7085da5196",
+      "reviewed": true
+    },
+    {
+      "path": "src/lib/ui/dropdown-place.test.ts",
+      "sha256": "8f4b3742f87eaaf357bb2d31f944df91b08b773a9e957ec41de49aee2012a34d",
+      "reviewed": true
+    },
+    {
+      "path": "src/lib/ui/dropdown-place.ts",
+      "sha256": "75c453af98c9673e77f5c85dfbfb455500247bf4b7214f09ea097ce6587c86b4",
+      "reviewed": true
+    }
+  ],
+  "excluded": [],
+  "findings": [
+    {
+      "id": "R6",
+      "severity": "important",
+      "path": "src/lib/ui/Dropdown.svelte",
+      "summary": "An open drop-down closes when anything in the window scrolls (terminal output, a reveal), not only a container around it.",
+      "status": "fixed",
+      "check": "src/lib/ui/dropdown-place.test.ts: R6"
+    },
+    {
+      "id": "R7",
+      "severity": "important",
+      "path": "src/lib/epoch/epoch.ts",
+      "summary": "A local zone that Intl cannot format (such as Etc/Unknown) breaks the Epoch tab: localZone does not check it.",
+      "status": "fixed",
+      "check": "src/lib/epoch/epoch.test.ts: review round 2 > R7"
+    },
+    {
+      "id": "R8",
+      "severity": "important",
+      "path": "src/lib/ui/Dropdown.svelte",
+      "summary": "scrollIntoView of the active option can scroll a container around the drop-down, and the scroll handler of R6 then closes the list as it opens or while moving with the arrows.",
+      "status": "open"
+    }
+  ],
+  "acceptance": null
+}

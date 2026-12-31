@@ -57,6 +57,9 @@ const text = (body: string): ReadResult => ({
 
 /** The fake disk: folder → entries. */
 let disk: Record<string, DirEntry[]>;
+const renamed: { from: string; to: string }[] = [];
+/** The disk answers the search of the renamed folders when this ends. */
+let answering: Promise<void> = Promise.resolve();
 let picks: (string | null)[];
 let calls: [string, Record<string, unknown>][];
 type WatchedSet = { roots: string[]; files: string[]; exclude: string[] };
@@ -98,6 +101,7 @@ function render() {
     calls.push([cmd, args]);
     switch (cmd) {
       case "pick_folder":
+      case "open_folder":
       case "pick_workspace_file":
         return picks.shift() ?? null;
       case "list_dir": {
@@ -125,6 +129,8 @@ function render() {
         return null;
       case "remove_root":
         return true;
+      case "follow_renamed_folders":
+        return answering.then(() => renamed.splice(0));
       case "create_entry": {
         // The fake disk's create_entry: missing folders on the way, never over an entry;
         // folders first, as Rust lists them.
@@ -221,11 +227,8 @@ describe("explorer in the workbench", () => {
   it("empty state, Add Folder, a single folder opens expanded, folders first", async () => {
     render();
     expect(q(".explorer .empty")!.textContent).toContain("No folder open.");
-    const [add, openWs] = [...q(".explorer .empty")!.querySelectorAll("button")];
-    expect(add!.textContent).toBe("Add Folder…");
-    expect(openWs!.textContent).toBe("Open Workspace…");
     picks.push("/p");
-    add!.click();
+    q('.explorer .actions button[aria-label="Add Folder…"]')!.click();
     await settle();
     expect(calls[0]).toEqual(["pick_folder", { title: "Add Folder to Workspace" }]);
     expect(rowNames()).toEqual(["p", "  src", "  .git", "  .env", "  a.txt", "  b.txt", "  out"]);
@@ -409,6 +412,40 @@ describe("explorer in the workbench", () => {
     expect(rowNames()).toEqual(["p"]);
   });
 
+  it("Refresh shows a folder renamed on the disk under its new name, open as it was", async () => {
+    render();
+    picks.push("/p", "/q");
+    await workspace.addFolder();
+    await workspace.addFolder();
+    await tree.expand("/p");
+    await settle();
+    const inside = rowNames().filter((row) => row.startsWith(" "));
+    expect(inside.length).toBeGreaterThan(0);
+    disk["/new"] = disk["/p"]!.map((e) => ({ ...e, path: e.path.replace("/p/", "/new/") }));
+    delete disk["/p"];
+    renamed.push({ from: "/p", to: "/new" });
+    await commands.run("workbench.files.action.refreshFilesExplorer", "palette");
+    await settle();
+    expect(rowNames()).toEqual(["new", ...inside, "q"]);
+    expect(workspace.state().error).toBeNull();
+  });
+
+  it("Refresh lists a folder while the search of the renamed ones waits for a drive", async () => {
+    render();
+    picks.push("/p");
+    await workspace.addFolder();
+    await tree.expand("/p");
+    let end = () => {};
+    answering = new Promise((resolve) => (end = resolve));
+    disk["/p"] = [entry("/p/fresh.txt")];
+    const refreshing = commands.run("workbench.files.action.refreshFilesExplorer", "palette");
+    await settle();
+    expect(rowNames()).toEqual(["p", "  fresh.txt"]);
+    end();
+    await refreshing;
+    answering = Promise.resolve();
+  });
+
   it("saving the open workspace file in the editor reads it again", async () => {
     render();
     picks.push("/w/team.semola-workspace");
@@ -547,6 +584,56 @@ describe("explorer in the workbench", () => {
       flushSync();
       expect(q(".draft .file-icon")!.dataset.letters).toBe("Py");
     });
+  });
+
+  it("with nothing open the explorer and Welcome show what can be done, with its key", async () => {
+    render();
+    const places = [".explorer .empty", "#editor-panel-welcome"];
+    for (const place of places) {
+      const items = [...q(place)!.querySelectorAll("button")].map((button) => [
+        button.querySelector("span")!.textContent,
+        button.querySelector("kbd")!.textContent,
+      ]);
+      expect(items, place).toEqual([
+        ["Open Folder…", "Ctrl+Shift+O"],
+        ["Open File…", "Ctrl+O"],
+        ["New File", "Ctrl+N"],
+        ["All Commands…", "Ctrl+Shift+P"],
+      ]);
+    }
+    const ran: string[] = [];
+    const run = commands.run.bind(commands);
+    commands.run = (id, source) => {
+      ran.push(`${id} ${source}`);
+      return run(id, source);
+    };
+    const click = (place: string, id: string) => q(`${place} [data-start="${id}"]`)!.click();
+    for (const place of places) click(place, "workbench.action.showCommands");
+    click(places[0], "workbench.action.files.newUntitledFile");
+    await settle();
+    expect(ran).toEqual([
+      "workbench.action.showCommands button",
+      "workbench.action.showCommands button",
+      "workbench.action.files.newUntitledFile button",
+    ]);
+    expect(docs.current()?.path).toBe("");
+  });
+
+  it("Open Folder in Welcome opens the folder in the explorer, also with the side bar hidden", async () => {
+    render();
+    await commands.run("workbench.action.toggleSidebarVisibility", "keyboard");
+    await settle();
+    expect(q(".explorer")).toBeNull();
+    const button = q('#editor-panel-welcome [data-start="workbench.action.files.openFolder"]')!;
+    // Cancelled: nothing moves.
+    button.click();
+    await settle();
+    expect(q(".explorer")).toBeNull();
+    picks.push("/p");
+    button.click();
+    await settle();
+    expect(row("/p").getAttribute("aria-expanded")).toBe("true");
+    expect(workspace.state().folders.map((folder) => folder.path)).toEqual(["/p"]);
   });
 
   it("the active file is revealed when its folder is listed; texts in Italian", async () => {

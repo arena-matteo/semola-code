@@ -1,0 +1,140 @@
+{
+  "record_version": "1.1",
+  "task_id": "m1-remember-session",
+  "round": 2,
+  "created_at": "2026-12-31T15:38:43Z",
+  "plan": {
+    "path": "WORKFLOW_HANDOFFS/m1-remember-session/plan.r1.approved.json",
+    "from_revision": 1
+  },
+  "reviewer": {
+    "kind": "tool",
+    "name": "/code-review high with the round files as explicit targets (Claude Code skill, forked context apart from the session that wrote the work)"
+  },
+  "compared": "The files listed and their difference from env/dev (49c97d0), against plan r1 and THINK.md; the corrections of the round before first",
+  "limits": [
+    "The app was not run by the reviewer.",
+    "The behaviour on Windows and Linux was judged from the sources of Tauri and tao."
+  ],
+  "files": [
+    {
+      "path": "README.md",
+      "sha256": "4e00b0c7e8dbd140f3e6eaffd3641adee53728ee31cac746e56a6653cc391e55"
+    },
+    {
+      "path": "src-tauri/crates/settings/src/window.rs",
+      "sha256": "5fb23fc15369f35500dafc24ccca5dcf1ff4f0efee33a69b1826414d17d16faa"
+    },
+    {
+      "path": "src-tauri/src/gateway/window.rs",
+      "sha256": "8b8334077abd7c2e09ff373746726f7436095baebe0c20572f2c83487b304209"
+    },
+    {
+      "path": "src-tauri/src/lib.rs",
+      "sha256": "51e79f88a37af23357df923165f6adf60ed43e5e08371cb2cd3862f8a8b869aa"
+    },
+    {
+      "path": "src/app/Workbench.svelte",
+      "sha256": "1da31aeeac2dfeae426da5e4b17f930ed0218205fe8421dcfa5cde91f30031af"
+    },
+    {
+      "path": "src/app/session.svelte.ts",
+      "sha256": "c3b1319c18303deeb997b330872992e5fada3ce5de2dc3dedf13a4206f004bfe"
+    },
+    {
+      "path": "src/app/session.test.ts",
+      "sha256": "b1515d5edfc95b5b6402295f419e35fe5ac946893c81857f36cc7a10074cd3a6"
+    },
+    {
+      "path": "src/app/terminal-workbench.test.ts",
+      "sha256": "744b066df13c7ee3315e7ac38f41c70f448e9bf9fd2f8bebaa64018d63efcfd1"
+    },
+    {
+      "path": "src/lib/terminal/terminals.ts",
+      "sha256": "89ea80d35a1ac618f2750b8cfab6a3d3ae3235ebc36db361a787601d8d7375c5"
+    }
+  ],
+  "excluded": [],
+  "findings": [
+    {
+      "id": "F1",
+      "severity": "important",
+      "origin": "pre-existing",
+      "status": "fixed",
+      "path": "src-tauri/src/gateway/window.rs",
+      "summary": "Under Wayland with the system's title bar drawn by GTK the window is larger at every start.",
+      "check": "cargo test: only_wayland_hides_the_place_of_a_window, tracker_keeps_the_size_the_system_does_not_say"
+    },
+    {
+      "id": "F2",
+      "severity": "important",
+      "origin": "pre-existing",
+      "status": "fixed",
+      "path": "src-tauri/crates/settings/src/window.rs",
+      "summary": "On Windows with two screens of different scales the window reopens on the other screen, or cut to the wrong one.",
+      "check": "cargo test: window_between_screens_of_different_scales"
+    },
+    {
+      "id": "F3",
+      "severity": "important",
+      "origin": "pre-existing",
+      "status": "fixed",
+      "path": "src-tauri/crates/settings/src/window.rs",
+      "summary": "On Windows a window whose screen is gone opens with its right and bottom edges outside the screen.",
+      "check": "cargo test: window_that_nobody_could_take_goes_to_the_middle_of_the_main_screen, window_size_stays_between_the_least_and_the_screen"
+    },
+    {
+      "id": "F4",
+      "severity": "important",
+      "origin": "pre-existing",
+      "status": "fixed",
+      "path": "src-tauri/crates/settings/src/window.rs",
+      "summary": "A window maximized on the second screen reopens maximized on the first.",
+      "check": "cargo test: tracker_remembers_the_screen_the_window_is_maximized_on"
+    },
+    {
+      "id": "F5",
+      "severity": "important",
+      "origin": "pre-existing",
+      "status": "fixed",
+      "path": "src/app/session.svelte.ts",
+      "summary": "The remembered terminals are written over when the file was not read before the first terminal opens.",
+      "check": "vitest: session.test.ts, writes nothing over terminals it could not read; terminal-workbench.test.ts, a new terminal asked while the app starts"
+    },
+    {
+      "id": "F6",
+      "severity": "important",
+      "origin": "pre-existing",
+      "status": "fixed",
+      "path": "src/app/Workbench.svelte",
+      "summary": "One start without the usual project makes the terminals forget their folders for good.",
+      "check": "vitest: terminal-workbench.test.ts, comes back with names, order and folders"
+    },
+    {
+      "id": "F7",
+      "severity": "important",
+      "origin": "pre-existing",
+      "status": "fixed",
+      "path": "src-tauri/src/gateway/window.rs",
+      "summary": "On Windows a window that hangs over the left edge of the screens does not come back to its place.",
+      "check": "read against the source of tao: on Windows the place is set after the window is made (gateway/window.rs, show); no test runs a window on Windows"
+    },
+    {
+      "id": "F8",
+      "severity": "important",
+      "origin": "pre-existing",
+      "status": "open",
+      "path": "src-tauri/crates/settings/src/window.rs",
+      "summary": "A window as high as its screen, or cut by less than a pixel, loses its place and reopens in the middle."
+    },
+    {
+      "id": "F9",
+      "severity": "important",
+      "origin": "pre-existing",
+      "status": "open",
+      "path": "src-tauri/crates/settings/src/window.rs",
+      "summary": "Under Wayland a window on the larger of two screens reopens cut to the first one."
+    }
+  ],
+  "acceptance": null
+}

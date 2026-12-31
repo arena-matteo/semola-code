@@ -40,17 +40,20 @@
     id={`terminal-panel-${entry.key}`}
     aria-labelledby={`terminal-tab-${entry.key}`}
   >
-    <TerminalView
-      bind:this={views[entry.key]}
-      cwd={entry.cwd}
-      {mac}
-      {bindings}
-      {autofocus}
-      e2eInput={entry.key === first ? e2eInput : undefined}
-      onended={(ended) => terminals.setEnded(entry.key, ended)}
-      {onstep}
-      {spawn}
-    />
+    <!-- One brought back at start has no shell until it is shown. -->
+    {#if !entry.waiting}
+      <TerminalView
+        bind:this={views[entry.key]}
+        cwd={entry.cwd}
+        {mac}
+        {bindings}
+        {autofocus}
+        e2eInput={entry.key === first ? e2eInput : undefined}
+        onended={(ended) => terminals.setEnded(entry.key, ended)}
+        {onstep}
+        {spawn}
+      />
+    {/if}
   </div>
 {/each}
 

@@ -15,13 +15,19 @@ import {
 } from "./schema";
 import { isPlainObject, validate, type InvalidReason } from "./validate";
 
-/** select: enum; checkbox: boolean; number: integer or number; text: string; json: edit in settings.json. */
+/** select: enum, or choices given by the app; checkbox: boolean; number: integer or number; text: string; json: edit in settings.json. */
 export type Control = "select" | "checkbox" | "number" | "text" | "json";
 
 export interface SettingOption {
   value: unknown;
   label: string;
 }
+
+/**
+ * The values to choose from, per key, for text settings whose values are known only while the app
+ * runs (the color themes). A key without any keeps its text field.
+ */
+export type Choices = Readonly<Record<string, readonly SettingOption[]>>;
 
 export interface SettingRow {
   key: string;
@@ -66,23 +72,37 @@ function enumLabelKey(spec: SettingSpec, value: unknown): string | undefined {
   return spec.enumLabels?.[String(value)];
 }
 
-export function buildRows(source: FormSource, schema: SettingsSchema = SCHEMA): SettingRow[] {
+/** The choices, and the value in effect when it is not one of them (a theme no longer there). */
+function withValue(choices: readonly SettingOption[], value: unknown): SettingOption[] {
+  const known = choices.some((choice) => choice.value === value);
+  return known ? [...choices] : [...choices, { value, label: String(value) }];
+}
+
+export function buildRows(
+  source: FormSource,
+  schema: SettingsSchema = SCHEMA,
+  choices: Choices = {},
+): SettingRow[] {
   const values = source.values();
   const issues = source.issues();
   const user = source.layer("user");
   const userObject = isPlainObject(user) ? user : {};
   return Object.entries(schema.settings).map(([key, spec]) => {
     const modified = Object.prototype.hasOwnProperty.call(userObject, key);
+    const own = choices[key] ?? [];
     return {
       key,
       spec,
-      control: controlFor(spec),
+      control: own.length > 0 ? "select" : controlFor(spec),
       title: t(spec.title),
       description: t(spec.description),
-      options: (spec.enum ?? []).map((value) => {
-        const labelKey = enumLabelKey(spec, value);
-        return { value, label: labelKey ? t(labelKey) : String(value) };
-      }),
+      options:
+        own.length > 0
+          ? withValue(own, values[key])
+          : (spec.enum ?? []).map((value) => {
+              const labelKey = enumLabelKey(spec, value);
+              return { value, label: labelKey ? t(labelKey) : String(value) };
+            }),
       value: values[key],
       modified,
       userValue: modified ? userObject[key] : undefined,

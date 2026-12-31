@@ -1,0 +1,171 @@
+{
+  "record_version": "1.1",
+  "task_id": "m1-autocomplete-basic",
+  "round": 16,
+  "created_at": "2026-12-30T19:19:21Z",
+  "plan": {
+    "path": "WORKFLOW_HANDOFFS/m1-autocomplete-basic/plan.r1.approved.json",
+    "from_revision": 1
+  },
+  "reviewer": {
+    "kind": "tool",
+    "name": "/code-review high with the round files as explicit targets (Claude Code skill, forked context apart from the session that wrote the work)"
+  },
+  "compared": "The two files listed: the corrections of F88-F96, and their whole difference from 4ea5f85",
+  "limits": [
+    "The app was not run by the reviewer; the findings were reproduced with the function of the suggestions."
+  ],
+  "files": [
+    {
+      "path": "src/lib/editor/completion-sources.ts",
+      "sha256": "a7297bd36f2f1cfba416e84fe55b87d0911dc2b6853e7e207194319541f3b016"
+    },
+    {
+      "path": "src/lib/editor/completion.test.ts",
+      "sha256": "c4e202e5b36d7eb35e156cd8e64ab50d5accb9fe85a7bd1755e22dae079a22ba"
+    }
+  ],
+  "excluded": [],
+  "findings": [
+    {
+      "id": "F88",
+      "severity": "important",
+      "origin": "correction",
+      "from": "F85",
+      "path": "src/lib/editor/completion-sources.ts",
+      "status": "fixed",
+      "summary": "After a `/*` that is not a comment (regular expression, text of HTML around PHP or a script, heredoc) the list does not come by itself.",
+      "check": "src/lib/editor/completion.test.ts: F88, F90: tells a comment"
+    },
+    {
+      "id": "F89",
+      "severity": "important",
+      "origin": "correction",
+      "from": "F84",
+      "path": "src/lib/editor/completion-sources.ts",
+      "status": "fixed",
+      "summary": "Inside a quoted string of a style attribute the list opens by itself.",
+      "check": "src/lib/editor/completion.test.ts: F89, F94: tells strings"
+    },
+    {
+      "id": "F90",
+      "severity": "important",
+      "origin": "correction",
+      "from": "F85",
+      "path": "src/lib/editor/completion-sources.ts",
+      "status": "fixed",
+      "summary": "In a PHP heredoc not closed yet the list opens by itself.",
+      "check": "src/lib/editor/completion.test.ts: F88, F90: tells a comment"
+    },
+    {
+      "id": "F91",
+      "severity": "important",
+      "origin": "correction",
+      "from": "F81",
+      "path": "src/lib/editor/completion-sources.ts",
+      "status": "fixed",
+      "summary": "In indented Sass a pseudo-class after a tag at the start of a line gets the values of CSS.",
+      "check": "src/lib/editor/completion.test.ts: F91: offers the pseudo-classes"
+    },
+    {
+      "id": "F92",
+      "severity": "important",
+      "origin": "pre-existing",
+      "path": "src/lib/editor/completion-sources.ts",
+      "status": "fixed",
+      "summary": "A variable used with `$` in Fish, or in a string of Kotlin, Dart, Groovy, Scala and Julia, does not find its name.",
+      "check": "src/lib/editor/completion.test.ts: F92: in a string"
+    },
+    {
+      "id": "F93",
+      "severity": "important",
+      "origin": "correction",
+      "from": "F81",
+      "path": "src/lib/editor/completion-sources.ts",
+      "status": "fixed",
+      "summary": "In a declaration whose property the engine does not know, or with an interpolated name, the list has pseudo-classes and not values.",
+      "check": "src/lib/editor/completion.test.ts: F93, F95: offers the values"
+    },
+    {
+      "id": "F94",
+      "severity": "important",
+      "origin": "correction",
+      "from": "F84",
+      "path": "src/lib/editor/completion-sources.ts",
+      "status": "fixed",
+      "summary": "In a style attribute, after a value that holds a semicolon, the list has the properties and not the values.",
+      "check": "src/lib/editor/completion.test.ts: F89, F94: tells strings"
+    },
+    {
+      "id": "F95",
+      "severity": "important",
+      "origin": "correction",
+      "from": "F81",
+      "path": "src/lib/editor/completion-sources.ts",
+      "status": "fixed",
+      "summary": "In SCSS a value after an interpolation has no list when another declaration follows.",
+      "check": "src/lib/editor/completion.test.ts: F93, F95: offers the values"
+    },
+    {
+      "id": "F96",
+      "severity": "important",
+      "origin": "pre-existing",
+      "path": "src/lib/editor/completion-sources.ts",
+      "status": "fixed",
+      "summary": "In PowerShell and nginx a variable right after a minus gets no suggestion.",
+      "check": "src/lib/editor/completion.test.ts: F96: a variable starts"
+    },
+    {
+      "id": "F97",
+      "severity": "important",
+      "origin": "correction",
+      "from": "F92",
+      "path": "src/lib/editor/completion-sources.ts",
+      "status": "open",
+      "summary": "In Dart and Groovy the second variable of a string, or the first of a line of a long string, does not find its name."
+    },
+    {
+      "id": "F98",
+      "severity": "important",
+      "origin": "correction",
+      "from": "F90",
+      "path": "src/lib/editor/completion-sources.ts",
+      "status": "open",
+      "summary": "In PHP a conflict marker, or a heredoc named in a comment, stops the list in the code that follows."
+    },
+    {
+      "id": "F99",
+      "severity": "important",
+      "origin": "correction",
+      "from": "F94",
+      "path": "src/lib/editor/completion-sources.ts",
+      "status": "open",
+      "summary": "In a style sheet, after a string that holds two slashes the next property gets values or nothing."
+    },
+    {
+      "id": "F100",
+      "severity": "important",
+      "origin": "correction",
+      "from": "F81",
+      "path": "src/lib/editor/completion-sources.ts",
+      "status": "open",
+      "summary": "After `@page :` the list has the values of CSS and not the pages."
+    }
+  ],
+  "acceptance": null,
+  "approach_change": {
+    "summary": "A sign opens a comment only where the grammar reads it as an operator or an error, no longer everywhere but in strings. A piece of a style sheet is read after taking out what may hold signs of its own (comments, strings, addresses, interpolations), in one place for style sheets and attributes. A space after the colon tells a declaration, without a list of known names.",
+    "approved_by": null,
+    "findings": [
+      "F88",
+      "F89",
+      "F90",
+      "F91",
+      "F92",
+      "F93",
+      "F94",
+      "F95",
+      "F96"
+    ]
+  }
+}

@@ -26,6 +26,9 @@
   import { documents } from "./lib/editor/documents";
   import { openStartupFiles, openStartupWorkspace } from "./app/startup";
   import { workspace } from "./lib/workspace/workspace";
+  import { createLayoutKeeper, type LayoutKeeper } from "./app/layout/keeper";
+  import { layout } from "./app/layout/store";
+  import { createSessionKeeper } from "./app/session.svelte";
   import {
     COLOR_NAMES_SETTING,
     refreshIcons,
@@ -36,6 +39,7 @@
   import { COLOR_TEXT_SETTING, setColorText } from "./lib/terminal/options.svelte";
   import { setWatchExclude, WATCH_EXCLUDE_SETTING } from "./app/watch";
   import { associations, ASSOCIATIONS_SETTING, learning, LEARNING_SETTING } from "./lib/languages";
+  import { setCompletionSettings } from "./lib/editor/completion-options";
   import { SAVE_FORMAT_SETTING, suggestSaveFormat } from "./lib/editor/save-format";
   import { afterNextPaint } from "./lib/ready-events";
 
@@ -47,9 +51,15 @@
   let info = $state<AppInfo | null>(null);
   let error = $state<string | null>(null);
 
-  // The command line's folders and files are open (the terminal starts in their folder).
+  // The workspace of the start is open and its layout is shown, the command line's files too (the
+  // terminal starts in their folder, and not at all in a hidden panel).
   let startupDone: () => void = () => {};
   const startup = new Promise<void>((resolve) => (startupDone = resolve));
+
+  // The terminals and the epoch converter as they were left (m1-remember-session).
+  const session = createSessionKeeper();
+  let keeper: LayoutKeeper | null = null;
+  const layoutShown = async () => keeper?.shown();
 
   onMount(() => {
     // Applied before the settings arrive (follows the system), then per ui.colorScheme.
@@ -76,8 +86,12 @@
     const palettes = createPaletteController({ theme: scheme });
     setActivePaletteController(palettes);
     void palettes.load();
+    // The layout of each workspace (m1-layout-persistence).
+    const layoutKeeper = (keeper = createLayoutKeeper({ store: layout, workspace }));
     const settings = createSettingsStore(realSettingsIo);
     setActiveSettingsStore(settings);
+    // Suggestions while typing, per language (m1-autocomplete-basic).
+    setCompletionSettings((key, language) => settings.getFor(key, language));
     const disconnect = connectSettings(settings, {
       [SCHEME_SETTING]: scheme,
       [THEME_SETTING]: { setSetting: (value) => scheme.setFamily(value) },
@@ -123,7 +137,8 @@
         afterNextPaint(async () => {
           // The command line's workspace and folders first (their settings apply), then files.
           try {
-            await openStartupWorkspace(workspace);
+            await openStartupWorkspace(workspace, undefined, () => workspace.showOpening());
+            await Promise.all([layoutKeeper.start(), session.start()]);
             await openStartupFiles(documents);
           } finally {
             startupDone();
@@ -132,7 +147,10 @@
       );
     return () => {
       disconnect();
+      layoutKeeper.dispose();
+      session.dispose();
       setActiveSettingsStore(null);
+      setCompletionSettings(null);
       scheme.dispose();
       setActiveThemeController(null);
       palettes.dispose();
@@ -142,7 +160,7 @@
   });
 </script>
 
-<Workbench {info} {error} {startup} />
+<Workbench {info} {error} {startup} {session} {layoutShown} />
 
 <style>
   :global(html, body) {

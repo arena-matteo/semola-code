@@ -1,0 +1,29 @@
+{
+  "record_version": "1.1",
+  "task_id": "deps-minimatch-11-0-31",
+  "round": 1,
+  "created_at": "2026-12-31T10:20:55Z",
+  "plan": {
+    "path": "WORKFLOW_HANDOFFS/deps-minimatch-11-0-31/REQUEST.md",
+    "from_revision": 1
+  },
+  "reviewer": {
+    "kind": "tool",
+    "name": "/code-review medium with the file as explicit target (Claude Code skill, forked context); the change was written by Dependabot"
+  },
+  "compared": "package-lock.json: its difference from env/dev at c6a12f5",
+  "limits": [
+    "Written by hand: there is no approved plan, so plan.path names the request, and check_review.py start, check and close do not apply.",
+    "The source code of the updated packages was not read."
+  ],
+  "files": [
+    {
+      "path": "package-lock.json",
+      "sha256": "35851142cb58f8276689fd8930f7434ac47d66996e026374983079f00a8b4c74"
+    }
+  ],
+  "excluded": [],
+  "findings": [],
+  "acceptance": null,
+  "approach_change": null
+}

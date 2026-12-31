@@ -79,6 +79,30 @@ pub fn commands() -> Vec<Command> {
             VOID,
         ),
         cmd(
+            "read_workspace_state",
+            vec![
+                opt("file", ty::<Option<String>>()),
+                arg("folders", ty::<Vec<String>>()),
+            ],
+            JSON_OBJECT,
+        ),
+        cmd(
+            "write_workspace_state",
+            vec![
+                opt("file", ty::<Option<String>>()),
+                arg("folders", ty::<Vec<String>>()),
+                arg("section", s()),
+                arg("json", JSON_OBJECT),
+            ],
+            VOID,
+        ),
+        cmd("read_session", vec![], JSON_OBJECT),
+        cmd(
+            "write_session",
+            vec![arg("section", s()), arg("json", JSON_OBJECT)],
+            VOID,
+        ),
+        cmd(
             "list_user_themes",
             vec![],
             ty::<semola_settings::UserThemes>(),
@@ -169,14 +193,19 @@ pub fn commands() -> Vec<Command> {
         cmd(
             "open_workspace",
             vec![arg("path", s()), opt("source", s())],
-            ty::<semola_workspace::Workspace>(),
+            ty::<Option<semola_workspace::Workspace>>(),
         ),
         cmd(
             "save_workspace",
             vec![arg("path", s()), arg("json", JSON_OBJECT)],
-            VOID,
+            s(),
         ),
         cmd("remove_root", vec![arg("path", s())], ty::<bool>()),
+        cmd(
+            "follow_renamed_folders",
+            vec![],
+            ty::<Vec<semola_workspace::RenamedFolder>>(),
+        ),
         cmd(
             "set_watched",
             vec![
@@ -189,6 +218,7 @@ pub fn commands() -> Vec<Command> {
         cmd("close_workspace", vec![], VOID),
         cmd("pick_open_file", vec![opt("title", s())], picked()),
         cmd("pick_folder", vec![opt("title", s())], picked()),
+        cmd("open_folder", vec![opt("title", s())], picked()),
         cmd(
             "pick_workspace_file",
             vec![
@@ -370,6 +400,10 @@ fn declarations(cfg: &Config) -> Vec<(String, String)> {
             <semola_workspace::Created as TS>::decl(cfg),
         ),
         (
+            <semola_workspace::RenamedFolder as TS>::name(cfg),
+            <semola_workspace::RenamedFolder as TS>::decl(cfg),
+        ),
+        (
             <semola_workspace::names::NameProblem as TS>::name(cfg),
             <semola_workspace::names::NameProblem as TS>::decl(cfg),
         ),
@@ -547,6 +581,6 @@ mod tests {
         unique.sort();
         unique.dedup();
         assert_eq!(unique.len(), names.len());
-        assert_eq!(names.len(), 43);
+        assert_eq!(names.len(), 49);
     }
 }

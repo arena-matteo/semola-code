@@ -1,0 +1,131 @@
+{
+  "record_version": "1.1",
+  "task_id": "m1-autocomplete-basic",
+  "round": 18,
+  "created_at": "2026-12-30T19:47:17Z",
+  "plan": {
+    "path": "WORKFLOW_HANDOFFS/m1-autocomplete-basic/plan.r1.approved.json",
+    "from_revision": 1
+  },
+  "reviewer": {
+    "kind": "tool",
+    "name": "/code-review high with the round files as explicit targets (Claude Code skill, forked context apart from the session that wrote the work)"
+  },
+  "compared": "The two files listed: the corrections of F101-F106, read in a copy with the same content, and their whole difference from 4ea5f85",
+  "limits": [
+    "The app was not run by the reviewer; the findings were reproduced with the function of the suggestions."
+  ],
+  "files": [
+    {
+      "path": "src/lib/editor/completion-sources.ts",
+      "sha256": "522d2082996386d954bb88743c10514e34657a9d37c22b0d7d58115d143a03ed"
+    },
+    {
+      "path": "src/lib/editor/completion.test.ts",
+      "sha256": "30a325a6182873bd983b1a23313ca231164b2deb00dab64d0e7ad762e978d198"
+    }
+  ],
+  "excluded": [],
+  "findings": [
+    {
+      "id": "F101",
+      "severity": "important",
+      "origin": "correction",
+      "from": "F97",
+      "path": "src/lib/editor/completion-sources.ts",
+      "status": "fixed",
+      "summary": "In a Groovy string a variable after a property access does not find its name.",
+      "check": "src/lib/editor/completion.test.ts: F101: finds a name"
+    },
+    {
+      "id": "F102",
+      "severity": "important",
+      "origin": "correction",
+      "from": "F98",
+      "path": "src/lib/editor/completion-sources.ts",
+      "status": "fixed",
+      "summary": "In a closed heredoc of PHP the variables are not offered.",
+      "check": "src/lib/editor/completion.test.ts: F102: offers the variables"
+    },
+    {
+      "id": "F103",
+      "severity": "important",
+      "origin": "correction",
+      "from": "F81",
+      "path": "src/lib/editor/completion-sources.ts",
+      "status": "fixed",
+      "summary": "In the first rule of a style sheet in HTML or Vue the place is told from the markup before it.",
+      "check": "src/lib/editor/completion.test.ts: F103: the markup before"
+    },
+    {
+      "id": "F104",
+      "severity": "important",
+      "origin": "correction",
+      "from": "F100",
+      "path": "src/lib/editor/completion-sources.ts",
+      "status": "fixed",
+      "summary": "After the second colon of an `@page` rule the list has values.",
+      "check": "src/lib/editor/completion.test.ts: F104, F105: every colon"
+    },
+    {
+      "id": "F105",
+      "severity": "important",
+      "origin": "correction",
+      "from": "F100",
+      "path": "src/lib/editor/completion-sources.ts",
+      "status": "fixed",
+      "summary": "A Less variable whose name begins with `@page-` has no values right after its colon.",
+      "check": "src/lib/editor/completion.test.ts: F104, F105: every colon"
+    },
+    {
+      "id": "F106",
+      "severity": "important",
+      "origin": "correction",
+      "from": "F99",
+      "path": "src/lib/editor/completion-sources.ts",
+      "status": "fixed",
+      "summary": "In SCSS and Less a line comment with no space before it is read as a declaration.",
+      "check": "src/lib/editor/completion.test.ts: F106: a comment may follow"
+    },
+    {
+      "id": "F107",
+      "severity": "important",
+      "origin": "correction",
+      "from": "F102",
+      "path": "src/lib/editor/completion-sources.ts",
+      "status": "open",
+      "summary": "In a nowdoc of PHP, or after an escaped dollar in a heredoc, the list opens by itself."
+    },
+    {
+      "id": "F108",
+      "severity": "important",
+      "origin": "correction",
+      "from": "F102",
+      "path": "src/lib/editor/completion-sources.ts",
+      "status": "open",
+      "summary": "In a heredoc of PHP a price or a numbered placeholder opens the list by itself."
+    },
+    {
+      "id": "F109",
+      "severity": "important",
+      "origin": "correction",
+      "from": "F106",
+      "path": "src/lib/editor/completion-sources.ts",
+      "status": "open",
+      "summary": "In SCSS and Less, after a very long inline image the next declaration gets pseudo-classes."
+    }
+  ],
+  "acceptance": null,
+  "approach_change": {
+    "summary": "The text is read only within what the grammar has already told: a style sheet from its own start, a heredoc only when the grammar has none. Names are compared whole (`@page` is not `@page-bg`).",
+    "approved_by": null,
+    "findings": [
+      "F101",
+      "F102",
+      "F103",
+      "F104",
+      "F105",
+      "F106"
+    ]
+  }
+}

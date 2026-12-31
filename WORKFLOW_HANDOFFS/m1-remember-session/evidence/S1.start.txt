@@ -1,0 +1,13 @@
+S1: from the launch to the line 'semola: ready' (window created), debug build, macOS, 2026-12-31.
+none = no window.json, normal = window.json read, window placed. Five starts each, alternated.
+none ready 0.88s 
+none ready 0.88s 
+none ready 0.88s 
+none ready 0.88s 
+none ready 0.91s 
+normal ready 0.88s 
+normal ready 0.89s 
+normal ready 0.90s 
+normal ready 0.90s 
+normal ready 0.90s 
+Window restored from 900 x 650 at 200, 120: macOS reports 900 x 650 at 200, 120.

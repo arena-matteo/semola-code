@@ -1,0 +1,17 @@
+{
+  "ignoreCase": false,
+  "words": [
+    "charset",
+    "extend",
+    "forward",
+    "import",
+    "include",
+    "keyframes",
+    "media",
+    "mixin",
+    "namespace",
+    "selector",
+    "supports",
+    "use"
+  ]
+}

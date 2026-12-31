@@ -234,6 +234,35 @@ describe("shortcuts kept from before the keymap", () => {
     expect(run({ key: "ы", code: "KeyS", ctrlKey: true })).toBe("workbench.action.files.save");
   });
 
+  it("does not take a letter for the one in its place on another layout", () => {
+    // French (AZERTY): Undo and Redo are on the W key, and must not close the tab or the project.
+    expect(run({ key: "z", code: "KeyW", ctrlKey: true })).toBeNull();
+    expect(run({ key: "Z", code: "KeyW", ctrlKey: true, shiftKey: true })).toBeNull();
+    expect(run({ key: "Z", code: "KeyW", metaKey: true, shiftKey: true }, true)).toBeNull();
+    expect(run({ key: "W", code: "KeyZ", ctrlKey: true, shiftKey: true })).toBe(
+      "workbench.action.closeAndOpenFolder",
+    );
+    // Dvorak: the comma is on the W key.
+    expect(run({ key: "<", code: "KeyW", ctrlKey: true, shiftKey: true })).toBeNull();
+    expect(run({ key: ",", code: "KeyW", ctrlKey: true })).toBe("workbench.action.openSettings");
+    // Russian: the W key types no Latin letter.
+    expect(run({ key: "Ц", code: "KeyW", ctrlKey: true, shiftKey: true })).toBe(
+      "workbench.action.closeAndOpenFolder",
+    );
+  });
+
+  it("uses the place of a letter key that types a sign, as in Hebrew and Arabic", () => {
+    const closeTab = run({ key: "w", code: "KeyW", ctrlKey: true });
+    expect(closeTab).not.toBeNull();
+    expect(run({ key: "'", code: "KeyW", ctrlKey: true })).toBe(closeTab);
+    expect(run({ key: "[", code: "KeyF", ctrlKey: true, shiftKey: true })).toBe(
+      "workbench.view.search",
+    );
+    expect(run({ key: "/", code: "KeyL", ctrlKey: true, shiftKey: true })).toBe(
+      "editor.action.selectHighlights",
+    );
+  });
+
   it("file shortcuts: Ctrl on Windows/Linux, Cmd on macOS", () => {
     expect(run({ key: "o", ctrlKey: true })).toBe("workbench.action.files.openFile");
     expect(run({ key: "s", ctrlKey: true })).toBe("workbench.action.files.save");
@@ -241,7 +270,9 @@ describe("shortcuts kept from before the keymap", () => {
     expect(run({ key: "s", metaKey: true }, true)).toBe("workbench.action.files.save");
     expect(run({ key: "s", ctrlKey: true }, true)).toBeNull();
     expect(run({ key: "s", metaKey: true })).toBeNull();
-    expect(run({ key: "O", ctrlKey: true, shiftKey: true })).toBeNull();
+    expect(run({ key: "O", ctrlKey: true, shiftKey: true })).toBe(
+      "workbench.action.files.openFolder",
+    );
     expect(run({ key: "s", ctrlKey: true, altKey: true })).toBeNull();
     expect(run({ key: "s", ctrlKey: true, repeat: true })).toBeNull();
   });
