@@ -37,7 +37,8 @@ import { createLayoutKeeper, SAVE_DELAY } from "./layout/keeper";
 import { createLayoutStore } from "./layout/store";
 import { createExplorerTree } from "../lib/explorer/tree";
 import { createWorkspaceStore, type WorkspaceStore } from "../lib/workspace/workspace";
-import type { AppInfo } from "../lib/ipc/types";
+import { getStartupWorkspace } from "../lib/ipc/workspace";
+import type { AppInfo, StartupWorkspace } from "../lib/ipc/types";
 import { setCurrentLocale } from "../lib/i18n/state.svelte";
 
 const info: AppInfo = {
@@ -111,13 +112,14 @@ function backend() {
 }
 
 /** Starts the app in the order of App.svelte: the project, its layout, then the terminal. */
-async function launch() {
+async function launch(get = getStartupWorkspace, limit?: number) {
   backend();
   const store = createLayoutStore();
   workspace = createWorkspaceStore();
   const log = () => undefined;
   const keeper = createLayoutKeeper({ store, workspace, log });
-  const startup = openStartupWorkspace(workspace).then(() => keeper.start());
+  const slow = () => workspace.showOpening();
+  const startup = openStartupWorkspace(workspace, get, slow, limit).then(() => keeper.start());
   target = document.createElement("div");
   document.body.appendChild(target);
   const tree = createExplorerTree();
@@ -200,6 +202,28 @@ describe("the last project", () => {
     expect(shells).toEqual([]);
     q('[data-toggle="panel"]')!.click();
     await vi.waitFor(() => expect(shells).toEqual(["/a"]));
+  });
+});
+
+describe("a drive that does not answer", () => {
+  it("does not hold the start: the layout and the shell go on, the project comes later", async () => {
+    let answer: (startup: StartupWorkspace) => void = () => {};
+    const get = () => new Promise<StartupWorkspace>((resolve) => (answer = resolve));
+    states['[null,["/a"]]'] = { layout: { sidebarWidth: 400 } };
+    await launch(get, 50);
+    await vi.waitFor(() => expect(shells).toHaveLength(1));
+    expect(q(".explorer .empty p")!.textContent).toContain("Opening the last project");
+    answer({ workspace: null, error: null, folders: ["/a"] });
+    await settle();
+    await settle();
+    expect(paths()).toEqual(["/a"]);
+    expect(q("aside")!.style.width).toBe("400px");
+    await quit();
+    // Nothing comes: the explorer no longer waits.
+    await launch(get, 50);
+    answer({ workspace: null, error: null, folders: [] });
+    await settle();
+    expect(q(".explorer .empty p")!.textContent).toBe("No folder open.");
   });
 });
 

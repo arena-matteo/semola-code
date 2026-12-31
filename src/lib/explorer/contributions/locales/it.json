@@ -34,5 +34,6 @@
   "explorer.name.trailingDotOrSpace": "“{segment}” finisce con un punto o uno spazio.",
   "explorer.name.invalidChar": "“{segment}” contiene un carattere che Windows non accetta (\\ < > : \" | ? *).",
   "explorer.name.windowsOnly": "Non utilizzabile su Windows: {why}",
-  "explorer.openFolder": "Apri cartella…"
+  "explorer.openFolder": "Apri cartella…",
+  "explorer.opening": "Apertura dell'ultimo progetto… Il suo disco tarda a rispondere."
 }

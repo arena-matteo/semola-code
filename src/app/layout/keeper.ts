@@ -47,11 +47,35 @@ function sameKey(a: WorkspaceKey, b: WorkspaceKey): boolean {
   return a.folders.length === b.folders.length && a.folders.every((f) => b.folders.includes(f));
 }
 
-/** The same project under another key: folders added to an untitled one, or saved to a file. */
-function continues(before: WorkspaceKey, after: WorkspaceKey): boolean {
-  if (before.file !== null || before.folders.length === 0) return false;
-  if (!before.folders.every((folder) => after.folders.includes(folder))) return false;
-  return after.file === null || after.folders.length === before.folders.length;
+const different = (a: LayoutState, b: LayoutState) => JSON.stringify(a) !== JSON.stringify(b);
+
+/**
+ * The stored layout with what the user changed (`mine`, from `before`) while it was read. A region
+ * is one thing: who picks its tab or its size wants to see it.
+ */
+export function mergeLayout(
+  stored: LayoutState,
+  before: LayoutState,
+  mine: LayoutState,
+): LayoutState {
+  const own = (field: keyof LayoutState) => mine[field] !== before[field];
+  const from = (field: keyof LayoutState) => (own(field) ? mine : stored);
+  const side = own("sidebarVisible") || own("sidebarWidth") || own("activeView");
+  const panel = own("panelVisible") || own("panelHeight") || own("activePanelTab");
+  return {
+    sidebarVisible: (side ? mine : stored).sidebarVisible,
+    panelVisible: (panel ? mine : stored).panelVisible,
+    sidebarWidth: from("sidebarWidth").sidebarWidth,
+    panelHeight: from("panelHeight").panelHeight,
+    activeView: from("activeView").activeView,
+    activePanelTab: from("activePanelTab").activePanelTab,
+  };
+}
+
+/** A layout being read: the screen when the reading began, and when the workspace was left. */
+interface Reading {
+  before: LayoutState;
+  left: LayoutState | null;
 }
 
 export interface LayoutKeeper {
@@ -62,7 +86,7 @@ export interface LayoutKeeper {
 
 export function createLayoutKeeper(options: {
   store: LayoutStore;
-  workspace: Pick<WorkspaceStore, "subscribe" | "state">;
+  workspace: Pick<WorkspaceStore, "subscribe" | "state" | "project">;
   read?: typeof readWorkspaceState;
   write?: typeof writeWorkspaceState;
   log?: LogFn;
@@ -73,9 +97,13 @@ export function createLayoutKeeper(options: {
   const log = options.log ?? logEvent;
 
   const chosen = () => JSON.stringify(store.chosen());
+  const first = store.chosen();
   let key = keyOf(workspace.state());
-  /** The layout that needs no write: the one read, written, or found on the screen. */
+  let project = workspace.project();
+  /** The layout that needs no write: the one read or written. */
   let settled = chosen();
+  /** Nothing is written meanwhile: what is stored is not known yet. */
+  let reading: Reading | null = null;
   let timer: ReturnType<typeof setTimeout> | undefined;
   // One at a time, so that a workspace is never read before its last write.
   let queue: Promise<unknown> = Promise.resolve();
@@ -84,7 +112,7 @@ export function createLayoutKeeper(options: {
   function save(): void {
     clearTimeout(timer);
     const layout = chosen();
-    if (layout === settled) return;
+    if (reading || layout === settled) return;
     settled = layout;
     const target = key;
     queue = queue.then(() => write(target, "layout", JSON.parse(layout))).catch(() => undefined);
@@ -92,49 +120,66 @@ export function createLayoutKeeper(options: {
 
   function changed(): void {
     clearTimeout(timer);
-    if (chosen() !== settled) timer = setTimeout(save, SAVE_DELAY);
+    if (!reading && chosen() !== settled) timer = setTimeout(save, SAVE_DELAY);
   }
 
-  /** Shows the layout of `key`, unless the user moves something before it is read. */
-  async function restore(): Promise<void> {
+  /**
+   * Shows the layout of `key`; what the user moves while it is read stays as they put it. A project
+   * just opened that has none takes the one on the screen (`opened`).
+   */
+  async function restore(before: LayoutState, opened: boolean): Promise<void> {
     const target = key;
-    const before = settled;
-    const reading = queue.then(() => read(target));
-    queue = reading.catch(() => undefined);
-    const state = await reading.catch(() => ({}) as Record<string, unknown>);
-    if (target !== key) return;
-    const layout = readLayout(state.layout);
-    if (chosen() !== before) {
-      void log("layout.restore", { outcome: "late" });
-    } else if (layout) {
-      store.restore(layout);
-      settled = chosen();
-      clearTimeout(timer);
-      void log("layout.restore", { outcome: "done" });
+    const mine: Reading = { before, left: null };
+    reading = mine;
+    const work = queue.then(async () => {
+      const state = await read(target).catch(() => ({}) as Record<string, unknown>);
+      const stored = readLayout(state.layout);
+      // Left in the meantime: only what the user moved there is added to it.
+      if (mine.left && different(mine.left, before)) {
+        const layout = mergeLayout(stored ?? before, before, mine.left);
+        await write(target, "layout", { ...layout });
+      }
+      return stored;
+    });
+    queue = work.catch(() => undefined);
+    const stored = await work.catch(() => null);
+    if (reading !== mine) return;
+    reading = null;
+    const now = store.chosen();
+    const moved = different(now, before);
+    if (stored) {
+      store.restore(moved ? mergeLayout(stored, before, now) : stored);
+      settled = moved ? JSON.stringify(stored) : chosen();
     } else {
-      void log("layout.restore", { outcome: "none" });
+      settled = opened ? "" : JSON.stringify(before);
     }
+    void log("layout.restore", { outcome: stored ? (moved ? "merged" : "done") : "none" });
+    changed();
   }
 
   function follow(state: WorkspaceState): void {
     const next = keyOf(state);
+    // Folders added or removed and Save As go on with the same project, under another key.
+    const goesOn = workspace.project() === project && !reading;
     if (sameKey(key, next)) return;
     // The last change belongs to the workspace that was open.
-    save();
-    const goesOn = continues(key, next);
+    if (reading) reading.left = store.chosen();
+    else save();
     key = next;
+    project = workspace.project();
     if (goesOn) {
       settled = "";
       save();
     } else {
-      void restore();
+      void restore(store.chosen(), true);
     }
   }
 
   return {
     async start() {
       key = keyOf(workspace.state());
-      const shown = restore();
+      project = workspace.project();
+      const shown = restore(first, false);
       stops = [store.subscribe(changed), workspace.subscribe(follow)];
       await shown;
     },

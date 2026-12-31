@@ -131,7 +131,7 @@
         afterNextPaint(async () => {
           // The command line's workspace and folders first (their settings apply), then files.
           try {
-            await openStartupWorkspace(workspace);
+            await openStartupWorkspace(workspace, undefined, () => workspace.showOpening());
             await layoutKeeper.start();
             await openStartupFiles(documents);
           } finally {

@@ -87,6 +87,7 @@ export interface ExplorerWorkspace extends Readable<{
   file: string | null;
   folders: readonly unknown[];
   error: string | null;
+  opening?: boolean;
 }> {
   dismissError(): void;
 }

@@ -394,7 +394,7 @@
   {/if}
   {#if ws.folders.length === 0}
     <div class="empty">
-      <p>{t("explorer.empty")}</p>
+      <p>{ws.opening ? t("explorer.opening") : t("explorer.empty")}</p>
       <button type="button" onclick={() => oncommand("openFolder")}>
         {t("explorer.openFolder")}
       </button>

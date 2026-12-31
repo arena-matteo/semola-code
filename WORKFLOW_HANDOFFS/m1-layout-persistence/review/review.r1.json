@@ -1,0 +1,308 @@
+{
+  "record_version": "1.1",
+  "task_id": "m1-layout-persistence",
+  "round": 1,
+  "created_at": "2026-12-31T10:46:44Z",
+  "plan": {
+    "path": "WORKFLOW_HANDOFFS/m1-layout-persistence/plan.r1.approved.json",
+    "from_revision": 1
+  },
+  "reviewer": {
+    "kind": "tool",
+    "name": "/code-review high with the round files as explicit targets (Claude Code skill, forked context apart from the session that wrote the work)"
+  },
+  "compared": "The files listed and their difference from env/dev (0015535), against plan r1 and THINK.md",
+  "limits": [
+    "The app was not run by the reviewer."
+  ],
+  "files": [
+    {
+      "path": "CHANGELOG.md",
+      "sha256": "2a083d6aec60f91ced9125909b122bbc83a058c3b5e5cf2c0f0f61af015519dc"
+    },
+    {
+      "path": "README.md",
+      "sha256": "0c96d44db995f3b9aeb1a280550e3f80c45ce98033ea44536d9e06058e097707"
+    },
+    {
+      "path": "docs/ARCHITECTURE.md",
+      "sha256": "669ba28b9277c1502211ed586d6f783e1b2844c4952259a7dc568ff8804703ab"
+    },
+    {
+      "path": "docs/FEATURES.md",
+      "sha256": "1e3d196a7aaba692bc0bc43e395ac87661bc2f2c480ebb4ce63a799ee314f75a"
+    },
+    {
+      "path": "docs/ROADMAP.md",
+      "sha256": "ac4a6cf5fa4b01318d21a0ca835e13e6c0645022959ab2c283f38e2bff2fc558"
+    },
+    {
+      "path": "src-tauri/crates/core/src/scope.rs",
+      "sha256": "b67e724795aa51fbbf85f2bc270985eaa631c4b6d549c13412c7176752fb8e91"
+    },
+    {
+      "path": "src-tauri/crates/dialogs/src/lib.rs",
+      "sha256": "d9af5792407657d6ec9a0878916137cbe42d2e5098f0ba36768310d8bc3f2cd6"
+    },
+    {
+      "path": "src-tauri/crates/settings/src/lib.rs",
+      "sha256": "8deb67831549aa28b20f3299d61cb163ae73a491db838ecf5bf844acfbe96623"
+    },
+    {
+      "path": "src-tauri/crates/settings/src/state.rs",
+      "sha256": "7c634a595a23dbea58c06491f43d202b549df38ee6b0a60ea696ee5fd1a53921"
+    },
+    {
+      "path": "src-tauri/crates/workspace/src/lib.rs",
+      "sha256": "476affd08917dc35ed2273d1655245bf69ef4636ab96aafa5b32cb5efb58f73b"
+    },
+    {
+      "path": "src-tauri/crates/workspace/src/recent.rs",
+      "sha256": "2071fc4b9150d4be30ddcd6d3b1d268ced1a5e619de16ef00b9235dba567f8f6"
+    },
+    {
+      "path": "src-tauri/crates/workspace/src/rename.rs",
+      "sha256": "5ff50e61fcc0bba9bf884579d7c316b75664d3c6e8fb0c1009aaeac4fc108802"
+    },
+    {
+      "path": "src-tauri/src/gateway/app.rs",
+      "sha256": "78ceb6dec574b9ca7ebc190691f7ba9adf2aa13370deb4660ca92919d4a0a395"
+    },
+    {
+      "path": "src-tauri/src/gateway/bindings.rs",
+      "sha256": "4d69f0bd8498bd51f332ec6b8f2136f9c59bbe311e821d518a8efe205e8a61a7"
+    },
+    {
+      "path": "src-tauri/src/gateway/contract.rs",
+      "sha256": "8a75bdea4e5447ef5bc7ed146105d774120e3e9120b7874c6733a2e548554b1d"
+    },
+    {
+      "path": "src-tauri/src/gateway/dialogs.rs",
+      "sha256": "d7c69ac5040b5054f8102d3b949c9f059f04592873b5de9eeb42f39404952204"
+    },
+    {
+      "path": "src-tauri/src/gateway/mod.rs",
+      "sha256": "7a5bc96af96d99f6ee5d6398325ac91ef6d654f81d0c8b39ebc7b3e498fedfa5"
+    },
+    {
+      "path": "src-tauri/src/gateway/project.rs",
+      "sha256": "67807b0bb02121146025d01f6a888e44e9eeac9002552e7701b30819eb3984c8"
+    },
+    {
+      "path": "src-tauri/src/gateway/settings.rs",
+      "sha256": "cb89bac2d3fd6f63c9618efabe8a8f1c175eb806d109e03dfe4c936057534157"
+    },
+    {
+      "path": "src-tauri/src/gateway/workspace.rs",
+      "sha256": "8d229b108be4a85501414eaf916a3e23f13d7b025d247668e77131f63e36c0ef"
+    },
+    {
+      "path": "src-tauri/src/lib.rs",
+      "sha256": "3985cd6c35e26c9f49520cac3bedfcb451213555719c679794e0539d876d01da"
+    },
+    {
+      "path": "src/App.svelte",
+      "sha256": "06a8d46025e79b63e1d59ae527f71ff1d257a9ab11025d8d629a97ffd427a6f7"
+    },
+    {
+      "path": "src/app/Workbench.svelte",
+      "sha256": "338eb57dec50ad040789ec2c591c51f3ab972023cb56d9d52683d748af05715e"
+    },
+    {
+      "path": "src/app/commands/explorer.ts",
+      "sha256": "7133002874c37ea862a36bbb379fa47cc99f036d2fede13065f7429fc10d3376"
+    },
+    {
+      "path": "src/app/contributions/reference/commands.json",
+      "sha256": "e98a5150ae3995ff55cb416c3eca02efbff2ae9993d601550256479e870c4334"
+    },
+    {
+      "path": "src/app/contributions/reference/en.json",
+      "sha256": "2a79fe3ce2c30764293138eea2bff5211b02b973f0917abc9075bb904cff76e1"
+    },
+    {
+      "path": "src/app/contributions/reference/it.json",
+      "sha256": "8b975303755e8acf45e1039a9f466a1711f59e02111f3ad3c9845d55957ce7cc"
+    },
+    {
+      "path": "src/app/contributions/reference/keymap.json",
+      "sha256": "3e0a4f4bb4fe618312d9851d7709501b3e44de4a58f96cd0bddc0008afb0a41c"
+    },
+    {
+      "path": "src/app/contributions/reference/settings.json",
+      "sha256": "a6bd8344d4b1a22fd9e51a0b3312402f17dceb055c536e99cac02aad6a6b9018"
+    },
+    {
+      "path": "src/app/explorer-workbench.test.ts",
+      "sha256": "bada03ac7dc07d166513f796a5b74562253ad78555d402078d647b416083b1ac"
+    },
+    {
+      "path": "src/app/layout-restore-workbench.test.ts",
+      "sha256": "0b3cc62268e47f04b39c3c353bcd84ce0cb3e97c7d2910eec7eb288aa9bd91f2"
+    },
+    {
+      "path": "src/app/layout/actions.ts",
+      "sha256": "6fb18d60e0d42fd1470bff96b00eff2795d54df064acc617f8eb3f6d561822d3"
+    },
+    {
+      "path": "src/app/layout/keeper.ts",
+      "sha256": "6171e64d65d49d26d672796ec86309b923743eeea38d122923697cfe9e8e02fe"
+    },
+    {
+      "path": "src/app/layout/layout-keeper.test.ts",
+      "sha256": "1839068e433d2f3b43393081c3a7f7c5130354a5ba9348c332bb4b0cfb428eee"
+    },
+    {
+      "path": "src/app/layout/store.ts",
+      "sha256": "ee2f54e946931cc2fb6f04cc6e9617cd60c47df2e4af2e8eb26ae72280096205"
+    },
+    {
+      "path": "src/app/reopen-workbench.test.ts",
+      "sha256": "b555f455b82f89223f074e26dd4e8fea39cf9c26f54eaea0b243165e618fa5d1"
+    },
+    {
+      "path": "src/app/settings-view.test.ts",
+      "sha256": "ea1b08bb37151ce51eda6fae030a0b1ecd3bd5c77e87c6c9e763eaf21612e5da"
+    },
+    {
+      "path": "src/lib/commands/keymap.test.ts",
+      "sha256": "b4cf160f4a64d3616686ff01ebddc07868d42fcd516454d5252d941fa223726c"
+    },
+    {
+      "path": "src/lib/explorer/Explorer.svelte",
+      "sha256": "1d38a150374a042a8d05a9261cfdf97b057eed07bf2fabfe31fe72b2a860ce58"
+    },
+    {
+      "path": "src/lib/explorer/contributions/locales/en.json",
+      "sha256": "fe73d9b7e845af51e32871f892e73d8234d27db67cde7af1814ad7d6564a20be"
+    },
+    {
+      "path": "src/lib/explorer/contributions/locales/it.json",
+      "sha256": "8839a470eb9131053051e0069e907997168fa5db7385a475f301723f31dc3f3f"
+    },
+    {
+      "path": "src/lib/ipc/generated/commands.ts",
+      "sha256": "063ab59fedb80d42cd30bd30904b5fbf702fdbe3dc6d31f721ddaec1edf7cd23"
+    },
+    {
+      "path": "src/lib/ipc/generated/types.ts",
+      "sha256": "ba81e73a61823b9683eaf17a79817bf26e13a2077867ca9e352e9c42a005fa11"
+    },
+    {
+      "path": "src/lib/ipc/workspace.ts",
+      "sha256": "2c951df47f0acefbf669ebab4e0f26726bb3df5e02053a6f3f03011884b98a85"
+    },
+    {
+      "path": "src/lib/settings/form.test.ts",
+      "sha256": "5bd2a9c6789cfe1b87177ddad0ca8c79abc3d0df39c1bd02308851619204c14d"
+    },
+    {
+      "path": "src/lib/settings/settings.test.ts",
+      "sha256": "8aa0c4ab43eca4a1674a243e05779f4467ec0973fd66289c1067716bd62aa751"
+    },
+    {
+      "path": "src/lib/workspace/commands.ts",
+      "sha256": "8754ebd0e318123691d9af4c6ede970e92b057c549e56ff57665af1920a8275b"
+    },
+    {
+      "path": "src/lib/workspace/contributions/commands.json",
+      "sha256": "1420525bc9b4f3c520f67a66d7185797adb7cf59bdf94d06d2422c8767468262"
+    },
+    {
+      "path": "src/lib/workspace/contributions/index.ts",
+      "sha256": "84a8ed5186e6125e38e334b50c3069c76c0515fef5ae2b67ca7a0f724978ee57"
+    },
+    {
+      "path": "src/lib/workspace/contributions/keymap.json",
+      "sha256": "39f52d803d30324ebc1c06fd79008931ff868deff99db28e6ceb6005e6cf7dae"
+    },
+    {
+      "path": "src/lib/workspace/contributions/locales/en.json",
+      "sha256": "3e2f76a66c96d5eb11e2c3eacf04716c21c61bdc8083d403a6f84630d6109ced"
+    },
+    {
+      "path": "src/lib/workspace/contributions/locales/it.json",
+      "sha256": "fdd04d518f0de5d753dc1e5015c25b4420ac203f8b42139f0b88d1faefdb8607"
+    },
+    {
+      "path": "src/lib/workspace/contributions/settings.json",
+      "sha256": "38945d92f8cfc93661e2f896585d652832f79860ad2e49cea0cf80deb2e56916"
+    },
+    {
+      "path": "src/lib/workspace/open-folder.test.ts",
+      "sha256": "95859e7cd6b192b720f39a0ffbb3d1172cd494c9376bf2287f58edaa637ae917"
+    },
+    {
+      "path": "src/lib/workspace/workspace.ts",
+      "sha256": "78bc2de8d06ab3173720f29a22f70ff3a5dd1bf7679f1fc9b69b518dcc63b315"
+    }
+  ],
+  "excluded": [],
+  "findings": [
+    {
+      "id": "F1",
+      "severity": "important",
+      "origin": "pre-existing",
+      "status": "open",
+      "path": "src/app/layout/keeper.ts",
+      "summary": "Opening a workspace file that lists the same folders as the open project overwrites the layout remembered for it."
+    },
+    {
+      "id": "F2",
+      "severity": "important",
+      "origin": "pre-existing",
+      "status": "open",
+      "path": "src/App.svelte",
+      "summary": "When the drive of the last project does not answer, the terminal and the layout wait for it without a limit."
+    },
+    {
+      "id": "F3",
+      "severity": "important",
+      "origin": "pre-existing",
+      "status": "open",
+      "path": "src/app/layout/keeper.ts",
+      "summary": "A click while the layout is being read replaces everything that was remembered for that project."
+    },
+    {
+      "id": "F4",
+      "severity": "important",
+      "origin": "pre-existing",
+      "status": "open",
+      "path": "src/app/layout/keeper.ts",
+      "summary": "A project opened for the first time comes back with the default layout when nothing was moved in it."
+    },
+    {
+      "id": "F5",
+      "severity": "important",
+      "origin": "pre-existing",
+      "status": "open",
+      "path": "src/lib/workspace/workspace.ts",
+      "summary": "Save Workspace As with a missing folder leaves it out of the file but not of the store, and the next saves are refused."
+    },
+    {
+      "id": "F6",
+      "severity": "important",
+      "origin": "pre-existing",
+      "status": "open",
+      "path": "src-tauri/crates/workspace/src/recent.rs",
+      "summary": "A remembered folder replaced by a link gives access, at the next start, to a place the user did not choose."
+    },
+    {
+      "id": "F7",
+      "severity": "important",
+      "origin": "pre-existing",
+      "status": "open",
+      "path": "src/lib/workspace/workspace.ts",
+      "summary": "Add Folder on a dimmed folder whose drive is connected again leaves it dimmed."
+    },
+    {
+      "id": "F8",
+      "severity": "important",
+      "origin": "pre-existing",
+      "status": "open",
+      "path": "src-tauri/src/gateway/workspace.rs",
+      "summary": "Code in the page can write a workspace file and open it, so protecting recent.json is no barrier against it, as docs/ARCHITECTURE.md claimed. The claim is corrected after round 1; the behaviour is older than this work and waits for the owner's decision."
+    }
+  ],
+  "acceptance": null
+}

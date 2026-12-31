@@ -96,6 +96,9 @@ pub fn project_at_start(
     let found = match find_project(&project) {
         Ok(found) => found,
         Err(e) => {
+            if open.lock().touched {
+                return named;
+            }
             // `recent.json` stays: a drive connected again brings the project back.
             warn(
                 "workspace.reopen",
@@ -335,5 +338,9 @@ mod tests {
         let shown = project_at_start(data, &scope, &open, &paths, StartupWorkspace::default());
         assert_eq!(shown, StartupWorkspace::default());
         assert_eq!(scope.roots(), [PathBuf::from(&b)]);
+        // Nor does it say that the last project is gone.
+        std::fs::remove_dir(&a).unwrap();
+        let shown = project_at_start(data, &scope, &open, &paths, StartupWorkspace::default());
+        assert_eq!(shown, StartupWorkspace::default());
     }
 }

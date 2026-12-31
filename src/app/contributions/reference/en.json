@@ -654,5 +654,6 @@
   "command.workbench.action.closeAndOpenFolder": "Close Folder and Open Another…",
   "settings.workbench.reopenLastWorkspace.title": "Reopen the last project",
   "settings.workbench.reopenLastWorkspace": "When the app starts, open again the folders or the workspace that were open last. A folder or a file named on the command line comes first; a project that was closed stays closed.",
-  "explorer.openFolder": "Open Folder…"
+  "explorer.openFolder": "Open Folder…",
+  "explorer.opening": "Opening the last project… Its drive is slow to answer."
 }

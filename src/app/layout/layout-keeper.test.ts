@@ -52,6 +52,7 @@ function open(on: Disk, folders: string[] = []) {
   let picked = "";
   const ipc = {
     pickFolder: async () => picked,
+    openFolder: async () => picked,
     pickWorkspaceFile: async () => picked,
     openWorkspace: async (path: string) => file(path, ["/in-file"]),
     saveWorkspace: async () => undefined,
@@ -145,7 +146,7 @@ describe("the layout of a workspace", () => {
     // No pause: the change belongs to /a, though the project closes at once.
     await w.workspace.close();
     await settle();
-    expect(on.writes).toEqual(["/a"]);
+    expect(on.writes).toEqual(["/a", "none"]);
     expect(w.store.current().sidebarWidth).toBe(400);
     w.store.resizeSidebar(200);
     await settle();
@@ -180,20 +181,85 @@ describe("the layout of a workspace", () => {
     expect(w.store.current()).toEqual({ ...DEFAULT_LAYOUT, panelVisible: false });
   });
 
-  it("gives way to what the user does while it is read", async () => {
+  it("keeps what the user moves while it is read, and nothing else is lost", async () => {
     const on = disk();
-    on.files.set("/a", { layout: { ...DEFAULT_LAYOUT, sidebarWidth: 500, panelVisible: false } });
+    const stored = { ...DEFAULT_LAYOUT, sidebarWidth: 500, panelVisible: false };
+    on.files.set("/a", { layout: { ...stored, activeView: "outline" } });
     const w = open(on, ["/a"]);
     const release = on.hold();
     // Before the reading starts, too: the window is there first.
     w.store.selectPanelTab("output");
     const started = w.keeper.start();
+    // Longer than a save waits: what is stored is not known yet, so nothing is written.
+    await settle();
+    expect(on.writes).toEqual([]);
     release();
     await started;
-    expect(w.store.current()).toEqual({ ...DEFAULT_LAYOUT, activePanelTab: "output" });
-    expect(w.events).toEqual([["layout.restore", { outcome: "late" }]]);
+    // The panel stays: the user has just picked its tab.
+    const merged = {
+      ...stored,
+      activeView: "outline",
+      panelVisible: true,
+      activePanelTab: "output",
+    };
+    expect(w.store.current()).toEqual(merged);
+    expect(w.events).toEqual([["layout.restore", { outcome: "merged" }]]);
     await settle();
-    expect(on.files.get("/a")!.layout).toMatchObject({ activePanelTab: "output" });
+    expect(on.files.get("/a")!.layout).toEqual(merged);
+  });
+
+  it("a change made just before the project is left is added to its layout", async () => {
+    const on = disk();
+    const stored = { ...DEFAULT_LAYOUT, sidebarWidth: 500, activeView: "search" };
+    on.files.set("/a", { layout: stored });
+    const w = open(on, ["/a"]);
+    const release = on.hold();
+    const started = w.keeper.start();
+    w.store.togglePanel();
+    await w.workspace.close();
+    release();
+    await started;
+    await settle();
+    expect(on.files.get("/a")!.layout).toEqual({ ...stored, panelVisible: false });
+  });
+
+  it("opening a workspace file with the same folders shows its layout, and keeps it", async () => {
+    const on = disk();
+    const stored = { ...DEFAULT_LAYOUT, sidebarWidth: 500, panelVisible: false };
+    on.files.set("/w.semola-workspace", { layout: stored });
+    const w = open(on, ["/in-file"]);
+    await w.keeper.start();
+    await w.workspace.openPath("/w.semola-workspace");
+    await settle();
+    expect(w.store.current()).toEqual(stored);
+    expect(on.files.get("/w.semola-workspace")!.layout).toEqual(stored);
+  });
+
+  it("a project opened for the first time comes back as it was, though nothing moved in it", async () => {
+    const on = disk();
+    const w = open(on, ["/a"]);
+    await w.keeper.start();
+    w.store.togglePanel();
+    w.store.resizeSidebar(450);
+    await settle();
+    w.pick("/b");
+    await w.workspace.openFolder();
+    await settle();
+    const again = open(on, ["/b"]);
+    await again.keeper.start();
+    expect(again.store.current()).toMatchObject({ panelVisible: false, sidebarWidth: 450 });
+  });
+
+  it("removing a folder goes on with the same layout", async () => {
+    const on = disk();
+    on.files.set("/a", { layout: { ...DEFAULT_LAYOUT, sidebarWidth: 555 } });
+    const w = open(on, ["/a", "/b"]);
+    await w.keeper.start();
+    w.store.resizeSidebar(310);
+    await w.workspace.removeFolder("/b");
+    await settle();
+    expect(w.store.current().sidebarWidth).toBe(310);
+    expect(on.files.get("/a")!.layout).toMatchObject({ sidebarWidth: 310 });
   });
 
   it("ignores a reading that arrives after another project was opened", async () => {
@@ -207,7 +273,7 @@ describe("the layout of a workspace", () => {
     await started;
     await settle();
     expect(w.store.current()).toEqual(DEFAULT_LAYOUT);
-    expect(on.writes).toEqual([]);
+    expect(on.files.get("/a")!.layout).toMatchObject({ sidebarWidth: 500 });
   });
 
   it("is the default when the file cannot be read, and stays usable when it cannot be written", async () => {

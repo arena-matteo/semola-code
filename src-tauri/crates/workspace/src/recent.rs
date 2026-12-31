@@ -110,12 +110,33 @@ pub struct Reopened {
     pub missing: Vec<String>,
 }
 
+/// The path as it was remembered, if it still leads to itself. It was canonical: when it leads
+/// elsewhere now, a link took its place, to somewhere the user did not choose. Only the case of the
+/// letters may differ, where the file system ignores it.
+fn same_place(remembered: &str) -> io::Result<PathBuf> {
+    let now = fs::canonicalize(remembered)?;
+    let shown = now.display().to_string();
+    let same = if cfg!(any(windows, target_os = "macos")) {
+        shown.to_lowercase() == remembered.to_lowercase()
+    } else {
+        shown == remembered
+    };
+    if same {
+        Ok(now)
+    } else {
+        Err(io::Error::new(
+            io::ErrorKind::NotFound,
+            "it leads to another place now",
+        ))
+    }
+}
+
 /// Looks for the project on the disk. It may take long, on a drive that does not answer. An error
 /// when nothing is left of it, or its workspace file cannot be read.
 pub fn find_project(project: &Project) -> Result<Reopened, IpcError> {
     if let Some(file) = &project.file {
         let written = Path::new(file);
-        let path = fs::canonicalize(written).map_err(|e| IpcError::from_io(&e, written))?;
+        let path = same_place(file).map_err(|e| IpcError::from_io(&e, written))?;
         let text = fs::read_to_string(&path).map_err(|e| IpcError::from_io(&e, &path))?;
         let workspace = parse_workspace(&path, &text)?;
         return Ok(Reopened {
@@ -132,7 +153,7 @@ pub fn find_project(project: &Project) -> Result<Reopened, IpcError> {
         missing: Vec::new(),
     };
     for folder in &project.folders {
-        let (path, list) = match fs::canonicalize(folder) {
+        let (path, list) = match same_place(folder) {
             Ok(path) if path.is_dir() => (path.display().to_string(), &mut out.folders),
             _ => (folder.clone(), &mut out.missing),
         };
@@ -274,5 +295,23 @@ mod tests {
         fs::remove_file(&file).unwrap();
         let error = find_project(&project).unwrap_err();
         assert_eq!(error.code, IpcErrorCode::NotFound);
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn recent_folder_replaced_by_a_link_is_missing() {
+        use std::os::unix::fs::symlink;
+        let tmp = TempDir::new("recent-link");
+        let (a, secret) = (folder(&tmp, "a"), folder(&tmp, "secret"));
+        fs::write(tmp.path().join("secret/w.semola-workspace"), "{}").unwrap();
+        fs::remove_dir(&a).unwrap();
+        symlink(&secret, &a).unwrap();
+        let error = find_project(&untitled(&[&a])).unwrap_err();
+        assert_eq!(error.code, IpcErrorCode::NotFound);
+        // A folder above it, and a workspace file.
+        let inside = format!("{a}/w.semola-workspace");
+        assert!(find_project(&Project::of_file(inside)).is_err());
+        let file = format!("{secret}/w.semola-workspace");
+        assert!(find_project(&Project::of_file(file)).is_ok());
     }
 }

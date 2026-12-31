@@ -78,3 +78,40 @@ describe("open folder", () => {
     expect(workspace.state().file).toBe("/w.semola-workspace");
   });
 });
+
+describe("a missing folder of the last project", () => {
+  function reopened() {
+    const saved: unknown[] = [];
+    let picked = "/usb/b";
+    const ipc = {
+      pickFolder: async () => picked,
+      pickWorkspaceFile: async () => "/w.semola-workspace",
+      saveWorkspace: async (_: string, json: { folders: { path: string }[] }) =>
+        void saved.push(json.folders.map((folder) => folder.path)),
+    } as unknown as WorkspaceIpc;
+    const workspace = createWorkspaceStore({ ipc });
+    workspace.applyStartup({ workspace: null, error: null, folders: ["/a"], missing: ["/usb/b"] });
+    return { workspace, saved, pick: (path: string) => (picked = path) };
+  }
+
+  it("leaves with Save As, so that the next saves work", async () => {
+    const { workspace, saved, pick } = reopened();
+    const before = workspace.project();
+    expect(await workspace.saveAs()).toBe("done");
+    expect(workspace.state().folders.map((folder) => folder.path)).toEqual(["/a"]);
+    pick("/c");
+    expect(await workspace.addFolder()).toBe("done");
+    expect(saved).toEqual([["/a"], ["/a", "/c"]]);
+    expect(workspace.project()).toBe(before);
+  });
+
+  it("comes back when it is added again", async () => {
+    const { workspace } = reopened();
+    expect(await workspace.addFolder()).toBe("done");
+    expect(workspace.state().folders).toEqual([
+      { path: "/a", name: null, exists: true },
+      { path: "/usb/b", name: null, exists: true },
+    ]);
+    expect(await workspace.addFolder()).toBe("exists");
+  });
+});
