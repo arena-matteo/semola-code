@@ -169,9 +169,29 @@ describe("the session", () => {
     expect(done).toBe(false);
     await pass(20);
     expect(done).toBe(true);
+  });
+
+  it("writes nothing over terminals it could not read, or read too late", async () => {
+    const stored = { terminals: { tabs: [{ number: 1, name: "server" }], active: 0 } };
+    let answer: (value: Record<string, unknown>) => void = () => undefined;
     const broken = keeper(() => Promise.reject(new Error("io")));
-    await broken.start();
-    expect(broken.takeTerminals()).toBeNull();
+    const slow = keeper(() => new Promise((resolve) => (answer = resolve)));
+    const starts = [broken.start(), slow.start()];
+    await pass(SESSION_LIMIT + 10);
+    await Promise.all(starts);
+    for (const session of [broken, slow]) {
+      const terminals = createTerminals();
+      session.followTerminals(terminals);
+      terminals.open(undefined);
+      answer({ ...stored, epoch: { epoch: "17" } });
+      await pass();
+      expect(session.takeTerminals()).toBeNull();
+      terminals.rename(terminals.state().active!, "mine");
+      await pass();
+    }
+    expect(writes.filter(([section]) => section === "terminals")).toEqual([]);
+    // The converter still gets its value.
+    expect(epochState.epochText).toBe("17");
   });
 
   it("hands the terminals over once, and keeps them until one is open", async () => {

@@ -2,8 +2,8 @@
 //! `<data>/window.json`, one for the app. Rust alone writes and reads it. No window here: the
 //! gateway tells what it sees, and gets back what to keep and how to open the next one.
 //!
-//! Lengths are logical pixels. A place is the one of the window divided by the scale of its screen,
-//! and the screens are measured in the same way.
+//! Sizes are logical pixels. Places are in the units of the desktop, the only ones in which screens
+//! of different scales do not overlap: physical pixels on Windows, logical ones elsewhere.
 
 use semola_core::fsutil::atomic_write;
 use semola_core::ipc_error::IpcError;
@@ -34,24 +34,27 @@ pub struct WindowState {
     pub maximized: bool,
 }
 
-/// The part of a screen a window may use.
+/// The part of a screen a window may use, in the units of the desktop.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct Screen {
     pub x: f64,
     pub y: f64,
     pub width: f64,
     pub height: f64,
+    /// How many of those units a logical pixel is.
+    pub unit: f64,
 }
 
 /// What the window is now.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub enum Seen {
     Normal {
-        width: f64,
-        height: f64,
+        /// None: the system does not say the size it would open it with.
+        size: Option<(f64, f64)>,
         place: Option<(f64, f64)>,
     },
-    Maximized,
+    /// On this screen, when it is known.
+    Maximized(Option<Screen>),
     /// Minimized or full screen: neither is remembered.
     Hidden,
 }
@@ -108,29 +111,70 @@ pub fn write_window(data_dir: &Path, state: &WindowState) -> Result<(), IpcError
 }
 
 impl Screen {
-    /// Whether the user can take a window of this width, here, by its title bar.
-    fn holds_title(&self, (x, y): (f64, f64), width: f64) -> bool {
+    /// How much of the title bar of a window of this width, here, the user can take: 0 when it is
+    /// not enough, or not at all.
+    fn title_shown(&self, (x, y): (f64, f64), width: f64) -> f64 {
+        let width = width * self.unit;
         let shown = (x + width).min(self.x + self.width) - x.max(self.x);
-        shown >= TITLE_WIDTH.min(width)
-            && y >= self.y - BORDER
-            && y + TITLE_HEIGHT <= self.y + self.height
+        let enough = shown >= width.min(TITLE_WIDTH * self.unit)
+            && y >= self.y - BORDER * self.unit
+            && y + TITLE_HEIGHT * self.unit <= self.y + self.height;
+        if enough {
+            shown
+        } else {
+            0.0
+        }
+    }
+
+    /// The middle of the screen, for a window of this size.
+    fn middle(&self, width: f64, height: f64) -> (f64, f64) {
+        let along = |start: f64, room: f64, length: f64| {
+            (start + ((room - length * self.unit) / 2.0).max(0.0)).round()
+        };
+        (
+            along(self.x, self.width, width),
+            along(self.y, self.height, height),
+        )
+    }
+
+    /// The place of a window, else the middle when it is not on this screen.
+    fn keep(&self, state: &WindowState) -> (f64, f64) {
+        state
+            .place
+            .filter(|at| self.title_shown(*at, state.width) > 0.0)
+            .unwrap_or_else(|| self.middle(state.width, state.height))
     }
 }
 
 /// The window to open: the remembered one, never larger than its screen nor smaller than `least`,
-/// and in its place only when its title bar is on a screen that is connected now. `screens` has the
-/// main one first.
-pub fn fit(saved: WindowState, screens: &[Screen], least: (f64, f64)) -> WindowState {
-    let place = saved.place;
-    let home = place.and_then(|at| screens.iter().find(|s| s.holds_title(at, saved.width)));
-    let room = home.or(screens.first());
-    let within = |value: f64, least: f64, most: Option<f64>| {
-        value.min(most.unwrap_or(value)).max(least).round()
+/// and in its place only when its title bar is on a screen that is connected now, else in the middle
+/// of the main one. `screens` has the main one first; `bar` is the height of a title bar that the
+/// size of a window leaves out.
+pub fn fit(saved: WindowState, screens: &[Screen], least: (f64, f64), bar: f64) -> WindowState {
+    let shown = |s: &Screen| s.title_shown(saved.place.unwrap_or_default(), saved.width);
+    let home = saved.place.and_then(|_| {
+        screens
+            .iter()
+            .filter(|s| shown(s) > 0.0)
+            .max_by(|a, b| shown(a).total_cmp(&shown(b)))
+    });
+    let Some(screen) = home.or(screens.first()) else {
+        return WindowState {
+            place: None,
+            ..saved
+        };
     };
+    let width = saved.width.min(screen.width / screen.unit).max(least.0);
+    let room = screen.height / screen.unit - bar;
+    let height = saved.height.min(room).max(least.1);
+    let cut = width < saved.width || height < saved.height;
     WindowState {
-        width: within(saved.width, least.0, room.map(|s| s.width)),
-        height: within(saved.height, least.1, room.map(|s| s.height)),
-        place: place.filter(|_| home.is_some()),
+        width: width.round(),
+        height: height.round(),
+        place: saved
+            .place
+            .filter(|_| home.is_some() && !cut)
+            .or_else(|| Some(screen.middle(width, height + bar))),
         maximized: saved.maximized,
     }
 }
@@ -158,18 +202,21 @@ impl Tracker {
     /// The window moved, or changed its size or state.
     pub fn see(&mut self, seen: Seen) {
         self.latest = match seen {
-            Seen::Normal {
-                width,
-                height,
-                place,
-            } => WindowState {
-                width,
-                height,
-                place,
-                maximized: false,
-            },
-            Seen::Maximized => WindowState {
+            Seen::Normal { size, place } => {
+                let (width, height) = size.unwrap_or((self.still.width, self.still.height));
+                WindowState {
+                    width,
+                    height,
+                    place,
+                    maximized: false,
+                }
+            }
+            Seen::Maximized(screen) => WindowState {
                 maximized: true,
+                place: match screen {
+                    Some(screen) => Some(screen.keep(&self.still)),
+                    None => self.still.place,
+                },
                 ..self.still
             },
             Seen::Hidden => self.still,
@@ -201,12 +248,14 @@ mod tests {
         y: 25.0,
         width: 1440.0,
         height: 875.0,
+        unit: 1.0,
     };
     const RIGHT: Screen = Screen {
         x: 1440.0,
         y: 0.0,
         width: 1920.0,
         height: 1080.0,
+        unit: 1.0,
     };
 
     fn state(width: f64, height: f64, place: Option<(f64, f64)>) -> WindowState {
@@ -220,8 +269,7 @@ mod tests {
 
     fn normal(width: f64, height: f64, at: (f64, f64)) -> Seen {
         Seen::Normal {
-            width,
-            height,
+            size: Some((width, height)),
             place: Some(at),
         }
     }
@@ -271,6 +319,10 @@ mod tests {
         assert!(read_window(tmp.path()).is_err());
     }
 
+    fn open(saved: WindowState, screens: &[Screen]) -> WindowState {
+        fit(saved, screens, LEAST, 0.0)
+    }
+
     #[test]
     fn window_goes_back_to_its_screen() {
         for at in [
@@ -280,15 +332,46 @@ mod tests {
             (1300.0, 30.0),
         ] {
             let saved = state(900.0, 700.0, Some(at));
-            assert_eq!(fit(saved, &[MAIN, RIGHT], LEAST), saved, "{at:?}");
+            assert_eq!(open(saved, &[MAIN, RIGHT]), saved, "{at:?}");
         }
         // The invisible border of Windows.
         let border = state(900.0, 700.0, Some((-8.0, 17.0)));
-        assert_eq!(fit(border, &[MAIN], LEAST).place, border.place);
+        assert_eq!(open(border, &[MAIN]).place, border.place);
+        // Mostly on the second screen: its size counts.
+        let tall = state(900.0, 1050.0, Some((1300.0, 20.0)));
+        assert_eq!(open(tall, &[MAIN, RIGHT]), tall);
     }
 
     #[test]
-    fn window_that_nobody_could_take_gets_another_place() {
+    fn window_between_screens_of_different_scales() {
+        // Windows: 1920 x 1080 at 100 %, then 3840 x 2160 at 150 %, in physical pixels.
+        let first = Screen {
+            x: 0.0,
+            y: 0.0,
+            width: 1920.0,
+            height: 1040.0,
+            unit: 1.0,
+        };
+        let second = Screen {
+            x: 1920.0,
+            y: 0.0,
+            width: 3840.0,
+            height: 2100.0,
+            unit: 1.5,
+        };
+        for saved in [
+            state(900.0, 700.0, Some((1400.0, 200.0))),
+            state(1200.0, 1390.0, Some((1930.0, 0.0))),
+        ] {
+            assert_eq!(open(saved, &[first, second]), saved);
+        }
+        // Its size is 2560 x 1400 logical pixels.
+        let large = open(state(5000.0, 5000.0, Some((2000.0, 0.0))), &[first, second]);
+        assert_eq!(large, state(2560.0, 1400.0, Some((1920.0, 0.0))));
+    }
+
+    #[test]
+    fn window_that_nobody_could_take_goes_to_the_middle_of_the_main_screen() {
         // The second screen is gone; above, below and beside the only one.
         for at in [
             (1500.0, 50.0),
@@ -297,32 +380,62 @@ mod tests {
             (-850.0, 100.0),
             (1400.0, 100.0),
         ] {
-            let found = fit(state(900.0, 700.0, Some(at)), &[MAIN], LEAST);
-            assert_eq!(found, state(900.0, 700.0, None), "{at:?}");
+            let found = open(state(900.0, 700.0, Some(at)), &[MAIN]);
+            assert_eq!(found, state(900.0, 700.0, Some((270.0, 113.0))), "{at:?}");
         }
         // The screens are not known.
-        let found = fit(state(900.0, 700.0, Some((10.0, 30.0))), &[], LEAST);
+        let found = open(state(900.0, 700.0, Some((10.0, 30.0))), &[]);
         assert_eq!(found, state(900.0, 700.0, None));
     }
 
     #[test]
     fn window_size_stays_between_the_least_and_the_screen() {
         let large = state(3000.0, 2000.0, Some((1450.0, 10.0)));
-        let found = fit(large, &[MAIN, RIGHT], LEAST);
-        assert_eq!(found, state(1920.0, 1080.0, large.place));
+        // Cut to its screen, it is wholly inside.
+        let found = open(large, &[MAIN, RIGHT]);
+        assert_eq!(found, state(1920.0, 1080.0, Some((1440.0, 0.0))));
         // From a screen that is gone: the size of the main one.
-        let found = fit(large, &[MAIN], LEAST);
-        assert_eq!(found, state(1440.0, 875.0, None));
-        assert_eq!(
-            fit(state(10.0, 10.0, None), &[MAIN], LEAST),
-            state(640.0, 400.0, None)
-        );
+        let found = open(large, &[MAIN]);
+        assert_eq!(found, state(1440.0, 875.0, Some((0.0, 25.0))));
+        // The system's title bar has room too.
+        let found = fit(large, &[MAIN], LEAST, 40.0);
+        assert_eq!(found, state(1440.0, 835.0, Some((0.0, 25.0))));
+        let small = open(state(10.0, 10.0, None), &[MAIN]);
+        assert_eq!((small.width, small.height), LEAST);
         // A screen smaller than the least window.
         let tiny = Screen {
             width: 320.0,
             ..MAIN
         };
-        assert_eq!(fit(large, &[tiny], LEAST).width, 640.0);
+        let found = open(large, &[tiny]);
+        assert_eq!((found.width, found.place), (640.0, Some((0.0, 25.0))));
+    }
+
+    #[test]
+    fn tracker_remembers_the_screen_the_window_is_maximized_on() {
+        let kept = state(900.0, 700.0, Some((10.0, 30.0)));
+        let mut window = Tracker::new(kept, Some(kept));
+        // Dragged to the top of the other screen: never normal and still there.
+        window.settle(Seen::Maximized(Some(RIGHT)));
+        let found = window.take_unsaved().unwrap();
+        assert_eq!(found.place, Some((1950.0, 190.0)));
+        assert!(found.maximized);
+        assert_eq!(open(found, &[MAIN, RIGHT]), found);
+        // On its own screen the place stays.
+        let mut window = Tracker::new(kept, None);
+        window.settle(Seen::Maximized(Some(MAIN)));
+        assert_eq!(window.take_unsaved().unwrap().place, kept.place);
+    }
+
+    #[test]
+    fn tracker_keeps_the_size_the_system_does_not_say() {
+        let kept = state(900.0, 700.0, None);
+        let mut window = Tracker::new(kept, Some(kept));
+        window.settle(Seen::Normal {
+            size: None,
+            place: None,
+        });
+        assert_eq!(window.take_unsaved(), None);
     }
 
     #[test]
@@ -335,8 +448,8 @@ mod tests {
         assert_eq!(window.take_unsaved(), None);
         // Maximized: its size comes before its state.
         window.see(normal(1440.0, 875.0, (0.0, 25.0)));
-        window.see(Seen::Maximized);
-        window.settle(Seen::Maximized);
+        window.see(Seen::Maximized(None));
+        window.settle(Seen::Maximized(None));
         let maximized = WindowState {
             maximized: true,
             ..kept

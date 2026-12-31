@@ -1042,7 +1042,11 @@
   // The terminal (m1-terminal-panel, THINK decision 3): started the first time the panel shows
   // the Terminal tab, in the active root, and kept mounted (its shell running) while the panel is
   // hidden or shows Output. More can be opened, each in its tab (CR-001, THINK r3 2-4).
-  const terminals = createTerminals();
+  const terminals = createTerminals((remembered) => {
+    const { folders } = workspace.state();
+    const open = folders.some((folder) => folder.exists && folder.path === remembered);
+    return open ? remembered : terminalFolder();
+  });
   const terminalOpened = $derived($terminals.list.length > 0);
   let terminalFocus = $state(false);
   let terminalsView: ReturnType<typeof TerminalsView> | undefined = $state();
@@ -1068,15 +1072,7 @@
   function restoreTerminals(another = false): boolean {
     const saved = terminalOpened ? null : session?.takeTerminals();
     if (!saved) return false;
-    const { folders } = workspace.state();
-    const here = (cwd: string) => folders.some((folder) => folder.exists && folder.path === cwd);
-    terminals.restore(
-      saved.tabs.map((tab) => ({
-        ...tab,
-        cwd: tab.cwd === undefined || here(tab.cwd) ? tab.cwd : terminalFolder(),
-      })),
-      another ? null : saved.active,
-    );
+    terminals.restore(saved.tabs, another ? null : saved.active);
     return true;
   }
 
@@ -1113,6 +1109,8 @@
   }
 
   async function newTerminal(source: CommandSource): Promise<void> {
+    // Not before the project and the terminals of the last time are known.
+    await startup.catch(() => undefined);
     const folder = await pickTerminalFolder();
     if (!folder) return;
     restoreTerminals(true);

@@ -111,7 +111,7 @@ Every layout change is recorded in the activity log (`layout.toggle`, `layout.re
 
 **The app comes back as you left it**, whatever project is open:
 
-- **The window** has its size and place again, and is maximized if it was; full screen and minimized are not remembered. If the screen it was on is not connected any more, the system chooses the place, and the size never goes beyond the screen. Under Wayland (Linux) an app does not know the place of its window: only the size and maximized come back. Kept in `window.json` in the data directory.
+- **The window** has its size and place again, and is maximized if it was; full screen and minimized are not remembered. If the screen it was on is not connected any more, the window opens in the middle of the main one, and it is never larger than the screen. Under Wayland (Linux) an app does not know the place of its window: only the size and maximized come back, and with the system's title bar only maximized. Kept in `window.json` in the data directory.
 - **The terminals** come back with their names, order and folders (see [Several terminals](#several-terminals)), and the **epoch converter** with its values. Both are kept in `session.json` in the data directory, in clear: delete the file to forget them.
 
 The regions show placeholders until the features that fill them arrive.
@@ -551,7 +551,7 @@ The tabs are in the panel's header and work like the file tabs, except that they
 - **Change:** click a tab. The others keep running, with their text and scroll position. With many tabs, the mouse wheel scrolls them.
 - **Close:** the **×**, a middle click, Delete on the focused tab, or the tab's menu (right click, Shift+F10 or the Menu key). It ends that shell **without asking, also when a command is running**. Closing the last terminal hides the panel; showing it again opens a new one.
 - **Rename:** F2 on the focused tab, a double click, or the menu. Enter confirms, Escape keeps the old name, an empty name goes back to "Terminal 1". The name comes back at the next start.
-- **At the next start** the tabs come back (20 at most), with their names and in their folders; the one you were using is shown. Each has a new shell, which starts when you show its tab: the text on the screen and the programs that were running are lost. A folder that is not of the open project is replaced by the one a new terminal gets.
+- **At the next start** the tabs come back (20 at most), with their names and in their folders; the one you were using is shown. Each has a new shell, which starts when you show its tab: the text on the screen and the programs that were running are lost. Where that folder is not of the open project, the shell starts in the one a new terminal gets, and the folder stays remembered.
 - A terminal whose shell has ended keeps its tab, dimmed, until a key starts a new shell or you close it. **Kill the Active Terminal** ends the shell and keeps the tab.
 - Terminals are not side by side, and are not restored after a restart. Shell profiles are planned (TM-02, M2).
 

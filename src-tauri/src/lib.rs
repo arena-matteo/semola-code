@@ -71,16 +71,19 @@ fn create_main_window(app: &tauri::App, data_dir: &std::path::Path) -> tauri::Re
         .find(|w| w.label == MAIN_WINDOW)
         .cloned()
         .expect("the main window is declared in tauri.conf.json");
-    gateway::window::restore(app, data_dir, &mut config);
+    let settings = semola_settings::read_settings(data_dir, "settings.json").unwrap_or(Value::Null);
+    let native = !cfg!(target_os = "macos") && native_title_bar(&settings);
+    let hidden = gateway::window::restore(app, data_dir, &mut config, native);
     #[allow(unused_mut)]
     let mut builder = tauri::WebviewWindowBuilder::from_config(app.handle(), &config)?;
     #[cfg(not(target_os = "macos"))]
     {
-        let settings =
-            semola_settings::read_settings(data_dir, "settings.json").unwrap_or(Value::Null);
-        builder = builder.decorations(native_title_bar(&settings));
+        builder = builder.decorations(native);
     }
-    builder.build()?;
+    let window = builder.build()?;
+    if let Some(state) = hidden {
+        gateway::window::show(&window, state)?;
+    }
     Ok(())
 }
 

@@ -18,6 +18,8 @@ export interface TerminalEntry {
    * THINK decision 10).
    */
   waiting?: boolean;
+  /** The folder remembered for it, when `cwd` is another because that one is not open now. */
+  kept?: string;
 }
 
 /** A terminal of the last time the app was used. */
@@ -52,14 +54,25 @@ export interface Terminals extends Readable<TerminalsState> {
 /** A terminal's name is cut at this length. */
 export const NAME_LIMIT = 40;
 
-export function createTerminals(): Terminals {
+/**
+ * `folderFor` gives the working folder of a terminal brought back, from the one remembered: asked
+ * when its shell starts.
+ */
+export function createTerminals(
+  folderFor: (remembered: string) => string | undefined = (remembered) => remembered,
+): Terminals {
   const store = writable<TerminalsState>({ list: [], active: null });
   const state = () => get(store);
   let nextKey = 1;
+  function shown(entry: TerminalEntry): TerminalEntry {
+    const cwd = entry.cwd === undefined ? undefined : folderFor(entry.cwd);
+    const kept = cwd === entry.cwd ? {} : { kept: entry.cwd };
+    return { ...entry, ...kept, cwd, waiting: false };
+  }
   /** The terminal that becomes active is shown: it waits no longer. */
   const show = (list: readonly TerminalEntry[], active: number | null) =>
     store.set({
-      list: list.map((t) => (t.key === active && t.waiting ? { ...t, waiting: false } : t)),
+      list: list.map((t) => (t.key === active && t.waiting ? shown(t) : t)),
       active,
     });
 

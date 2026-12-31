@@ -8,12 +8,16 @@ use std::path::{Path, PathBuf};
 use std::sync::{mpsc, Arc, Mutex, MutexGuard};
 use std::time::{Duration, Instant};
 use tauri::utils::config::WindowConfig;
-use tauri::{Manager, Monitor, Runtime, Window, WindowEvent};
+use tauri::{
+    LogicalSize, Manager, Monitor, PhysicalPosition, Runtime, WebviewWindow, Window, WindowEvent,
+};
 
 /// The window is still when nothing has changed for this long.
 const STILL: Duration = Duration::from_millis(500);
 /// Closing the app waits at most this long for the last write.
 const LAST_WRITE: Duration = Duration::from_secs(1);
+/// Room for the system's title bar, which the size of a window leaves out; none is higher.
+const NATIVE_BAR: f64 = 40.0;
 
 struct Inner {
     tracker: Tracker,
@@ -45,14 +49,25 @@ fn places_are_known() -> bool {
         ))
 }
 
+/// How many units of the desktop a logical pixel is, at this scale (`semola_settings::window`).
+fn unit(scale: f64) -> f64 {
+    if cfg!(windows) {
+        scale
+    } else {
+        1.0
+    }
+}
+
 fn screen(monitor: &Monitor) -> Screen {
     let area = monitor.work_area();
-    let scale = monitor.scale_factor();
+    let unit = unit(monitor.scale_factor());
+    let length = |physical: f64| physical / monitor.scale_factor() * unit;
     Screen {
-        x: f64::from(area.position.x) / scale,
-        y: f64::from(area.position.y) / scale,
-        width: f64::from(area.size.width) / scale,
-        height: f64::from(area.size.height) / scale,
+        x: length(area.position.x.into()),
+        y: length(area.position.y.into()),
+        width: length(area.size.width.into()),
+        height: length(area.size.height.into()),
+        unit,
     }
 }
 
@@ -64,8 +79,18 @@ fn screens(app: &tauri::App) -> Vec<Screen> {
 }
 
 /// Puts the remembered size, place and state in the configuration of the window, and manages what
-/// follows it.
-pub fn restore(app: &tauri::App, data_dir: &Path, config: &mut WindowConfig) {
+/// follows it. `native_bar`: the system draws the title bar over the size of the window. The window
+/// to give to [`show`] once it is made, if any.
+///
+/// On Windows a place in the configuration is in logical pixels, which are ambiguous between screens
+/// of different scales, and is ignored when its corner is on none: there the window is made hidden
+/// and put in its place before it is shown.
+pub fn restore(
+    app: &tauri::App,
+    data_dir: &Path,
+    config: &mut WindowConfig,
+    native_bar: bool,
+) -> Option<WindowState> {
     let read = read_window(data_dir);
     let mut opened = WindowState {
         width: config.width,
@@ -78,16 +103,22 @@ pub fn restore(app: &tauri::App, data_dir: &Path, config: &mut WindowConfig) {
             config.min_width.unwrap_or(0.0),
             config.min_height.unwrap_or(0.0),
         );
-        opened = fit(saved, &screens(app), least);
+        opened = fit(
+            saved,
+            &screens(app),
+            least,
+            if native_bar { NATIVE_BAR } else { 0.0 },
+        );
         if !places_are_known() {
             opened.place = None;
         }
         config.width = opened.width;
         config.height = opened.height;
-        config.maximized = opened.maximized;
-        if let Some((x, y)) = opened.place {
-            config.x = Some(x);
-            config.y = Some(y);
+        if cfg!(windows) {
+            config.visible = false;
+        } else {
+            config.maximized = opened.maximized;
+            (config.x, config.y) = opened.place.unzip();
         }
     }
     logging::log_event(
@@ -107,6 +138,31 @@ pub fn restore(app: &tauri::App, data_dir: &Path, config: &mut WindowConfig) {
         })),
         writing: Arc::default(),
     });
+    (cfg!(windows) && read.is_ok()).then_some(opened)
+}
+
+/// Puts a window made hidden in its place, then shows it, whatever happens.
+pub fn show<R: Runtime>(window: &WebviewWindow<R>, state: WindowState) -> tauri::Result<()> {
+    let put = || {
+        if let Some((x, y)) = state.place {
+            window.set_position(PhysicalPosition::new(x, y))?;
+        }
+        // Again, now that the scale is the one of its screen.
+        window.set_size(LogicalSize::new(state.width, state.height))?;
+        if state.maximized {
+            window.maximize()?;
+        }
+        Ok(())
+    };
+    let done: tauri::Result<()> = put();
+    window.show()?;
+    done
+}
+
+/// Under Wayland, with the title bar of the system, GTK may draw it and a shadow, and tell the size
+/// with both: a window opened with that size would be larger at each start.
+fn size_is_known(places: bool, decorated: bool) -> bool {
+    places || !decorated
 }
 
 /// What the window is now; None when the system does not say.
@@ -115,17 +171,19 @@ fn look<R: Runtime>(window: &Window<R>) -> Option<Seen> {
         return Some(Seen::Hidden);
     }
     if window.is_maximized().ok()? {
-        return Some(Seen::Maximized);
+        let screen = window.current_monitor().ok().flatten();
+        let screen = screen.filter(|_| places_are_known());
+        return Some(Seen::Maximized(screen.as_ref().map(self::screen)));
     }
     let scale = window.scale_factor().ok()?;
     let size = window.inner_size().ok()?;
-    let place = places_are_known()
-        .then(|| window.outer_position().ok())
-        .flatten();
+    let places = places_are_known();
+    let size = size_is_known(places, window.is_decorated().ok()?).then_some(size);
+    let place = places.then(|| window.outer_position().ok()).flatten();
+    let desktop = |physical: i32| f64::from(physical) / scale * unit(scale);
     Some(Seen::Normal {
-        width: f64::from(size.width) / scale,
-        height: f64::from(size.height) / scale,
-        place: place.map(|p| (f64::from(p.x) / scale, f64::from(p.y) / scale)),
+        size: size.map(|s| (f64::from(s.width) / scale, f64::from(s.height) / scale)),
+        place: place.map(|p| (desktop(p.x), desktop(p.y))),
     })
 }
 
@@ -231,6 +289,9 @@ mod tests {
         assert!(!wayland(Some("wayland-0"), Some("x11")));
         assert!(!wayland(Some(""), None));
         assert!(!wayland(None, None));
+        // Only there, and with the system's title bar, the size is not known either.
+        assert!(size_is_known(true, true) && size_is_known(false, false));
+        assert!(!size_is_known(false, true));
     }
 
     #[test]
@@ -253,7 +314,7 @@ mod tests {
         };
         memory.flush();
         assert_eq!(read_window(tmp.path()), Err("missing"));
-        memory.inner().tracker.see(Seen::Maximized);
+        memory.inner().tracker.see(Seen::Maximized(None));
         memory.flush();
         assert!(read_window(tmp.path()).unwrap().maximized);
     }

@@ -51,12 +51,16 @@ export function readTerminals(section: unknown): SavedTerminals | null {
 
 function terminalsSection(terminals: Terminals): Section {
   const { list, active } = terminals.state();
-  const kept = list.slice(0, TAB_LIMIT);
+  const shown = list.slice(0, TAB_LIMIT);
   return {
-    tabs: kept.map(({ number, name, cwd }) => ({ number, name, folder: cwd ?? null })),
+    tabs: shown.map(({ number, name, cwd, kept }) => ({
+      number,
+      name,
+      folder: kept ?? cwd ?? null,
+    })),
     active: Math.max(
       0,
-      kept.findIndex((entry) => entry.key === active),
+      shown.findIndex((entry) => entry.key === active),
     ),
   };
 }
@@ -106,6 +110,8 @@ export function createSessionKeeper(
   const write = options.write ?? writeSession;
   const log = options.log ?? logEvent;
   let saved: SavedTerminals | null = null;
+  /** The terminals of the file are known; else nothing is written over them in this run. */
+  let known = false;
   let stopEpoch: (() => void) | null = null;
   let disposed = false;
   // One at a time, the last one last.
@@ -149,12 +155,17 @@ export function createSessionKeeper(
   return {
     async start() {
       let timer: ReturnType<typeof setTimeout> | undefined;
+      let late = false;
       const loaded = read()
+        .then((session) => {
+          known = !late;
+          return session;
+        })
         .catch((): Section => ({}))
         .then((session) => {
           clearTimeout(timer);
           if (disposed) return;
-          saved = readTerminals(session.terminals);
+          if (known) saved = readTerminals(session.terminals);
           const epoch = readEpoch(session.epoch);
           showEpoch(epoch);
           followEpoch(epoch);
@@ -163,8 +174,13 @@ export function createSessionKeeper(
             epoch: Object.keys(epoch).length,
           });
         });
-      const late = new Promise<void>((resolve) => (timer = setTimeout(resolve, SESSION_LIMIT)));
-      await Promise.race([loaded, late]);
+      const limit = new Promise<void>((resolve) => {
+        timer = setTimeout(() => {
+          late = true;
+          resolve();
+        }, SESSION_LIMIT);
+      });
+      await Promise.race([loaded, limit]);
     },
     takeTerminals() {
       const taken = saved;
@@ -178,7 +194,7 @@ export function createSessionKeeper(
       let used = false;
       const stop = terminals.subscribe(({ list }) => {
         used ||= list.length > 0;
-        if (used) tabs.changed(JSON.stringify(terminalsSection(terminals)));
+        if (used && known) tabs.changed(JSON.stringify(terminalsSection(terminals)));
       });
       return () => {
         stop();

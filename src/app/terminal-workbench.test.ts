@@ -205,7 +205,12 @@ describe("several terminals in the workbench (CR-001)", () => {
     for (let i = 0; i < 6; i++) await new Promise((r) => setTimeout(r, 0));
     flushSync();
   };
-  async function open(folders: string[] = [], session?: SessionKeeper, panel = true) {
+  async function open(
+    folders: string[] = [],
+    session?: SessionKeeper,
+    panel = true,
+    startup?: Promise<void>,
+  ) {
     store = createLayoutStore();
     if (!panel) store.togglePanel();
     const workspace = createWorkspaceStore();
@@ -237,6 +242,7 @@ describe("several terminals in the workbench (CR-001)", () => {
         commands,
         workspace: withFolders,
         session,
+        startup,
       },
     });
     await painted();
@@ -328,7 +334,8 @@ describe("several terminals in the workbench (CR-001)", () => {
     expect(shells).toHaveLength(4);
     await vi.waitFor(() =>
       expect(disk.terminals).toEqual({
-        tabs: TABS.map((tab) => ({ ...tab, folder: tab.name === "old" ? "/w/app" : tab.folder })),
+        // The folder that is not open now is remembered all the same.
+        tabs: TABS,
         active: 1,
       }),
     );
@@ -343,6 +350,20 @@ describe("several terminals in the workbench (CR-001)", () => {
     await run("workbench.action.terminal.toggleTerminal");
     expect(names()).toEqual(["server", "Terminal 3", "old", "home"]);
     expect(shells).toHaveLength(1);
+  });
+
+  it("a new terminal asked while the app starts comes after those of the last time", async () => {
+    let started: () => void = () => undefined;
+    const startup = new Promise<void>((resolve) => (started = resolve));
+    const { session } = await lastTime(TABS.slice(0, 2), 0);
+    await open(["/w/app"], session, true, startup);
+    void commands.run("workbench.action.terminal.new", "keyboard");
+    await settle();
+    expect(shells).toHaveLength(0);
+    started();
+    await settle();
+    expect(names()).toEqual(["server", "Terminal 3", "Terminal 2"]);
+    expect(selected()).toBe("Terminal 2");
   });
 
   it("a new terminal asked with the panel hidden comes after those of the last time", async () => {
