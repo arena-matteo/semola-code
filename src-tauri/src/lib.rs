@@ -60,9 +60,10 @@ pub fn native_title_bar(settings: &Value) -> bool {
 
 /// Creates the main window from its configuration (`create: false` in tauri.conf.json), with the
 /// title bar of the setting: under KWin Wayland decorations must be chosen before the window is
-/// shown. macOS keeps its configuration (native buttons over an overlay title bar).
+/// shown. macOS keeps its configuration (native buttons over an overlay title bar). Its size, place
+/// and state are those it was left with (m1-remember-session).
 fn create_main_window(app: &tauri::App, data_dir: &std::path::Path) -> tauri::Result<()> {
-    let config = app
+    let mut config = app
         .config()
         .app
         .windows
@@ -70,6 +71,7 @@ fn create_main_window(app: &tauri::App, data_dir: &std::path::Path) -> tauri::Re
         .find(|w| w.label == MAIN_WINDOW)
         .cloned()
         .expect("the main window is declared in tauri.conf.json");
+    gateway::window::restore(app, data_dir, &mut config);
     #[allow(unused_mut)]
     let mut builder = tauri::WebviewWindowBuilder::from_config(app.handle(), &config)?;
     #[cfg(not(target_os = "macos"))]
@@ -78,8 +80,6 @@ fn create_main_window(app: &tauri::App, data_dir: &std::path::Path) -> tauri::Re
             semola_settings::read_settings(data_dir, "settings.json").unwrap_or(Value::Null);
         builder = builder.decorations(native_title_bar(&settings));
     }
-    #[cfg(target_os = "macos")]
-    let _ = data_dir;
     builder.build()?;
     Ok(())
 }
@@ -94,6 +94,7 @@ pub fn run() {
             gateway::dialogs::on_window_event(window, event);
             if window.label() == MAIN_WINDOW {
                 gateway::terminal::on_main_window_event(window, event);
+                gateway::window::on_main_window_event(window, event);
             }
         })
         .setup(|app| {
@@ -201,6 +202,9 @@ pub fn run() {
             if let tauri::RunEvent::Exit = event {
                 if let Some(terminals) = app.try_state::<gateway::terminal::TerminalState>() {
                     terminals.kill_all("appExit");
+                }
+                if let Some(window) = app.try_state::<gateway::window::WindowMemory>() {
+                    window.flush();
                 }
                 logging::log_event("app.exit", serde_json::json!({}));
                 log::logger().flush();
