@@ -337,6 +337,55 @@ describe("bytes that are not text", () => {
     expect(text()).toBe(PNG);
   });
 
+  it("bytes with a NUL are not text, though they are valid UTF-8", async () => {
+    picked = "/w/data.bin";
+    await open("AA0BAg==");
+    void commands.run("editor.action.base64Decode", "palette");
+    await settle();
+    expect(dialog()!.textContent).toContain("00 0d 01 02");
+    await answer("save");
+    await answer("save");
+    expect(written).toMatchObject([{ text: "\0\r\u0001\u0002", eol: null }]);
+    expect(text()).toBe("AA0BAg==");
+  });
+
+  it("no shortcut works behind the question", async () => {
+    await open("other", {}, "/w/b.txt");
+    await decode();
+    const shown = docs.current()!.id;
+    const button = dialog()!.querySelector("button")!;
+    for (const init of [{ key: "Tab" }, { key: "PageDown" }, { key: "n" }]) {
+      const event = new KeyboardEvent("keydown", {
+        ...init,
+        code: init.key,
+        ctrlKey: true,
+        bubbles: true,
+        cancelable: true,
+      });
+      button.dispatchEvent(event);
+      window.dispatchEvent(new KeyboardEvent("keydown", { ...init, ctrlKey: true }));
+      await settle();
+    }
+    expect(docs.current()!.id).toBe(shown);
+    expect(dialog()).not.toBeNull();
+    await answer("cancel");
+    window.dispatchEvent(new KeyboardEvent("keydown", { key: "n", ctrlKey: true }));
+    await settle();
+    expect(docs.current()!.id).not.toBe(shown);
+  });
+
+  it("a second question cancels the first, and the focus comes back to the text", async () => {
+    await decode();
+    void commands.run("editor.action.base64Decode", "palette");
+    await settle();
+    expect(outcome()).toMatchObject({ outcome: "cancelled" });
+    expect(target.querySelectorAll('[role="alertdialog"]')).toHaveLength(1);
+    await answer("cancel");
+    expect(logged.filter(([name]) => name === "convert.run")).toHaveLength(2);
+    expect(dialog()).toBeNull();
+    expect(document.activeElement).toBe(q(".cm-content"));
+  });
+
   it("a failed save says why", async () => {
     picked = "/w/image.png";
     writeError = "PermissionDenied";

@@ -607,6 +607,8 @@
     buttons: QuestionButton[],
     cancelId: string,
   ): Promise<string> {
+    // One question at a time: the open one is cancelled, and gives the focus back first.
+    question?.onanswer(question.cancelId);
     const focus = document.activeElement instanceof HTMLElement ? document.activeElement : null;
     return new Promise((resolve) => {
       question = {
@@ -1317,6 +1319,8 @@
     // Bound keys never reach the webview's own handling (e.g. Ctrl+S, Ctrl+O), even when the
     // command cannot run right now.
     event.preventDefault();
+    // A question is answered first: a command could show another document behind it.
+    if (question) return;
     const target = event.target instanceof Element ? event.target : null;
     if (isOffInTerminal(command, mac) && target?.closest(".terminal, .terminal-tabs")) return;
     void commands.run(command, "keyboard");

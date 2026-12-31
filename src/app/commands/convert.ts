@@ -57,7 +57,8 @@ export function convertText(kind: ConvertKind, text: string, options: ConvertOpt
     }
     const bytes = base64ToBytes(text, options.strict);
     if (!bytes.ok) return { kind: "error", error: bytes.error };
-    const decoded = bytesToText(bytes.value);
+    // A NUL marks a binary file, as when a file is opened; it is valid UTF-8.
+    const decoded = bytes.value.includes(0) ? null : bytesToText(bytes.value);
     return decoded === null ? { kind: "bytes", bytes: bytes.value } : textOutcome(decoded);
   }
   // The bytes are those that saving would write.
