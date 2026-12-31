@@ -11,7 +11,7 @@
     "kind": "tool",
     "name": "/code-review high with the round files as explicit targets (Claude Code skill, forked context apart from the session that wrote the work)"
   },
-  "compared": "The files listed and their difference from env/dev (49c97d0), against plan r1 and THINK.md; the corrections of the round before first",
+  "compared": "The files listed and their difference from env/dev (49c97d0), against plan r1 and THINK.md; the corrections of the round before first; also listed here, the files of the owner's changes read in rounds 6 and 7 (explicit targets) and unchanged since",
   "limits": [
     "The app was not run by the reviewer.",
     "The behaviour on Windows and Linux was judged from the sources of Tauri and tao."
@@ -28,6 +28,66 @@
     {
       "path": "src/app/reopen-workbench.test.ts",
       "sha256": "a1714f98a11dae52ed489e6f37cd50e65749eaa12eef9b914cb76cd511d93985"
+    },
+    {
+      "path": "src/app/commands-workbench.test.ts",
+      "sha256": "34a732452260413adca09eb1c0e8b70e63848729d49bc8b09678fdeb11492a6b"
+    },
+    {
+      "path": "src/app/editor-workbench.test.ts",
+      "sha256": "a96a8eb09fe5e4075ab363d75778fb58a2c15beb30756a78d8849ef047ca9d25"
+    },
+    {
+      "path": "src/app/untitled-workbench.test.ts",
+      "sha256": "43e530ca39e78ebc6e7f800e424187a19fe4c28f20d7865093a055aaa05e5395"
+    },
+    {
+      "path": "src/lib/editor/contributions/locales/en.json",
+      "sha256": "4aed12a91256243e0afb144a849457e821d925827ac1c8455060e89c71a26ab9"
+    },
+    {
+      "path": "src/lib/editor/contributions/locales/it.json",
+      "sha256": "3c3810e2b06e9663c54c4598cc49ef4984ba913373fbe09748bbd266c3177d55"
+    },
+    {
+      "path": "src/lib/explorer/tree.ts",
+      "sha256": "514626a4d12beec001304a65183a126c59618a15c582a7e030540132127e1670"
+    },
+    {
+      "path": "src/lib/explorer/tree.test.ts",
+      "sha256": "549dc46a3893406eab9d7957228e0b5d5e4e927352837568b9c029a869cd522a"
+    },
+    {
+      "path": "src/app/SettingsView.svelte",
+      "sha256": "efc44b981b3cf0330cee02b37435f937cb96b661a13146bd136e6de7d1937435"
+    },
+    {
+      "path": "src/app/commands/theme.ts",
+      "sha256": "5bddb96a8ca887af32c00abc71be74cf8f16412a5bd559fbc46c12c125ef12b0"
+    },
+    {
+      "path": "src/app/settings-workbench.test.ts",
+      "sha256": "8ebd262d812f1fc15b4142d59c117445c2ad28ba3bd42b5773b8ed91736d1025"
+    },
+    {
+      "path": "src/app/contributions/workbench/locales/en.json",
+      "sha256": "0052fc3ba6434d6087025444b4532ee9c482b13b74ac5cd6eba3ed98e6525ce6"
+    },
+    {
+      "path": "src/app/contributions/workbench/locales/it.json",
+      "sha256": "3928fcec119a05d2aa5aa818478e12094d0a69aac4008e1d1ea6bed2ce957c7e"
+    },
+    {
+      "path": "src/lib/editor/EditorArea.svelte",
+      "sha256": "5e3f725934a45cb945fa3ba43eb2f74618006839a9191c9acd6f1c399248bdb7"
+    },
+    {
+      "path": "src/lib/settings/form.ts",
+      "sha256": "5ed803bdef5eec40885054681e395963ec2cb64f2b890d3d3e13d38fb84a199b"
+    },
+    {
+      "path": "src/app/layout/keeper.ts",
+      "sha256": "d62e7529248db6bd94104b500a63f08837e9d7497f560b19cdc4d8d3d6ed70d0"
     }
   ],
   "excluded": [],
