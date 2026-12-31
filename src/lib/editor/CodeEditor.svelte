@@ -131,12 +131,17 @@
     target.dispatch({ effects: before.scroll });
   }
 
-  /** Kept from CodeMirror, which would take it for a click and drop the selection (macOS). */
+  /**
+   * The press that opens the menu stays here: CodeMirror would take Ctrl+click of macOS for a click,
+   * and the browser, which knows one selection only, would drop the others. The menu then moves the
+   * cursor when it must.
+   */
   function onmousedowncapture(event: MouseEvent) {
-    if (!mac || !onmenu || event.button !== 0 || !event.ctrlKey) return;
-    if (!view?.contentDOM.contains(event.target as Node)) return;
+    const opens = event.button === 2 || (mac && event.button === 0 && event.ctrlKey);
+    if (!opens || !onmenu || !view?.contentDOM.contains(event.target as Node)) return;
     event.preventDefault();
     event.stopPropagation();
+    view.focus();
   }
 
   function oncontextmenu(event: MouseEvent) {

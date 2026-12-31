@@ -536,7 +536,7 @@ describe("context menu of the editor", () => {
     expect(selected()).toEqual(["foo"]);
   });
 
-  it("on macOS Ctrl+click never reaches CodeMirror, elsewhere it does", async () => {
+  it("the press that opens the menu never reaches CodeMirror nor the browser", async () => {
     const press = (init: MouseEventInit) => {
       const event = new MouseEvent("mousedown", { bubbles: true, cancelable: true, ...init });
       let seen = false;
@@ -545,17 +545,23 @@ describe("context menu of the editor", () => {
       q(".cm-content")!.dispatchEvent(event);
       q(".cm-content")!.removeEventListener("mousedown", see);
       window.dispatchEvent(new MouseEvent("mouseup"));
+      // What does not reach CodeMirror does not reach the browser either.
+      if (!seen) expect(event.defaultPrevented).toBe(true);
       return seen;
     };
     await open("foo");
     expect(press({ ctrlKey: true })).toBe(true);
+    select([0, 1], [2, 3]);
+    expect(press({ button: 2 })).toBe(false);
+    expect(selected()).toEqual(["f", "o"]);
+    expect(document.activeElement).toBe(q(".cm-content"));
     await unmount(app);
     render(true);
     await settle();
     select([0, 3]);
     expect(press({ ctrlKey: true })).toBe(false);
     expect(selected()).toEqual(["foo"]);
-    expect(press({ ctrlKey: true, button: 2 })).toBe(true);
+    expect(press({ ctrlKey: true, button: 2 })).toBe(false);
     expect(press({})).toBe(true);
   });
 
