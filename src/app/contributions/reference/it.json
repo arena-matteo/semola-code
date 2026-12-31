@@ -655,5 +655,8 @@
   "settings.workbench.reopenLastWorkspace.title": "Riapri l'ultimo progetto",
   "settings.workbench.reopenLastWorkspace": "All'avvio dell'app riapre le cartelle o il workspace aperti per ultimi. Una cartella o un file indicati sulla riga di comando hanno la precedenza; un progetto che era stato chiuso resta chiuso.",
   "explorer.openFolder": "Apri cartella…",
-  "explorer.opening": "Apertura dell'ultimo progetto… Il suo disco tarda a rispondere."
+  "explorer.opening": "Apertura dell'ultimo progetto… Il suo disco tarda a rispondere.",
+  "explorer.start.openFile": "Apri file…",
+  "explorer.start.newFile": "Nuovo file",
+  "explorer.start.commands": "Tutti i comandi…"
 }

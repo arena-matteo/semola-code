@@ -227,9 +227,9 @@ describe("explorer in the workbench", () => {
     render();
     expect(q(".explorer .empty")!.textContent).toContain("No folder open.");
     const [open, add, openWs] = [...q(".explorer .empty")!.querySelectorAll("button")];
-    expect(open!.textContent).toBe("Open Folder…");
-    expect(add!.textContent).toBe("Add Folder…");
-    expect(openWs!.textContent).toBe("Open Workspace…");
+    expect(open!.textContent).toBe("Open Folder… Ctrl+Shift+O");
+    expect(add!.textContent!.trim()).toBe("Add Folder…");
+    expect(openWs!.textContent!.trim()).toBe("Open Workspace…");
     picks.push("/p");
     add!.click();
     await settle();
@@ -587,6 +587,38 @@ describe("explorer in the workbench", () => {
       flushSync();
       expect(q(".draft .file-icon")!.dataset.letters).toBe("Py");
     });
+  });
+
+  it("with nothing open shows what can be done, each with its key", async () => {
+    render();
+    const items = () =>
+      [...q(".explorer .empty")!.querySelectorAll("button")].map((button) => [
+        button.querySelector("span")!.textContent,
+        button.querySelector("kbd")?.textContent ?? "",
+      ]);
+    expect(items()).toEqual([
+      ["Open Folder…", "Ctrl+Shift+O"],
+      ["Add Folder…", ""],
+      ["Open Workspace…", ""],
+      ["Open File…", "Ctrl+O"],
+      ["New File", "Ctrl+N"],
+      ["All Commands…", "Ctrl+Shift+P"],
+    ]);
+    const ran: string[] = [];
+    const run = commands.run.bind(commands);
+    commands.run = (id, source) => {
+      ran.push(`${id} ${source}`);
+      return run(id, source);
+    };
+    const click = (id: string) => q(`.explorer .empty [data-start="${id}"]`)!.click();
+    click("workbench.action.files.newUntitledFile");
+    click("workbench.action.showCommands");
+    await settle();
+    expect(ran).toEqual([
+      "workbench.action.files.newUntitledFile button",
+      "workbench.action.showCommands button",
+    ]);
+    expect(docs.current()?.path).toBe("");
   });
 
   it("the active file is revealed when its folder is listed; texts in Italian", async () => {

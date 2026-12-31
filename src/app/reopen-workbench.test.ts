@@ -278,9 +278,9 @@ describe("the keys", () => {
 
   it("the empty explorer offers Open Folder… first, in Italian too", async () => {
     await launch();
-    expect(q(".explorer .empty button")!.textContent!.trim()).toBe("Open Folder…");
+    expect(q(".explorer .empty button")!.textContent!.trim()).toBe("Open Folder… Ctrl+Shift+O");
     setCurrentLocale("it");
     flushSync();
-    expect(q(".explorer .empty button")!.textContent!.trim()).toBe("Apri cartella…");
+    expect(q(".explorer .empty button")!.textContent!.trim()).toBe("Apri cartella… Ctrl+Shift+O");
   });
 });

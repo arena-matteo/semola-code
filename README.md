@@ -109,6 +109,11 @@ Every layout change is recorded in the activity log (`layout.toggle`, `layout.re
 
 **The layout is remembered for each project**, and for a window without one: which of the side bar and the panel are shown, their sizes, the view of the side bar and the tab of the panel. It comes back when the app starts and when you open that project again; a project seen for the first time takes what is on the screen. A window too small for a size shows less and gives it back when there is room. It is kept in the `state` folder of the data directory, in files that name no folder; without them, or with a damaged one, the layout is the default one. A change is saved a moment after it is made.
 
+**The app comes back as you left it**, whatever project is open:
+
+- **The window** has its size and place again, and is maximized if it was; full screen and minimized are not remembered. If the screen it was on is not connected any more, the system chooses the place, and the size never goes beyond the screen. Under Wayland (Linux) an app does not know the place of its window: only the size and maximized come back. Kept in `window.json` in the data directory.
+- **The terminals** come back with their names, order and folders (see [Several terminals](#several-terminals)), and the **epoch converter** with its values. Both are kept in `session.json` in the data directory, in clear: delete the file to forget them.
+
 The regions show placeholders until the features that fill them arrive.
 
 ## Commands
@@ -447,6 +452,7 @@ The **Explorer** view of the side bar (Ctrl/Cmd+Shift+E) shows the folders of th
 - **Open Folder…** (Ctrl/Cmd+Shift+O) puts a folder in the place of the open project; cancelled, nothing changes. **Close Folder and Open Another…** (Ctrl/Cmd+Shift+W) closes the project first: cancelled, nothing is open. The open files stay in their tabs either way.
 - **The last project opens again** when the app starts, with its folders or its workspace file. A folder, a workspace or a file named on the command line comes first, and a project you closed stays closed. A folder that only got another name on the disk opens under it (not one that a workspace file lists: the file is yours to change). One that no longer exists is dimmed; when nothing is left, the explorer says why, and the project comes back at the next start if its folder does. If a folder leads elsewhere now (a link took its place), or the workspace file lists one you have not opened with it, nothing opens by itself and the explorer asks you to open the project again. If its drive does not answer within 2 seconds, the app starts without it and shows it when it comes. The setting `workbench.reopenLastWorkspace` (default `true`, in Settings, section Files and explorer) turns it off. Open files and unsaved texts are not reopened yet (`m2-session-restore`).
 
+- **With no folder open** it shows what you can do and the key for it: open or add a folder, open a workspace or a file, make a new file, list all the commands.
 - **Folders.** Add Folder to Workspace… (the **+** in the header) adds a folder; several folders make a multi-root workspace. A single folder opens expanded. The header also has **Refresh**, which also shows a workspace folder renamed on the disk under its new name (if it is still in the same place, and no workspace file lists it), and **Collapse All**, and shows the workspace's name (its file name, or Untitled).
 - **The tree.** Folders come first, then files, case-insensitive; a folder is listed when first expanded. Every file is shown, hidden ones included (names starting with `.`, and the hidden attribute on Windows); the setting `explorer.showHiddenFiles` hides them. Only the rows in view are drawn, so a folder with thousands of entries stays smooth.
 - **Icons and colors.** Each entry has an icon for its type: letters for a language (`Py`, `TS`), a shape for the rest (images, archives, settings, locks…), and a mark on known folders (`src`, `tests`, `docs`, `.git`…). The type comes from the name and from `files.associations`; no file is opened for it. The icon and the name take their color from the syntax palette, else from the theme, adjusted where needed so that it can be read. The setting `explorer.colorNames` (default `true`, in Settings, section Files and explorer) turns the color of the names off. The tabs of the editor show the same icons.
@@ -515,7 +521,7 @@ The **Epoch** tab of the bottom panel (the clock, third icon in the panel's colu
 - **Date → epoch.** Type `YYYY-MM-DD HH:MM`, with seconds and up to nine decimals if needed (`T` may replace the space). The date is read in the zone, unless it ends with `Z` or an offset such as `+01:00`. A time the clocks skipped (spring forward) is moved forward by the gap; one they repeated (fall back) is taken the first time; the tab says which.
 - **Now**: the current time in the four units, every second while the tab is shown; **Pause** stops it.
 - Each value has a copy button; the status bar says what was copied.
-- The zone, the fields and the pause stay while the app is open, also when the panel closes; nothing is saved.
+- The fields, the unit and the zone stay when the panel closes, and come back at the next start. The computer's own zone is followed, not remembered; the pause and a text longer than 200 characters are not remembered.
 - **Log events**: `epoch.open` and `epoch.convert {direction, unit}`; never the values.
 
 ## Terminal
@@ -544,7 +550,8 @@ The tabs are in the panel's header and work like the file tabs, except that they
 - **Open:** the **+** after the last tab, or Ctrl+Shift+\` (also from inside a terminal). When the workspace has several folders it asks in which one, the active file's first; Escape opens nothing.
 - **Change:** click a tab. The others keep running, with their text and scroll position. With many tabs, the mouse wheel scrolls them.
 - **Close:** the **×**, a middle click, Delete on the focused tab, or the tab's menu (right click, Shift+F10 or the Menu key). It ends that shell **without asking, also when a command is running**. Closing the last terminal hides the panel; showing it again opens a new one.
-- **Rename:** F2 on the focused tab, a double click, or the menu. Enter confirms, Escape keeps the old name, an empty name goes back to "Terminal 1". A name lasts while the terminal is open.
+- **Rename:** F2 on the focused tab, a double click, or the menu. Enter confirms, Escape keeps the old name, an empty name goes back to "Terminal 1". The name comes back at the next start.
+- **At the next start** the tabs come back (20 at most), with their names and in their folders; the one you were using is shown. Each has a new shell, which starts when you show its tab: the text on the screen and the programs that were running are lost. A folder that is not of the open project is replaced by the one a new terminal gets.
 - A terminal whose shell has ended keeps its tab, dimmed, until a key starts a new shell or you close it. **Kill the Active Terminal** ends the shell and keeps the tab.
 - Terminals are not side by side, and are not restored after a restart. Shell profiles are planned (TM-02, M2).
 

@@ -17,6 +17,15 @@
   import type { ExplorerCreation } from "./create";
   import { describeName } from "./create";
 
+  /** What can be done with nothing open, and its key. */
+  interface StartItem {
+    id: string;
+    label: string;
+    /** Empty: it has none. */
+    keys: string;
+    run: () => void;
+  }
+
   interface Props {
     workspace: ExplorerWorkspace;
     tree: ExplorerTree;
@@ -26,6 +35,8 @@
     colorNames?: boolean;
     /** Changes when the icons must be chosen again (files.associations). */
     icons?: number;
+    /** Shown while no folder is open (m1-remember-session, THINK 17). */
+    start?: readonly StartItem[];
     /** Opens a file: as a preview, or to stay (and focus the editor). */
     onopen: (path: string, preview: boolean) => void;
     oncommand: (
@@ -49,6 +60,7 @@
     showHidden,
     colorNames = true,
     icons = 0,
+    start = [],
     onopen,
     oncommand,
   }: Props = $props();
@@ -371,7 +383,9 @@
           aria-label={t("explorer.refresh")}
           onclick={() => oncommand("refresh")}
         >
-          ⟳
+          <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true">
+            <path d="M13 8a5 5 0 1 1-1-3 M12 2v3H9" fill="none" stroke="currentColor" />
+          </svg>
         </button>
         <button
           type="button"
@@ -379,7 +393,9 @@
           aria-label={t("explorer.collapseAll")}
           onclick={() => oncommand("collapseAll")}
         >
-          ⊟
+          <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true">
+            <path d="M5 2l3 3 3-3 M3 8h10 M5 14l3-3 3 3" fill="none" stroke="currentColor" />
+          </svg>
         </button>
       {/if}
     </div>
@@ -395,15 +411,12 @@
   {#if ws.folders.length === 0}
     <div class="empty">
       <p>{ws.opening ? t("explorer.opening") : t("explorer.empty")}</p>
-      <button type="button" onclick={() => oncommand("openFolder")}>
-        {t("explorer.openFolder")}
-      </button>
-      <button type="button" onclick={() => oncommand("addFolder")}>
-        {t("explorer.addFolder")}
-      </button>
-      <button type="button" onclick={() => oncommand("openWorkspace")}>
-        {t("explorer.openWorkspace")}
-      </button>
+      {#each start as item (item.id)}
+        <button type="button" data-start={item.id} onclick={item.run}>
+          <span>{item.label}</span>
+          {#if item.keys}<kbd>{item.keys}</kbd>{/if}
+        </button>
+      {/each}
     </div>
   {:else}
     <div
@@ -592,6 +605,19 @@
   .empty p {
     margin: 0;
     color: var(--wb-sidebar-muted);
+  }
+  .empty button {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 2px 8px;
+    text-align: start;
+  }
+  .empty kbd {
+    font: inherit;
+    font-size: 11px;
+    opacity: 0.8;
   }
   .tree {
     position: relative;

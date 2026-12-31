@@ -35,5 +35,8 @@
   "explorer.name.invalidChar": "“{segment}” contains a character Windows does not allow (\\ < > : \" | ? *).",
   "explorer.name.windowsOnly": "Not usable on Windows: {why}",
   "explorer.openFolder": "Open Folder…",
-  "explorer.opening": "Opening the last project… Its drive is slow to answer."
+  "explorer.opening": "Opening the last project… Its drive is slow to answer.",
+  "explorer.start.openFile": "Open File…",
+  "explorer.start.newFile": "New File",
+  "explorer.start.commands": "All Commands…"
 }

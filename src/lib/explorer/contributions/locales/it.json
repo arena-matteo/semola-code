@@ -35,5 +35,8 @@
   "explorer.name.invalidChar": "“{segment}” contiene un carattere che Windows non accetta (\\ < > : \" | ? *).",
   "explorer.name.windowsOnly": "Non utilizzabile su Windows: {why}",
   "explorer.openFolder": "Apri cartella…",
-  "explorer.opening": "Apertura dell'ultimo progetto… Il suo disco tarda a rispondere."
+  "explorer.opening": "Apertura dell'ultimo progetto… Il suo disco tarda a rispondere.",
+  "explorer.start.openFile": "Apri file…",
+  "explorer.start.newFile": "Nuovo file",
+  "explorer.start.commands": "Tutti i comandi…"
 }
