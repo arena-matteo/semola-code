@@ -146,35 +146,72 @@ impl Screen {
     }
 }
 
+/// A size saved without its fraction may be this much over the one of the screen.
+const ROUNDING: f64 = 1.0;
+
+/// A length between `least` and the room there is.
+fn within(length: f64, least: f64, room: f64) -> f64 {
+    let cut = if length > room + ROUNDING {
+        room
+    } else {
+        length
+    };
+    cut.max(least).round()
+}
+
 /// The window to open: the remembered one, never larger than its screen nor smaller than `least`,
 /// and in its place only when its title bar is on a screen that is connected now, else in the middle
-/// of the main one. `screens` has the main one first; `bar` is the height of a title bar that the
-/// size of a window leaves out.
+/// of the main one. One that is cut moves only as far as it must to be inside. `screens` has the
+/// main one first; `bar` is the height of a title bar that the size of a window leaves out.
 pub fn fit(saved: WindowState, screens: &[Screen], least: (f64, f64), bar: f64) -> WindowState {
-    let shown = |s: &Screen| s.title_shown(saved.place.unwrap_or_default(), saved.width);
-    let home = saved.place.and_then(|_| {
-        screens
-            .iter()
-            .filter(|s| shown(s) > 0.0)
-            .max_by(|a, b| shown(a).total_cmp(&shown(b)))
-    });
-    let Some(screen) = home.or(screens.first()) else {
+    let Some(main) = screens.first() else {
         return WindowState {
             place: None,
             ..saved
         };
     };
-    let width = saved.width.min(screen.width / screen.unit).max(least.0);
-    let room = screen.height / screen.unit - bar;
-    let height = saved.height.min(room).max(least.1);
-    let cut = width < saved.width || height < saved.height;
+    let Some((x, y)) = saved.place else {
+        // Wayland: it may open on any of them, and the system chooses the place.
+        let most = |length: fn(&Screen) -> f64| screens.iter().map(length).fold(0.0, f64::max);
+        return WindowState {
+            width: within(saved.width, least.0, most(|s| s.width / s.unit)),
+            height: within(saved.height, least.1, most(|s| s.height / s.unit)),
+            ..saved
+        };
+    };
+    let shown = |s: &&Screen| s.title_shown((x, y), saved.width);
+    let home = screens
+        .iter()
+        .filter(|s| shown(s) > 0.0)
+        .max_by(|a, b| shown(a).total_cmp(&shown(b)));
+    let screen = home.unwrap_or(main);
+    let width = within(saved.width, least.0, screen.width / screen.unit);
+    // On its own screen the user had it as high as this, with its bar.
+    let bar = if home.is_some() { 0.0 } else { bar };
+    let height = within(saved.height, least.1, screen.height / screen.unit - bar);
+    let inside = |at: f64, start: f64, room: f64, length: f64| {
+        at.min(start + room - length * screen.unit).max(start)
+    };
+    let place = if home.is_none() {
+        screen.middle(width, height + bar)
+    } else {
+        (
+            if width < saved.width.round() {
+                inside(x, screen.x, screen.width, width)
+            } else {
+                x
+            },
+            if height < saved.height.round() {
+                inside(y, screen.y, screen.height, height)
+            } else {
+                y
+            },
+        )
+    };
     WindowState {
-        width: width.round(),
-        height: height.round(),
-        place: saved
-            .place
-            .filter(|_| home.is_some() && !cut)
-            .or_else(|| Some(screen.middle(width, height + bar))),
+        width,
+        height,
+        place: Some(place),
         maximized: saved.maximized,
     }
 }
@@ -397,9 +434,11 @@ mod tests {
         // From a screen that is gone: the size of the main one.
         let found = open(large, &[MAIN]);
         assert_eq!(found, state(1440.0, 875.0, Some((0.0, 25.0))));
-        // The system's title bar has room too.
+        // The system's title bar has room too, on a screen that is not its own.
         let found = fit(large, &[MAIN], LEAST, 40.0);
         assert_eq!(found, state(1440.0, 835.0, Some((0.0, 25.0))));
+        let own = state(700.0, 870.0, Some((700.0, 25.0)));
+        assert_eq!(fit(own, &[MAIN], LEAST, 40.0), own);
         let small = open(state(10.0, 10.0, None), &[MAIN]);
         assert_eq!((small.width, small.height), LEAST);
         // A screen smaller than the least window.
@@ -409,6 +448,35 @@ mod tests {
         };
         let found = open(large, &[tiny]);
         assert_eq!((found.width, found.place), (640.0, Some((0.0, 25.0))));
+    }
+
+    #[test]
+    fn window_as_high_as_the_screen_stays_where_it_is() {
+        // Behind the Dock: cut, on the same side.
+        let tall = state(700.0, 950.0, Some((700.0, 60.0)));
+        let found = open(tall, &[MAIN]);
+        assert_eq!(found, state(700.0, 875.0, Some((700.0, 25.0))));
+        // Snapped at 150 %: 1528 pixels are 1018.67, saved as 1019.
+        let screen = Screen {
+            x: 0.0,
+            y: 0.0,
+            width: 2560.0,
+            height: 1528.0,
+            unit: 1.5,
+        };
+        let snapped = state(853.0, 1019.0, Some((1280.0, 0.0)));
+        assert_eq!(open(snapped, &[screen]), snapped);
+        // Hanging over the side, not cut: as the user left it.
+        let hanging = state(900.0, 700.0, Some((1200.0, 500.0)));
+        assert_eq!(open(hanging, &[MAIN]), hanging);
+    }
+
+    #[test]
+    fn window_without_a_place_may_be_as_large_as_any_screen() {
+        let large = state(1900.0, 1000.0, None);
+        assert_eq!(open(large, &[MAIN, RIGHT]), large);
+        let larger = open(state(5000.0, 5000.0, None), &[MAIN, RIGHT]);
+        assert_eq!(larger, state(1920.0, 1080.0, None));
     }
 
     #[test]
