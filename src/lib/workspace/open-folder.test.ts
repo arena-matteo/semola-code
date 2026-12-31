@@ -122,6 +122,35 @@ describe("a save that ends after another project was opened", () => {
   });
 });
 
+describe("a save that ends after Save Workspace As", () => {
+  it("leaves the new file open", async () => {
+    for (const fails of [false, true]) {
+      let end: (error?: unknown) => void = () => {};
+      const ipc = {
+        pickWorkspaceFile: async () => "/w2.semola-workspace",
+        saveWorkspace: (file: string) =>
+          file.startsWith("/w2")
+            ? Promise.resolve()
+            : new Promise<void>((resolve, reject) => (end = (e) => (e ? reject(e) : resolve()))),
+        openWorkspace: async (path: string) => ({ path, folders: [], settings: null, raw: {} }),
+      } as unknown as WorkspaceIpc;
+      const settings = createSettingsStore({
+        read: () => Promise.resolve({}),
+        write: () => Promise.resolve(),
+      });
+      const workspace = createWorkspaceStore({ ipc, settings: () => settings });
+      await workspace.openPath("/w1.semola-workspace");
+      const saving = workspace.updateSetting("ui.colorScheme", "dark");
+      expect(await workspace.saveAs()).toBe("done");
+      end(fails ? { code: "Io", message: "x" } : undefined);
+      expect(await saving).toBe(fails ? "failed" : "done");
+      expect(workspace.state().file).toBe("/w2.semola-workspace");
+      expect(workspace.state().raw).toEqual({ settings: { "ui.colorScheme": "dark" } });
+      expect(settings.get("ui.colorScheme")).toBe("dark");
+    }
+  });
+});
+
 describe("a missing folder of the last project", () => {
   function reopened() {
     const saved: unknown[] = [];

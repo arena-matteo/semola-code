@@ -135,15 +135,17 @@ export function createWorkspaceStore(
   }
 
   async function saveTo(file: string): Promise<WorkspaceOutcome> {
-    const same = file === current().file;
+    const before = current().file;
+    const same = file === before;
     const saved = project;
     try {
       await io.saveWorkspace(file, serialize(same));
     } catch (e) {
       return fail(e);
     }
-    // Another project was opened meanwhile: the file is written, and is not the open one.
-    if (project !== saved) return "done";
+    // Meanwhile another project was opened, or this one was saved elsewhere: the file is written,
+    // and is not the open one.
+    if (project !== saved || current().file !== before) return "done";
     // A new file has only the folders that exist: the others leave the workspace with it, or the
     // next save would name folders that the file does not know.
     store.update((s) => ({
@@ -240,6 +242,9 @@ export function createWorkspaceStore(
         return fail(e);
       }
       if (project !== from) return "done";
+      const { file: named, folders } = current();
+      // The last folder of an untitled project: as when it is closed.
+      if (named === null && folders.every((f) => samePath(f.path, path))) project++;
       store.update((s) => ({ ...s, folders: s.folders.filter((f) => !samePath(f.path, path)) }));
       const file = current().file;
       return file ? saveTo(file) : "done";
@@ -296,7 +301,8 @@ export function createWorkspaceStore(
       const changed = project;
       const outcome = await saveTo(file);
       if (project !== changed) return outcome;
-      if (outcome === "done") applySettings(next);
+      // Saved elsewhere meanwhile: that file has the setting, whatever happened to this one.
+      if (outcome === "done" || current().file !== file) applySettings(next);
       else store.update((s) => ({ ...s, raw: before }));
       return outcome;
     },

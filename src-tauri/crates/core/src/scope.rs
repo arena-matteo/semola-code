@@ -95,9 +95,14 @@ impl Scope {
             })
     }
 
-    /// Removes a root folder; true when it was one. Files opened from it stay reachable.
+    /// Removes a root folder; true when it was one. Files opened from it stay reachable. A link is
+    /// never a root: removing it leaves the folder it leads to.
     pub fn remove_root(&self, path: &Path) -> bool {
-        let wanted = canonical(path).unwrap_or_else(|_| path.to_path_buf());
+        let link = std::fs::symlink_metadata(path).is_ok_and(|m| m.is_symlink());
+        let wanted = match canonical(path) {
+            Ok(place) if !link => place,
+            _ => path.to_path_buf(),
+        };
         let mut roots = self.roots.lock().unwrap_or_else(|e| e.into_inner());
         let before = roots.len();
         roots.retain(|root| root != &wanted && root.as_path() != path);
@@ -251,6 +256,16 @@ mod tests {
         assert_eq!(scope.roots().len(), 1);
         assert!(scope.remove_root(&tmp.path().join("a")));
         assert!(!scope.remove_root(&tmp.path().join("a")));
+        #[cfg(unix)]
+        {
+            // A folder that was missing and is a link now, to one that is open.
+            let open = scope.add_root(&tmp.path().join("a")).unwrap();
+            let link = tmp.path().join("link");
+            std::os::unix::fs::symlink(&open, &link).unwrap();
+            assert!(!scope.remove_root(&link));
+            assert_eq!(scope.roots(), std::slice::from_ref(&open));
+            assert!(scope.remove_root(&open));
+        }
         assert!(scope.roots().is_empty());
         assert!(scope.check(&tmp.path().join("a/opened.txt")).is_ok());
         assert!(scope.check(&tmp.path().join("a/never.txt")).is_err());

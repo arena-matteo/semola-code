@@ -209,34 +209,9 @@ fn resolve_folder(base: &Path, written: &str) -> PathBuf {
     }
 }
 
-/// The path without `.` and `..`, for a folder that cannot be asked: as the dialog would name it.
-fn tidy(path: &Path) -> PathBuf {
-    let mut out = PathBuf::new();
-    for part in path.components() {
-        match part {
-            Component::CurDir => {}
-            Component::ParentDir => {
-                out.pop();
-            }
-            _ => out.push(part),
-        }
-    }
-    out
-}
-
 /// Parses a workspace file; every existing folder is returned canonical. Nothing is added to the
 /// scope here.
 pub fn parse_workspace(path: &Path, text: &str) -> Result<Workspace, IpcError> {
-    parse_known_workspace(path, text, None)
-}
-
-/// As [`parse_workspace`]; with `known` (canonical), a folder that leads anywhere else counts as
-/// missing: the user has not opened it.
-pub(crate) fn parse_known_workspace(
-    path: &Path,
-    text: &str,
-    known: Option<&[PathBuf]>,
-) -> Result<Workspace, IpcError> {
     let raw: Value = serde_json::from_str(&strip_jsonc(text))
         .map_err(|e| invalid(path, format!("invalid workspace file: {e}")))?;
     let object = raw
@@ -254,8 +229,8 @@ pub(crate) fn parse_known_workspace(
             };
             let joined = resolve_folder(base, written);
             let (resolved, exists) = match fs::canonicalize(&joined) {
-                Ok(c) if c.is_dir() && known.is_none_or(|k| k.contains(&c)) => (c, true),
-                _ => (tidy(&joined), false),
+                Ok(c) if c.is_dir() => (c, true),
+                _ => (joined, false),
             };
             folders.push(WorkspaceFolder {
                 path: resolved.display().to_string(),
@@ -318,15 +293,15 @@ pub fn relative_path(base: &Path, target: &Path) -> Option<String> {
     })
 }
 
-/// The folders a workspace file on disk lists: their path (as `parse_workspace` reports one that is
-/// missing) to the text written in the file.
-fn listed_folders(path: &Path) -> std::collections::HashMap<String, String> {
-    let mut listed = std::collections::HashMap::new();
+/// The folders a workspace file on disk lists that do not exist now: their resolved path (as
+/// `parse_workspace` reports it) to the text written in the file.
+fn missing_folders(path: &Path) -> std::collections::HashMap<String, String> {
+    let mut missing = std::collections::HashMap::new();
     let Ok(text) = fs::read_to_string(path) else {
-        return listed;
+        return missing;
     };
     let Ok(raw) = serde_json::from_str::<Value>(&strip_jsonc(text.as_str())) else {
-        return listed;
+        return missing;
     };
     let base = path.parent().unwrap_or(Path::new(""));
     for item in raw
@@ -337,31 +312,22 @@ fn listed_folders(path: &Path) -> std::collections::HashMap<String, String> {
     {
         if let Some(written) = item.get("path").and_then(Value::as_str) {
             let joined = resolve_folder(base, written);
-            listed.insert(tidy(&joined).display().to_string(), written.to_string());
+            if !fs::canonicalize(&joined).is_ok_and(|c| c.is_dir()) {
+                missing.insert(joined.display().to_string(), written.to_string());
+            }
         }
     }
-    listed
+    missing
 }
 
 /// Writes a workspace file atomically, as pretty JSON. `json` is the whole object (other keys
 /// kept); every `folders[].path` must be a current root folder (absolute, or relative to the
-/// file), written relative to the file's folder when possible, or a folder that the file already
-/// lists and that does not exist now (a disconnected drive), written as it was (owner decision, plan
-/// r2).
+/// file), written relative to the file's folder when possible, or a folder that the file
+/// already lists and that does not exist now (a disconnected drive), written as it was
+/// (owner decision, plan r2).
 pub fn write_workspace(scope: &Scope, path: &Path, json: &Value) -> Result<(), IpcError> {
-    write_workspace_keeping(scope, path, json, &[])
-}
-
-/// As [`write_workspace`]; the listed folders in `closed`, which the start did not open
-/// ([`recent::Reopened::closed`]), are written as they were also when they exist.
-pub fn write_workspace_keeping(
-    scope: &Scope,
-    path: &Path,
-    json: &Value,
-    closed: &[String],
-) -> Result<(), IpcError> {
     let path = scope.check(path)?;
-    let listed = listed_folders(&path);
+    let missing = missing_folders(&path);
     let mut object: Map<String, Value> = json
         .as_object()
         .cloned()
@@ -378,10 +344,8 @@ pub fn write_workspace_keeping(
                 .and_then(Value::as_str)
                 .ok_or_else(|| IpcError::new(IpcErrorCode::InvalidName, "a folder has no path"))?;
             let joined = resolve_folder(&base, written);
-            let shown = tidy(&joined).display().to_string();
-            if let Some(original) = listed.get(&shown) {
-                let found = fs::canonicalize(&joined).ok().filter(|c| c.is_dir());
-                if found.is_none_or(|c| closed.contains(&shown) && !roots.contains(&c)) {
+            if let Some(original) = missing.get(&joined.display().to_string()) {
+                if !fs::canonicalize(&joined).is_ok_and(|c| c.is_dir()) {
                     let original = Value::String(original.clone());
                     if let Some(entry) = item.as_object_mut() {
                         entry.insert("path".into(), original);
@@ -753,35 +717,5 @@ mod tests {
                 Some("../../x")
             );
         }
-    }
-
-    #[test]
-    fn a_listed_folder_that_the_start_did_not_open_is_kept_as_written() {
-        let tmp = TempDir::new("workspace-listed");
-        let base = fs::canonicalize(tmp.path()).unwrap();
-        for name in ["a", "closed", "other"] {
-            fs::create_dir(base.join(name)).unwrap();
-        }
-        let scope = scope_with(&tmp, &["a"]);
-        let file = base.join("w.semola-workspace");
-        fs::write(&file, r#"{"folders": [{"path": "x/../closed"}]}"#).unwrap();
-        scope.allow(&file).unwrap();
-        let save = |name: &str| {
-            let path = base.join(name).display().to_string();
-            let folders = json!({ "folders": [{ "path": base.join("a") }, { "path": path }] });
-            let shut = base.join("closed").display().to_string();
-            write_workspace_keeping(&scope, &file, &folders, &[shut])
-        };
-        assert_eq!(
-            save("other").unwrap_err().code,
-            IpcErrorCode::OutOfScope,
-            "a folder that is neither open nor listed"
-        );
-        save("closed").unwrap();
-        let text = fs::read_to_string(&file).unwrap();
-        assert!(
-            text.contains(r#""a""#) && text.contains("x/../closed"),
-            "{text}"
-        );
     }
 }

@@ -133,9 +133,8 @@ pub async fn save_workspace(
 ) -> Result<(), IpcError> {
     let started = std::time::Instant::now();
     let turn = open.turn();
-    let file = std::path::Path::new(&path);
     let result =
-        semola_workspace::write_workspace_keeping(&state.scope, file, &json, &open.closed());
+        semola_workspace::write_workspace(&state.scope, std::path::Path::new(&path), &json);
     if let (Ok(()), Ok(file)) = (&result, state.scope.check(std::path::Path::new(&path))) {
         // Saved under this name: from now on it is the open workspace.
         open.saved_as(&state.data_dir.path, turn, file.display().to_string());

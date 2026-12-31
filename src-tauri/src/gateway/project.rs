@@ -24,10 +24,8 @@ struct Open {
     project: Project,
     /// Something was opened or closed since the start: the last project comes too late.
     touched: bool,
-    /// Changes when another project takes the place of the open one.
+    /// Changes when another project takes the place of the open one, or it gets another file.
     turn: u64,
-    /// Folders of the last project that its file lists and the start did not open.
-    closed: Vec<String>,
 }
 
 impl OpenProject {
@@ -38,10 +36,6 @@ impl OpenProject {
     /// From now on the last project is not opened by the start any more.
     pub fn touch(&self) {
         self.lock().touched = true;
-    }
-
-    pub fn closed(&self) -> Vec<String> {
-        self.lock().closed.clone()
     }
 
     /// Which project is open, for [`Self::saved_as`].
@@ -59,14 +53,15 @@ impl OpenProject {
     pub fn replace(&self, data_dir: &Path, change: impl FnOnce(&mut Project)) {
         let mut open = self.lock();
         open.turn += 1;
-        open.closed.clear();
         Self::apply(open, data_dir, change);
     }
 
-    /// The project of `turn` was saved as `file`; nothing, if another one is open by now.
+    /// The project of `turn` was saved in `file`. Nothing, if that is its file already, or if by
+    /// now another project is open or it was saved elsewhere: this save ended late.
     pub fn saved_as(&self, data_dir: &Path, turn: u64, file: String) {
-        let open = self.lock();
-        if open.turn == turn {
+        let mut open = self.lock();
+        if open.turn == turn && open.project.file.as_ref() != Some(&file) {
+            open.turn += 1;
             Self::apply(open, data_dir, |project| project.file = Some(file));
         }
     }
@@ -150,7 +145,6 @@ pub fn project_at_start(
         }
         found.grant(scope);
         now.turn += 1;
-        now.closed = found.closed();
         now.project = found.project.clone();
     }
     logging::log_event(
@@ -384,7 +378,8 @@ mod tests {
         let (a, b) = (start.folder("a"), start.folder("b"));
         let data = start.data.path();
         let (scope, open, _) = start.launch(vec![PathBuf::from(&a)]);
-        let file = "/w.semola-workspace".to_string();
+        let named = |name: &str| start.user.path().join(name).display().to_string();
+        let file = named("w.semola-workspace");
         let turn = open.turn();
         // A folder added meanwhile is still the same project.
         open.change(data, |project| project.add_folder(&b));
@@ -393,7 +388,19 @@ mod tests {
             file: Some(file.clone()),
             folders: vec![a, b.clone()],
         };
+        assert_eq!(start.remembered(), Remembered::Project(saved.clone()));
+        // A save of that file ends after Save As.
+        let (turn, second) = (open.turn(), named("second.semola-workspace"));
+        open.saved_as(data, turn, file.clone());
+        assert_eq!(start.remembered(), Remembered::Project(saved.clone()));
+        open.saved_as(data, turn, second.clone());
+        open.saved_as(data, turn, file.clone());
+        let saved = Project {
+            file: Some(second),
+            ..saved
+        };
         assert_eq!(start.remembered(), Remembered::Project(saved));
+        let turn = open.turn();
         replace_with_folder(data, &scope, &open, Path::new(&b)).unwrap();
         open.saved_as(data, turn, file);
         let now = Project {

@@ -250,6 +250,21 @@ describe("the layout of a workspace", () => {
     expect(again.store.current()).toMatchObject({ panelVisible: false, sidebarWidth: 450 });
   });
 
+  it("removing the last folder shows the layout without a project, as closing does", async () => {
+    const on = disk();
+    const none = { ...DEFAULT_LAYOUT, sidebarWidth: 200, panelVisible: false };
+    const own = { ...DEFAULT_LAYOUT, sidebarWidth: 500 };
+    on.files.set("none", { layout: none });
+    on.files.set("/a", { layout: own });
+    const w = open(on, ["/a"]);
+    await w.keeper.start();
+    await w.workspace.removeFolder("/a");
+    await settle();
+    expect(w.store.current()).toEqual(none);
+    expect(on.files.get("none")!.layout).toEqual(none);
+    expect(on.files.get("/a")!.layout).toEqual(own);
+  });
+
   it("the same folder opened again is the same project for the next change", async () => {
     const on = disk();
     on.files.set("/a+/b", { layout: { ...DEFAULT_LAYOUT, sidebarWidth: 555 } });
