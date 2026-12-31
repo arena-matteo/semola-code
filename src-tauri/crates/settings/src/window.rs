@@ -32,6 +32,8 @@ pub struct WindowState {
     /// None: the system chooses (nothing known yet, or Wayland).
     pub place: Option<(f64, f64)>,
     pub maximized: bool,
+    /// The screen it is on, by its [`Screen::bounds`]; None when it is not known.
+    pub screen: Option<[f64; 4]>,
 }
 
 /// The part of a screen a window may use, in the units of the desktop.
@@ -43,6 +45,8 @@ pub struct Screen {
     pub height: f64,
     /// How many of those units a logical pixel is.
     pub unit: f64,
+    /// The whole screen, whole numbers: x, y, width and height. Tells one screen from another.
+    pub bounds: [f64; 4],
 }
 
 /// What the window is now.
@@ -52,6 +56,7 @@ pub enum Seen {
         /// None: the system does not say the size it would open it with.
         size: Option<(f64, f64)>,
         place: Option<(f64, f64)>,
+        screen: Option<Screen>,
     },
     /// On this screen, when it is known.
     Maximized(Option<Screen>),
@@ -62,6 +67,16 @@ pub enum Seen {
 fn length(json: &Value, name: &str) -> Option<f64> {
     let value = json.get(name)?.as_f64()?;
     (value.abs() <= MAX_LENGTH).then_some(value)
+}
+
+fn read_screen(json: &Value) -> Option<[f64; 4]> {
+    let screen = json.get("screen")?;
+    Some([
+        length(screen, "x")?,
+        length(screen, "y")?,
+        length(screen, "width")?,
+        length(screen, "height")?,
+    ])
 }
 
 /// The window of the last time, with the reason when there is none (for the log).
@@ -92,6 +107,7 @@ pub fn read_window(data_dir: &Path) -> Result<WindowState, &'static str> {
         height,
         place: length(&json, "x").zip(length(&json, "y")),
         maximized: json.get("maximized") == Some(&Value::Bool(true)),
+        screen: read_screen(&json),
     })
 }
 
@@ -105,6 +121,9 @@ pub fn write_window(data_dir: &Path, state: &WindowState) -> Result<(), IpcError
     if let Some((x, y)) = state.place {
         json["x"] = x.round().into();
         json["y"] = y.round().into();
+    }
+    if let Some([x, y, width, height]) = state.screen {
+        json["screen"] = json!({ "x": x, "y": y, "width": width, "height": height });
     }
     let path = data_dir.join(WINDOW_FILE);
     atomic_write(&path, format!("{json:#}\n").as_bytes()).map_err(|e| IpcError::from_io(&e, &path))
@@ -161,8 +180,10 @@ fn within(length: f64, least: f64, room: f64) -> f64 {
 
 /// The window to open: the remembered one, never larger than its screen nor smaller than `least`,
 /// and in its place only when its title bar is on a screen that is connected now, else in the middle
-/// of the main one. One that is cut moves only as far as it must to be inside. `screens` has the
-/// main one first; `bar` is the height of a title bar that the size of a window leaves out.
+/// of the main one. On the screen it was on, it is as the user left it, and one that is cut moves
+/// only as far as it must; on another that took the place of that one, it is brought wholly inside.
+/// `screens` has the main one first; `bar` is the height of a title bar that the size of a window
+/// leaves out.
 pub fn fit(saved: WindowState, screens: &[Screen], least: (f64, f64), bar: f64) -> WindowState {
     let Some(main) = screens.first() else {
         return WindowState {
@@ -180,14 +201,17 @@ pub fn fit(saved: WindowState, screens: &[Screen], least: (f64, f64), bar: f64) 
         };
     };
     let shown = |s: &&Screen| s.title_shown((x, y), saved.width);
-    let home = screens
-        .iter()
-        .filter(|s| shown(s) > 0.0)
-        .max_by(|a, b| shown(a).total_cmp(&shown(b)));
+    let home = screens.iter().filter(|s| shown(s) > 0.0).max_by(|a, b| {
+        // Its own screen first, else the one with most of the title bar.
+        let own = |s: &Screen| Some(s.bounds) == saved.screen;
+        own(a).cmp(&own(b)).then(shown(a).total_cmp(&shown(b)))
+    });
     let screen = home.unwrap_or(main);
+    // Still connected, even when the title bar is on the one beside it.
+    let same = screens.iter().any(|s| Some(s.bounds) == saved.screen);
     let width = within(saved.width, least.0, screen.width / screen.unit);
     // On its own screen the user had it as high as this, with its bar.
-    let bar = if home.is_some() { 0.0 } else { bar };
+    let bar = if home.is_some() && same { 0.0 } else { bar };
     let height = within(saved.height, least.1, screen.height / screen.unit - bar);
     let inside = |at: f64, start: f64, room: f64, length: f64| {
         at.min(start + room - length * screen.unit).max(start)
@@ -196,13 +220,13 @@ pub fn fit(saved: WindowState, screens: &[Screen], least: (f64, f64), bar: f64) 
         screen.middle(width, height + bar)
     } else {
         (
-            if width < saved.width.round() {
+            if !same || width < saved.width.round() {
                 inside(x, screen.x, screen.width, width)
             } else {
                 x
             },
-            if height < saved.height.round() {
-                inside(y, screen.y, screen.height, height)
+            if !same || height < saved.height.round() {
+                inside(y, screen.y, screen.height, height + bar)
             } else {
                 y
             },
@@ -213,6 +237,7 @@ pub fn fit(saved: WindowState, screens: &[Screen], least: (f64, f64), bar: f64) 
         height,
         place: Some(place),
         maximized: saved.maximized,
+        screen: Some(screen.bounds),
     }
 }
 
@@ -239,13 +264,18 @@ impl Tracker {
     /// The window moved, or changed its size or state.
     pub fn see(&mut self, seen: Seen) {
         self.latest = match seen {
-            Seen::Normal { size, place } => {
+            Seen::Normal {
+                size,
+                place,
+                screen,
+            } => {
                 let (width, height) = size.unwrap_or((self.still.width, self.still.height));
                 WindowState {
                     width,
                     height,
                     place,
                     maximized: false,
+                    screen: screen.map(|s| s.bounds),
                 }
             }
             Seen::Maximized(screen) => WindowState {
@@ -254,6 +284,7 @@ impl Tracker {
                     Some(screen) => Some(screen.keep(&self.still)),
                     None => self.still.place,
                 },
+                screen: screen.map_or(self.still.screen, |s| Some(s.bounds)),
                 ..self.still
             },
             Seen::Hidden => self.still,
@@ -286,6 +317,7 @@ mod tests {
         width: 1440.0,
         height: 875.0,
         unit: 1.0,
+        bounds: [0.0, 0.0, 1440.0, 900.0],
     };
     const RIGHT: Screen = Screen {
         x: 1440.0,
@@ -293,6 +325,7 @@ mod tests {
         width: 1920.0,
         height: 1080.0,
         unit: 1.0,
+        bounds: [1440.0, 0.0, 1920.0, 1080.0],
     };
 
     fn state(width: f64, height: f64, place: Option<(f64, f64)>) -> WindowState {
@@ -301,6 +334,14 @@ mod tests {
             height,
             place,
             maximized: false,
+            screen: None,
+        }
+    }
+
+    fn on(screen: Screen, state: WindowState) -> WindowState {
+        WindowState {
+            screen: Some(screen.bounds),
+            ..state
         }
     }
 
@@ -308,6 +349,7 @@ mod tests {
         Seen::Normal {
             size: Some((width, height)),
             place: Some(at),
+            screen: None,
         }
     }
 
@@ -316,7 +358,7 @@ mod tests {
         let tmp = TempDir::new("window-round");
         assert_eq!(read_window(tmp.path()), Err("missing"));
         for saved in [
-            state(900.0, 700.0, Some((-1200.0, 40.0))),
+            on(RIGHT, state(900.0, 700.0, Some((-1200.0, 40.0)))),
             WindowState {
                 maximized: true,
                 ..state(800.0, 600.0, None)
@@ -368,14 +410,15 @@ mod tests {
             (-700.0, 25.0),
             (1300.0, 30.0),
         ] {
-            let saved = state(900.0, 700.0, Some(at));
-            assert_eq!(open(saved, &[MAIN, RIGHT]), saved, "{at:?}");
+            let found = open(on(MAIN, state(900.0, 700.0, Some(at))), &[MAIN, RIGHT]);
+            assert_eq!(found.place, Some(at));
+            assert_eq!((found.width, found.height), (900.0, 700.0));
         }
         // The invisible border of Windows.
-        let border = state(900.0, 700.0, Some((-8.0, 17.0)));
+        let border = on(MAIN, state(900.0, 700.0, Some((-8.0, 17.0))));
         assert_eq!(open(border, &[MAIN]).place, border.place);
         // Mostly on the second screen: its size counts.
-        let tall = state(900.0, 1050.0, Some((1300.0, 20.0)));
+        let tall = on(RIGHT, state(900.0, 1050.0, Some((1300.0, 20.0))));
         assert_eq!(open(tall, &[MAIN, RIGHT]), tall);
     }
 
@@ -388,6 +431,7 @@ mod tests {
             width: 1920.0,
             height: 1040.0,
             unit: 1.0,
+            bounds: [0.0, 0.0, 1920.0, 1080.0],
         };
         let second = Screen {
             x: 1920.0,
@@ -395,16 +439,21 @@ mod tests {
             width: 3840.0,
             height: 2100.0,
             unit: 1.5,
+            bounds: [1920.0, 0.0, 3840.0, 2160.0],
         };
         for saved in [
-            state(900.0, 700.0, Some((1400.0, 200.0))),
-            state(1200.0, 1390.0, Some((1930.0, 0.0))),
+            on(first, state(900.0, 700.0, Some((1400.0, 200.0)))),
+            on(second, state(1200.0, 1390.0, Some((1930.0, 0.0)))),
         ] {
             assert_eq!(open(saved, &[first, second]), saved);
         }
         // Its size is 2560 x 1400 logical pixels.
-        let large = open(state(5000.0, 5000.0, Some((2000.0, 0.0))), &[first, second]);
-        assert_eq!(large, state(2560.0, 1400.0, Some((1920.0, 0.0))));
+        let large = open(
+            on(second, state(5000.0, 5000.0, Some((2000.0, 0.0)))),
+            &[first, second],
+        );
+        let cut = state(2560.0, 1400.0, Some((1920.0, 0.0)));
+        assert_eq!(large, on(second, cut));
     }
 
     #[test]
@@ -418,7 +467,8 @@ mod tests {
             (1400.0, 100.0),
         ] {
             let found = open(state(900.0, 700.0, Some(at)), &[MAIN]);
-            assert_eq!(found, state(900.0, 700.0, Some((270.0, 113.0))), "{at:?}");
+            let middle = state(900.0, 700.0, Some((270.0, 113.0)));
+            assert_eq!(found, on(MAIN, middle), "{at:?}");
         }
         // The screens are not known.
         let found = open(state(900.0, 700.0, Some((10.0, 30.0))), &[]);
@@ -427,17 +477,17 @@ mod tests {
 
     #[test]
     fn window_size_stays_between_the_least_and_the_screen() {
-        let large = state(3000.0, 2000.0, Some((1450.0, 10.0)));
+        let large = on(RIGHT, state(3000.0, 2000.0, Some((1450.0, 10.0))));
         // Cut to its screen, it is wholly inside.
         let found = open(large, &[MAIN, RIGHT]);
-        assert_eq!(found, state(1920.0, 1080.0, Some((1440.0, 0.0))));
+        assert_eq!(found, on(RIGHT, state(1920.0, 1080.0, Some((1440.0, 0.0)))));
         // From a screen that is gone: the size of the main one.
         let found = open(large, &[MAIN]);
-        assert_eq!(found, state(1440.0, 875.0, Some((0.0, 25.0))));
+        assert_eq!(found, on(MAIN, state(1440.0, 875.0, Some((0.0, 25.0)))));
         // The system's title bar has room too, on a screen that is not its own.
         let found = fit(large, &[MAIN], LEAST, 40.0);
-        assert_eq!(found, state(1440.0, 835.0, Some((0.0, 25.0))));
-        let own = state(700.0, 870.0, Some((700.0, 25.0)));
+        assert_eq!(found, on(MAIN, state(1440.0, 835.0, Some((0.0, 25.0)))));
+        let own = on(MAIN, state(700.0, 870.0, Some((700.0, 25.0))));
         assert_eq!(fit(own, &[MAIN], LEAST, 40.0), own);
         let small = open(state(10.0, 10.0, None), &[MAIN]);
         assert_eq!((small.width, small.height), LEAST);
@@ -453,9 +503,9 @@ mod tests {
     #[test]
     fn window_as_high_as_the_screen_stays_where_it_is() {
         // Behind the Dock: cut, on the same side.
-        let tall = state(700.0, 950.0, Some((700.0, 60.0)));
+        let tall = on(MAIN, state(700.0, 950.0, Some((700.0, 60.0))));
         let found = open(tall, &[MAIN]);
-        assert_eq!(found, state(700.0, 875.0, Some((700.0, 25.0))));
+        assert_eq!(found, on(MAIN, state(700.0, 875.0, Some((700.0, 25.0)))));
         // Snapped at 150 %: 1528 pixels are 1018.67, saved as 1019.
         let screen = Screen {
             x: 0.0,
@@ -463,12 +513,36 @@ mod tests {
             width: 2560.0,
             height: 1528.0,
             unit: 1.5,
+            bounds: [0.0, 0.0, 2560.0, 1600.0],
         };
-        let snapped = state(853.0, 1019.0, Some((1280.0, 0.0)));
+        let snapped = on(screen, state(853.0, 1019.0, Some((1280.0, 0.0))));
         assert_eq!(open(snapped, &[screen]), snapped);
         // Hanging over the side, not cut: as the user left it.
-        let hanging = state(900.0, 700.0, Some((1200.0, 500.0)));
+        let hanging = on(MAIN, state(900.0, 700.0, Some((1200.0, 500.0))));
         assert_eq!(open(hanging, &[MAIN]), hanging);
+    }
+
+    #[test]
+    fn window_whose_screen_became_another_is_brought_wholly_inside() {
+        // A larger main screen, 2560 x 1440, is gone: the other one has its corner too.
+        let gone = Screen {
+            width: 2560.0,
+            height: 1415.0,
+            bounds: [0.0, 0.0, 2560.0, 1440.0],
+            ..MAIN
+        };
+        for (saved, place, height) in [
+            ((1400.0, 1000.0, (800.0, 100.0)), (40.0, 25.0), 875.0),
+            ((900.0, 800.0, (100.0, 600.0)), (100.0, 100.0), 800.0),
+            ((900.0, 700.0, (50.0, 60.0)), (50.0, 60.0), 700.0),
+        ] {
+            let (width, tall, at) = saved;
+            let found = open(on(gone, state(width, tall, Some(at))), &[MAIN]);
+            assert_eq!(found, on(MAIN, state(width, height, Some(place))));
+        }
+        // With room for the system's title bar.
+        let saved = on(gone, state(900.0, 800.0, Some((100.0, 600.0))));
+        assert_eq!(fit(saved, &[MAIN], LEAST, 40.0).place, Some((100.0, 60.0)));
     }
 
     #[test]
@@ -502,6 +576,7 @@ mod tests {
         window.settle(Seen::Normal {
             size: None,
             place: None,
+            screen: None,
         });
         assert_eq!(window.take_unsaved(), None);
     }

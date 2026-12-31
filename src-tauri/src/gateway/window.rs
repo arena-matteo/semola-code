@@ -68,6 +68,12 @@ fn screen(monitor: &Monitor) -> Screen {
         width: length(area.size.width.into()),
         height: length(area.size.height.into()),
         unit,
+        bounds: [
+            length(monitor.position().x.into()).round(),
+            length(monitor.position().y.into()).round(),
+            length(monitor.size().width.into()).round(),
+            length(monitor.size().height.into()).round(),
+        ],
     }
 }
 
@@ -97,6 +103,7 @@ pub fn restore(
         height: config.height,
         place: None,
         maximized: false,
+        screen: None,
     };
     if let Ok(saved) = read {
         let least = (
@@ -111,6 +118,7 @@ pub fn restore(
         );
         if !places_are_known() {
             opened.place = None;
+            opened.screen = None;
         }
         config.width = opened.width;
         config.height = opened.height;
@@ -170,20 +178,21 @@ fn look<R: Runtime>(window: &Window<R>) -> Option<Seen> {
     if window.is_minimized().ok()? || window.is_fullscreen().ok()? {
         return Some(Seen::Hidden);
     }
+    let places = places_are_known();
+    let monitor = places.then(|| window.current_monitor().ok().flatten());
+    let screen = monitor.flatten().as_ref().map(self::screen);
     if window.is_maximized().ok()? {
-        let screen = window.current_monitor().ok().flatten();
-        let screen = screen.filter(|_| places_are_known());
-        return Some(Seen::Maximized(screen.as_ref().map(self::screen)));
+        return Some(Seen::Maximized(screen));
     }
     let scale = window.scale_factor().ok()?;
     let size = window.inner_size().ok()?;
-    let places = places_are_known();
     let size = size_is_known(places, window.is_decorated().ok()?).then_some(size);
     let place = places.then(|| window.outer_position().ok()).flatten();
     let desktop = |physical: i32| f64::from(physical) / scale * unit(scale);
     Some(Seen::Normal {
         size: size.map(|s| (f64::from(s.width) / scale, f64::from(s.height) / scale)),
         place: place.map(|p| (desktop(p.x), desktop(p.y))),
+        screen,
     })
 }
 
@@ -302,6 +311,7 @@ mod tests {
             height: 800.0,
             place: None,
             maximized: false,
+            screen: None,
         };
         let memory = WindowMemory {
             data_dir: tmp.path().to_path_buf(),

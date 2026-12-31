@@ -111,7 +111,7 @@ Every layout change is recorded in the activity log (`layout.toggle`, `layout.re
 
 **The app comes back as you left it**, whatever project is open:
 
-- **The window** has its size and place again, and is maximized if it was; full screen and minimized are not remembered. If the screen it was on is not connected any more, the window opens in the middle of the main one, and it is never larger than the screen. Under Wayland (Linux) an app does not know the place of its window: only the size and maximized come back, and with the system's title bar only maximized. Kept in `window.json` in the data directory.
+- **The window** has its size and place again, and is maximized if it was; full screen and minimized are not remembered. If the screen it was on is not connected any more, the window opens in the middle of the main one, or, if another screen is in the same position, moved wholly inside it; it is never larger than the screen. Under Wayland (Linux) an app does not know the place of its window: only the size and maximized come back, and with the system's title bar only maximized. Kept in `window.json` in the data directory.
 - **The terminals** come back with their names, order and folders (see [Several terminals](#several-terminals)), and the **epoch converter** with its values. Both are kept in `session.json` in the data directory, in clear: delete the file to forget them.
 
 The regions show placeholders until the features that fill them arrive.
