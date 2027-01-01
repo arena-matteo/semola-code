@@ -1,0 +1,9 @@
+Pull request 100, commit af6d4b7c9c76f723cc54dbf6f35c1aa1a19cbac6.
+CI green on Ubuntu, Windows and macOS.
+SonarQube: no new bug, vulnerability or hotspot. Its gate on the pull request is red for one condition only,
+duplicated lines in new code: 26 lines of src/lib/outline/model.test.ts, 12% of the new lines against a limit of 3%.
+Two code smells on expressions of line-builders.ts (TOML_KEY, INI_KEY) replace those reported there before; no slow line was found for them.
+On env/dev the share would go from 0.58% to about 0.8%.
+
+2027-01-01. Told of this, and that rewriting the tests would take a new revision of the plan, the owner answered:
+"ok, unisci la PR #100 a env/dev". The rule for main does not change: env/dev must be green there.

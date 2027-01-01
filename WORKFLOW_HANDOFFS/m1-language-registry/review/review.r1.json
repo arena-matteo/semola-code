@@ -1,0 +1,72 @@
+{
+  "record_version": "1.1",
+  "task_id": "m1-language-registry",
+  "round": 1,
+  "created_at": "2027-01-01T15:31:24Z",
+  "plan": {
+    "path": "WORKFLOW_HANDOFFS/m1-language-registry/plan.r6.approved.json",
+    "from_revision": 5
+  },
+  "reviewer": {
+    "kind": "tool",
+    "name": "/code-review high with the round files as explicit targets (Claude Code skill, forked context apart from the session that wrote the work)"
+  },
+  "compared": "The files listed, all given to the reviewer as explicit targets, and their difference from env/dev, against THINK.r5.md and THINK.r6.md; the reviewer was asked for an input on which old and new forms differ and for one still slow. No finding.",
+  "limits": [
+    "The app was not run by the reviewer.",
+    "release.yml runs only on a pull request into main or on a tag: it is seen working at the promotion."
+  ],
+  "files": [
+    {
+      "path": ".github/workflows/ci.yml",
+      "sha256": "6497a4e69d4059e165d4fb26631078a5f5e28ead3df4170ddbde28f044de9679"
+    },
+    {
+      "path": ".github/workflows/release.yml",
+      "sha256": "8e2ee94fc1fbbc7121c482117bf6e6772d0389a4524157aaddc27dffaebad861"
+    },
+    {
+      "path": "CHANGELOG.md",
+      "sha256": "2249047f799292086e3b541714bc6942f50c539b6894a14bd8967915a8a64825"
+    },
+    {
+      "path": "src/app/commands/theme.test.ts",
+      "sha256": "55fe1e27eaf87ae686ba765bf02ee8593a08f6f0afd5b4c19d55ca28d5ed7bb0"
+    },
+    {
+      "path": "src/app/commands/theme.ts",
+      "sha256": "7bc5e50c29083908fc8eff2cfd933aba0c59b6c881298959116e7f2efb85f9af"
+    },
+    {
+      "path": "src/lib/languages/detect.test.ts",
+      "sha256": "064eb77c44edae0cd18e63d7df4bf8dfaf88a2fa410ffefd6075dc418144311f"
+    },
+    {
+      "path": "src/lib/languages/detect.ts",
+      "sha256": "bfdf909e21a9dcefdcdf4a51c63ae9927631f4102c62d367395b91be3dda459e"
+    },
+    {
+      "path": "src/lib/languages/learning.ts",
+      "sha256": "d5854ce05e64f0c5abaf523c8eafc40715c27b5d9b842325a000484001266ebb"
+    },
+    {
+      "path": "src/lib/outline/line-builders.ts",
+      "sha256": "629fa0887a5731d0653e1347989d7f88351731c5544346fc31ac75e48e1e90e7"
+    },
+    {
+      "path": "src/lib/outline/model.test.ts",
+      "sha256": "225cfc2679f3809ad1b3f6727efc0661b70739e10361cf8b190d1c787b872d87"
+    },
+    {
+      "path": "src/lib/outline/tree-builders.ts",
+      "sha256": "c6956f6c5a1776c4cb8c16b6a57e4b45b9bcfc0fdcc3321dc124dba66ddd8ca5"
+    },
+    {
+      "path": "src/lib/terminal/highlight.ts",
+      "sha256": "1ba7f7822fb39747bc6511741a0c7532165cd12fd22b3c1de89ce13b340e9d3f"
+    }
+  ],
+  "excluded": [],
+  "findings": [],
+  "acceptance": null
+}

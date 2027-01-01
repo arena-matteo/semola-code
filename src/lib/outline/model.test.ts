@@ -16,6 +16,7 @@ import {
   type OutlineNode,
 } from "./model";
 import { tomlPath } from "./line-builders";
+import type { SyntaxNodeLike } from "./tree-builders";
 import { languageById } from "../languages";
 
 const parsers: Partial<Record<OutlineFamily, Language>> = {
@@ -341,5 +342,90 @@ describe("outline helpers", () => {
 
   it("gives tree families nothing without a tree", () => {
     expect(buildOutline("json", "{}", null).nodes).toEqual([]);
+  });
+});
+
+describe("very long lines (CR-001)", () => {
+  const spaces = " ".repeat(100_000);
+  const cases: [string, OutlineFamily, string, string[]][] = [
+    ["a TOML table never closed", "toml", `[a${spaces}x`, []],
+    ["a TOML array of tables never closed", "toml", `[[a${spaces}x`, []],
+    ["spaces in a TOML value", "toml", `k = a${spaces}x`, ["k key"]],
+    ["backslashes in an INI value", "ini", `k = ${"\\".repeat(100_000)}a`, ["k key"]],
+  ];
+  it.each(cases)("reads %s quickly", (_name, family, text, expected) => {
+    const start = performance.now();
+    const { nodes } = outline(family, text);
+    expect(performance.now() - start).toBeLessThan(1000);
+    expect(nodes.map((n) => `${n.label} ${n.kind}`)).toEqual(expected);
+  });
+
+  // With a tree made by hand: the Markdown parser of the editor, a library, is slow on such a
+  // line by itself (1.5 s for 20,000 spaces), which is not what these measure.
+  it.each([
+    ["spaces", `# a${spaces}x`],
+    ["hashes", `# a ${"#".repeat(100_000)}x`],
+  ])("reads %s in a Markdown heading quickly", (_name, text) => {
+    const node = (name: string, firstChild: SyntaxNodeLike | null): SyntaxNodeLike => ({
+      name,
+      from: 0,
+      to: text.length,
+      type: { isError: false },
+      firstChild,
+      nextSibling: null,
+    });
+    const tree = { topNode: node("Document", node("ATXHeading1", null)) };
+    const start = performance.now();
+    const { nodes } = buildOutline("markdown", text, tree);
+    expect(performance.now() - start).toBeLessThan(1000);
+    expect(nodes.map((n) => n.label)).toEqual([text.slice(2)]);
+  });
+
+  // The time grew with the cube of the length: 2,000 spaces took several seconds.
+  it("reads a key before spaces and a line separator quickly", () => {
+    const start = performance.now();
+    const text = `k${" ".repeat(2000)}x\u2028y\nk2=${" ".repeat(2000)}x\u2028y`;
+    const nodes = [...outline("ini", text).nodes, ...outline("toml", text.split("\n")[1]!).nodes];
+    expect(performance.now() - start).toBeLessThan(1000);
+    expect(nodes.map((n) => n.label)).toEqual(["k", "k2", "k2"]);
+  });
+});
+
+describe("edges of a line", () => {
+  it("TOML: spaces in a table name, comments after a table or a value", () => {
+    const text = "[ a . b ] # note\nx = 1  # one\ny = a#b\n[[ c ]]\nz = #\n";
+    expect(show(outline("toml", text).nodes)).toEqual([
+      "a section",
+      "  b section",
+      "    x (1) key",
+      "    y (a#b) key",
+      "c ([1]) array",
+      "  0 object",
+      "    z (#) key",
+    ]);
+  });
+
+  it("INI: where a key ends, and a backslash alone is no key", () => {
+    const text = "a b = c\nd : e = f\ng\\=h = i\nj   \nk\\:l\n";
+    expect(show(outline("ini", text).nodes)).toEqual([
+      "a (b = c) key",
+      "d (e = f) key",
+      "g=h (i) key",
+      "j () key",
+      "k:l () key",
+    ]);
+    expect(outline("ini", "k\\").nodes).toEqual([]);
+  });
+
+  it("INI: only an odd number of backslashes goes on in the next line", () => {
+    expect(outline("ini", "a = 1\\\\\nb = 2").nodes.map((n) => n.label)).toEqual(["a", "b"]);
+    expect(outline("ini", "a = 1\\\\\\\nb = 2").nodes.map((n) => n.label)).toEqual(["a"]);
+  });
+
+  it("Markdown: closing hashes only after a space", () => {
+    const labels = (text: string) => outline("markdown", text).nodes.map((n) => n.label);
+    expect(labels("# a ##\n")).toEqual(["a"]);
+    expect(labels("# a##\n")).toEqual(["a##"]);
+    expect(labels("# a # ##\n")).toEqual(["a #"]);
   });
 });

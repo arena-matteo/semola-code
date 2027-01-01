@@ -1,0 +1,20 @@
+{
+  "schema": 1,
+  "task_id": "m1-language-registry",
+  "plan_path": "WORKFLOW_HANDOFFS/m1-language-registry/plan.r6.approved.json",
+  "plan_sha256": "9e24df65a0bbc92f20348bf27edbe47a3316ea73fa98caafc9754af8aaa1bcc7",
+  "step_id": "W5-CHECK",
+  "criterion_ref": "CR4",
+  "command": "git fetch -q origin && .venv/bin/python scripts/ci/check_reviewed_files.py origin/env/dev && test \"$(gh run list --branch change/m1-language-registry-slow-lines --workflow CI --event pull_request --limit 1 --json headSha,conclusion --jq '.[0].headSha + \" \" + .[0].conclusion')\" = \"$(git rev-parse HEAD) success\"",
+  "cwd": ".",
+  "started_at": "2027-01-01T15:57:49Z",
+  "duration_seconds": 3.242,
+  "exit_code": 0,
+  "timed_out": false,
+  "output_tail": "git: error: couldn't create cache file '/var/folders/gg/cynrysk1335b1hpjmq0681qc0000gn/T/xcrun_db-l5qfLeHy' (errno=Operation not permitted)\ngit: error: couldn't create cache file '/var/folders/gg/cynrysk1335b1hpjmq0681qc0000gn/T/xcrun_db-BpMSEzlm' (errno=Operation not permitted)\n12 changed file(s) outside the task records; reviews: WORKFLOW_HANDOFFS/m1-language-registry/review\nEvery file is as reviewed.\ngit: error: couldn't create cache file '/var/folders/gg/cynrysk1335b1hpjmq0681qc0000gn/T/xcrun_db-5xUXINcs' (errno=Operation not permitted)\ngit: error: couldn't create cache file '/var/folders/gg/cynrysk1335b1hpjmq0681qc0000gn/T/xcrun_db-cURsk0DX' (errno=Operation not permitted)\n",
+  "output_sha256": "07cf47603539bd6a5361215580ae0b1e093941edd85f42b61d5050a05a490dc2",
+  "match": {
+    "exit_code": 0
+  },
+  "match_result": true
+}

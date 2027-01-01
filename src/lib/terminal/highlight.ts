@@ -65,7 +65,7 @@ const OUTPUT: readonly Rule[] = [
  * escaped quote opens no string.
  */
 const STRING_OR_COMMENT =
-  /\\.|"[A-Za-z]:\\[^"]*"|"(?:[^"\\]|\\.)*(?:"|$)|'[^']*(?:'|$)|(?<!\S)#.*$/g;
+  /\\.|"[A-Za-z]:\\[^"]*"|"(?:[^"\\]|\\.)*(?:"|$)|'[^']*(?:'|$)|(?:(?<!\S)#.*$)/g;
 
 const SHELL: readonly Rule[] = [
   [

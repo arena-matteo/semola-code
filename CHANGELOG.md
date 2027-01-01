@@ -243,6 +243,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- Very long lines are read in a time that follows their length, not its square (m1-language-registry, CR-001): in the recognition of the language from a `#!` line, in the outline of TOML, INI and Markdown and in the name of a user theme. The Markdown parser of the editor, a library, is still slow on a heading of that kind. The outline also shows INI and TOML keys whose line holds the separator U+2028. CI and release install npm packages without running their scripts, and Python packages only as wheels.
 - The terminal takes its new width at once when the side bar appears, instead of shrinking for a quarter of a second and filling the log with `ResizeObserver loop` errors (m1-terminal-panel CR-001).
 - A terminal no longer loses what is typed, or its new size, while its shell is starting (m1-terminal-panel CR-003). On Windows, when the app was slow to start, the lost input could be the answer the console waits for before showing anything. A shell that ends right after asking the terminal something no longer starts again by itself.
 - On macOS and Linux, ending a terminal or closing the app now also ends a shell that ignores the hang-up (m1-terminal-backend CR-001): it has half a second to end by itself, then it is ended by force; before, it stayed alive in the background and the panel waited for its end. Programs started from the shell are not forced, so one left running on purpose, such as with `nohup`, stays.
