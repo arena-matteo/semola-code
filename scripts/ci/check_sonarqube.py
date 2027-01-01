@@ -6,7 +6,8 @@ Usage: check_sonarqube.py COMMIT [--wait SECONDS]
 COMMIT is the full id of the head of the promotion, the tip of `env/dev`. The last analysis of the
 branch must be of that commit, its quality gate must be OK, and every open bug, every open
 vulnerability and every security hotspot still to review must have a reason in
-scripts/ci/sonarqube_reasons.json. That file also names the project and the branch.
+scripts/ci/sonarqube_reasons.json, read from COMMIT and not from the working folder: what counts is what
+gets promoted. That file also names the project and the branch.
 
 A reason says why a finding is not a defect here: it has a text, who decided it, the date, and the
 findings it covers, each with its key, rule and file. A real defect gets no reason: it is fixed.
@@ -14,14 +15,15 @@ A reason whose finding is no longer open is printed as a note, to be removed.
 
 --wait looks for the analysis of COMMIT for up to SECONDS, because it ends a few minutes after a push.
 The project is public: no token is used, and only its name, its branch and the id of its analysis are
-sent.
+sent. The findings are read until two readings in a row, some seconds apart, say the same, because
+SonarQube may list an analysis a moment before its findings.
 
 By hand, right before the merge of a promotion:
 git fetch origin && check_sonarqube.py "$(git rev-parse origin/env/dev)"
 
 Exit codes: 0 the commit can be promoted as far as SonarQube knows, 1 the gate is not OK or a finding
 has no reason, 2 nothing can be judged (another commit was analysed, no answer, an answer in a form not
-expected, a reasons file that cannot be read).
+expected, findings that keep changing, a reasons file that cannot be read).
 
 Not noticed: what SonarQube does not know, a finding closed by hand in its site, and the code smells,
 which are not blocking.
@@ -31,8 +33,11 @@ from __future__ import annotations
 
 import argparse
 import datetime
+import http.client
 import json
+import os
 import re
+import subprocess
 import sys
 import time
 import urllib.error
@@ -42,10 +47,12 @@ from pathlib import Path
 from typing import Any, NamedTuple
 
 API = "https://sonarcloud.io/api/"
-REASONS = Path(__file__).resolve().parent / "sonarqube_reasons.json"
+ROOT = Path(__file__).resolve().parents[2]
+REASONS = "scripts/ci/sonarqube_reasons.json"
 PAGE = 500
 TIMEOUT = 30
 PAUSE = 15
+READINGS = 8
 COMMIT = re.compile(r"[0-9a-f]{40}")
 
 
@@ -78,7 +85,8 @@ def fetch(path: str, query: dict[str, str]) -> Any:
             return json.loads(answer.read())
     except urllib.error.HTTPError as error:
         raise Blocked(f"SonarQube answered {error.code} to {path}") from error
-    except (OSError, ValueError) as error:  # no connection, time out, an answer that is not JSON
+    # No connection, time out, an answer cut short, one that is not JSON.
+    except (OSError, http.client.HTTPException, ValueError) as error:
         raise Blocked(f"no usable answer from SonarQube to {path}: {error}") from error
 
 
@@ -157,7 +165,26 @@ def open_findings(project: str, branch: str) -> list[Open]:
     return sorted(out, key=lambda o: (o.finding.file, o.line or 0, o.finding.key))
 
 
+def settled_findings(project: str, branch: str) -> list[Open]:
+    """The open findings, once two readings in a row give the same ones."""
+    found = open_findings(project, branch)
+    for _ in range(READINGS - 1):
+        time.sleep(PAUSE)
+        before, found = found, open_findings(project, branch)
+        if found == before:
+            return found
+    raise Blocked(f"the findings of {branch} keep changing: run the check again")
+
+
 # ------------------------------------------------------------------------ reasons
+
+
+def reasons_of(commit: str) -> bytes:
+    """The reasons file as it is in `commit`."""
+    result = subprocess.run(["git", "show", f"{commit}:{REASONS}"], cwd=ROOT, capture_output=True)
+    if result.returncode != 0:
+        raise Blocked(f"{REASONS} cannot be read from {commit}: {os.fsdecode(result.stderr).strip()}")
+    return result.stdout
 
 
 def text_of(value: Any, name: str, where: str) -> str:
@@ -167,19 +194,19 @@ def text_of(value: Any, name: str, where: str) -> str:
     return text
 
 
-def read_reasons(path: Path) -> tuple[str, str, dict[str, Finding]]:
+def read_reasons(content: bytes) -> tuple[str, str, dict[str, Finding]]:
     """The project, the branch and the findings that have a reason, by key."""
     try:
-        data = json.loads(path.read_text(encoding="utf-8"))
-    except (OSError, ValueError) as error:
-        raise Blocked(f"{path.name} cannot be read: {error}") from error
-    project, branch = text_of(data, "project", path.name), text_of(data, "branch", path.name)
+        data = json.loads(content)
+    except ValueError as error:
+        raise Blocked(f"{REASONS} cannot be read: {error}") from error
+    project, branch = text_of(data, "project", REASONS), text_of(data, "branch", REASONS)
     reasons = data.get("reasons")
     if not isinstance(reasons, list):
-        raise Blocked(f"{path.name}: 'reasons' is not a list")
+        raise Blocked(f"{REASONS}: 'reasons' is not a list")
     covered: dict[str, Finding] = {}
     for number, reason in enumerate(reasons, 1):
-        where = f"{path.name}, reason {number}"
+        where = f"{REASONS}, reason {number}"
         text_of(reason, "reason", where)
         text_of(reason, "decided_by", where)
         try:
@@ -200,15 +227,15 @@ def read_reasons(path: Path) -> tuple[str, str, dict[str, Finding]]:
 # -------------------------------------------------------------------------- check
 
 
-def check(commit: str, seconds: float, path: Path) -> int:
+def check(commit: str, seconds: float) -> int:
     if not COMMIT.fullmatch(commit):
         raise Blocked(f"{commit!r} is not the full id of a commit")
-    project, branch, covered = read_reasons(path)
+    project, branch, covered = read_reasons(reasons_of(commit))
     analysis = wait_for(project, branch, commit, seconds)
     gate = take(
         fetch("qualitygates/project_status", {"analysisId": analysis}), str, "projectStatus", "status"
     )
-    found = open_findings(project, branch)
+    found = settled_findings(project, branch)
     if last_analysis(project, branch)[0] != analysis:
         raise Blocked(f"a new analysis of {branch} came while this one was read: run the check again")
 
@@ -233,7 +260,7 @@ def main(argv: list[str]) -> int:
     parser.add_argument("--wait", type=float, default=0, metavar="SECONDS", help="wait for its analysis")
     args = parser.parse_args(argv)
     try:
-        return check(args.commit, args.wait, REASONS)
+        return check(args.commit, args.wait)
     except Blocked as error:
         print(f"BLOCKED: {error}")
         return 2

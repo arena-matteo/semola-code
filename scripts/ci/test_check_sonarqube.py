@@ -3,8 +3,10 @@
 from __future__ import annotations
 
 import contextlib
+import http.client
 import io
 import json
+import subprocess
 import sys
 import tempfile
 import unittest
@@ -53,9 +55,7 @@ class Answer(io.BytesIO):
 
 class CheckSonarqubeTest(unittest.TestCase):
     def setUp(self) -> None:
-        tmp = tempfile.TemporaryDirectory()
-        self.addCleanup(tmp.cleanup)
-        self.reasons = Path(tmp.name) / "reasons.json"
+        self.reasons = b""
         self.revisions = [NOW]  # of the last analysis, one for each time it is asked; the last one stays
         self.gate = "OK"
         self.issues: list[dict] = []
@@ -66,6 +66,7 @@ class CheckSonarqubeTest(unittest.TestCase):
         self.write([])
         for target, new in [
             ("urllib.request.urlopen", self.urlopen),
+            ("check_sonarqube.reasons_of", lambda commit: self.reasons),
             ("time.monotonic", lambda: self.clock),
             ("time.sleep", self.sleep),
         ]:
@@ -105,7 +106,7 @@ class CheckSonarqubeTest(unittest.TestCase):
 
     def write(self, reasons: object, **more: object) -> None:
         data = {"project": PROJECT, "branch": "env/dev", "reasons": reasons, **more}
-        self.reasons.write_text(json.dumps(data), encoding="utf-8")
+        self.reasons = json.dumps(data).encode()
 
     def reason(self, *keys: str, file: str = "src/a.ts", rule: str = "typescript:S1", **more: object) -> dict:
         findings = [{"key": key, "rule": rule, "file": file} for key in keys]
@@ -113,7 +114,7 @@ class CheckSonarqubeTest(unittest.TestCase):
 
     def run_check(self, *args: str) -> tuple[int, str]:
         out = io.StringIO()
-        with contextlib.redirect_stdout(out), mock.patch.object(cs, "REASONS", self.reasons):
+        with contextlib.redirect_stdout(out):
             code = cs.main(list(args) or [NOW])
         return code, out.getvalue()
 
@@ -201,7 +202,8 @@ class CheckSonarqubeTest(unittest.TestCase):
             code, out = self.run_check()
         self.assertEqual(code, 1, out)
         self.assertIn("5 open, 5 without a reason", out)
-        self.assertEqual([q["p"] for name, q in self.calls if name == "issues/search"], ["1", "2", "3"])
+        asked = [q["p"] for name, q in self.calls if name == "issues/search"]
+        self.assertEqual(asked, ["1", "2", "3"] * 2)  # read twice
 
     # ------------------------------------------------------------ cannot be judged
 
@@ -213,7 +215,7 @@ class CheckSonarqubeTest(unittest.TestCase):
         self.revisions = [BEFORE, BEFORE, NOW]
         code, out = self.run_check(NOW, "--wait", "600")
         self.assertEqual(code, 0, out)
-        self.assertEqual(self.clock, 2 * cs.PAUSE)
+        self.assertEqual(self.clock, 2 * cs.PAUSE + cs.PAUSE)  # the last one between the two readings
 
     def test_stops_waiting(self) -> None:
         self.revisions = [BEFORE]
@@ -225,9 +227,35 @@ class CheckSonarqubeTest(unittest.TestCase):
         self.assert_blocked("no connection", NOW, "--wait", "40")
         self.assertEqual(self.clock, 40)
 
+    def late(self, *readings: int) -> None:
+        """Each reading of the issues gives as many as said; the last number stays."""
+        left = list(readings)
+
+        def answer(_query: dict[str, str]) -> object:
+            count = left.pop(0) if len(left) > 1 else left[0]
+            return {"paging": {"total": count}, "issues": [issue(f"k{n}") for n in range(count)]}
+
+        self.instead["issues/search"] = answer
+
+    def test_sees_findings_listed_a_moment_after_their_analysis(self) -> None:
+        self.late(0, 1)
+        code, out = self.run_check()
+        self.assertEqual(code, 1, out)
+        self.assertIn("1 open, 1 without a reason", out)
+
+    def test_blocked_when_the_findings_keep_changing(self) -> None:
+        self.late(*range(20))
+        self.assert_blocked("the findings of env/dev keep changing")
+
     def test_blocked_when_a_new_analysis_comes_meanwhile(self) -> None:
         self.revisions = [NOW, BEFORE]
         self.assert_blocked("a new analysis of env/dev came")
+
+    def test_goes_on_waiting_after_an_answer_cut_short(self) -> None:
+        answers = [http.client.IncompleteRead(b"{"), self.usual("project_analyses/search", {})]
+        self.instead["project_analyses/search"] = lambda _query: answers.pop(0) if answers[1:] else answers[0]
+        code, out = self.run_check(NOW, "--wait", "600")
+        self.assertEqual(code, 0, out)
 
     def test_blocked_for_a_wrong_project_or_branch(self) -> None:
         self.instead["project_analyses/search"] = urllib.error.HTTPError("u", 404, "no", {}, None)  # type: ignore[arg-type]
@@ -239,7 +267,8 @@ class CheckSonarqubeTest(unittest.TestCase):
 
     def test_blocked_when_a_later_call_gets_no_answer(self) -> None:
         for name in ("qualitygates/project_status", "issues/search", "hotspots/search"):
-            for error in (TimeoutError("timed out"), b"<html>", b"\xff"):
+            cut, line = http.client.IncompleteRead(b"{"), http.client.BadStatusLine("x")
+            for error in (TimeoutError("timed out"), cut, line, b"<html>", b"\xff"):
                 with self.subTest(name, error=error):
                     self.instead = {name: error}
                     self.assert_blocked(f"no usable answer from SonarQube to {name}")
@@ -296,17 +325,45 @@ class CheckSonarqubeTest(unittest.TestCase):
         self.assert_blocked("'project' is missing or empty")
         for content in (b"{", b"\xff", b"[]"):
             with self.subTest(content):
-                self.reasons.write_bytes(content)
+                self.reasons = content
                 self.assert_blocked("reasons.json")
-        self.reasons.unlink()
-        self.assert_blocked("cannot be read")
         self.assertEqual(self.calls, [])
 
     # ------------------------------------------------------------------ the file
 
     def test_the_reasons_of_the_project_can_be_read(self) -> None:
-        project, branch, _ = cs.read_reasons(cs.REASONS)
+        project, branch, _ = cs.read_reasons((cs.ROOT / cs.REASONS).read_bytes())
         self.assertEqual((project, branch), ("arena-matteo_semola-code", "env/dev"))
+
+
+class ReasonsOfTest(unittest.TestCase):
+    def test_reads_the_commit_and_not_the_working_folder(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            file = root / cs.REASONS
+            file.parent.mkdir(parents=True)
+
+            def git(*args: str) -> str:
+                who = ["-c", "user.name=ci", "-c", "user.email=ci@users.noreply.github.com"]
+                done = subprocess.run(
+                    ["git", *who, "-c", "commit.gpgsign=false", *args],
+                    cwd=root,
+                    check=True,
+                    capture_output=True,
+                    text=True,
+                )
+                return done.stdout.strip()
+
+            git("init", "-q")
+            file.write_bytes(b"merged")
+            git("add", "-A")
+            git("commit", "-q", "-m", "one")
+            commit = git("rev-parse", "HEAD")
+            file.write_bytes(b"not merged")
+            with mock.patch.object(cs, "ROOT", root):
+                self.assertEqual(cs.reasons_of(commit), b"merged")
+                with self.assertRaisesRegex(cs.Blocked, "cannot be read from " + NOW):
+                    cs.reasons_of(NOW)
 
 
 if __name__ == "__main__":
