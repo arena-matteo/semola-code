@@ -1,0 +1,20 @@
+{
+  "schema": 1,
+  "task_id": "sonarqube-promotion-check",
+  "plan_path": "WORKFLOW_HANDOFFS/sonarqube-promotion-check/plan.r1.approved.json",
+  "plan_sha256": "8e918caf59fee8db697e41833e7bf6ecdfbd31165a2e9adefe1368e58d677d74",
+  "step_id": "S5",
+  "criterion_ref": "AC5",
+  "command": ".venv/bin/python skills/independent-review/check_review.py check sonarqube-promotion-check",
+  "cwd": ".",
+  "started_at": "2027-01-01T15:49:22Z",
+  "duration_seconds": 0.664,
+  "exit_code": 0,
+  "timed_out": false,
+  "output_tail": "REVIEW: PASS\n  NOTE: limit of round 1: The order in which SonarQube Cloud lists an analysis and its findings could not be seen from outside: the call that says it asks for an account.\n  NOTE: limit of round 2: The order in which SonarQube Cloud lists an analysis and its findings could not be seen from outside: the call that says it asks for an account.\n  NOTE: limit of round 3: The order in which SonarQube Cloud lists an analysis and its findings could not be seen from outside: the call that says it asks for an account.\n  NOTE: limit of round 4: The order in which SonarQube Cloud lists an analysis and its findings could not be seen from outside: the call that says it asks for an account.\n  NOTE: limit of round 5: The order in which SonarQube Cloud lists an analysis and its findings could not be seen from outside: the call that says it asks for an account.\n  NOTE: limit of round 6: The order in which SonarQube Cloud lists an analysis and its findings could not be seen from outside: the call that says it asks for an account.\n  NOTE: approach changed in round 6: The findings are not judged by comparing two readings any more: after a pause that always comes first, each reading is compared with the figures of the analysis, kind by kind, and any reading that cannot be used, whatever the reason, is followed by another one.\n  NOTE: minor, open: F4 (The job prints the place of open findings in a public log, while rule 7 wants security problems described only in general terms; SonarQube already shows the same to everyone.)\n",
+  "output_sha256": "84c1bea3984d9554ab8aed8a405d3cd750329406709ae241e03112c8474fb9c1",
+  "match": {
+    "exit_code": 0
+  },
+  "match_result": true
+}
