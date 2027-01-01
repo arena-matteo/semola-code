@@ -1,0 +1,196 @@
+{
+  "record_version": "1.1",
+  "change_id": "CR-001",
+  "task_id": "m1-language-registry",
+  "kind": "fix",
+  "trigger": {
+    "source": "SonarQube analysis of env/dev, read on 2026-12-31",
+    "description": "9 open points are to be corrected before the promotion; some expressions that read the text of a file take a time that grows with the square of the line."
+  },
+  "baseline_plan": {
+    "path": "WORKFLOW_HANDOFFS/m1-language-registry/plan.r4.approved.json",
+    "revision": 4,
+    "sha256": "9438380ea02d0e18b177407bb07d099019cbb8559f1c1683e55ac32a3219c921"
+  },
+  "new_plan": {
+    "path": "WORKFLOW_HANDOFFS/m1-language-registry/plan.r5.approved.json",
+    "revision": 5
+  },
+  "contingencies": {
+    "mode": "as_written"
+  },
+  "impact": {
+    "affected_paths": [
+      "src/lib/languages",
+      "src/lib/outline",
+      "src/lib/terminal",
+      "src/app/commands",
+      ".github/workflows",
+      "CHANGELOG.md"
+    ],
+    "expected_collateral": [
+      "WORKFLOW_HANDOFFS/m1-language-registry/evidence",
+      "WORKFLOW_HANDOFFS/m1-language-registry/review",
+      "WORKFLOW_HANDOFFS/m1-language-registry/REQUEST.md"
+    ],
+    "invariants": [
+      "Detected languages, outline, theme names and terminal colors as today",
+      "The back end, the IPC contract, the dependencies, layers.json, settings and texts unchanged",
+      "No existing test changed"
+    ]
+  },
+  "insertion": {
+    "policy": "new_milestone",
+    "anchor_step": null,
+    "rationale": "Every step of revision 4 is complete; V1-V8 follow S6."
+  },
+  "replan": [
+    {
+      "step_id": "V1-BASE",
+      "disposition": "added",
+      "role": "baseline",
+      "reason": "Freeze the baseline before the correction."
+    },
+    {
+      "step_id": "V2-CHANGE",
+      "disposition": "added",
+      "role": "change",
+      "reason": "The corrections in the app with their tests."
+    },
+    {
+      "step_id": "V3-CHANGE",
+      "disposition": "added",
+      "role": "change",
+      "reason": "The installs of the CI and the changelog."
+    },
+    {
+      "step_id": "V4-REVIEW",
+      "disposition": "added",
+      "role": "change",
+      "reason": "Independent review and its corrections."
+    },
+    {
+      "step_id": "V5-CHECK",
+      "disposition": "added",
+      "role": "change",
+      "reason": "Pull request and CI."
+    },
+    {
+      "step_id": "V6-VERIFY",
+      "disposition": "added",
+      "role": "verify",
+      "reason": "Re-verify the reopened steps after the last change step."
+    },
+    {
+      "step_id": "V7-POST",
+      "disposition": "added",
+      "role": "post",
+      "reason": "Re-run the same suite."
+    },
+    {
+      "step_id": "V8-CERT",
+      "disposition": "added",
+      "role": "certify",
+      "reason": "Certify CR-001."
+    },
+    {
+      "step_id": "S1",
+      "disposition": "reopened",
+      "reason": "Its paths include an affected path."
+    },
+    {
+      "step_id": "S2",
+      "disposition": "reopened",
+      "reason": "Its paths include an affected path."
+    },
+    {
+      "step_id": "S3",
+      "disposition": "reopened",
+      "reason": "Its paths include an affected path."
+    },
+    {
+      "step_id": "S4",
+      "disposition": "reopened",
+      "reason": "Its paths include an affected path."
+    },
+    {
+      "step_id": "S5",
+      "disposition": "reopened",
+      "reason": "Its paths include an affected path."
+    }
+  ],
+  "reverification": [
+    {
+      "step_id": "S1",
+      "by_step": "V6-VERIFY"
+    },
+    {
+      "step_id": "S2",
+      "by_step": "V6-VERIFY"
+    },
+    {
+      "step_id": "S3",
+      "by_step": "V6-VERIFY"
+    },
+    {
+      "step_id": "S4",
+      "by_step": "V6-VERIFY"
+    },
+    {
+      "step_id": "S5",
+      "by_step": "V6-VERIFY"
+    }
+  ],
+  "regression": {
+    "suite_id": "slow-lines",
+    "command": "bash WORKFLOW_HANDOFFS/m1-language-registry/change/checks/run_suite.r5.sh",
+    "baseline_run": "WORKFLOW_HANDOFFS/m1-language-registry/change/runs/baseline.r5.json",
+    "post_run": "WORKFLOW_HANDOFFS/m1-language-registry/change/runs/post.r5.json",
+    "coverage_map": [
+      {
+        "path": "src/lib/languages",
+        "checks": [
+          "verify"
+        ]
+      },
+      {
+        "path": "src/lib/outline",
+        "checks": [
+          "verify"
+        ]
+      },
+      {
+        "path": "src/lib/terminal",
+        "checks": [
+          "verify"
+        ]
+      },
+      {
+        "path": "src/app/commands",
+        "checks": [
+          "verify"
+        ]
+      },
+      {
+        "path": ".github/workflows",
+        "checks": [
+          "verify"
+        ]
+      },
+      {
+        "path": "CHANGELOG.md",
+        "checks": [
+          "verify"
+        ]
+      }
+    ]
+  },
+  "change_criteria": [
+    "CR1",
+    "CR2",
+    "CR3",
+    "CR4",
+    "REG1"
+  ],
+  "rollback": "Revert the squash commit of the CR-001 pull request in env/dev (git revert) and push through a PR with green CI; today's behavior returns. No data or setting is involved."
+}
