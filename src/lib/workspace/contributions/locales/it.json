@@ -10,6 +10,8 @@
   "command.workbench.action.closeFolder": "Chiudi workspace",
   "settings.files.watcherExclude.title": "Cartelle non osservate",
   "settings.files.watcherExclude": "Nomi delle cartelle di cui non si seguono le modifiche fatte fuori dall'app (Esplora e i file aperti non si aggiornano per quelle), per esempio .git, node_modules e target. Una cartella con uno di questi nomi viene saltata ovunque in una cartella del workspace. Si può impostare anche in un file workspace.",
+  "workspace.error.changed": "Il file workspace è cambiato sul disco e l'app non ha letto la modifica: {path}. Non è stato sovrascritto. Scegli di nuovo il file con Apri workspace…",
+  "workspace.error.newFolder": "Il file workspace ora indica una cartella che non aveva quando l'hai aperto: {path}. Per aprire anche quella, scegli di nuovo il file con Apri workspace…",
   "workspace.dialog.openFolder": "Apri cartella",
   "command.workbench.action.files.openFolder": "Apri cartella…",
   "command.workbench.action.closeAndOpenFolder": "Chiudi cartella e aprine un'altra…",

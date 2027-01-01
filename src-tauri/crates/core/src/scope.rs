@@ -2,11 +2,13 @@
 //! writes a path the front end sent checks it here first.
 
 use crate::ipc_error::{IpcError, IpcErrorCode};
-use std::collections::HashSet;
+use crate::jsonc::strip_jsonc;
+use serde_json::Value;
+use std::collections::{HashMap, HashSet};
 use std::fs;
 use std::io;
 use std::path::{Component, Path, PathBuf};
-use std::sync::Mutex;
+use std::sync::{Mutex, MutexGuard};
 
 /// The file of the data directory that holds the last project (m1-layout-persistence). It decides
 /// which folders the next start makes reachable, so the commands never touch it.
@@ -26,8 +28,72 @@ pub struct Scope {
     data_dir: PathBuf,
     picked: Mutex<HashSet<PathBuf>>,
     roots: Mutex<Vec<PathBuf>>,
-    /// The workspace files the user chose: only these open, since each one adds root folders.
-    workspaces: Mutex<HashSet<PathBuf>>,
+    /// The workspace files the user chose: only these open, since each one adds root folders. With
+    /// each, the folders it may open (m1-page-limits): see [`Scope::choose_workspace`].
+    workspaces: Mutex<HashMap<PathBuf, Vec<PathBuf>>>,
+    /// The workspace files the user chose to write, until they are written.
+    targets: Mutex<HashSet<PathBuf>>,
+}
+
+/// Joins a path written in a workspace file (relative to the file's folder, `/` or `\`) to that
+/// folder. Without a separator at the end: with one, the system follows a link without saying it.
+pub fn resolve_folder(base: &Path, written: &str) -> PathBuf {
+    let normalized: PathBuf = if cfg!(windows) {
+        PathBuf::from(written.replace('/', "\\"))
+    } else {
+        PathBuf::from(written)
+    };
+    base.join(normalized).components().collect()
+}
+
+/// The folders a workspace file lists now ([`place_of`]); None when it is not a workspace file, with
+/// the rules of `parse_workspace`.
+fn listed_folders(file: &Path) -> Option<Vec<PathBuf>> {
+    let text = fs::read_to_string(file).ok()?;
+    let json: Value = serde_json::from_str(&strip_jsonc(&text)).ok()?;
+    let base = file.parent().unwrap_or(Path::new(""));
+    let Some(list) = json.as_object()?.get("folders") else {
+        return Some(Vec::new());
+    };
+    let paths = list.as_array()?.iter().filter_map(|f| f.get("path"));
+    let listed = paths
+        .filter_map(Value::as_str)
+        .map(|written| place_of(&resolve_folder(base, written)));
+    Some(listed.collect())
+}
+
+/// Where a path leads: canonical, and when it does not exist, the part that does and the rest as it
+/// is written. So a folder that is away has, in most cases, the name it will have when it is back.
+pub fn place_of(path: &Path) -> PathBuf {
+    // Longer than a system takes, and as many links as it follows.
+    const LONGEST: usize = 32_767;
+    const LINKS: usize = 40;
+    let mut path = path.to_path_buf();
+    for _ in 0..LINKS {
+        if path.as_os_str().len() > LONGEST {
+            break;
+        }
+        let there = |step: &&Path| fs::symlink_metadata(step).is_ok();
+        let Some(step) = path.ancestors().find(there) else {
+            break;
+        };
+        let rest = path.strip_prefix(step).unwrap_or(Path::new(""));
+        // `join` with nothing would add a separator.
+        let with_rest = |place: PathBuf| match rest.as_os_str().is_empty() {
+            true => place,
+            false => place.join(rest),
+        };
+        if let Ok(place) = fs::canonicalize(step) {
+            return with_rest(place);
+        }
+        // A link that leads to something that is away.
+        let (Ok(target), Some(parent)) = (fs::read_link(step), step.parent()) else {
+            break;
+        };
+        let target = with_rest(parent.join(target));
+        path = target;
+    }
+    path
 }
 
 /// Canonical form of `path`. A file that does not exist yet (a Save target) is its canonical
@@ -60,7 +126,8 @@ impl Scope {
             data_dir: fs::canonicalize(data_dir).unwrap_or_else(|_| data_dir.to_path_buf()),
             picked: Mutex::new(HashSet::new()),
             roots: Mutex::new(Vec::new()),
-            workspaces: Mutex::new(HashSet::new()),
+            workspaces: Mutex::new(HashMap::new()),
+            targets: Mutex::new(HashSet::new()),
         }
     }
 
@@ -161,24 +228,94 @@ impl Scope {
             .insert(canonical.to_path_buf());
     }
 
-    /// A workspace file the user chose (its dialog, the command line, the last project).
+    /// A workspace file the user chose (its dialog, the command line). The folders it lists now are
+    /// the ones it may open: one written in it later is not the user's choice. When it cannot be read
+    /// now, those of before stay: the user is repairing it.
     pub fn choose_workspace(&self, canonical: &Path) {
+        self.choose_workspace_listing(canonical, listed_folders);
+    }
+
+    /// `list` may wait for a drive: a folder that the user chooses meanwhile stays, and the file is
+    /// listed again if it was written.
+    fn choose_workspace_listing(
+        &self,
+        canonical: &Path,
+        mut list: impl FnMut(&Path) -> Option<Vec<PathBuf>>,
+    ) {
+        let before = self.listed(canonical);
+        let text = || fs::read(canonical).ok();
+        let mut read = text();
+        let listed = loop {
+            let listed = list(canonical);
+            let now = text();
+            if now == read {
+                break listed;
+            }
+            read = now;
+        };
+        match listed {
+            Some(listed) => self.set_listed_since(canonical, &before, listed),
+            None => self.add_listed(canonical, []),
+        }
+    }
+
+    /// A file the user chose to write a workspace in. What it lists now is not their choice: it may
+    /// open nothing more than before, until it is written.
+    pub fn choose_workspace_target(&self, canonical: &Path) {
+        self.add_listed(canonical, []);
+        let mut targets = self.targets.lock().unwrap_or_else(|e| e.into_inner());
+        targets.insert(canonical.to_path_buf());
+    }
+
+    /// Whether the user chose the file to be written, and so to lose what it holds; once.
+    pub fn take_target(&self, canonical: &Path) -> bool {
+        let mut targets = self.targets.lock().unwrap_or_else(|e| e.into_inner());
+        targets.remove(canonical)
+    }
+
+    /// The folders a chosen workspace file may open from now on.
+    pub fn set_listed(&self, canonical: &Path, folders: Vec<PathBuf>) {
         self.keep(canonical);
-        self.workspaces
-            .lock()
-            .unwrap_or_else(|e| e.into_inner())
-            .insert(canonical.to_path_buf());
+        self.lock_workspaces()
+            .insert(canonical.to_path_buf(), folders);
+    }
+
+    /// As [`Self::set_listed`], after a save or a choice that began with `before`: with those the user chose since.
+    pub fn set_listed_since(&self, canonical: &Path, before: &[PathBuf], folders: Vec<PathBuf>) {
+        self.keep(canonical);
+        let mut workspaces = self.lock_workspaces();
+        let listed = workspaces.entry(canonical.to_path_buf()).or_default();
+        listed.retain(|folder| !before.contains(folder) && !folders.contains(folder));
+        listed.splice(0..0, folders);
+    }
+
+    /// A workspace file already chosen may open these folders too; no disk access.
+    pub fn add_listed(&self, canonical: &Path, folders: impl IntoIterator<Item = PathBuf>) {
+        self.keep(canonical);
+        let mut workspaces = self.lock_workspaces();
+        let listed = workspaces.entry(canonical.to_path_buf()).or_default();
+        for folder in folders {
+            if !listed.contains(&folder) {
+                listed.push(folder);
+            }
+        }
+    }
+
+    /// The folders a chosen workspace file may open.
+    pub fn listed(&self, canonical: &Path) -> Vec<PathBuf> {
+        let workspaces = self.lock_workspaces();
+        workspaces.get(canonical).cloned().unwrap_or_default()
+    }
+
+    fn lock_workspaces(&self) -> MutexGuard<'_, HashMap<PathBuf, Vec<PathBuf>>> {
+        self.workspaces.lock().unwrap_or_else(|e| e.into_inner())
     }
 
     /// The canonical path of a workspace file the user chose, else `OutOfScope`: being able to
     /// write a file is not enough to open the folders it lists.
     pub fn check_workspace(&self, path: &Path) -> Result<PathBuf, IpcError> {
         let canonical = self.check(path)?;
-        let chosen = self
-            .workspaces
-            .lock()
-            .unwrap_or_else(|e| e.into_inner())
-            .contains(&canonical);
+        let chosen = self.lock_workspaces().contains_key(&canonical);
         if chosen {
             Ok(canonical)
         } else {
@@ -352,6 +489,104 @@ mod tests {
         scope.clear_roots();
         assert!(scope.check_workspace(&files[0]).is_ok());
         assert!(scope.check_workspace(&files[1]).is_err());
+    }
+
+    #[test]
+    fn a_chosen_workspace_file_keeps_the_folders_it_listed_then() {
+        let tmp = TempDir::new("scope-listed");
+        let scope = scope_with(&tmp, &[]);
+        let base = canonical(tmp.path()).unwrap();
+        fs::create_dir(base.join("a")).unwrap();
+        let file = base.join("w.x");
+        let text = r#"{"folders": [{"path": "./a"}, {"path": "gone"}, {"name": "x"}, 1]} // mine"#;
+        fs::write(&file, text).unwrap();
+        assert!(scope.listed(&file).is_empty());
+        scope.choose_workspace(&file);
+        assert_eq!(scope.listed(&file), [base.join("a"), base.join("gone")]);
+        fs::write(&file, r#"{"folders": [{"path": ".."}]}"#).unwrap();
+        assert_eq!(scope.listed(&file), [base.join("a"), base.join("gone")]);
+        scope.add_listed(&file, [base.join("a"), base.join("b")]);
+        assert_eq!(scope.listed(&file).len(), 3);
+        // Written, while the user chose another one.
+        let [a, c] = ["a", "c"].map(|name| base.join(name));
+        let before = scope.listed(&file);
+        scope.add_listed(&file, [c.clone()]);
+        scope.set_listed_since(&file, &before, vec![a.clone()]);
+        let renamed = base.join("renamed.x");
+        scope.set_listed_since(&renamed, &before, vec![a.clone()]);
+        assert!(scope.check_workspace(&renamed).is_ok());
+        assert_eq!(scope.listed(&file), [a, c]);
+        // Chosen again, while the user chose another folder.
+        let d = base.join("d");
+        scope.choose_workspace_listing(&file, |file| {
+            let listed = listed_folders(file);
+            scope.add_listed(file, [d.clone()]);
+            listed
+        });
+        assert_eq!(scope.listed(&file), [base.parent().unwrap(), &d]);
+        // Chosen just before, and written in the file while its folders are looked for.
+        scope.choose_workspace_listing(&file, |file| {
+            let listed = listed_folders(file);
+            fs::write(file, r#"{"folders": [{"path": ".."}, {"path": "d"}]}"#).unwrap();
+            listed
+        });
+        assert_eq!(scope.listed(&file), [base.parent().unwrap(), &d]);
+        fs::write(&file, r#"{"folders": [{"path": ".."}]}"#).unwrap();
+        // Chosen again: what it lists now. One that is not there yet lists nothing.
+        scope.choose_workspace(&file);
+        assert_eq!(scope.listed(&file), [base.parent().unwrap()]);
+        let new = base.join("new.x");
+        scope.choose_workspace(&new);
+        assert!(scope.listed(&new).is_empty());
+        assert!(scope.check_workspace(&new).is_ok());
+        // Chosen while it is broken: it keeps what it could open.
+        for broken in ["{", "[]", r#"{"folders": {"path": "a"}}"#] {
+            fs::write(&file, broken).unwrap();
+            scope.choose_workspace(&file);
+            assert_eq!(scope.listed(&file), [base.parent().unwrap()], "{broken}");
+        }
+    }
+
+    #[test]
+    fn a_file_chosen_to_be_written_opens_nothing_of_what_it_listed() {
+        let tmp = TempDir::new("scope-target");
+        let scope = scope_with(&tmp, &[]);
+        let base = canonical(tmp.path()).unwrap();
+        let file = base.join("w.x");
+        fs::write(&file, r#"{"folders": [{"path": "/"}]}"#).unwrap();
+        scope.choose_workspace_target(&file);
+        assert!(scope.check_workspace(&file).is_ok());
+        assert!(scope.listed(&file).is_empty());
+        assert_eq!(
+            [scope.take_target(&file), scope.take_target(&file)],
+            [true, false]
+        );
+        // The open file, written again: what it may open stays, until it is written.
+        scope.set_listed(&file, vec![base.join("a")]);
+        scope.choose_workspace_target(&file);
+        assert_eq!(scope.listed(&file), [base.join("a")]);
+    }
+
+    #[test]
+    fn a_place_that_is_away_has_the_name_it_will_have() {
+        let tmp = TempDir::new("scope-place");
+        let base = canonical(tmp.path()).unwrap();
+        fs::create_dir(base.join("w")).unwrap();
+        for path in ["x/y", "w/../x/y", "w/./../x/y"] {
+            assert_eq!(place_of(&base.join(path)), base.join("x/y"), "{path}");
+        }
+        assert_eq!(place_of(&base.join("w/..")), base);
+        let long = base.join("a/".repeat(100_000));
+        assert_eq!(place_of(&long), long);
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::symlink;
+            symlink("x", base.join("link")).unwrap();
+            symlink(base.join("two"), base.join("one")).unwrap();
+            symlink(base.join("one"), base.join("two")).unwrap();
+            assert_eq!(place_of(&base.join("link/y")), base.join("x/y"));
+            assert!(place_of(&base.join("one")).starts_with(&base));
+        }
     }
 
     #[test]

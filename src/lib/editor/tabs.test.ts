@@ -1,6 +1,6 @@
 // The document manager's tabs (m1-tabs-documents S2): order, active tab, preview, the
 // Save / Don't Save / Cancel question, close others and all, moves, and the Rust dirty flag.
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { get } from "svelte/store";
 import { clearMocks, mockIPC } from "@tauri-apps/api/mocks";
 import { createDocumentsStore, discardPrompt, savePrompt, type DocumentsStore } from "./documents";
@@ -173,7 +173,10 @@ describe("document tabs", () => {
       cancel: "Cancel",
     });
     answers = ["save"];
+    const saved: string[] = [];
+    docs.setOnSaved((path) => saved.push(path));
     await expect(docs.close(b!)).resolves.toBe("closed");
+    expect(saved).toEqual(["/d/b.txt"]);
     expect(named("write_file")[0]![1]).toMatchObject({ path: "/d/b.txt", text: "new b" });
     expect(docs.document(b!)).toBeNull();
     docs.edited("new c"); // c is active now
@@ -197,7 +200,10 @@ describe("document tabs", () => {
     docs.edited("x");
     writeFails = true;
     answers = ["save"];
+    const saved = vi.fn();
+    docs.setOnSaved(saved);
     await expect(docs.close(c)).resolves.toBe("cancelled");
+    expect(saved).not.toHaveBeenCalled();
     expect(docs.document(c)!.dirty).toBe(true);
     expect(get(docs).error).toMatchObject({ action: "save", code: "PermissionDenied" });
     answers = ["throw"];

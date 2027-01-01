@@ -7,7 +7,7 @@ use crate::renamed::{find_renamed, folder_id, FolderIds};
 use crate::{parse_workspace, resolve_folder, Workspace};
 use semola_core::fsutil::atomic_write;
 use semola_core::ipc_error::{IpcError, IpcErrorCode};
-use semola_core::scope::{Scope, RECENT_FILE};
+use semola_core::scope::{place_of, Scope, RECENT_FILE};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use std::fs;
@@ -72,11 +72,81 @@ pub fn project_written(file: &Path, json: &Value) -> Project {
 impl Workspace {
     /// Makes its folders reachable, as the user chose the file. It does not touch the disk.
     pub fn grant(&self, scope: &Scope) {
-        scope.choose_workspace(Path::new(&self.path));
-        for folder in self.folders.iter().filter(|f| f.exists) {
+        let folders = || self.folders.iter().filter(|f| f.exists);
+        scope.add_listed(
+            Path::new(&self.path),
+            folders().map(|f| PathBuf::from(&f.path)),
+        );
+        for folder in folders() {
             scope.add_resolved_root(PathBuf::from(&folder.path));
         }
     }
+
+    /// Refuses a file that lists a folder the user did not choose with it, nor saved in it since
+    /// (m1-page-limits): it was written in the file after the choice. One that does not exist opens
+    /// nothing: it is only shown, and asked about when it is there.
+    pub fn check_listed(&self, scope: &Scope) -> Result<(), IpcError> {
+        let known = scope.listed(Path::new(&self.path));
+        let mut there = self.folders.iter().filter(|f| f.exists);
+        match there.find(|f| !is_known(&known, Path::new(&f.path))) {
+            None => Ok(()),
+            Some(folder) => Err(IpcError::new(
+                IpcErrorCode::OutOfScope,
+                "the workspace file lists a folder it did not list when it was chosen, open it again",
+            )
+            .with_path(Path::new(&folder.path))),
+        }
+    }
+
+    /// What to remember of it, once its folders that exist were checked: with them, the missing ones
+    /// that are `known` as the user's.
+    pub fn remembered(&self, known: &[PathBuf]) -> Project {
+        let there = self.folders.iter().filter(|f| f.exists);
+        let there: Vec<_> = there.map(|f| PathBuf::from(&f.path)).collect();
+        let known = [known, &there].concat();
+        let folders = self.folders.iter().map(|f| PathBuf::from(&f.path));
+        Project {
+            file: Some(self.path.clone()),
+            folders: of_the_user(folders, &known),
+        }
+    }
+}
+
+/// Of the folders a file lists, those that are `known` as the user's. A missing one that is not
+/// recognised may be one of theirs written in another way (with other letters), and its drive is
+/// needed to tell: then all of theirs that are away stay.
+pub fn of_the_user(folders: impl Iterator<Item = PathBuf>, known: &[PathBuf]) -> Vec<String> {
+    let (mut kept, mut unsure) = (Vec::new(), false);
+    for folder in folders {
+        // Known by the name it is written with: it keeps it.
+        let place = match known.contains(&folder) {
+            true => folder.clone(),
+            false => place_of(&folder),
+        };
+        if is_known(known, &place) {
+            if !kept.contains(&place) {
+                kept.push(place);
+            }
+        } else {
+            unsure |= fs::canonicalize(&folder).is_err();
+        }
+    }
+    if unsure {
+        for folder in known {
+            if fs::canonicalize(folder).is_err() && !kept.contains(folder) {
+                kept.push(folder.clone());
+            }
+        }
+    }
+    kept.iter().map(|f| f.display().to_string()).collect()
+}
+
+/// Whether the place is one of these, which may have been missing until now.
+fn is_known(known: &[PathBuf], place: &Path) -> bool {
+    known.iter().any(|k| k == place)
+        || known
+            .iter()
+            .any(|k| same_place(&k.display().to_string()).is_ok_and(|k| k == place))
 }
 
 #[derive(Serialize, Deserialize)]
@@ -178,8 +248,9 @@ fn leads_to_itself(step: &Path) -> bool {
 /// anywhere on the way it leads now to somewhere the user did not choose (`OutOfScope`). The whole
 /// text is not compared: the same folder can come back with other letter case or another Unicode
 /// form.
-pub(crate) fn same_place(remembered: &str) -> Result<PathBuf, IpcError> {
-    let path = Path::new(remembered);
+pub fn same_place(remembered: &str) -> Result<PathBuf, IpcError> {
+    // Without a separator at the end, which hides a link.
+    let path: &Path = &Path::new(remembered).components().collect::<PathBuf>();
     let mut all_seen = true;
     for step in path.ancestors() {
         // The root (`/`, a drive, a share) is no link, and on Windows it may not be asked.
@@ -223,8 +294,11 @@ pub fn find_project(project: &Project, ids: &FolderIds) -> Result<Reopened, IpcE
                 return Err(elsewhere(place));
             }
         }
+        // A missing folder that was not there is shown, and not remembered as the user's.
+        let known: Vec<_> = project.folders.iter().map(PathBuf::from).collect();
+        let now = workspace.remembered(&known);
         return Ok(Reopened {
-            project: Project::of_workspace(&workspace),
+            project: now,
             workspace: Some(workspace),
             folders: Vec::new(),
             missing: Vec::new(),
@@ -279,6 +353,9 @@ impl Reopened {
     pub fn grant(&self, scope: &Scope) {
         if let Some(workspace) = &self.workspace {
             workspace.grant(scope);
+            // With the missing ones, which may come back.
+            let folders = self.project.folders.iter().map(PathBuf::from);
+            scope.add_listed(Path::new(&workspace.path), folders);
         }
         for folder in &self.folders {
             scope.add_resolved_root(PathBuf::from(folder));

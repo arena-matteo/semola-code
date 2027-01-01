@@ -1,0 +1,24 @@
+m1-page-limits S5: the owner's check in the app (debug build of 8b5f5aa's code, macOS), 2027-01-01.
+The owner answered point by point; what the log of the app shows is added where it says more.
+
+1. Colors of a file, themes, palettes, Settings.                                          ok
+2. A link in the terminal, one click: the browser opens.                                  ok
+   At first it did not: the app was started inside the isolated workspace of the Mac, which does
+   not let a program open another one. Started from the normal Terminal, it opens.
+3. Title bar: move, double click, buttons.                                                ok
+4. Open Workspace: its folder, and the missing one marked as missing.                     ok
+5. Add Folder: the folder appears and is written in the file.                             ok
+6. A folder written by hand in the file, saved in the editor: the message names it and it
+   does not open.                                                                         ok
+7. The same file chosen again: the folder opens.                                          ok
+8. A folder taken out of the file, saved with Cmd+S: it leaves the Explorer.              ok
+   Saving by closing the tab was not tried by hand; src/lib/editor/tabs.test.ts covers it.
+9. The file changed by another program while the app is open, then Add Folder: the message
+   says that it changed on the disk, and the file is not written over (log: workspace.save
+   Exists). Chosen again, the workspace opens.                                            ok
+10. Closed and opened again: the last workspace is back, and the missing folder, created in
+    the meantime, opens.                                                                  ok
+
+Not of this task, noted for later: a link that the system cannot open says nothing; an opening of a
+workspace that fails or is refused is not in the log; the bar that proposes another extension appears
+for workspace files too; Open Workspace is only in the command palette.

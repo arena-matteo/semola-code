@@ -1,0 +1,167 @@
+{
+  "schema_version": "2.0",
+  "task_id": "m1-page-limits",
+  "handoff_id": "m1-page-limits.report.S4.r1",
+  "revision": 1,
+  "created_at": "2027-01-01T20:13:10Z",
+  "stage": "report",
+  "producer": "Executor",
+  "consumer": "User",
+  "predecessor": {
+    "path": "WORKFLOW_HANDOFFS/m1-page-limits/plan.r1.approved.json",
+    "handoff_id": "m1-page-limits.plan.r1.approved",
+    "revision": 1,
+    "sha256": "af2ad13a35044418e00e1a5fd7090fef771716a299abb20b88dbb4f19da34f7c"
+  },
+  "intent": {
+    "objective": "The page of the app cannot leave the app, turn text into code or use permissions it does not need, and a workspace file that changed cannot add folders the user did not choose; the documents say what is left.",
+    "task_class": "substantial"
+  },
+  "scope": {
+    "allowed_paths": [
+      "src",
+      "src-tauri",
+      "scripts/e2e",
+      "eslint.config.js",
+      ".github/workflows/ci.yml",
+      "README.md",
+      "CHANGELOG.md",
+      "SECURITY.md",
+      "docs/ARCHITECTURE.md",
+      "docs/ROADMAP.md",
+      "WORKFLOW_HANDOFFS/m1-page-limits"
+    ],
+    "exclusions": [
+      "The terminal in a page of its own (proposed for after the MVP)",
+      "New dependencies",
+      "Changes of the IPC contract",
+      "docs/architecture/layers.json",
+      "Promotion to main"
+    ],
+    "constraints": [
+      "Nothing the user does today stops working, except what THINK says under What the user sees",
+      "The test code of the real app is not compiled in release builds",
+      "Refusals are logged without addresses",
+      "Public documents describe the limits in general terms",
+      "EN and IT texts, reference catalogs updated",
+      "Existing tests stay unchanged, except the reference catalogs and the tests of the capability and of the configuration",
+      "Merge only after green CI on the three systems, SonarQube green, the review and the owner's check",
+      "No-reply identity only"
+    ]
+  },
+  "context": {
+    "facts": [],
+    "assumptions": [],
+    "blocking_unknowns": []
+  },
+  "artifacts": [
+    {
+      "id": "PLAN",
+      "path": "WORKFLOW_HANDOFFS/m1-page-limits/plan.r1.approved.json",
+      "purpose": "Approved plan executed by this report",
+      "sha256": "af2ad13a35044418e00e1a5fd7090fef771716a299abb20b88dbb4f19da34f7c"
+    }
+  ],
+  "acceptance_criteria": [
+    {
+      "id": "AC1",
+      "condition": "THINK 1-3: Rust tests for the addresses allowed and refused, for each directive of the policy and for the exact list of permissions; npm run verify passes.",
+      "verification": {
+        "kind": "command",
+        "instruction": "RUST_TEST_THREADS=1 npm run verify",
+        "expected_result": "exit 0",
+        "match": {
+          "exit_code": 0
+        }
+      }
+    },
+    {
+      "id": "AC2",
+      "condition": "THINK 4: Rust and workbench tests: a file that lists another folder is refused and the open folders stay; Add Folder, save, Save As, settings edited by hand, a missing folder and the start work as before; npm run verify passes.",
+      "verification": {
+        "kind": "command",
+        "instruction": "RUST_TEST_THREADS=1 npm run verify",
+        "expected_result": "exit 0",
+        "match": {
+          "exit_code": 0
+        }
+      }
+    },
+    {
+      "id": "AC3",
+      "condition": "THINK 5-8: npm run verify passes with the new rules, and the script on the debug app finds every door refused; a rule that the webview does not know is reported as such; release builds do not hold the test code.",
+      "verification": {
+        "kind": "command",
+        "instruction": "RUST_TEST_THREADS=1 npm run verify && npm run tauri build -- --debug --no-bundle && python3 scripts/e2e/page_limits.py -- src-tauri/target/debug/semola-code",
+        "expected_result": "exit 0: every door is refused in the real app",
+        "match": {
+          "exit_code": 0
+        }
+      }
+    },
+    {
+      "id": "AC4",
+      "condition": "THINK 9: the independent review is recorded and passes, with the findings of SonarQube on the draft pull request settled.",
+      "verification": {
+        "kind": "command",
+        "instruction": ".venv/bin/python skills/independent-review/check_review.py check m1-page-limits",
+        "expected_result": "exit 0: every file reviewed in its present form, no important finding open",
+        "match": {
+          "exit_code": 0
+        }
+      }
+    },
+    {
+      "id": "AC5",
+      "condition": "THINK \"Owner's check\": the owner answers every point, recorded in evidence/S5.owner.txt; what the owner asks to correct is corrected and reviewed.",
+      "verification": {
+        "kind": "command",
+        "instruction": "test -s WORKFLOW_HANDOFFS/m1-page-limits/evidence/S5.owner.txt && .venv/bin/python skills/independent-review/check_review.py check m1-page-limits",
+        "expected_result": "exit 0: the answers are recorded and every file is still as reviewed",
+        "match": {
+          "exit_code": 0
+        }
+      }
+    },
+    {
+      "id": "AC6",
+      "condition": "PR into env/dev, every job and SonarQube green on the last commit, the new script green on the three systems, review closed after the last report, squash-merge.",
+      "verification": {
+        "kind": "command",
+        "instruction": "git fetch -q origin && .venv/bin/python scripts/ci/check_reviewed_files.py origin/env/dev && test \"$(gh run list --branch feat/m1-page-limits --workflow CI --event pull_request --limit 1 --json headSha,conclusion --jq '.[0].headSha + \" \" + .[0].conclusion')\" = \"$(git rev-parse HEAD) success\" && test \"$(gh api \"repos/arena-matteo/semola-code/commits/$(git rev-parse HEAD)/check-runs\" --jq '.check_runs[] | select(.app.slug == \"sonarqubecloud\") | .conclusion')\" = success",
+        "expected_result": "exit 0: the files to merge are the reviewed ones, and the CI and SonarQube are green on the present commit",
+        "match": {
+          "exit_code": 0
+        }
+      }
+    }
+  ],
+  "approval": {
+    "status": "pending",
+    "evidence": null
+  },
+  "payload": {
+    "plan_ref": "PLAN",
+    "step_id": "S4",
+    "status": "PASS",
+    "correction_cycles": 5,
+    "changed_paths": [
+      "WORKFLOW_HANDOFFS/m1-page-limits/evidence/S4.AC4.r1.json",
+      "WORKFLOW_HANDOFFS/m1-page-limits/evidence/S4.cycles.txt",
+      "WORKFLOW_HANDOFFS/m1-page-limits/review/review.r15.json"
+    ],
+    "results": [
+      {
+        "criterion_ref": "AC4",
+        "status": "PASS",
+        "evidence": "exit_code=0; output_sha256=c90c3b7193cd8fb3ddb30249cfd8c4f28dc27d6921e072c02f5eb359aa2bfa74",
+        "evidence_ref": {
+          "path": "WORKFLOW_HANDOFFS/m1-page-limits/evidence/S4.AC4.r1.json",
+          "sha256": "65bea03ca1a881aba5ff001d6bc3b3a3b0519d84409dc7a54344b6ea8a29bb76"
+        }
+      }
+    ],
+    "next_step": null
+  },
+  "next_action": "Human reviews the report; the next step starts only on an explicit go-ahead."
+}

@@ -68,6 +68,7 @@ mod contract;
 pub mod dialogs;
 pub mod files;
 pub mod logs;
+pub mod page;
 pub mod project;
 pub mod settings;
 pub mod terminal;

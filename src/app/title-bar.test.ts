@@ -200,12 +200,16 @@ describe("window configuration", () => {
     expect(without(mac!, own)).toEqual(without(config.app.windows[0]!, own));
   });
 
-  it("grants the main window only the controls the title bar needs", () => {
+  it("grants the main window only what the page uses", () => {
     expect(capability.windows).toEqual(["main"]);
     expect(capability.permissions).toEqual([
-      "core:default",
+      "core:event:allow-listen",
+      "core:event:allow-unlisten",
       "log:default",
+      "core:window:allow-is-maximized",
+      "core:window:allow-is-decorated",
       "core:window:allow-start-dragging",
+      "core:window:allow-internal-toggle-maximize",
       "core:window:allow-minimize",
       "core:window:allow-toggle-maximize",
       "core:window:allow-close",

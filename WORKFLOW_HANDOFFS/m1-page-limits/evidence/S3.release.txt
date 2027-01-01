@@ -1,0 +1,4 @@
+SEMOLA_E2E_PAGE_LIMITS release=0 debug=1
+page.probe release=0 debug=1
+SEMOLA_E2E_TERMINAL_INPUT release=0 debug=1
+page.refused release=1 debug=3

@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 import { createLearning, languageById } from "../../lib/languages";
 import { setCurrentLocale } from "../../lib/i18n/state.svelte";
 import type { WorkbenchContext } from "./context";
+import { AUTO_DETECT, createChangeLanguageMode } from "./language-mode";
 import { createClearLearning, languageCommands } from "./languages";
 
 function setup(answers: (string | null)[]) {
@@ -31,6 +32,32 @@ async function withCorrections(learning: ReturnType<typeof setup>["learning"]) {
   await learning.recordCorrection("ext:.h", "c", "cpp", "int b;");
   await learning.recordCorrection("ext:.m", "objective-c", "matlab", "x = 1;");
 }
+
+describe("Change Language Mode", () => {
+  it("says why the workspace file was not saved: the Explorer may not be on the screen", async () => {
+    setCurrentLocale("en");
+    for (const error of ["it changed on the disk", null]) {
+      for (const answers of [["cpp", "extension"], [AUTO_DETECT]]) {
+        const { ctx, learning } = setup(answers);
+        const setLanguageOverride = vi.fn();
+        const document = { id: 1, path: "/a.foo", language: "plaintext", languageBy: "fallback" };
+        const settings = { "files.associations": { "/a.foo": "cpp" } };
+        Object.assign(ctx, {
+          documents: { current: () => document, setLanguageOverride },
+          settings: () => null,
+          workspace: {
+            state: () => ({ file: "/w.semola-workspace", raw: { settings }, error }),
+            updateSetting: () => Promise.resolve("failed"),
+          },
+        });
+        await createChangeLanguageMode(ctx, { learning, languages: [], languageById })();
+        const text = error ?? "The language choice could not be saved in the settings";
+        expect(ctx.say).toHaveBeenCalledWith(expect.stringContaining(text), true);
+        expect(setLanguageOverride).not.toHaveBeenCalled();
+      }
+    }
+  });
+});
 
 describe("Clear Language Detection Corrections…", () => {
   it("says there is nothing to clear", async () => {

@@ -80,6 +80,18 @@ fn create_main_window(app: &tauri::App, data_dir: &std::path::Path) -> tauri::Re
     {
         builder = builder.decorations(native);
     }
+    let dev_server = app.config().build.dev_url.clone();
+    let dev_server = dev_server.filter(|_| tauri::is_dev());
+    #[cfg(windows)]
+    let builder = builder.data_directory(
+        app.path()
+            .app_local_data_dir()?
+            .join(gateway::page::webview2_folder(dev_server.is_some())),
+    );
+    let builder = gateway::page::keep_on_app(builder, dev_server);
+    #[cfg(debug_assertions)]
+    let builder =
+        gateway::page::try_the_doors(builder, std::env::var(gateway::page::E2E_PAGE_LIMITS).ok());
     let window = builder.build()?;
     if let Some(state) = hidden {
         gateway::window::show(&window, state)?;

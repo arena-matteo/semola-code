@@ -49,17 +49,22 @@ mod tests {
 
     /// The web page gets no opener (or other new) permission: the folder is opened from Rust only.
     #[test]
-    fn capabilities_grant_only_core_and_log() {
+    fn capabilities_grant_only_what_the_page_uses() {
         let capability: serde_json::Value =
             serde_json::from_str(include_str!("../../capabilities/default.json")).unwrap();
         assert_eq!(capability["windows"], serde_json::json!(["main"]));
-        // Plus the window controls of the app's own title bar (m1-title-bar, THINK decisions 5, 13).
+        // Events, the log and the window controls of the app's own title bar (m1-title-bar, THINK
+        // decisions 5, 13): no group of permissions (m1-page-limits).
         assert_eq!(
             capability["permissions"],
             serde_json::json!([
-                "core:default",
+                "core:event:allow-listen",
+                "core:event:allow-unlisten",
                 "log:default",
+                "core:window:allow-is-maximized",
+                "core:window:allow-is-decorated",
                 "core:window:allow-start-dragging",
+                "core:window:allow-internal-toggle-maximize",
                 "core:window:allow-minimize",
                 "core:window:allow-toggle-maximize",
                 "core:window:allow-close"

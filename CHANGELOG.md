@@ -9,6 +9,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- Limits for the page of the app (m1-page-limits).
+  - The window stays on the app: navigation elsewhere, new windows and downloads are refused; log event `page.refused`, without the address.
+  - A stricter content policy (no frames, workers or forms; HTML made from text is refused where the webview knows Trusted Types) and only the permissions in use instead of `core:default`.
+  - An open workspace file that now lists a folder it did not list when it was chosen is not applied: the app asks to open it again with Open Workspace.
+  - An edit of the workspace file that the app has not read is never saved over.
+  - `scripts/e2e/page_limits.py` tries each of them on the real app; CI runs it on the three systems. ESLint refuses HTML and code made from text.
 - Text conversions (m1-text-conversions, TX-01, TX-02, TX-03).
   - Commands Base64 Encode, Base64 URL-safe Encode, Base64 Decode, URL Encode and URL Decode, on each selection or on the whole document, undone in one step; an error changes nothing and says where it is.
   - Decoded bytes that are not text are shown in hexadecimal and can be opened as hex in a new tab or, after a warning, saved as a file.

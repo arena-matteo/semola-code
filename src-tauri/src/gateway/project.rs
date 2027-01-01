@@ -3,11 +3,13 @@
 
 use super::app::StartupWorkspace;
 use semola_core::ipc_error::{IpcError, IpcErrorCode};
-use semola_core::scope::{canonical, Scope};
+use semola_core::jsonc::strip_jsonc;
+use semola_core::scope::{canonical, place_of, Scope};
 use semola_core::startup::StartupPaths;
 use semola_core::{logging, Session};
 use semola_workspace::recent::{
-    find_project, project_written, read_ids, read_recent, write_recent, Project, Remembered,
+    find_project, of_the_user, project_written, read_ids, read_recent, write_recent, Project,
+    Remembered,
 };
 use semola_workspace::renamed::{find_renamed, folder_id, FolderIds, RenamedFolder};
 use semola_workspace::Workspace;
@@ -33,18 +35,84 @@ struct Open {
     touched: bool,
     /// Changes when another project takes the place of the open one, or it gets another file.
     turn: u64,
-    /// The workspace files asked for: the last one wins.
+    /// How many times the user chose what to open.
+    choices: u64,
+    /// The last of them that could be followed: a workspace file chosen before it does not open.
     asked: u64,
+    /// How many times the open file was asked to be read again: the last one counts.
+    again: u64,
+    /// By workspace file picked in its dialog and not opened yet: which choice it was.
+    picked: HashMap<PathBuf, u64>,
     /// By workspace file: held while it is written, and while what was just read of it takes its
     /// place. A file that waits for a drive does not hold the others.
     files: HashMap<PathBuf, Arc<Mutex<()>>>,
+    /// By workspace file: what the app last read from it or wrote in it. A file that holds something
+    /// else has an edit that the app does not know: it is not written over.
+    seen: HashMap<PathBuf, Seen>,
+    /// How many times a file was read and held something else than before.
+    reads: u64,
 }
 
-/// A workspace file that is being opened: see [`OpenProject::begin`].
+struct Seen {
+    holds: Value,
+    /// The [`Open::reads`] of when this came from the disk.
+    read: u64,
+}
+
+impl Open {
+    /// The folders the user chose since the project of `file` was as `was`.
+    fn chosen_since(&self, was: &Project, file: &Option<String>) -> Vec<String> {
+        if self.project.file != *file || was.file != *file {
+            return Vec::new();
+        }
+        let now = self.project.folders.iter();
+        now.filter(|f| !was.folders.contains(f)).cloned().collect()
+    }
+
+    fn next_choice(&mut self) -> u64 {
+        self.choices += 1;
+        self.choices
+    }
+
+    /// The choice `at` is followed: those made before it are not, any more.
+    fn follow(&mut self, at: u64) {
+        self.asked = self.asked.max(at);
+    }
+
+    fn is_current(&self, opening: Opening) -> bool {
+        match opening {
+            Opening::Choice(at) => at >= self.asked,
+            Opening::Again { turn, again } => (turn, again) == (self.turn, self.again),
+        }
+    }
+
+    fn has_read(&mut self, file: &Path, holds: &Value) {
+        if self.seen.get(file).is_some_and(|seen| seen.holds == *holds) {
+            return;
+        }
+        self.reads += 1;
+        let (holds, read) = (holds.clone(), self.reads);
+        self.seen.insert(file.into(), Seen { holds, read });
+    }
+}
+
+/// When a save was asked: which project was open, and what had been read until then.
 #[derive(Clone, Copy)]
-pub struct Opening {
+pub struct Turn {
     turn: u64,
-    asked: u64,
+    reads: u64,
+    /// Which choice it is, when it gives the project another file.
+    at: u64,
+}
+
+/// A workspace file that is being opened, when it is read.
+#[derive(Clone, Copy)]
+pub enum Opening {
+    /// The user chose it, unless by then a later choice was followed.
+    Choice(u64),
+    /// The open one is read after an edit, unless by then another project is open or it was asked
+    /// again. It is not a choice: a file chosen before it opens all the same.
+    Again { turn: u64, again: u64 },
 }
 
 impl OpenProject {
@@ -52,25 +120,84 @@ impl OpenProject {
         self.0.lock().unwrap_or_else(|e| e.into_inner())
     }
 
-    /// The user asks for a workspace file. It opens when it is read, unless by then another project
-    /// is open or another file was asked for.
+    /// The user asks for a workspace file now.
     pub fn begin(&self) -> Opening {
         let mut open = self.lock();
-        open.asked += 1;
-        Opening {
-            turn: open.turn,
-            asked: open.asked,
+        let at = open.next_choice();
+        open.follow(at);
+        Opening::Choice(at)
+    }
+
+    /// The number of a choice, taken as soon as its dialog closes: what follows may wait for a drive,
+    /// and only the order of the choices counts. It is followed when it can be opened.
+    pub fn next_choice(&self) -> u64 {
+        self.lock().next_choice()
+    }
+
+    /// The file picked at `at` was found, and may be opened now.
+    pub fn picked(&self, file: &Path, at: u64) {
+        let mut open = self.lock();
+        open.follow(at);
+        let last = open.picked.entry(file.into()).or_insert(at);
+        *last = at.max(*last);
+    }
+
+    /// The opening of `file`: since its dialog, if it was picked there. `reload`: the open one is read
+    /// again.
+    pub fn opening(&self, file: &Path, reload: bool) -> Opening {
+        let mut open = self.lock();
+        if reload {
+            open.again += 1;
+            return Opening::Again {
+                turn: open.turn,
+                again: open.again,
+            };
         }
+        let picked = open.picked.remove(file);
+        drop(open);
+        picked.map_or_else(|| self.begin(), Opening::Choice)
     }
 
     fn is_current(&self, opening: Opening) -> bool {
-        let open = self.lock();
-        (open.turn, open.asked) == (opening.turn, opening.asked)
+        self.lock().is_current(opening)
+    }
+
+    /// What the app has just written in the file.
+    fn has_written(&self, file: &Path, holds: Value) {
+        let mut open = self.lock();
+        let read = open.seen.get(file).map_or(0, |seen| seen.read);
+        open.seen.insert(file.into(), Seen { holds, read });
+    }
+
+    /// Refuses to write over an edit that the app had not read when the save was asked, at `asked`
+    /// (m1-page-limits): what it writes does not have it.
+    fn check_seen(&self, file: &Path, asked: Turn) -> Result<(), IpcError> {
+        let why = "the workspace file changed on the disk and was not read";
+        let changed = || Err(IpcError::new(IpcErrorCode::Exists, why).with_path(file));
+        let seen = match self.lock().seen.get(file) {
+            None => return Ok(()),
+            Some(seen) if seen.read > asked.reads => return changed(),
+            Some(seen) => seen.holds.clone(),
+        };
+        let text = match std::fs::read_to_string(file) {
+            Ok(text) => text,
+            Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Ok(()),
+            Err(e) => return Err(IpcError::from_io(&e, file)),
+        };
+        match serde_json::from_str::<Value>(&strip_jsonc(&text)) {
+            Ok(now) if now == seen => Ok(()),
+            _ => changed(),
+        }
     }
 
     /// Which project is open, for a save that ends later: [`Self::save_file`].
-    pub fn turn(&self) -> u64 {
-        self.lock().turn
+    pub fn turn(&self) -> Turn {
+        let mut open = self.lock();
+        Turn {
+            turn: open.turn,
+            reads: open.reads,
+            at: open.next_choice(),
+        }
     }
 
     /// Changes the open project and remembers it, if it is another one. `change` must not touch
@@ -79,11 +206,42 @@ impl OpenProject {
         Self::apply(self.lock(), data_dir, change);
     }
 
-    /// As [`Self::change`], when another project takes the place of the open one.
-    pub fn replace(&self, data_dir: &Path, change: impl FnOnce(&mut Project)) {
+    /// A folder the user chose in its dialog, `at` [`Self::next_choice`], joins the project. A workspace file may open it from now
+    /// on, also if it lists it already, or cannot be saved. Without a file, where only the window has
+    /// it, a workspace file asked for before does not take its place.
+    pub fn choose_folder(&self, data_dir: &Path, scope: &Scope, folder: &Path, at: u64) {
+        let path = folder.display().to_string();
         let mut open = self.lock();
+        if open.project.file.is_none() && !open.project.folders.contains(&path) {
+            open.follow(at);
+        }
+        Self::apply(open, data_dir, |project| match &project.file {
+            None => project.add_folder(&path),
+            Some(file) => {
+                scope.add_listed(Path::new(file), [folder.to_path_buf()]);
+                if !project.folders.contains(&path) {
+                    project.folders.push(path);
+                }
+            }
+        });
+    }
+
+    /// As [`Self::change`], when another project, chosen `at` [`Self::next_choice`], takes the place of
+    /// the open one. Returns its [`Open::turn`].
+    pub fn replace(&self, data_dir: &Path, at: u64, change: impl FnOnce(&mut Project)) -> u64 {
+        let mut open = self.lock();
+        open.follow(at);
         open.turn += 1;
+        let turn = open.turn;
         Self::apply(open, data_dir, change);
+        turn
+    }
+
+    /// The answer about a folder that took the place of the open project at `turn`: None when by now
+    /// another one is open, and the window shows that one. Its drive may be slow to give the mark.
+    fn folder_answer(&self, data_dir: &Path, turn: u64, path: String) -> Option<String> {
+        self.note_folders(data_dir, std::slice::from_ref(&path));
+        (self.lock().turn == turn).then_some(path)
     }
 
     /// Opens a workspace file in the place of the open project; None, and nothing changes, if it came
@@ -101,7 +259,10 @@ impl OpenProject {
         let one = self.lock().files.entry(file.into()).or_default().clone();
         let mut before = text()?;
         while self.is_current(opening) {
+            let was = self.lock().project.clone();
             let workspace = read()?;
+            // Its drive may be slow: asked before anything is held.
+            let mut remembered = workspace.remembered(&scope.listed(Path::new(&workspace.path)));
             let _writing = one.lock().unwrap_or_else(|e| e.into_inner());
             let now = text()?;
             if now != before {
@@ -109,18 +270,24 @@ impl OpenProject {
                 continue;
             }
             let mut open = self.lock();
-            if (open.turn, open.asked) != (opening.turn, opening.asked) {
+            if !open.is_current(opening) {
                 break;
             }
             // Read again after an edit it is the same project, also for a Save As that is ending.
             if open.project.file.as_ref() != Some(&workspace.path) {
+                // The window asked for it before it knew that another project is open.
+                if matches!(opening, Opening::Again { .. }) {
+                    break;
+                }
                 open.turn += 1;
             }
+            // Nor is a folder forgotten that the user chose while the file was read.
+            let chosen = open.chosen_since(&was, &remembered.file);
+            remembered.folders.extend(chosen);
             scope.clear_roots();
             workspace.grant(scope);
-            Self::apply(open, data_dir, |project| {
-                *project = Project::of_workspace(&workspace)
-            });
+            open.has_read(file, &workspace.raw);
+            Self::apply(open, data_dir, |project| *project = remembered);
             return Ok(Some(workspace));
         }
         Ok(None)
@@ -132,18 +299,25 @@ impl OpenProject {
     pub fn save_file(
         &self,
         data_dir: &Path,
-        turn: u64,
+        turn: Turn,
         file: &Path,
         write: impl FnOnce() -> Result<Project, IpcError>,
     ) -> Result<(), IpcError> {
+        // Before anything that waits: what the user chooses from now on stays.
+        let was = self.lock().project.clone();
         let one = self.lock().files.entry(file.into()).or_default().clone();
         let _writing = one.lock().unwrap_or_else(|e| e.into_inner());
-        let saved = write()?;
+        let mut saved = write()?;
         let mut open = self.lock();
+        let chosen = open.chosen_since(&was, &saved.file);
+        let new = |folder: &String| !saved.folders.contains(folder);
+        let chosen: Vec<_> = chosen.into_iter().filter(new).collect();
+        saved.folders.extend(chosen);
         if open.project.file != saved.file {
-            if open.turn != turn {
+            if open.turn != turn.turn {
                 return Ok(());
             }
+            open.follow(turn.at);
             open.turn += 1;
         }
         Self::apply(open, data_dir, |project| *project = saved);
@@ -154,6 +328,8 @@ impl OpenProject {
     /// `recent.json`, for the next start.
     pub fn start_over(&self, scope: &Scope) {
         let mut open = self.lock();
+        let now = open.next_choice();
+        open.follow(now);
         open.turn += 1;
         open.touched = true;
         open.project = Project::default();
@@ -275,9 +451,19 @@ pub fn project_at_start(
 ) -> StartupWorkspace {
     if startup.workspace.is_some() || !startup.folders.is_empty() {
         if named.workspace.is_some() || !named.folders.is_empty() {
-            open.replace(data_dir, |project| {
+            if let Some(workspace) = &named.workspace {
+                let file = Path::new(&workspace.path);
+                open.lock().has_read(file, &workspace.raw);
+            }
+            // Before all that the user chooses in the window.
+            open.replace(data_dir, 0, |project| {
                 if let Some(workspace) = &named.workspace {
-                    *project = Project::of_workspace(workspace);
+                    // The disk was asked when the file was chosen: the user may already be acting.
+                    let listed = scope.listed(Path::new(&workspace.path));
+                    *project = Project {
+                        file: Some(workspace.path.clone()),
+                        folders: listed.iter().map(|f| f.display().to_string()).collect(),
+                    };
                 }
                 for folder in &named.folders {
                     project.add_folder(folder);
@@ -323,6 +509,9 @@ pub fn project_at_start(
             return named;
         }
         found.grant(scope);
+        if let Some(workspace) = &found.workspace {
+            now.has_read(Path::new(&workspace.path), &workspace.raw);
+        }
         now.project = found.project.clone();
         now.ids = found.ids.clone();
         // A folder came back under another name, or has a mark only now.
@@ -361,8 +550,42 @@ pub fn open_workspace_file(
     let file = scope.check_workspace(path)?;
     let text = || std::fs::read_to_string(&file).map_err(|e| IpcError::from_io(&e, &file));
     // Read first, so a broken file leaves the current folders alone.
-    let read = || semola_workspace::parse_workspace(&file, &text()?);
+    let read = || {
+        let workspace = semola_workspace::parse_workspace(&file, &text()?)?;
+        workspace.check_listed(scope)?;
+        Ok(workspace)
+    };
     open.open_file(data_dir, scope, opening, &file, read, text)
+}
+
+/// What is remembered of a workspace file just written with `json`, and the folders it may open now:
+/// those that were open (`roots`) or that it could open `before`. A missing folder of someone else is
+/// only kept in the file.
+fn written_with(
+    file: &Path,
+    json: &Value,
+    roots: &[PathBuf],
+    before: &[PathBuf],
+) -> (Project, Vec<PathBuf>) {
+    let mut saved = project_written(file, json);
+    let folders = saved.folders.iter().map(PathBuf::from);
+    saved.folders = of_the_user(folders, &[roots, before].concat());
+    let listed = saved.folders.iter().map(PathBuf::from).collect();
+    (saved, listed)
+}
+
+/// The folders the file on the disk lists and `json` does not.
+fn folders_removed(file: &Path, json: &Value) -> Vec<PathBuf> {
+    let text = std::fs::read_to_string(file).unwrap_or_default();
+    let old = serde_json::from_str(&strip_jsonc(&text)).unwrap_or_default();
+    let places = |json: &Value| -> Vec<PathBuf> {
+        let folders = project_written(file, json).folders;
+        folders.iter().map(|f| place_of(Path::new(f))).collect()
+    };
+    let stay = places(json);
+    let mut listed = places(&old);
+    listed.retain(|folder| !stay.contains(folder));
+    listed
 }
 
 /// Writes a workspace file the user chose; returns its path as the disk gives it.
@@ -370,49 +593,67 @@ pub fn save_workspace_file(
     data_dir: &Path,
     scope: &Scope,
     open: &OpenProject,
-    turn: u64,
+    turn: Turn,
     path: &Path,
     json: &Value,
 ) -> Result<String, IpcError> {
+    let listed_before = scope.listed(path);
     let mut file = scope.check_workspace(path)?;
     open.save_file(data_dir, turn, &file.clone(), || {
-        semola_workspace::write_workspace(scope, &file, json)?;
+        // Chosen in the dialog, the user confirmed to replace it.
+        let chosen = scope.take_target(&file);
+        let check = || {
+            if chosen {
+                Ok(())
+            } else {
+                open.check_seen(&file, turn)
+            }
+        };
+        // Asked before the write: a folder removed while it lasts is in the file all the same.
+        let roots = scope.roots();
+        let removed = folders_removed(&file, json);
+        let holds = semola_workspace::write_workspace_if(scope, &file, json, check)?;
+        let mut before = scope.listed(&file);
+        before.retain(|folder| !removed.contains(folder));
         // Now that it exists, the disk may write its name in another form.
         if let Ok(written) = std::fs::canonicalize(&file) {
             file = written;
         }
-        scope.choose_workspace(&file);
-        Ok(project_written(&file, json))
+        let (saved, listed) = written_with(&file, json, &roots, &before);
+        let gone = [listed_before.as_slice(), &removed].concat();
+        scope.set_listed_since(&file, &gone, listed);
+        open.has_written(&file, holds);
+        Ok(saved)
     })?;
     Ok(file.display().to_string())
 }
 
-/// Puts a folder in the place of the open project; returns its canonical path. When it cannot be
-/// opened, the present project stays.
-pub fn replace_with_folder(
+/// Puts a folder in the place of the open project; returns its canonical path, or None if by now
+/// another project is open. When it cannot be opened, the present project stays.
+pub fn replace_with_folder_at(
     data_dir: &Path,
     scope: &Scope,
     open: &OpenProject,
     folder: &Path,
-) -> Result<String, IpcError> {
+    at: u64,
+) -> Result<Option<String>, IpcError> {
     let root = canonical(folder)?;
     let meta = std::fs::metadata(&root).map_err(|e| IpcError::from_io(&e, &root))?;
     if !meta.is_dir() {
         return Err(IpcError::new(IpcErrorCode::InvalidName, "not a folder").with_path(&root));
     }
     let path = root.display().to_string();
-    open.replace(data_dir, |project| {
+    let turn = open.replace(data_dir, at, |project| {
         scope.clear_roots();
         scope.add_resolved_root(root);
         *project = Project::default();
         project.add_folder(&path);
     });
-    open.note_folders(data_dir, std::slice::from_ref(&path));
-    Ok(path)
+    Ok(open.folder_answer(data_dir, turn, path))
 }
 
 /// Shows the folder dialog; the picked folder takes the place of the open project and is returned
-/// canonical, or null if cancelled (`explorer.root`).
+/// canonical, or null if cancelled or if a workspace file chosen after it is open (`explorer.root`).
 #[tauri::command]
 pub async fn open_folder<R: Runtime>(
     window: WebviewWindow<R>,
@@ -423,12 +664,13 @@ pub async fn open_folder<R: Runtime>(
     let Some(picked) = semola_dialogs::choose_folder(&window, title)? else {
         return Ok(None);
     };
-    let path = replace_with_folder(&state.data_dir.path, &state.scope, &open, &picked)?;
+    let at = open.next_choice();
+    let path = replace_with_folder_at(&state.data_dir.path, &state.scope, &open, &picked, at)?;
     logging::log_event(
         "explorer.root",
         json!({"action": "open", "path": path, "source": "dialog"}),
     );
-    Ok(Some(path))
+    Ok(path)
 }
 
 #[cfg(test)]
@@ -436,6 +678,15 @@ mod tests {
     use super::*;
     use semola_core::data_dir::test_support::TempDir;
     use semola_core::startup::sort_startup_paths;
+
+    fn replace_with_folder(
+        data: &Path,
+        scope: &Scope,
+        open: &OpenProject,
+        folder: &Path,
+    ) -> Result<Option<String>, IpcError> {
+        replace_with_folder_at(data, scope, open, folder, open.next_choice())
+    }
 
     struct Start {
         data: TempDir,
@@ -699,7 +950,12 @@ mod tests {
                 let json = serde_json::from_str(text).unwrap();
                 Ok(project_written(file, &json))
             };
-            open.save_file(start.data.path(), open.turn() + 1, file, write)
+            let now = open.turn();
+            let other = Turn {
+                turn: now.turn + 1,
+                ..now
+            };
+            open.save_file(start.data.path(), other, file, write)
                 .unwrap();
         });
         assert_eq!(opened.unwrap().unwrap().folders.len(), 2);
@@ -759,6 +1015,110 @@ mod tests {
         let shown = project_at_start(data, &scope, &open, &paths, StartupWorkspace::default());
         assert_eq!(shown.folders, std::slice::from_ref(&a));
         assert!(open.is_current(asked));
+    }
+
+    #[test]
+    fn the_last_workspace_picked_opens_also_when_an_earlier_one_waited_for_its_folders() {
+        let start = Start::new("picked");
+        let data = start.data.path();
+        let (last, z) = (start.folder("last"), start.folder("z"));
+        start.launch(vec![PathBuf::from(&last)]);
+        let (scope, open) = (Scope::new(data), OpenProject::default());
+        let [a, b] = ["a", "b"].map(|name| {
+            let file = start
+                .user
+                .path()
+                .join(name)
+                .with_extension("semola-workspace");
+            std::fs::write(&file, r#"{"folders": []}"#).unwrap();
+            let file = canonical(&file).unwrap();
+            scope.choose_workspace(&file);
+            file
+        });
+        let opens = |file: &Path| {
+            let opening = open.opening(file, false);
+            let opened = open_workspace_file(data, &scope, &open, opening, file);
+            opened.unwrap().is_some()
+        };
+        // Picked while the last project is still looked for: it comes first, and the file opens.
+        let first = open.next_choice();
+        let paths = sort_startup_paths(vec![]);
+        let shown = project_at_start(data, &scope, &open, &paths, StartupWorkspace::default());
+        assert_eq!(shown.folders, [last]);
+        open.picked(&a, first);
+        assert!(opens(&a));
+        // A second one is picked while the first waits, and is given first.
+        let (first, second) = (open.next_choice(), open.next_choice());
+        open.picked(&b, second);
+        let opening = open.opening(&b, false);
+        open.picked(&a, first);
+        assert!(!opens(&a));
+        assert!(open_workspace_file(data, &scope, &open, opening, &b)
+            .unwrap()
+            .is_some());
+        // The same file picked twice: the later time counts.
+        let (first, second) = (open.next_choice(), open.next_choice());
+        open.picked(&a, second);
+        open.picked(&a, first);
+        assert!(opens(&a));
+        // A reading of the open file does not use up what was picked.
+        open.picked(&b, open.next_choice());
+        let again = open.opening(&b, true);
+        assert!(open.lock().picked.contains_key(&b));
+        // Nor does it stop it, and the open file is read until the other one opens.
+        assert!(open.is_current(again) && opens(&b) && !open.is_current(again));
+        // What was chosen before and is ready after: a folder, a Save As.
+        let (at, turn, later) = (open.next_choice(), open.turn(), open.next_choice());
+        replace_with_folder_at(data, &scope, &open, Path::new(&z), at).unwrap();
+        let now = Turn {
+            turn: open.turn().turn,
+            ..turn
+        };
+        let written = || Ok(project_written(&b, &json!({ "folders": [] })));
+        open.save_file(data, now, &b, written).unwrap();
+        open.picked(&a, later);
+        assert!(opens(&a));
+        // The window is not told of the folder when the file opened before it was answered.
+        let folder = |project: &mut Project| *project = Project::default();
+        let turn = open.replace(data, open.next_choice(), folder);
+        assert_eq!(open.folder_answer(data, turn, z.clone()), Some(z.clone()));
+        open.picked(&a, open.next_choice());
+        assert!(opens(&a));
+        assert_eq!(open.folder_answer(data, turn, z.clone()), None);
+        // Nor does a file come back that the window wanted to read again before it knew.
+        let again = |file: &Path| {
+            let opening = open.opening(file, true);
+            let opened = open_workspace_file(data, &scope, &open, opening, file);
+            opened.unwrap().is_some()
+        };
+        assert!(!again(&b) && again(&a));
+        // Chosen after, they stay.
+        for save in [false, true] {
+            let first = open.next_choice();
+            if save {
+                open.save_file(data, open.turn(), &b, written).unwrap();
+            } else {
+                let at = open.next_choice();
+                replace_with_folder_at(data, &scope, &open, Path::new(&z), at).unwrap();
+            }
+            open.picked(&a, first);
+            assert!(!opens(&a), "{save}");
+        }
+        // A folder added to a project without a file stays.
+        open.start_over(&scope);
+        let first = open.next_choice();
+        open.choose_folder(data, &scope, Path::new(&z), open.next_choice());
+        open.picked(&a, first);
+        assert!(!opens(&a));
+        assert_eq!(open.lock().project.folders, std::slice::from_ref(&z));
+        // Also when it waited for its drive; but a file picked after it opens, and so does one picked
+        // before a folder that could not be opened.
+        open.start_over(&scope);
+        let (at, later) = (open.next_choice(), open.next_choice());
+        open.choose_folder(data, &scope, Path::new(&z), at);
+        open.picked(&a, later);
+        open.next_choice();
+        assert!(opens(&a));
     }
 
     #[test]
@@ -868,6 +1228,406 @@ mod tests {
     }
 
     #[test]
+    fn a_workspace_file_that_changed_opens_only_the_folders_of_the_user() {
+        let start = Start::new("reopen-listed");
+        let data = start.data.path();
+        let [a, b, c] = ["a", "b", "c"].map(|name| start.folder(name));
+        let file = start.user.path().join("w.semola-workspace");
+        let list = |names: &[&str]| {
+            let folders: Vec<_> = names.iter().map(|n| json!({ "path": n })).collect();
+            json!({ "folders": folders })
+        };
+        let write = |names: &[&str]| std::fs::write(&file, list(names).to_string()).unwrap();
+        write(&["a", "gone"]);
+        let (scope, open, shown) = start.launch(vec![file.clone()]);
+        assert_eq!(shown.workspace.unwrap().folders.len(), 2);
+        let read = || open_workspace_file(data, &scope, &open, open.begin(), &file);
+        let refused = |name: &str| {
+            let (roots, before) = (scope.roots(), start.remembered());
+            let error = read().unwrap_err();
+            assert_eq!(error.code, IpcErrorCode::OutOfScope);
+            assert!(error.path.unwrap().ends_with(name));
+            assert_eq!((scope.roots(), start.remembered()), (roots, before));
+        };
+        // Written in the file afterwards: a folder, or the parent of all.
+        for name in ["b", ".."] {
+            write(&["a", name]);
+            let shown = canonical(&start.user.path().join(name)).unwrap();
+            refused(&shown.display().to_string());
+        }
+        // One that is not there is shown and not remembered; once there, it is refused.
+        write(&["a", "gone", "later"]);
+        let remembered = start.remembered();
+        assert_eq!(read().unwrap().unwrap().folders.len(), 3);
+        assert_eq!(start.remembered(), remembered);
+        let later = start.folder("later");
+        refused("later");
+        std::fs::remove_dir(&later).unwrap();
+        // Without one, in another order, and with the missing one that came back.
+        write(&["gone", "a"]);
+        assert!(read().unwrap().is_some());
+        assert_eq!(scope.roots(), [PathBuf::from(&a)]);
+        let gone = start.folder("gone");
+        assert!(read().unwrap().is_some());
+        assert_eq!(scope.roots(), [PathBuf::from(&gone), PathBuf::from(&a)]);
+        // Added with the folder dialog, then saved: it is the user's, also after the next start.
+        scope.add_root(Path::new(&b)).unwrap();
+        let save = |names: &[&str]| {
+            save_workspace_file(data, &scope, &open, open.turn(), &file, &list(names))
+        };
+        save(&[&a, &b]).unwrap();
+        scope.remove_root(Path::new(&b));
+        assert!(read().unwrap().is_some());
+        assert_eq!(scope.roots(), [PathBuf::from(&a), PathBuf::from(&b)]);
+        assert!(start.launch(vec![]).2.error.is_none());
+        // A missing folder that someone wrote in the file is kept by a save, and never opens.
+        write(&["a", "b", "later"]);
+        let later = Path::new(&a).with_file_name("later").display().to_string();
+        read().unwrap();
+        save(&[&a, &b, &later]).unwrap();
+        start.folder("later");
+        refused("later");
+        assert_eq!(
+            start.launch(vec![]).2.error.unwrap().code,
+            IpcErrorCode::OutOfScope
+        );
+        // A folder open now, or that was removed from the file, is not this file's.
+        write(&["a"]);
+        scope.choose_workspace(&canonical(&file).unwrap());
+        replace_with_folder(data, &scope, &open, Path::new(&b)).unwrap();
+        write(&["a", "b"]);
+        refused("b");
+        write(&["a"]);
+        read().unwrap();
+        save(&[]).unwrap();
+        write(&["a"]);
+        refused("a");
+        // The user chooses the file again.
+        write(&["c"]);
+        refused("c");
+        scope.choose_workspace(&canonical(&file).unwrap());
+        assert!(read().unwrap().is_some());
+        assert_eq!(scope.roots(), [PathBuf::from(&c)]);
+    }
+
+    #[test]
+    fn a_folder_chosen_while_a_save_waits_keeps_its_permission() {
+        let start = Start::new("save-waits");
+        let data = start.data.path();
+        let z = PathBuf::from(start.folder("z"));
+        let file = start.user.path().join("w.semola-workspace");
+        std::fs::write(&file, r#"{"folders": []}"#).unwrap();
+        let file = canonical(&file).unwrap();
+        let (scope, open, _) = start.launch(vec![file.clone()]);
+        let one = open.lock().files.entry(file.clone()).or_default().clone();
+        let held = one.lock().unwrap();
+        let turn = open.turn();
+        std::thread::scope(|threads| {
+            let save = || {
+                let none = json!({ "folders": [] });
+                save_workspace_file(data, &scope, &open, turn, &file, &none)
+            };
+            let saving = threads.spawn(save);
+            // Until it waits for the file: it holds it with this test and the map.
+            while Arc::strong_count(&one) < 3 {
+                std::thread::yield_now();
+            }
+            open.choose_folder(data, &scope, &z, open.next_choice());
+            drop(held);
+            saving.join().unwrap().unwrap();
+        });
+        assert_eq!(scope.listed(&file), std::slice::from_ref(&z));
+        let Remembered::Project(last) = start.remembered() else {
+            panic!("nothing is remembered");
+        };
+        assert_eq!(last.folders, [z.display().to_string()]);
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn a_link_that_takes_the_place_of_a_missing_folder_never_opens() {
+        let start = Start::new("reopen-slash");
+        let data = start.data.path();
+        let private = start.folder("private");
+        let file = start.user.path().join("w.semola-workspace");
+        for written in ["gen", "gen/", "./gen//"] {
+            let text = json!({ "folders": [{ "path": written }] }).to_string();
+            std::fs::write(&file, text).unwrap();
+            let (scope, open, _) = start.launch(vec![file.clone()]);
+            let read = || open_workspace_file(data, &scope, &open, open.begin(), &file);
+            read().unwrap();
+            let link = start.user.path().join("gen");
+            std::os::unix::fs::symlink(&private, &link).unwrap();
+            assert_eq!(
+                read().unwrap_err().code,
+                IpcErrorCode::OutOfScope,
+                "{written}"
+            );
+            let (scope, _, shown) = start.launch(vec![]);
+            assert!(
+                shown.error.is_some() && scope.roots().is_empty(),
+                "{written}"
+            );
+            // As an earlier version may have remembered it.
+            let slash = format!("{}/", link.display());
+            assert!(semola_workspace::recent::same_place(&slash).is_err());
+            std::fs::remove_file(link).unwrap();
+        }
+    }
+
+    /// A folder goes away and comes back, with a reload, a save and two starts without it, for each
+    /// way to write it in the file.
+    fn goes_away_and_comes_back(start: &Start, written: &str, x: &str) {
+        let data = start.data.path();
+        let w = start.folder("w");
+        let file = Path::new(&w).join("p.semola-workspace");
+        let text = json!({ "folders": [{ "path": "." }, { "path": written }] }).to_string();
+        std::fs::write(&file, &text).unwrap();
+        let (scope, open, _) = start.launch(vec![file.clone()]);
+        let remembered = start.remembered();
+        let cycle = |scope: &Scope, open: &OpenProject| {
+            let read = open_workspace_file(data, scope, open, open.begin(), &file).unwrap();
+            let shown = read.unwrap().folders;
+            assert!(!shown[1].exists, "{written}");
+            let list = json!({ "folders": [{ "path": w }, { "path": shown[1].path }] });
+            save_workspace_file(data, scope, open, open.turn(), &file, &list).unwrap();
+            let on_disk = std::fs::read_to_string(&file).unwrap();
+            assert!(on_disk.contains(&json!(written).to_string()), "{on_disk}");
+            assert_eq!(start.remembered(), remembered, "{written}");
+        };
+        std::fs::remove_dir(x).unwrap();
+        cycle(&scope, &open);
+        for _ in 0..2 {
+            let (scope, open, shown) = start.launch(vec![]);
+            assert!(shown.error.is_none());
+            cycle(&scope, &open);
+        }
+        let (scope, open, _) = start.launch(vec![]);
+        std::fs::create_dir(x).unwrap();
+        for (scope, open) in [(&scope, &open), (&start.launch(vec![]).0, &open)] {
+            let read = open_workspace_file(data, scope, open, open.begin(), &file).unwrap();
+            assert!(read.unwrap().folders[1].exists, "{written}");
+            assert_eq!(scope.roots(), [PathBuf::from(&w), PathBuf::from(x)]);
+        }
+        assert!(start.launch(vec![]).2.error.is_none());
+    }
+
+    #[test]
+    fn a_folder_that_goes_away_and_comes_back_is_still_the_users() {
+        let start = Start::new("reopen-away");
+        let x = start.folder("x");
+        for written in ["../x", "./../w/../x", x.as_str()] {
+            goes_away_and_comes_back(&start, written, &x);
+        }
+        // Where the disk takes other letters for the same folder (macOS, Windows).
+        if start.user.path().join("X").exists() {
+            goes_away_and_comes_back(&start, "../X", &x);
+        }
+        #[cfg(unix)]
+        {
+            std::os::unix::fs::symlink(&x, start.user.path().join("link")).unwrap();
+            goes_away_and_comes_back(&start, "../link", &x);
+        }
+    }
+
+    #[test]
+    fn a_folder_that_was_away_at_the_choice_opens_when_it_is_back() {
+        let start = Start::new("reopen-away-first");
+        let data = start.data.path();
+        let w = start.folder("w");
+        let file = Path::new(&w).join("p.semola-workspace");
+        #[cfg(unix)]
+        std::os::unix::fs::symlink("x", start.user.path().join("link")).unwrap();
+        let names = ["../x", "../link"];
+        for written in &names[..if cfg!(unix) { 2 } else { 1 }] {
+            let text = json!({ "folders": [{ "path": "." }, { "path": written }] });
+            std::fs::write(&file, text.to_string()).unwrap();
+            let (scope, open, _) = start.launch(vec![file.clone()]);
+            let x = start.folder("x");
+            assert!(start.launch(vec![]).2.error.is_none(), "{written}");
+            let read = open_workspace_file(data, &scope, &open, open.begin(), &file).unwrap();
+            assert!(read.unwrap().folders[1].exists, "{written}");
+            assert!(start.launch(vec![]).2.error.is_none());
+            std::fs::remove_dir(x).unwrap();
+        }
+    }
+
+    #[test]
+    fn a_missing_folder_that_is_removed_is_not_the_files_any_more() {
+        let start = Start::new("reopen-away-removed");
+        let data = start.data.path();
+        let file = start.user.path().join("p.semola-workspace");
+        let text = r#"{"folders": [{"path": "x"}, {"path": "y"}]}"#;
+        std::fs::write(&file, text).unwrap();
+        let (scope, open, shown) = start.launch(vec![file.clone()]);
+        let x = shown.workspace.unwrap().folders[0].path.clone();
+        // One that nobody knows is there too: the others that are away stay, and not this one.
+        let other = Path::new(&x).with_file_name("other").display().to_string();
+        let list = json!({ "folders": [{ "path": x }, { "path": other }] });
+        let both = text.replace("]}", r#", {"path": "other"}]}"#);
+        std::fs::write(&file, both).unwrap();
+        let read = || open_workspace_file(data, &scope, &open, open.begin(), &file);
+        read().unwrap();
+        save_workspace_file(data, &scope, &open, open.turn(), &file, &list).unwrap();
+        start.folder("y");
+        std::fs::write(&file, text).unwrap();
+        assert_eq!(read().unwrap_err().code, IpcErrorCode::OutOfScope);
+        assert!(start.launch(vec![]).2.error.is_some());
+    }
+
+    #[test]
+    fn a_folder_chosen_in_its_dialog_is_the_users_before_any_save() {
+        let start = Start::new("choose-folder");
+        let data = start.data.path();
+        let file = start.user.path().join("w.semola-workspace");
+        std::fs::write(&file, r#"{"folders": []}"#).unwrap();
+        let (scope, open, _) = start.launch(vec![file.clone()]);
+        // Written by hand when they did not exist: shown, and of nobody.
+        std::fs::write(&file, r#"{"folders": [{"path": "x"}, {"path": "y"}]}"#).unwrap();
+        let read = || open_workspace_file(data, &scope, &open, open.begin(), &file);
+        read().unwrap();
+        for name in ["x", "y"] {
+            let folder = PathBuf::from(start.folder(name));
+            assert_eq!(read().unwrap_err().code, IpcErrorCode::OutOfScope);
+            assert!(start.launch(vec![]).2.error.is_some());
+            scope.add_root(&folder).unwrap();
+            open.choose_folder(data, &scope, &folder, open.next_choice());
+            open.choose_folder(data, &scope, &folder, open.next_choice());
+        }
+        assert_eq!(read().unwrap().unwrap().folders.len(), 2);
+        assert!(start.launch(vec![]).2.error.is_none());
+        // Chosen while the file, which lists it, is read.
+        let three = r#"{"folders": [{"path": "x"}, {"path": "y"}, {"path": "x/../z"}]}"#;
+        std::fs::write(&file, three).unwrap();
+        let (scope, open, z) = (&scope, &open, start.user.path().join("z"));
+        let canonical_file = canonical(&file).unwrap();
+        let chosen = std::cell::Cell::new(None);
+        let text = || {
+            if chosen.take().is_some() {
+                let folder = PathBuf::from(start.folder("z"));
+                open.choose_folder(data, scope, &folder, open.next_choice());
+            }
+            Ok(std::fs::read_to_string(&file).unwrap())
+        };
+        let read = || {
+            let workspace = semola_workspace::parse_workspace(&canonical_file, three);
+            chosen.set(Some(()));
+            workspace
+        };
+        let opening = open.begin();
+        let opened = open.open_file(data, scope, opening, &canonical_file, read, text);
+        assert!(opened.unwrap().is_some() && z.is_dir());
+        assert!(start.launch(vec![]).2.error.is_none());
+        // Chosen while it is written.
+        let late = PathBuf::from(start.folder("late"));
+        open.save_file(data, open.turn(), &canonical_file, || {
+            open.choose_folder(data, scope, &late, open.next_choice());
+            Ok(project_written(&canonical_file, &json!({ "folders": [] })))
+        })
+        .unwrap();
+        let Remembered::Project(last) = start.remembered() else {
+            panic!("nothing is remembered");
+        };
+        assert_eq!(last.folders, [late.display().to_string()]);
+        // Without a file it joins the project.
+        let (scope, open) = (Scope::new(data), OpenProject::default());
+        let a = start.folder("a");
+        open.choose_folder(data, &scope, Path::new(&a), open.next_choice());
+        let Remembered::Project(last) = start.remembered() else {
+            panic!("nothing is remembered");
+        };
+        assert_eq!((last.file, last.folders), (None, vec![a]));
+    }
+
+    #[test]
+    fn a_save_never_writes_over_an_edit_that_was_not_read() {
+        let start = Start::new("save-seen");
+        let data = start.data.path();
+        let a = start.folder("a");
+        let file = start.user.path().join("w.semola-workspace");
+        let text = r#"{"folders": [{"path": "a"}], "n": 0.1} // mine"#;
+        std::fs::write(&file, text).unwrap();
+        let list = |n: f64| json!({ "folders": [{ "path": a }], "n": n });
+        for named in [vec![file.clone()], vec![]] {
+            let (scope, open, _) = start.launch(named);
+            let save = |n| save_workspace_file(data, &scope, &open, open.turn(), &file, &list(n));
+            // As it was read, then as it was written.
+            save(0.123_456_789_012_345_67).unwrap();
+            save(0.3).unwrap();
+            for edit in [r#"{"folders": [{"path": "a"}], "mine": 1}"#, "{"] {
+                std::fs::write(&file, edit).unwrap();
+                let error = save(1.0).unwrap_err();
+                assert_eq!(error.code, IpcErrorCode::Exists);
+                assert_eq!(std::fs::read_to_string(&file).unwrap(), edit);
+            }
+            // Asked before an edit was read: what it writes does not have it.
+            let asked = open.turn();
+            let late = |turn| save_workspace_file(data, &scope, &open, turn, &file, &list(5.0));
+            std::fs::write(&file, r#"{"folders": [{"path": "a"}], "mine": 2}"#).unwrap();
+            for _ in 0..2 {
+                let read = open_workspace_file(data, &scope, &open, open.begin(), &file);
+                assert!(read.unwrap().is_some());
+            }
+            assert_eq!(late(asked).unwrap_err().code, IpcErrorCode::Exists);
+            // Two asked together, and one asked before the same text was read again.
+            let asked = open.turn();
+            late(asked).unwrap();
+            open_workspace_file(data, &scope, &open, open.begin(), &file).unwrap();
+            late(asked).unwrap();
+            // Chosen in the dialog to be replaced; then written by another program, and read.
+            scope.choose_workspace_target(&canonical(&file).unwrap());
+            save(2.0).unwrap();
+            std::fs::write(&file, text).unwrap();
+            assert!(save(3.0).is_err());
+            open_workspace_file(data, &scope, &open, open.begin(), &file).unwrap();
+            save(3.0).unwrap();
+            std::fs::remove_file(&file).unwrap();
+            save(4.0).unwrap();
+        }
+    }
+
+    #[test]
+    fn a_file_is_remembered_with_the_folders_it_was_written_with() {
+        let start = Start::new("reopen-written-with");
+        let [a, b, gone] = ["a", "b", "gone"].map(|name| PathBuf::from(start.folder(name)));
+        std::fs::remove_dir(&gone).unwrap();
+        let file = a.with_file_name("w.semola-workspace");
+        let json = json!({ "folders": [
+            { "path": a }, { "path": "a/../b" }, { "path": "a/../gone" }, { "path": "a/../other" },
+        ] });
+        // `b` may have left the open folders since: what counts is that it was there.
+        let roots = [a.clone(), b.clone()];
+        // The missing one is written in another way: it is kept under the name it is known by.
+        let (saved, listed) = written_with(&file, &json, &roots, std::slice::from_ref(&gone));
+        assert_eq!(listed, [a.clone(), b, gone]);
+        assert_eq!(saved.file, Some(file.display().to_string()));
+        assert_eq!(saved.folders.len(), 3);
+        assert_eq!(
+            written_with(&file, &json, &[], &[]).1,
+            Vec::<PathBuf>::new()
+        );
+    }
+
+    #[test]
+    fn a_missing_folder_written_while_the_app_was_closed_is_shown_and_never_opens() {
+        let start = Start::new("reopen-missing");
+        start.folder("a");
+        let file = start.user.path().join("w.semola-workspace");
+        std::fs::write(&file, r#"{"folders": [{"path": "a"}]}"#).unwrap();
+        start.launch(vec![file.clone()]);
+        std::fs::write(&file, r#"{"folders": [{"path": "a"}, {"path": "later"}]}"#).unwrap();
+        for _ in 0..2 {
+            let shown = start.launch(vec![]).2.workspace.unwrap();
+            assert_eq!(shown.folders.len(), 2);
+        }
+        let (scope, open, _) = start.launch(vec![]);
+        start.folder("later");
+        let data = start.data.path();
+        assert!(open_workspace_file(data, &scope, &open, open.begin(), &file).is_err());
+        assert!(start.launch(vec![]).2.error.is_some());
+    }
+
+    #[test]
     fn a_save_as_that_ends_after_the_file_was_read_again_is_the_open_project() {
         let start = Start::new("reopen-reload");
         let data = start.data.path();
@@ -893,6 +1653,6 @@ mod tests {
         // Another file is another project.
         let turn = open.turn();
         open_workspace_file(data, &scope, &open, open.begin(), &w1).unwrap();
-        assert_ne!(open.turn(), turn);
+        assert_ne!(open.turn().turn, turn.turn);
     }
 }

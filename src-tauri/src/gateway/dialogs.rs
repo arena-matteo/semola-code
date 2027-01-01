@@ -41,11 +41,13 @@ pub async fn pick_folder<R: Runtime>(
     open: State<'_, OpenProject>,
     title: Option<String>,
 ) -> Result<Option<String>, IpcError> {
-    let Some(root) = dialog::pick_folder(&window, &state.scope, title)? else {
+    let mut at = 0;
+    let chosen = || at = open.next_choice();
+    let Some(root) = dialog::pick_folder(&window, &state.scope, title, chosen)? else {
         return Ok(None);
     };
     let path = root.display().to_string();
-    open.change(&state.data_dir.path, |project| project.add_folder(&path));
+    open.choose_folder(&state.data_dir.path, &state.scope, &root, at);
     open.note_folders(&state.data_dir.path, std::slice::from_ref(&path));
     logging::log_event(
         "explorer.root",
@@ -59,19 +61,26 @@ pub async fn pick_folder<R: Runtime>(
 pub async fn pick_workspace_file<R: Runtime>(
     window: WebviewWindow<R>,
     state: State<'_, Session>,
+    open: State<'_, OpenProject>,
     save: bool,
     title: Option<String>,
     filter_name: Option<String>,
     suggested_name: Option<String>,
 ) -> Result<Option<String>, IpcError> {
-    dialog::pick_workspace_file(
+    let mut at = 0;
+    let picked = dialog::pick_workspace_file(
         &window,
         &state.scope,
         save,
         title,
         filter_name,
         suggested_name,
-    )
+        || at = open.next_choice(),
+    )?;
+    if let Some(file) = picked.as_ref().filter(|_| !save) {
+        open.picked(std::path::Path::new(file), at);
+    }
+    Ok(picked)
 }
 
 /// Asks whether to save a document's changes before its tab closes: Save, Don't Save or Cancel.

@@ -288,6 +288,8 @@ export interface DocumentsStore extends Readable<DocumentsState> {
   edited(text: DocText): void;
   /** The size settings, in MB (followed from the settings store). */
   setLimits(limits: Partial<Limits>): void;
+  /** Told the path of each file written, also by the Save asked when a tab closes; the last set. */
+  setOnSaved(told: (path: string) => void): void;
   limits(): Limits;
   /**
    * Reads the document again in `encoding` (Reopen with Encoding). A dirty document asks
@@ -476,6 +478,7 @@ export function createDocumentsStore(): DocumentsStore {
    */
   const texts = new Map<number, { saved: DocText; latest: DocText; format: Format }>();
   let limits: Limits = { ...DEFAULT_LIMITS };
+  let onSaved: (path: string) => void = () => {};
   /** Last dirty flag and message sent to Rust. */
   let reported = { dirty: false, message: "" };
   /**
@@ -600,7 +603,10 @@ export function createDocumentsStore(): DocumentsStore {
       // The document as it is at its turn; as it was when asked if its tab closed meanwhile.
       const doc = document(id) ?? next.doc;
       const text = texts.get(id)?.latest ?? next.text;
-      next.settled(await writeTo(doc, next.target.path ?? doc.path, text, next.target.as));
+      const path = next.target.path ?? doc.path;
+      const outcome = await writeTo(doc, path, text, next.target.as);
+      next.settled(outcome);
+      if (outcome === "saved") onSaved(path);
     }
     saves.delete(id);
   }
@@ -1324,6 +1330,10 @@ export function createDocumentsStore(): DocumentsStore {
 
     dismissError() {
       patch({ error: null });
+    },
+
+    setOnSaved(told) {
+      onSaved = told;
     },
 
     setLimits(change) {

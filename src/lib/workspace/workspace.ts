@@ -4,7 +4,7 @@
 // reachable; this store only follows what it answered.
 import { get, writable, type Readable } from "svelte/store";
 import * as ipc from "../ipc/workspace";
-import { describeIpcError } from "../ipc/app";
+import { describeIpcError, isIpcError } from "../ipc/app";
 import type { RenamedFolder, StartupWorkspace, WorkspaceFile, WorkspaceFolder } from "../ipc/types";
 import { t } from "../i18n";
 import type { SettingsStore } from "../settings/store";
@@ -107,6 +107,10 @@ export function createWorkspaceStore(
   const store = writable<WorkspaceState>({ ...EMPTY });
   const current = () => get(store);
   let project = 0;
+  /** How many times a file was applied: what was there before is not to be put back after it. */
+  let applied = 0;
+  /** The last reading asked of the open file, until it ends: it may hold an edit. */
+  let reading: { file: string; ended: Promise<void> } | null = null;
   const isOpen = () => current().file !== null || current().folders.length > 0;
 
   function fail(error: unknown): WorkspaceOutcome {
@@ -119,7 +123,11 @@ export function createWorkspaceStore(
   }
 
   function apply(file: WorkspaceFile) {
-    if (file.path !== current().file) project++;
+    if (file.path !== current().file) {
+      project++;
+      reading = null;
+    }
+    applied++;
     store.set({
       file: file.path,
       folders: file.folders,
@@ -128,6 +136,15 @@ export function createWorkspaceStore(
     });
     applySettings(file.settings);
   }
+
+  /** The file holds an edit that is not in what is open: nothing was written over it. */
+  function changedOnDisk(file: string): WorkspaceOutcome {
+    store.update((s) => ({ ...s, error: t("workspace.error.changed", { path: file }) }));
+    return "failed";
+  }
+
+  /** Rust may have read an edit of the open file that has not arrived here yet. */
+  const beingRead = () => reading !== null && reading.file === current().file;
 
   function serialize(includeMissing = true): Record<string, unknown> {
     const s = current();
@@ -139,15 +156,18 @@ export function createWorkspaceStore(
     };
   }
 
-  async function saveTo(file: string): Promise<WorkspaceOutcome> {
+  /** `chosen`: in the dialog, where the user confirms to replace a file. */
+  async function saveTo(file: string, chosen = false): Promise<WorkspaceOutcome> {
     const before = current().file;
     const same = file === before;
+    if (!chosen && beingRead()) return changedOnDisk(file);
     const saved = project;
     let written: string;
     try {
       written = await io.saveWorkspace(file, serialize(same));
     } catch (e) {
-      return fail(e);
+      // Rust does not write over an edit that was not read (m1-page-limits).
+      return isIpcError(e) && e.code === "Exists" ? changedOnDisk(file) : fail(e);
     }
     // Meanwhile another project was opened, or this one was saved elsewhere: the file is written,
     // and is not the open one.
@@ -167,13 +187,30 @@ export function createWorkspaceStore(
     path: string,
     source: "dialog" | "reload" = "dialog",
   ): Promise<WorkspaceOutcome> {
+    let end: () => void = () => {};
+    const mine = { file: path, ended: new Promise<void>((resolve) => (end = resolve)) };
+    const from = project;
+    if (path === current().file) reading = mine;
     try {
       const opened = await io.openWorkspace(path, source);
-      if (opened === null) return "cancelled";
+      // Another project may be open here before the answer about the one of before arrives.
+      if (opened === null || (source === "reload" && project !== from)) return "cancelled";
       apply(opened);
       return "done";
     } catch (e) {
-      return fail(e);
+      // Rust opens only the folders listed when the user chose the file (m1-page-limits).
+      if (source !== "reload") return fail(e);
+      // Another project is open, or the file was read again: this was wrong with an earlier text.
+      if (project !== from || reading !== mine) return "cancelled";
+      const error =
+        isIpcError(e) && e.code === "OutOfScope" && e.path
+          ? t("workspace.error.newFolder", { path: e.path })
+          : describeIpcError(e);
+      store.update((s) => ({ ...s, error }));
+      return "failed";
+    } finally {
+      if (reading === mine) reading = null;
+      end();
     }
   }
 
@@ -213,6 +250,8 @@ export function createWorkspaceStore(
     dismissError: () => store.update((s) => ({ ...s, error: null })),
 
     async addFolder() {
+      // What is read takes the place of what is open, this folder too.
+      if (beingRead()) return changedOnDisk(current().file!);
       let path: string | null;
       try {
         path = await io.pickFolder(t("workspace.dialog.addFolder"));
@@ -220,6 +259,7 @@ export function createWorkspaceStore(
         return fail(e);
       }
       if (path === null) return "cancelled";
+      if (beingRead()) return changedOnDisk(current().file!);
       const known = current().folders.find((f) => samePath(f.path, path));
       if (known?.exists) return "exists";
       if (known) {
@@ -243,6 +283,7 @@ export function createWorkspaceStore(
 
     async removeFolder(path) {
       if (!current().folders.some((f) => samePath(f.path, path))) return "cancelled";
+      if (beingRead()) return changedOnDisk(current().file!);
       const from = project;
       try {
         await io.removeRoot(path);
@@ -250,10 +291,20 @@ export function createWorkspaceStore(
         return fail(e);
       }
       if (project !== from) return "done";
+      const gone = () =>
+        store.update((s) => ({ ...s, folders: s.folders.filter((f) => !samePath(f.path, path)) }));
+      if (reading && beingRead()) {
+        // Read again meanwhile: if that succeeds the folder is open again, as the file says.
+        const was = applied;
+        void reading.ended.then(() => {
+          if (project === from && applied === was) gone();
+        });
+        return changedOnDisk(reading.file);
+      }
       const { file: named, folders } = current();
       // The last folder of an untitled project: as when it is closed.
       if (named === null && folders.every((f) => samePath(f.path, path))) project++;
-      store.update((s) => ({ ...s, folders: s.folders.filter((f) => !samePath(f.path, path)) }));
+      gone();
       const file = current().file;
       return file ? saveTo(file) : "done";
     },
@@ -291,6 +342,7 @@ export function createWorkspaceStore(
       } catch (e) {
         return fail(e);
       }
+      // Rust knows when it was picked, and drops it if the user opened something else since.
       return path === null ? "cancelled" : openPath(path);
     },
 
@@ -308,7 +360,7 @@ export function createWorkspaceStore(
       } catch (e) {
         return fail(e);
       }
-      return path === null ? "cancelled" : saveTo(path);
+      return path === null ? "cancelled" : saveTo(path, true);
     },
 
     async save() {
@@ -327,13 +379,17 @@ export function createWorkspaceStore(
           : {};
       if (value === undefined) delete next[key];
       else next[key] = value;
-      store.update((s) => ({ ...s, raw: { ...s.raw, settings: next } }));
+      const raw = { ...before, settings: next };
+      store.update((s) => ({ ...s, raw }));
+      const was = applied;
       const changed = project;
       const outcome = await saveTo(file);
       if (project !== changed) return outcome;
+      // Read again meanwhile: what is open is what the file holds.
+      if (applied !== was) return outcome;
       // Saved elsewhere meanwhile: that file has the setting, whatever happened to this one.
       if (outcome === "done" || current().file !== file) applySettings(next);
-      else store.update((s) => ({ ...s, raw: before }));
+      else store.update((s) => (s.raw === raw ? { ...s, raw: before } : s));
       return outcome;
     },
 

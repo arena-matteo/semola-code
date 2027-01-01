@@ -17,11 +17,11 @@ use semola_core::fsutil::atomic_write;
 use semola_core::ipc_error::{IpcError, IpcErrorCode};
 /// Moved to the core in m1-themes (user themes read JSON with comments too).
 pub use semola_core::jsonc::strip_jsonc;
-use semola_core::scope::{canonical, Scope};
+use semola_core::scope::{canonical, resolve_folder, Scope};
 use serde::Serialize;
 use serde_json::{Map, Value};
 use std::fs;
-use std::path::{Component, Path, PathBuf};
+use std::path::{Component, Path};
 
 /// Extension of workspace files.
 pub use semola_core::startup::WORKSPACE_EXTENSION;
@@ -196,21 +196,6 @@ fn invalid(path: &Path, why: impl Into<String>) -> IpcError {
     IpcError::new(IpcErrorCode::Io, why).with_path(path)
 }
 
-/// Joins a path written in a workspace file (relative to the file's folder, `/` or `\`) to that
-/// folder.
-fn resolve_folder(base: &Path, written: &str) -> PathBuf {
-    let normalized: PathBuf = if cfg!(windows) {
-        PathBuf::from(written.replace('/', "\\"))
-    } else {
-        PathBuf::from(written)
-    };
-    if normalized.is_absolute() {
-        normalized
-    } else {
-        base.join(normalized)
-    }
-}
-
 /// Parses a workspace file; every existing folder is returned canonical. Nothing is added to the
 /// scope here.
 pub fn parse_workspace(path: &Path, text: &str) -> Result<Workspace, IpcError> {
@@ -327,8 +312,22 @@ fn missing_folders(path: &Path) -> std::collections::HashMap<String, String> {
 /// file), written relative to the file's folder when possible, or a folder that the file
 /// already lists and that does not exist now (a disconnected drive), written as it was
 /// (owner decision, plan r2).
-pub fn write_workspace(scope: &Scope, path: &Path, json: &Value) -> Result<(), IpcError> {
+/// Returns the object as it can be read from the file now.
+pub fn write_workspace(scope: &Scope, path: &Path, json: &Value) -> Result<Value, IpcError> {
+    write_workspace_if(scope, path, json, || Ok(()))
+}
+
+/// As [`write_workspace`], if `check` agrees. It is asked first, as its reason comes before any about
+/// the folders, and again when only the write is left: the folders may be on a slow drive, and the
+/// file may change while they are looked for.
+pub fn write_workspace_if(
+    scope: &Scope,
+    path: &Path,
+    json: &Value,
+    check: impl Fn() -> Result<(), IpcError>,
+) -> Result<Value, IpcError> {
     let path = scope.check(path)?;
+    check()?;
     let missing = missing_folders(&path);
     let mut object: Map<String, Value> = json
         .as_object()
@@ -373,7 +372,9 @@ pub fn write_workspace(scope: &Scope, path: &Path, json: &Value) -> Result<(), I
     let mut text = serde_json::to_string_pretty(&Value::Object(object))
         .map_err(|e| IpcError::new(IpcErrorCode::Internal, e.to_string()))?;
     text.push('\n');
-    atomic_write(&path, text.as_bytes()).map_err(|e| IpcError::from_io(&e, &path))
+    check()?;
+    atomic_write(&path, text.as_bytes()).map_err(|e| IpcError::from_io(&e, &path))?;
+    serde_json::from_str(&text).map_err(|e| IpcError::new(IpcErrorCode::Internal, e.to_string()))
 }
 
 #[cfg(test)]
@@ -381,6 +382,7 @@ mod tests {
     use super::*;
     use semola_core::data_dir::test_support::TempDir;
     use serde_json::json;
+    use std::path::PathBuf;
 
     fn scope_with(tmp: &TempDir, roots: &[&str]) -> Scope {
         let data = tmp.path().join("data");
@@ -399,6 +401,37 @@ mod tests {
     fn touch(path: &Path) {
         fs::create_dir_all(path.parent().unwrap()).unwrap();
         fs::write(path, "x").unwrap();
+    }
+
+    #[test]
+    fn a_file_is_checked_first_and_when_only_the_write_is_left() {
+        let tmp = TempDir::new("ws-check");
+        let file = tmp.path().join("w.semola-workspace");
+        fs::write(&file, "{}").unwrap();
+        let file = canonical(&file).unwrap();
+        let scope = Scope::new(&tmp.path().join("data"));
+        scope.keep(&file);
+        let asked = std::cell::Cell::new(0);
+        let refuse_at = |time| {
+            asked.set(0);
+            let (asked, file) = (&asked, &file);
+            move || {
+                asked.set(asked.get() + 1);
+                match asked.get() == time {
+                    true => Err(invalid(file, "no")),
+                    false => Ok(()),
+                }
+            }
+        };
+        let plain = serde_json::json!({ "a": 1 });
+        let wrong = serde_json::json!({ "folders": [{ "path": "gone/gone" }] });
+        // Before its folders are looked for, and after.
+        for (json, time, no) in [(&wrong, 1, true), (&wrong, 2, false), (&plain, 2, true)] {
+            let error = write_workspace_if(&scope, &file, json, refuse_at(time)).unwrap_err();
+            assert_eq!(error.message == "no", no, "{error:?}");
+        }
+        assert_eq!(fs::read_to_string(&file).unwrap(), "{}");
+        assert_eq!(write_workspace(&scope, &file, &plain).unwrap(), plain);
     }
 
     #[test]
