@@ -269,6 +269,18 @@ class CheckSonarqubeTest(unittest.TestCase):
                 self.assertEqual(code, 1, out)
                 self.assertIn("typescript:S1 new", out)
 
+    def test_reads_again_after_one_answer_that_cannot_be_used(self) -> None:
+        cut = {"paging": {"total": 2}, "issues": []}  # the list changed from one page to the next
+        for name in ("issues/search", "hotspots/search", "measures/component"):
+            for bad in (TimeoutError("timed out"), cut, {}):
+                with self.subTest(name, bad=bad):
+                    self.issues = [issue("k1")]
+                    left = [bad]
+                    self.instead = {name: lambda query, name=name: left.pop() if left else self.usual(name, query)}
+                    code, out = self.run_check()
+                    self.assertEqual(code, 1, out)
+                    self.assertIn("1 open, 1 without a reason", out)
+
     def test_blocked_when_the_list_never_matches_the_analysis(self) -> None:
         for old in ([], [issue("k1", type="VULNERABILITY")]):
             with self.subTest(len(old)):

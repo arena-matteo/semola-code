@@ -189,13 +189,17 @@ def settled_findings(project: str, branch: str) -> list[Open]:
     for reading in range(READINGS):
         if reading:
             time.sleep(PAUSE)
-        found, count = open_findings(project, branch), counted(project, branch)
-        if Counter(o.kind for o in found) == count:
-            return found
-    raise Blocked(
-        f"the analysis of {branch} counted {count.total()} findings, the list has {len(found)}"
-        " or they are of other kinds: run the check again"
-    )
+        try:
+            found, count = open_findings(project, branch), counted(project, branch)
+            if Counter(o.kind for o in found) == count:
+                return found
+            problem = (
+                f"the analysis of {branch} counted {count.total()} findings, the list has {len(found)}"
+                " or they are of other kinds: run the check again"
+            )
+        except Blocked as error:  # also a list that changes from one page to the next
+            problem = str(error)
+    raise Blocked(problem)
 
 
 # ------------------------------------------------------------------------ reasons
