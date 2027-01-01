@@ -178,7 +178,7 @@ impl OpenProject {
         while self.is_current(opening) {
             let workspace = read()?;
             // Its drive may be slow: asked before anything is held.
-            let remembered = workspace.remembered(&scope.listed(Path::new(&workspace.path)));
+            let mut remembered = workspace.remembered(&scope.listed(Path::new(&workspace.path)));
             let _writing = one.lock().unwrap_or_else(|e| e.into_inner());
             let now = text()?;
             if now != before {
@@ -192,6 +192,14 @@ impl OpenProject {
             // Read again after an edit it is the same project, also for a Save As that is ending.
             if open.project.file.as_ref() != Some(&workspace.path) {
                 open.turn += 1;
+            } else {
+                // With a folder of the file that the user chose while it was read.
+                for folder in &open.project.folders {
+                    let listed = workspace.folders.iter().any(|f| f.path == *folder);
+                    if listed && !remembered.folders.contains(folder) {
+                        remembered.folders.push(folder.clone());
+                    }
+                }
             }
             scope.clear_roots();
             workspace.grant(scope);
@@ -1214,13 +1222,36 @@ mod tests {
         }
         assert_eq!(read().unwrap().unwrap().folders.len(), 2);
         assert!(start.launch(vec![]).2.error.is_none());
+        // Chosen while the file, which lists it, is read.
+        let three = r#"{"folders": [{"path": "x"}, {"path": "y"}, {"path": "z"}]}"#;
+        std::fs::write(&file, three).unwrap();
+        let (scope, open, z) = (&scope, &open, start.user.path().join("z"));
+        let canonical_file = canonical(&file).unwrap();
+        let chosen = std::cell::Cell::new(None);
+        let text = || {
+            if chosen.take().is_some() {
+                let folder = PathBuf::from(start.folder("z"));
+                open.choose_folder(data, scope, &folder);
+            }
+            Ok(std::fs::read_to_string(&file).unwrap())
+        };
+        let read = || {
+            let workspace = semola_workspace::parse_workspace(&canonical_file, three);
+            chosen.set(Some(()));
+            workspace
+        };
+        let opening = open.begin();
+        let opened = open.open_file(data, scope, opening, &canonical_file, read, text);
+        assert!(opened.unwrap().is_some() && z.is_dir());
+        assert!(start.launch(vec![]).2.error.is_none());
         // Without a file it joins the project.
         let (scope, open) = (Scope::new(data), OpenProject::default());
-        open.choose_folder(data, &scope, Path::new("/a"));
+        let a = start.folder("a");
+        open.choose_folder(data, &scope, Path::new(&a));
         let Remembered::Project(last) = start.remembered() else {
             panic!("nothing is remembered");
         };
-        assert_eq!((last.file, last.folders), (None, vec!["/a".to_string()]));
+        assert_eq!((last.file, last.folders), (None, vec![a]));
     }
 
     #[test]

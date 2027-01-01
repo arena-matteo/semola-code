@@ -109,8 +109,8 @@ export function createWorkspaceStore(
   let project = 0;
   /** How many times a file was applied: what was there before is not to be put back after it. */
   let applied = 0;
-  /** The files being read, which may not be what is open. */
-  const reading: string[] = [];
+  /** The last reading asked of the open file, until something is applied: it may hold an edit. */
+  let reading: { file: string } | null = null;
   const isOpen = () => current().file !== null || current().folders.length > 0;
 
   function fail(error: unknown): WorkspaceOutcome {
@@ -125,6 +125,7 @@ export function createWorkspaceStore(
   function apply(file: WorkspaceFile) {
     if (file.path !== current().file) project++;
     applied++;
+    reading = null;
     store.set({
       file: file.path,
       folders: file.folders,
@@ -140,6 +141,9 @@ export function createWorkspaceStore(
     return "failed";
   }
 
+  /** Rust may have read an edit of the open file that has not arrived here yet. */
+  const beingRead = () => reading !== null && reading.file === current().file;
+
   function serialize(includeMissing = true): Record<string, unknown> {
     const s = current();
     return {
@@ -154,8 +158,7 @@ export function createWorkspaceStore(
   async function saveTo(file: string, chosen = false): Promise<WorkspaceOutcome> {
     const before = current().file;
     const same = file === before;
-    // Rust may have read an edit that has not arrived here yet.
-    if (!chosen && reading.includes(file)) return changedOnDisk(file);
+    if (!chosen && beingRead()) return changedOnDisk(file);
     const saved = project;
     let written: string;
     try {
@@ -182,9 +185,9 @@ export function createWorkspaceStore(
     path: string,
     source: "dialog" | "reload" = "dialog",
   ): Promise<WorkspaceOutcome> {
-    const again = path === current().file;
-    const was = applied;
-    if (again) reading.push(path);
+    const mine = { file: path };
+    const from = project;
+    if (path === current().file) reading = mine;
     try {
       const opened = await io.openWorkspace(path, source);
       if (opened === null) return "cancelled";
@@ -193,8 +196,8 @@ export function createWorkspaceStore(
     } catch (e) {
       // Rust opens only the folders listed when the user chose the file (m1-page-limits).
       if (source !== "reload") return fail(e);
-      // A later reading succeeded: this was wrong with an earlier text.
-      if (applied !== was) return "cancelled";
+      // Another project is open, or the file was read again: this was wrong with an earlier text.
+      if (project !== from || reading !== mine) return "cancelled";
       const error =
         isIpcError(e) && e.code === "OutOfScope" && e.path
           ? t("workspace.error.newFolder", { path: e.path })
@@ -202,7 +205,7 @@ export function createWorkspaceStore(
       store.update((s) => ({ ...s, error }));
       return "failed";
     } finally {
-      if (again) reading.splice(reading.indexOf(path), 1);
+      if (reading === mine) reading = null;
     }
   }
 
@@ -242,6 +245,8 @@ export function createWorkspaceStore(
     dismissError: () => store.update((s) => ({ ...s, error: null })),
 
     async addFolder() {
+      // What is read takes the place of what is open, this folder too.
+      if (beingRead()) return changedOnDisk(current().file!);
       let path: string | null;
       try {
         path = await io.pickFolder(t("workspace.dialog.addFolder"));
@@ -249,6 +254,7 @@ export function createWorkspaceStore(
         return fail(e);
       }
       if (path === null) return "cancelled";
+      if (beingRead()) return changedOnDisk(current().file!);
       const known = current().folders.find((f) => samePath(f.path, path));
       if (known?.exists) return "exists";
       if (known) {
@@ -272,6 +278,7 @@ export function createWorkspaceStore(
 
     async removeFolder(path) {
       if (!current().folders.some((f) => samePath(f.path, path))) return "cancelled";
+      if (beingRead()) return changedOnDisk(current().file!);
       const from = project;
       try {
         await io.removeRoot(path);

@@ -189,17 +189,39 @@ describe("workspace store", () => {
     // The values these were given may be of before the edit: refused, not kept waiting.
     await expect(ws.updateSetting("a", 1)).resolves.toBe("failed");
     await expect(ws.addFolder()).resolves.toBe("failed");
+    await expect(ws.removeFolder("/lib")).resolves.toBe("failed");
     await expect(ws.save()).resolves.toBe("failed");
     expect(ws.state().error).toContain(file.path);
-    expect(names()).not.toContain("saveWorkspace");
+    for (const name of ["saveWorkspace", "pickFolder", "removeRoot"]) {
+      expect(names()).not.toContain(name);
+    }
     read();
     await again;
     expect(ws.state()).toMatchObject({ error: null, folders: file.folders, raw: file.raw });
     await expect(ws.updateSetting("a", 1)).resolves.toBe("done");
-    // Another project is not held by a file that does not answer.
+    // Nor while the folder dialog is open.
+    const pick = io.pickFolder;
+    io.pickFolder = (title) => {
+      void ws.reloadIfOpen(file.path);
+      return pick(title);
+    };
+    await expect(ws.addFolder()).resolves.toBe("failed");
+    expect(ws.state().folders).toEqual(file.folders);
+    io.pickFolder = pick;
+    // A reading that does not answer holds nothing once a later one did, or the file was opened
+    // again, nor another project.
+    const hangs = io.openWorkspace;
+    const answers = () => Promise.resolve(file);
+    io.openWorkspace = answers;
+    await ws.reloadIfOpen(file.path);
+    await expect(ws.save()).resolves.toBe("done");
+    io.openWorkspace = hangs;
     void ws.reloadIfOpen(file.path);
     await ws.close();
     await expect(ws.addFolder()).resolves.toBe("done");
+    io.openWorkspace = answers;
+    await ws.openPath(file.path);
+    await expect(ws.save()).resolves.toBe("done");
   });
 
   it("the failure of an earlier reading is not said after a later one succeeded", async () => {
@@ -215,6 +237,28 @@ describe("workspace store", () => {
     fail();
     await first;
     expect(ws.state().error).toBeNull();
+    // Nor in the project opened meanwhile, nor in the place of a later reason.
+    io.openWorkspace = () =>
+      new Promise((_, reject) => (fail = () => reject({ code: "Io", message: "old" })));
+    const older = ws.reloadIfOpen(file.path);
+    const failOlder = fail;
+    const newer = ws.reloadIfOpen(file.path);
+    io.openWorkspace = () => Promise.reject({ code: "Io", message: "new" });
+    await ws.reloadIfOpen(file.path);
+    const shown = ws.state().error;
+    failOlder();
+    fail();
+    await Promise.all([older, newer]);
+    expect(ws.state().error).toBe(shown);
+    io.openWorkspace = () =>
+      new Promise((_, reject) => (fail = () => reject({ code: "Io", message: "x" })));
+    const left = ws.reloadIfOpen(file.path);
+    await ws.close();
+    fail();
+    await left;
+    expect(ws.state().error).toBeNull();
+    io.openWorkspace = () => Promise.resolve(file);
+    await ws.openPath(file.path);
     // One that failed does not stop the saves: Rust knows what the file holds.
     io.openWorkspace = () => Promise.reject({ code: "Io", message: "x" });
     await ws.reloadIfOpen(file.path);
