@@ -17,7 +17,7 @@ use semola_core::fsutil::atomic_write;
 use semola_core::ipc_error::{IpcError, IpcErrorCode};
 /// Moved to the core in m1-themes (user themes read JSON with comments too).
 pub use semola_core::jsonc::strip_jsonc;
-use semola_core::scope::{canonical, place_of, resolve_folder, Scope};
+use semola_core::scope::{canonical, resolve_folder, Scope};
 use serde::Serialize;
 use serde_json::{Map, Value};
 use std::fs;
@@ -217,7 +217,7 @@ pub fn parse_workspace(path: &Path, text: &str) -> Result<Workspace, IpcError> {
             let joined = resolve_folder(base, written);
             let (resolved, exists) = match fs::canonicalize(&joined) {
                 Ok(c) if c.is_dir() => (c, true),
-                _ => (place_of(&joined), false),
+                _ => (joined, false),
             };
             folders.push(WorkspaceFolder {
                 path: resolved.display().to_string(),
@@ -300,7 +300,7 @@ fn missing_folders(path: &Path) -> std::collections::HashMap<String, String> {
         if let Some(written) = item.get("path").and_then(Value::as_str) {
             let joined = resolve_folder(base, written);
             if !fs::canonicalize(&joined).is_ok_and(|c| c.is_dir()) {
-                missing.insert(place_of(&joined).display().to_string(), written.to_string());
+                missing.insert(joined.display().to_string(), written.to_string());
             }
         }
     }
@@ -331,7 +331,7 @@ pub fn write_workspace(scope: &Scope, path: &Path, json: &Value) -> Result<(), I
                 .and_then(Value::as_str)
                 .ok_or_else(|| IpcError::new(IpcErrorCode::InvalidName, "a folder has no path"))?;
             let joined = resolve_folder(&base, written);
-            if let Some(original) = missing.get(&place_of(&joined).display().to_string()) {
+            if let Some(original) = missing.get(&joined.display().to_string()) {
                 if !fs::canonicalize(&joined).is_ok_and(|c| c.is_dir()) {
                     let original = Value::String(original.clone());
                     if let Some(entry) = item.as_object_mut() {

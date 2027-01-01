@@ -41,6 +41,8 @@ void (async () => {
   const add = (tag, fields) =>
     document.body.appendChild(Object.assign(document.createElement(tag), fields));
 
+  // Not in the same turn as this script: Windows lets a script of the host use eval while it starts.
+  await wait(100);
   await throws("eval", () => (0, eval)("1"));
   if (window.trustedTypes) {
     await throws("html", () => (document.createElement("div").innerHTML = "<b>x</b>"));

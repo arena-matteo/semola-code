@@ -5,6 +5,7 @@ import { t } from "../../lib/i18n";
 import { isInside } from "../../lib/explorer/tree";
 import { createExplorerCreation } from "../../lib/explorer/create";
 import { explorerCommands } from "../../lib/explorer/commands";
+import type { WorkspaceOutcome } from "../../lib/workspace/workspace";
 import { workspaceCommands } from "../../lib/workspace/commands";
 import type { Handlers, WorkbenchContext } from "./context";
 
@@ -56,22 +57,28 @@ export function createExplorerActions(ctx: WorkbenchContext, showExplorer: () =>
     await listing;
   }
 
+  /** The Explorer shows why, and may not be on the screen. */
+  function told(outcome: WorkspaceOutcome) {
+    const { error } = workspace.state();
+    if (outcome === "failed" && error) ctx.say(error, true);
+  }
+
   async function explorerCommand(id: ExplorerAction, path?: string) {
     switch (id) {
       case "openFolder":
-        await workspace.openFolder();
+        told(await workspace.openFolder());
         break;
       case "closeAndOpenFolder":
-        await workspace.closeAndOpenFolder();
+        told(await workspace.closeAndOpenFolder());
         break;
       case "addFolder":
-        await workspace.addFolder();
+        told(await workspace.addFolder());
         break;
       case "openWorkspace":
-        await workspace.open();
+        told(await workspace.open());
         break;
       case "saveWorkspaceAs":
-        await workspace.saveAs();
+        told(await workspace.saveAs());
         break;
       case "refresh":
         await refresh(path);
@@ -81,7 +88,7 @@ export function createExplorerActions(ctx: WorkbenchContext, showExplorer: () =>
         break;
       case "removeFolder": {
         const root = path ?? selectedRoot();
-        if (root) await workspace.removeFolder(root);
+        if (root) told(await workspace.removeFolder(root));
         else ctx.say(t("message.removeFolderSelect"), true);
         break;
       }

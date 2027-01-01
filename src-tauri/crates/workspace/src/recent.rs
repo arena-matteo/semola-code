@@ -83,11 +83,12 @@ impl Workspace {
     }
 
     /// Refuses a file that lists a folder the user did not choose with it, nor saved in it since
-    /// (m1-page-limits): it was written in the file after the choice. One that does not exist is
-    /// refused too, or it would open when it appears.
+    /// (m1-page-limits): it was written in the file after the choice. One that does not exist opens
+    /// nothing: it is only shown, and asked about when it is there.
     pub fn check_listed(&self, scope: &Scope) -> Result<(), IpcError> {
         let known = scope.listed(Path::new(&self.path));
-        match self.folders.iter().find(|f| !is_known(&known, f)) {
+        let mut there = self.folders.iter().filter(|f| f.exists);
+        match there.find(|f| !is_known(&known, Path::new(&f.path))) {
             None => Ok(()),
             Some(folder) => Err(IpcError::new(
                 IpcErrorCode::OutOfScope,
@@ -96,16 +97,51 @@ impl Workspace {
             .with_path(Path::new(&folder.path))),
         }
     }
+
+    /// What to remember of it, once its folders that exist were checked: with them, the missing ones
+    /// that are `known` as the user's.
+    pub fn remembered(&self, known: &[PathBuf]) -> Project {
+        let there = self.folders.iter().filter(|f| f.exists);
+        let there: Vec<_> = there.map(|f| PathBuf::from(&f.path)).collect();
+        let known = [known, &there].concat();
+        let folders = self.folders.iter().map(|f| PathBuf::from(&f.path));
+        Project {
+            file: Some(self.path.clone()),
+            folders: of_the_user(folders, &known),
+        }
+    }
 }
 
-/// Whether the folder is one of these, which may have been missing until now.
-fn is_known(known: &[PathBuf], folder: &crate::WorkspaceFolder) -> bool {
-    let place = Path::new(&folder.path);
+/// Of the folders a file lists, those that are `known` as the user's. A missing one that is not
+/// recognised may be one of theirs written in another way (a link, other letters), and its drive is
+/// needed to tell: then all of theirs that are away stay. Nothing opens by that, and each one is
+/// asked about again when it is there.
+pub fn of_the_user(folders: impl Iterator<Item = PathBuf>, known: &[PathBuf]) -> Vec<String> {
+    let (mut kept, mut unsure) = (Vec::new(), false);
+    for folder in folders {
+        let there = fs::canonicalize(&folder);
+        unsure |= there.is_err() && !known.contains(&folder);
+        let place = there.unwrap_or(folder);
+        if is_known(known, &place) && !kept.contains(&place) {
+            kept.push(place);
+        }
+    }
+    if unsure {
+        for folder in known {
+            if fs::canonicalize(folder).is_err() && !kept.contains(folder) {
+                kept.push(folder.clone());
+            }
+        }
+    }
+    kept.iter().map(|f| f.display().to_string()).collect()
+}
+
+/// Whether the place is one of these, which may have been missing until now.
+fn is_known(known: &[PathBuf], place: &Path) -> bool {
     known.iter().any(|k| k == place)
-        || folder.exists
-            && known
-                .iter()
-                .any(|k| same_place(&k.display().to_string()).is_ok_and(|k| k == place))
+        || known
+            .iter()
+            .any(|k| same_place(&k.display().to_string()).is_ok_and(|k| k == place))
 }
 
 #[derive(Serialize, Deserialize)]
@@ -252,21 +288,9 @@ pub fn find_project(project: &Project, ids: &FolderIds) -> Result<Reopened, IpcE
                 return Err(elsewhere(place));
             }
         }
-        // A missing folder that was not there is shown, and not remembered as the user's. It may also
-        // be one of theirs written in another way (a link, other letters): those stay remembered.
-        let mut now = Project::of_workspace(&workspace);
-        let listed = now.folders.len();
-        let there = |f: &String| workspace.folders.iter().any(|w| w.exists && w.path == *f);
-        now.folders
-            .retain(|f| project.folders.contains(f) || there(f));
-        if now.folders.len() < listed {
-            let gone = project.folders.iter().filter(|f| same_place(f).is_err());
-            for folder in gone {
-                if !now.folders.contains(folder) {
-                    now.folders.push(folder.clone());
-                }
-            }
-        }
+        // A missing folder that was not there is shown, and not remembered as the user's.
+        let known: Vec<_> = project.folders.iter().map(PathBuf::from).collect();
+        let now = workspace.remembered(&known);
         return Ok(Reopened {
             project: now,
             workspace: Some(workspace),

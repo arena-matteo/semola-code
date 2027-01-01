@@ -3,11 +3,12 @@
 
 use super::app::StartupWorkspace;
 use semola_core::ipc_error::{IpcError, IpcErrorCode};
-use semola_core::scope::{canonical, place_of, Scope};
+use semola_core::scope::{canonical, Scope};
 use semola_core::startup::StartupPaths;
 use semola_core::{logging, Session};
 use semola_workspace::recent::{
-    find_project, project_written, read_ids, read_recent, write_recent, Project, Remembered,
+    find_project, of_the_user, project_written, read_ids, read_recent, write_recent, Project,
+    Remembered,
 };
 use semola_workspace::renamed::{find_renamed, folder_id, FolderIds, RenamedFolder};
 use semola_workspace::Workspace;
@@ -116,11 +117,10 @@ impl OpenProject {
             if open.project.file.as_ref() != Some(&workspace.path) {
                 open.turn += 1;
             }
+            let now = workspace.remembered(&scope.listed(Path::new(&workspace.path)));
             scope.clear_roots();
             workspace.grant(scope);
-            Self::apply(open, data_dir, |project| {
-                *project = Project::of_workspace(&workspace)
-            });
+            Self::apply(open, data_dir, |project| *project = now);
             return Ok(Some(workspace));
         }
         Ok(None)
@@ -379,11 +379,9 @@ fn written_with(
     before: &[PathBuf],
 ) -> (Project, Vec<PathBuf>) {
     let mut saved = project_written(file, json);
-    let places = saved.folders.iter().map(|f| place_of(Path::new(f)));
-    let listed: Vec<_> = places
-        .filter(|f| roots.contains(f) || before.contains(f))
-        .collect();
-    saved.folders = listed.iter().map(|f| f.display().to_string()).collect();
+    let folders = saved.folders.iter().map(PathBuf::from);
+    saved.folders = of_the_user(folders, &[roots, before].concat());
+    let listed = saved.folders.iter().map(PathBuf::from).collect();
     (saved, listed)
 }
 
@@ -915,16 +913,20 @@ mod tests {
             assert!(error.path.unwrap().ends_with(name));
             assert_eq!((scope.roots(), start.remembered()), (roots, before));
         };
-        // Written in the file afterwards: there, missing, or the parent of all.
-        for name in ["b", "later", ".."] {
+        // Written in the file afterwards: a folder, or the parent of all.
+        for name in ["b", ".."] {
             write(&["a", name]);
-            let shown = std::fs::canonicalize(start.user.path().join(name));
-            refused(
-                shown
-                    .map_or(name.into(), |p| p.display().to_string())
-                    .as_str(),
-            );
+            let shown = canonical(&start.user.path().join(name)).unwrap();
+            refused(&shown.display().to_string());
         }
+        // One that is not there is shown and not remembered; once there, it is refused.
+        write(&["a", "gone", "later"]);
+        let remembered = start.remembered();
+        assert_eq!(read().unwrap().unwrap().folders.len(), 3);
+        assert_eq!(start.remembered(), remembered);
+        let later = start.folder("later");
+        refused("later");
+        std::fs::remove_dir(&later).unwrap();
         // Without one, in another order, and with the missing one that came back.
         write(&["gone", "a"]);
         assert!(read().unwrap().is_some());
@@ -971,57 +973,59 @@ mod tests {
         assert_eq!(scope.roots(), [PathBuf::from(&c)]);
     }
 
-    #[test]
-    fn a_folder_beside_the_file_that_goes_away_and_comes_back_is_still_the_users() {
-        let start = Start::new("reopen-sibling");
+    /// A folder goes away and comes back, with a reload, a save and two starts without it, for each
+    /// way to write it in the file.
+    fn goes_away_and_comes_back(start: &Start, written: &str, x: &str) {
         let data = start.data.path();
-        let (w, x) = (start.folder("w"), start.folder("x"));
+        let w = start.folder("w");
         let file = Path::new(&w).join("p.semola-workspace");
-        let text = r#"{"folders": [{"path": "."}, {"path": "../x"}]}"#;
-        std::fs::write(&file, text).unwrap();
+        let text = json!({ "folders": [{ "path": "." }, { "path": written }] }).to_string();
+        std::fs::write(&file, &text).unwrap();
         let (scope, open, _) = start.launch(vec![file.clone()]);
         let remembered = start.remembered();
-        std::fs::remove_dir(&x).unwrap();
-        // Settings written by hand meanwhile, a save, and a start without it.
-        std::fs::write(&file, text.replace("]}", r#"], "settings": {}}"#)).unwrap();
-        let read = |scope: &Scope, open: &OpenProject| {
-            open_workspace_file(data, scope, open, open.begin(), &file).unwrap()
+        let cycle = |scope: &Scope, open: &OpenProject| {
+            let read = open_workspace_file(data, scope, open, open.begin(), &file).unwrap();
+            let shown = read.unwrap().folders;
+            assert!(!shown[1].exists, "{written}");
+            let list = json!({ "folders": [{ "path": w }, { "path": shown[1].path }] });
+            save_workspace_file(data, scope, open, open.turn(), &file, &list).unwrap();
+            let on_disk = std::fs::read_to_string(&file).unwrap();
+            assert!(on_disk.contains(&json!(written).to_string()), "{on_disk}");
+            assert_eq!(start.remembered(), remembered, "{written}");
         };
-        let shown = read(&scope, &open).unwrap();
-        assert_eq!(
-            (shown.folders[1].path.as_str(), shown.folders[1].exists),
-            (x.as_str(), false)
-        );
-        let list = json!({ "folders": [{ "path": w }, { "path": x }] });
-        save_workspace_file(data, &scope, &open, open.turn(), &file, &list).unwrap();
-        assert!(std::fs::read_to_string(&file).unwrap().contains("\"../x\""));
-        assert_eq!(start.remembered(), remembered);
-        let (scope, open, shown) = start.launch(vec![]);
-        assert!(shown.error.is_none());
-        assert_eq!(start.remembered(), remembered);
-        start.folder("x");
-        assert!(read(&scope, &open).unwrap().folders[1].exists);
-        assert_eq!(start.launch(vec![]).0.roots().len(), 2);
+        std::fs::remove_dir(x).unwrap();
+        cycle(&scope, &open);
+        for _ in 0..2 {
+            let (scope, open, shown) = start.launch(vec![]);
+            assert!(shown.error.is_none());
+            cycle(&scope, &open);
+        }
+        let (scope, open, _) = start.launch(vec![]);
+        std::fs::create_dir(x).unwrap();
+        for (scope, open) in [(&scope, &open), (&start.launch(vec![]).0, &open)] {
+            let read = open_workspace_file(data, scope, open, open.begin(), &file).unwrap();
+            assert!(read.unwrap().folders[1].exists, "{written}");
+            assert_eq!(scope.roots(), [PathBuf::from(&w), PathBuf::from(x)]);
+        }
+        assert!(start.launch(vec![]).2.error.is_none());
     }
 
-    #[cfg(unix)]
     #[test]
-    fn a_folder_written_through_a_link_is_not_forgotten_while_it_is_away() {
-        let start = Start::new("reopen-link");
-        let data = start.data.path();
-        let (a, x) = (start.folder("a"), start.folder("x"));
-        let file = start.user.path().join("p.semola-workspace");
-        std::os::unix::fs::symlink(&x, start.user.path().join("link")).unwrap();
-        std::fs::write(&file, r#"{"folders": [{"path": "a"}, {"path": "link"}]}"#).unwrap();
-        let (scope, open, _) = start.launch(vec![file.clone()]);
-        std::fs::remove_dir(&x).unwrap();
-        let read = open_workspace_file(data, &scope, &open, open.begin(), &file).unwrap();
-        assert!(!read.unwrap().folders[1].exists);
-        start.launch(vec![]);
-        start.folder("x");
-        let (scope, _, shown) = start.launch(vec![]);
-        assert!(shown.error.is_none());
-        assert_eq!(scope.roots(), [PathBuf::from(&a), PathBuf::from(&x)]);
+    fn a_folder_that_goes_away_and_comes_back_is_still_the_users() {
+        let start = Start::new("reopen-away");
+        let x = start.folder("x");
+        for written in ["../x", "./../w/../x", x.as_str()] {
+            goes_away_and_comes_back(&start, written, &x);
+        }
+        // Where the disk takes other letters for the same folder (macOS, Windows).
+        if start.user.path().join("X").exists() {
+            goes_away_and_comes_back(&start, "../X", &x);
+        }
+        #[cfg(unix)]
+        {
+            std::os::unix::fs::symlink(&x, start.user.path().join("link")).unwrap();
+            goes_away_and_comes_back(&start, "../link", &x);
+        }
     }
 
     #[test]
@@ -1035,6 +1039,7 @@ mod tests {
         ] });
         // `b` may have left the open folders since: what counts is that it was there.
         let roots = [a.clone(), b.clone()];
+        // The missing one is written in another way: it is kept under the name it is known by.
         let (saved, listed) = written_with(&file, &json, &roots, std::slice::from_ref(&gone));
         assert_eq!(listed, [a.clone(), b, gone]);
         assert_eq!(saved.file, Some(file.display().to_string()));

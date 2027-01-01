@@ -179,6 +179,47 @@ describe("workspace store", () => {
     expect(ws.state().error).toContain("Apri workspace…");
   });
 
+  it("a save waits for the file that is being read again", async () => {
+    const { io, names } = fakeIpc();
+    const ws = createWorkspaceStore({ ipc: io });
+    await ws.openPath(file.path);
+    let refuse: () => void = () => {};
+    const slow = () =>
+      (io.openWorkspace = () =>
+        new Promise((_, reject) => {
+          refuse = () => reject({ code: "OutOfScope", message: "no", path: "/w/b" });
+        }));
+    slow();
+    const first = ws.reloadIfOpen(file.path);
+    const acts = [ws.addFolder(), ws.updateSetting("a", 1), ws.save(), ws.removeFolder("/lib")];
+    refuse();
+    await first;
+    expect(await Promise.all(acts)).toEqual(["failed", "failed", "failed", "failed"]);
+    // Edited while the dialog is open.
+    io.openWorkspace = () => Promise.resolve(file);
+    await ws.openPath(file.path);
+    io.pickFolder = async () => {
+      slow();
+      const again = ws.reloadIfOpen(file.path);
+      refuse();
+      await again;
+      return "/w/new";
+    };
+    await expect(ws.addFolder()).resolves.toBe("failed");
+    expect(ws.state().folders).toEqual(file.folders);
+    expect(names()).not.toContain("saveWorkspace");
+    expect(names()).not.toContain("removeRoot");
+  });
+
+  it("a missing folder chosen with Add Folder is saved, so it is the user's", async () => {
+    const { io, calls } = fakeIpc({ pickFolder: () => Promise.resolve("/gone") });
+    const ws = createWorkspaceStore({ ipc: io });
+    await ws.openPath(file.path);
+    await expect(ws.addFolder()).resolves.toBe("done");
+    expect(calls.at(-1)![0]).toBe("saveWorkspace");
+    expect(ws.state().folders.at(-1)).toMatchObject({ path: "/gone", exists: true });
+  });
+
   it("nothing is saved over a file written by hand that could not be read", async () => {
     const { io, names } = fakeIpc();
     const ws = createWorkspaceStore({ ipc: io });

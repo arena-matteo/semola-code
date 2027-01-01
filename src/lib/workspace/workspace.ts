@@ -109,6 +109,8 @@ export function createWorkspaceStore(
   let project = 0;
   /** The open file as the user wrote it was refused, until it is read or written again. */
   let refused: { file: string; error: string } | null = null;
+  /** The open file is being read again after an edit: what is open may be old. */
+  let reading: Promise<unknown> | null = null;
   const isOpen = () => current().file !== null || current().folders.length > 0;
 
   function fail(error: unknown): WorkspaceOutcome {
@@ -143,6 +145,10 @@ export function createWorkspaceStore(
     return true;
   }
 
+  async function settled() {
+    while (reading) await reading;
+  }
+
   function serialize(includeMissing = true): Record<string, unknown> {
     const s = current();
     return {
@@ -153,9 +159,12 @@ export function createWorkspaceStore(
     };
   }
 
-  async function saveTo(file: string): Promise<WorkspaceOutcome> {
+  /** `chosen`: in the dialog, where the user confirms to replace a file. */
+  async function saveTo(file: string, chosen = false): Promise<WorkspaceOutcome> {
     const before = current().file;
     const same = file === before;
+    if (!chosen && unread()) return "failed";
+    const replaced = refused;
     const saved = project;
     let written: string;
     try {
@@ -163,7 +172,7 @@ export function createWorkspaceStore(
     } catch (e) {
       return fail(e);
     }
-    if (refused?.file === file) refused = null;
+    if (refused === replaced && refused?.file === file) refused = null;
     // Meanwhile another project was opened, or this one was saved elsewhere: the file is written,
     // and is not the open one.
     if (project !== saved || current().file !== before) return "done";
@@ -236,6 +245,7 @@ export function createWorkspaceStore(
     dismissError: () => store.update((s) => ({ ...s, error: null })),
 
     async addFolder() {
+      if (reading) await settled();
       if (unread()) return "failed";
       let path: string | null;
       try {
@@ -244,6 +254,9 @@ export function createWorkspaceStore(
         return fail(e);
       }
       if (path === null) return "cancelled";
+      // The file may have been edited while the dialog was open.
+      if (reading) await settled();
+      if (unread()) return "failed";
       const known = current().folders.find((f) => samePath(f.path, path));
       if (known?.exists) return "exists";
       if (known) {
@@ -253,7 +266,9 @@ export function createWorkspaceStore(
           folders: s.folders.map((f) => (f === known ? { ...f, exists: true } : f)),
           error: null,
         }));
-        return "done";
+        // Saved also when the file lists it already: so Rust knows that the user chose it.
+        const file = current().file;
+        return file ? saveTo(file) : "done";
       }
       if (!isOpen()) project++;
       store.update((s) => ({
@@ -266,6 +281,7 @@ export function createWorkspaceStore(
     },
 
     async removeFolder(path) {
+      if (reading) await settled();
       if (unread()) return "failed";
       if (!current().folders.some((f) => samePath(f.path, path))) return "cancelled";
       const from = project;
@@ -333,16 +349,18 @@ export function createWorkspaceStore(
       } catch (e) {
         return fail(e);
       }
-      return path === null ? "cancelled" : saveTo(path);
+      return path === null ? "cancelled" : saveTo(path, true);
     },
 
     async save() {
+      if (reading) await settled();
       if (unread()) return "failed";
       const file = current().file;
       return file ? saveTo(file) : "cancelled";
     },
 
     async updateSetting(key, value) {
+      if (reading) await settled();
       if (unread()) return "failed";
       const file = current().file;
       if (!file) return "cancelled";
@@ -379,7 +397,10 @@ export function createWorkspaceStore(
     async reloadIfOpen(path) {
       const file = current().file;
       if (!file || !samePath(file, path)) return false;
-      await openPath(file, "reload");
+      const read = openPath(file, "reload");
+      reading = read;
+      await read;
+      if (reading === read) reading = null;
       return true;
     },
 

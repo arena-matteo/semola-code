@@ -30,12 +30,21 @@ fn refused(what: &str) {
     );
 }
 
+/// What WebView2 is started with. It sends the request of a navigation before it asks whether to
+/// refuse it, so a refused address would still be reached, with what it says: here no name and no
+/// address leads anywhere, except the ones of this computer that serve the app. The first option is
+/// the one wry gives when there are no others. The same in every build: two that share the data of
+/// the webview must agree.
+const WEBVIEW2_ARGS: &str = "--disable-features=msWebOOUI,msPdfOOUI,msSmartScreenProtection \
+    --host-resolver-rules=\"MAP * ~NOTFOUND , EXCLUDE localhost , EXCLUDE *.localhost\"";
+
 /// Keeps the window of `builder` on the app.
 pub fn keep_on_app<'a, R: Runtime, M: Manager<R>>(
     builder: WebviewWindowBuilder<'a, R, M>,
     dev_server: Option<Url>,
 ) -> WebviewWindowBuilder<'a, R, M> {
     builder
+        .additional_browser_args(WEBVIEW2_ARGS)
         .on_navigation(move |url| {
             let allowed = is_app_page(url, cfg!(windows), dev_server.as_ref());
             if !allowed {
@@ -70,8 +79,11 @@ pub fn try_the_doors<'a, R: Runtime, M: Manager<R>>(
         return builder;
     };
     let script = include_str!("page_probe.js").replace("__SERVER__", &local_server(port));
+    // Windows says it again for the frame that is refused.
+    let tried = std::sync::atomic::AtomicBool::new(false);
     builder.on_page_load(move |window, payload| {
-        if payload.event() == tauri::webview::PageLoadEvent::Finished {
+        let finished = payload.event() == tauri::webview::PageLoadEvent::Finished;
+        if finished && !tried.swap(true, std::sync::atomic::Ordering::SeqCst) {
             let _ = window.eval(&script);
         }
     })

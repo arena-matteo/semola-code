@@ -66,8 +66,16 @@ export function createFileActions(ctx: WorkbenchContext, saveFormat?: SaveFormat
       (ctx.settings() ?? activeSettingsStore())?.load().catch(() => undefined);
     }
     // So does a hand edit of the open workspace file (m1-explorer-multiroot).
-    if (outcome === "saved" && isWorkspaceFile(path)) void ctx.workspace.reloadIfOpen(path);
+    if (outcome === "saved" && isWorkspaceFile(path)) void readAgain(path);
     ctx.editor()?.focus();
+  }
+
+  /** The Explorer shows why it is refused, and may not be on the screen. */
+  async function readAgain(path: string) {
+    const { workspace } = ctx;
+    if (!(await workspace.reloadIfOpen(path))) return;
+    const { error } = workspace.state();
+    if (error) ctx.say(error, true);
   }
 
   return { openSettingsFile, newUntitledFile, openFile, canSave, saveFile };

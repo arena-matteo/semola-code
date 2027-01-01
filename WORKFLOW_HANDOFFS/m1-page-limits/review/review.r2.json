@@ -1,0 +1,228 @@
+{
+  "record_version": "1.1",
+  "task_id": "m1-page-limits",
+  "round": 2,
+  "created_at": "2027-01-01T18:08:04Z",
+  "plan": {
+    "path": "WORKFLOW_HANDOFFS/m1-page-limits/plan.r1.approved.json",
+    "from_revision": 1
+  },
+  "reviewer": {
+    "kind": "tool",
+    "name": "/code-review high with the round files as explicit targets (Claude Code skill, forked context apart from the session that wrote the work)"
+  },
+  "compared": "The files listed, whole, the corrections of the round before and the whole difference from env/dev (fe75d56), against plan r1 and THINK.md",
+  "limits": [
+    "The app was not run by the reviewer.",
+    "WebView2 and WebKitGTK were judged from what is known of them; F16 was found by the CI on Windows, not by the reviewer."
+  ],
+  "files": [
+    {
+      "path": "CHANGELOG.md",
+      "sha256": "f00ea4b8dc9e0e0a6df2233042a0b00b7a4a4d7b44dc03df6637c66e1937b919"
+    },
+    {
+      "path": "README.md",
+      "sha256": "ab8a4c2a5a8b4f0a62b61ff0c79ed7e2a383e5c2f409178b25eb37fb37733f35"
+    },
+    {
+      "path": "SECURITY.md",
+      "sha256": "5c59094d5b151d9116e11341eced0d6ca7b528546121ea1281342223b004d854"
+    },
+    {
+      "path": "docs/ARCHITECTURE.md",
+      "sha256": "6089d15566445e65854debd464929506919791ff7d79d006e8675b336a246671"
+    },
+    {
+      "path": "eslint.config.js",
+      "sha256": "1e3b24755aa51c5248ac95f8ded57470988bc4e9d2baf47305199802b25107b5"
+    },
+    {
+      "path": "scripts/e2e/page_limits.py",
+      "sha256": "bee942b6b0009b957d93da84fad5ab758815401df82917bf8935d64906817d26"
+    },
+    {
+      "path": "scripts/e2e/test_page_limits.py",
+      "sha256": "6818ea7e68a3bf9104c5b59336ae222742987a9523e298dbb307303b7b5da93f"
+    },
+    {
+      "path": "src-tauri/crates/core/src/scope.rs",
+      "sha256": "bc372721cbf0cabd581cfddff55c92069c605ea1e393e6e95db1c93e6147be8f"
+    },
+    {
+      "path": "src-tauri/crates/dialogs/src/lib.rs",
+      "sha256": "e3ede852c0b6d121ec8e059482c564aa3a99899a12a02d986f443455325c8fe1"
+    },
+    {
+      "path": "src-tauri/crates/workspace/src/lib.rs",
+      "sha256": "8e53181cf28052168f9443295a350fe4297cda41f0229b4f36b0652c491ca129"
+    },
+    {
+      "path": "src-tauri/crates/workspace/src/recent.rs",
+      "sha256": "54d63a95965e975113ffa50e6dc19df90c1cde808f9f9f27a5168ce4dee2e966"
+    },
+    {
+      "path": "src-tauri/src/gateway/page_probe.js",
+      "sha256": "116743830781c5f53eb380c47350c09b975c393da9a57371ff62dca6a9785bd5"
+    },
+    {
+      "path": "src-tauri/src/gateway/project.rs",
+      "sha256": "aeebe384eee71d8b73c0657fc298a45fafba0019c4a89d5709dd1968d898bfda"
+    },
+    {
+      "path": "src/lib/workspace/workspace.test.ts",
+      "sha256": "f43de563b3e82309efc03be2864cf150628de7178a9fce555f674804f8d3b8a8"
+    },
+    {
+      "path": "src/lib/workspace/workspace.ts",
+      "sha256": "fb5384cfd72c6d8030b9ac37a13853a4a5b390098c89fb79aadc2c7fa012185d"
+    }
+  ],
+  "excluded": [],
+  "findings": [
+    {
+      "id": "F1",
+      "severity": "important",
+      "origin": "pre-existing",
+      "status": "fixed",
+      "path": "src-tauri/crates/dialogs/src/lib.rs",
+      "summary": "Save Workspace As over an existing file lets that file open every folder it listed before, although the user only chose where to write.",
+      "check": "scope.rs a_file_chosen_to_be_written_opens_nothing_of_what_it_listed; dialogs dialog_a_workspace_file_to_write_opens_none_of_its_folders"
+    },
+    {
+      "id": "F2",
+      "severity": "important",
+      "origin": "pre-existing",
+      "status": "fixed",
+      "path": "src-tauri/crates/workspace/src/recent.rs",
+      "summary": "A folder that is missing now is taken for a new one when the file writes it as ../x, through a link or in another form, and is dropped from the remembered project.",
+      "check": "gateway/project.rs a_folder_that_goes_away_and_comes_back_is_still_the_users"
+    },
+    {
+      "id": "F3",
+      "severity": "important",
+      "origin": "pre-existing",
+      "status": "fixed",
+      "path": "src/lib/workspace/workspace.ts",
+      "summary": "After a refused reload, the next Add Folder, Remove Folder or workspace setting deletes what the user wrote by hand in the workspace file.",
+      "check": "workspace.test.ts nothing is saved over a file written by hand that could not be read"
+    },
+    {
+      "id": "F4",
+      "severity": "important",
+      "origin": "pre-existing",
+      "status": "fixed",
+      "path": "src-tauri/src/gateway/project.rs",
+      "summary": "A folder removed while the workspace file is being written is in the file and not in what is remembered: the next start refuses the whole project.",
+      "check": "gateway/project.rs a_file_is_remembered_with_the_folders_it_was_written_with"
+    },
+    {
+      "id": "F5",
+      "severity": "minor",
+      "origin": "pre-existing",
+      "status": "fixed",
+      "path": "src-tauri/crates/workspace/src/recent.rs",
+      "summary": "A workspace file chosen earlier can take any folder open now, also of another project, and keep it after the user closes that folder.",
+      "check": "gateway/project.rs a_workspace_file_that_changed_opens_only_the_folders_of_the_user"
+    },
+    {
+      "id": "F6",
+      "severity": "minor",
+      "origin": "pre-existing",
+      "status": "fixed",
+      "path": "SECURITY.md",
+      "summary": "The document names only the terminal as what is left: links opened in the browser without a click, and channels such as WebRTC, are not named.",
+      "check": "SECURITY.md, What the page may do: both are under What is left"
+    },
+    {
+      "id": "F7",
+      "severity": "minor",
+      "origin": "pre-existing",
+      "status": "fixed",
+      "path": "SECURITY.md",
+      "summary": "That dependencies are installed without running their scripts is true only for the npm packages in CI and releases.",
+      "check": "SECURITY.md, What the page may do: the sentence says so, and that the build scripts of the Rust crates run"
+    },
+    {
+      "id": "F8",
+      "severity": "minor",
+      "origin": "pre-existing",
+      "status": "fixed",
+      "path": "eslint.config.js",
+      "summary": "The lint rules miss the Svelte shorthand innerHTML, setHTMLUnsafe and setAttribute with srcdoc.",
+      "check": "eslint run on a temporary sample with each form: every one reported; ARCHITECTURE.md calls the rules a reminder, not a barrier"
+    },
+    {
+      "id": "F9",
+      "severity": "important",
+      "origin": "correction",
+      "status": "open",
+      "path": "src-tauri/src/gateway/project.rs",
+      "summary": "A folder that is away is still forgotten, and the project refused at the next start, when the file spells it differently from its canonical path.",
+      "from": "F2"
+    },
+    {
+      "id": "F10",
+      "severity": "important",
+      "origin": "correction",
+      "status": "open",
+      "path": "src/lib/workspace/workspace.ts",
+      "summary": "A folder shown as missing and then chosen with Add Folder is not saved, and is refused afterwards as one the user never added.",
+      "from": "F5"
+    },
+    {
+      "id": "F11",
+      "severity": "important",
+      "origin": "correction",
+      "status": "open",
+      "path": "src/lib/workspace/workspace.ts",
+      "summary": "Text written by hand can still be deleted when the reload has not answered yet.",
+      "from": "F3"
+    },
+    {
+      "id": "F12",
+      "severity": "important",
+      "origin": "correction",
+      "status": "open",
+      "path": "src-tauri/crates/core/src/scope.rs",
+      "summary": "An unchanged file is refused when a drive goes away and a folder above the last one is spelled differently from the disk.",
+      "from": "F2"
+    },
+    {
+      "id": "F13",
+      "severity": "important",
+      "origin": "correction",
+      "status": "open",
+      "path": "src-tauri/crates/core/src/scope.rs",
+      "summary": "A very long folder path in a workspace file makes place_through call itself without a limit.",
+      "from": "F2"
+    },
+    {
+      "id": "F14",
+      "severity": "important",
+      "origin": "correction",
+      "status": "open",
+      "path": "src-tauri/crates/core/src/scope.rs",
+      "summary": "A workspace file picked while it is broken forgets its folders, and once repaired is refused.",
+      "from": "F5"
+    },
+    {
+      "id": "F15",
+      "severity": "important",
+      "origin": "correction",
+      "status": "open",
+      "path": "src/lib/workspace/workspace.ts",
+      "summary": "Add Folder and Remove Folder show nothing after a refused reload when the Explorer is not on the screen.",
+      "from": "F3"
+    },
+    {
+      "id": "F16",
+      "severity": "important",
+      "origin": "pre-existing",
+      "status": "open",
+      "path": "src-tauri/src/gateway/page.rs",
+      "summary": "On Windows the request of a refused navigation is sent before the app refuses it."
+    }
+  ],
+  "acceptance": null
+}
