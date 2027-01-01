@@ -35,7 +35,9 @@ struct Open {
     touched: bool,
     /// Changes when another project takes the place of the open one, or it gets another file.
     turn: u64,
-    /// The workspace files asked for: the last one wins.
+    /// How many times the user chose what to open.
+    choices: u64,
+    /// Which of them counts: the last one. A workspace file asked for before it does not open.
     asked: u64,
     /// By workspace file picked in its dialog and not opened yet: when the user picked it.
     picked: HashMap<PathBuf, Opening>,
@@ -98,11 +100,19 @@ impl OpenProject {
     /// is open or another file was asked for.
     pub fn begin(&self) -> Opening {
         let mut open = self.lock();
-        open.asked += 1;
+        open.choices += 1;
+        open.asked = open.choices;
         Opening {
             turn: open.turn,
             asked: open.asked,
         }
+    }
+
+    /// The time of a choice just made in a dialog, which counts only if it can be opened.
+    pub fn next_choice(&self) -> u64 {
+        let mut open = self.lock();
+        open.choices += 1;
+        open.choices
     }
 
     /// The file picked at `opening` may be opened now: the folders it lists were looked for meanwhile.
@@ -170,14 +180,14 @@ impl OpenProject {
         Self::apply(self.lock(), data_dir, change);
     }
 
-    /// A folder the user chose in its dialog joins the project. A workspace file may open it from now
+    /// A folder the user chose in its dialog, `at` [`Self::next_choice`], joins the project. A workspace file may open it from now
     /// on, also if it lists it already, or cannot be saved. Without a file, where only the window has
     /// it, a workspace file asked for before does not take its place.
-    pub fn choose_folder(&self, data_dir: &Path, scope: &Scope, folder: &Path) {
+    pub fn choose_folder(&self, data_dir: &Path, scope: &Scope, folder: &Path, at: u64) {
         let path = folder.display().to_string();
         let mut open = self.lock();
         if open.project.file.is_none() && !open.project.folders.contains(&path) {
-            open.asked += 1;
+            open.asked = open.asked.max(at);
         }
         Self::apply(open, data_dir, |project| match &project.file {
             None => project.add_folder(&path),
@@ -1003,10 +1013,18 @@ mod tests {
         // A folder added to a project without a file stays.
         open.start_over(&scope);
         let first = open.begin();
-        open.choose_folder(data, &scope, Path::new(&z));
+        open.choose_folder(data, &scope, Path::new(&z), open.next_choice());
         open.picked(&a, first);
         assert!(!opens(&a));
-        assert_eq!(open.lock().project.folders, [z]);
+        assert_eq!(open.lock().project.folders, std::slice::from_ref(&z));
+        // Also when it waited for its drive; but a file picked after it opens, and so does one picked
+        // before a folder that could not be opened.
+        open.start_over(&scope);
+        let (at, later) = (open.next_choice(), open.begin());
+        open.choose_folder(data, &scope, Path::new(&z), at);
+        open.picked(&a, later);
+        open.next_choice();
+        assert!(opens(&a));
     }
 
     #[test]
@@ -1220,7 +1238,7 @@ mod tests {
             while Arc::strong_count(&one) < 3 {
                 std::thread::yield_now();
             }
-            open.choose_folder(data, &scope, &z);
+            open.choose_folder(data, &scope, &z, open.next_choice());
             drop(held);
             saving.join().unwrap().unwrap();
         });
@@ -1379,8 +1397,8 @@ mod tests {
             assert_eq!(read().unwrap_err().code, IpcErrorCode::OutOfScope);
             assert!(start.launch(vec![]).2.error.is_some());
             scope.add_root(&folder).unwrap();
-            open.choose_folder(data, &scope, &folder);
-            open.choose_folder(data, &scope, &folder);
+            open.choose_folder(data, &scope, &folder, open.next_choice());
+            open.choose_folder(data, &scope, &folder, open.next_choice());
         }
         assert_eq!(read().unwrap().unwrap().folders.len(), 2);
         assert!(start.launch(vec![]).2.error.is_none());
@@ -1393,7 +1411,7 @@ mod tests {
         let text = || {
             if chosen.take().is_some() {
                 let folder = PathBuf::from(start.folder("z"));
-                open.choose_folder(data, scope, &folder);
+                open.choose_folder(data, scope, &folder, open.next_choice());
             }
             Ok(std::fs::read_to_string(&file).unwrap())
         };
@@ -1409,7 +1427,7 @@ mod tests {
         // Chosen while it is written.
         let late = PathBuf::from(start.folder("late"));
         open.save_file(data, open.turn(), &canonical_file, || {
-            open.choose_folder(data, scope, &late);
+            open.choose_folder(data, scope, &late, open.next_choice());
             Ok(project_written(&canonical_file, &json!({ "folders": [] })))
         })
         .unwrap();
@@ -1420,7 +1438,7 @@ mod tests {
         // Without a file it joins the project.
         let (scope, open) = (Scope::new(data), OpenProject::default());
         let a = start.folder("a");
-        open.choose_folder(data, &scope, Path::new(&a));
+        open.choose_folder(data, &scope, Path::new(&a), open.next_choice());
         let Remembered::Project(last) = start.remembered() else {
             panic!("nothing is remembered");
         };

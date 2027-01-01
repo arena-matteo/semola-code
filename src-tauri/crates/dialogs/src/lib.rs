@@ -153,16 +153,19 @@ pub fn pick_save_file<R: Runtime>(
 }
 
 /// Shows the folder dialog; the picked folder becomes a workspace folder (root) and is
-/// returned canonical, or None if cancelled (m1-explorer-multiroot).
+/// returned canonical, or None if cancelled (m1-explorer-multiroot). `chosen` is called as soon as
+/// the user chose one: what follows asks the disk, and may wait.
 pub fn pick_folder<R: Runtime>(
     window: &WebviewWindow<R>,
     scope: &Scope,
     title: Option<String>,
+    chosen: impl FnOnce(),
 ) -> Result<Option<PathBuf>, IpcError> {
-    match choose_folder(window, title)? {
-        None => Ok(None),
-        Some(path) => Ok(Some(scope.add_root(&path)?)),
-    }
+    let Some(path) = choose_folder(window, title)? else {
+        return Ok(None);
+    };
+    chosen();
+    Ok(Some(scope.add_root(&path)?))
 }
 
 /// Shows the folder dialog; the picked folder is returned as it is, not yet reachable, or None if

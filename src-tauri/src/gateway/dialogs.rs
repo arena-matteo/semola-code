@@ -41,11 +41,13 @@ pub async fn pick_folder<R: Runtime>(
     open: State<'_, OpenProject>,
     title: Option<String>,
 ) -> Result<Option<String>, IpcError> {
-    let Some(root) = dialog::pick_folder(&window, &state.scope, title)? else {
+    let mut at = 0;
+    let chosen = || at = open.next_choice();
+    let Some(root) = dialog::pick_folder(&window, &state.scope, title, chosen)? else {
         return Ok(None);
     };
     let path = root.display().to_string();
-    open.choose_folder(&state.data_dir.path, &state.scope, &root);
+    open.choose_folder(&state.data_dir.path, &state.scope, &root, at);
     open.note_folders(&state.data_dir.path, std::slice::from_ref(&path));
     logging::log_event(
         "explorer.root",

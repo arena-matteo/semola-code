@@ -232,8 +232,18 @@ impl Scope {
     /// the ones it may open: one written in it later is not the user's choice. When it cannot be read
     /// now, those of before stay: the user is repairing it.
     pub fn choose_workspace(&self, canonical: &Path) {
-        match listed_folders(canonical) {
-            Some(listed) => self.set_listed(canonical, listed),
+        self.choose_workspace_listing(canonical, listed_folders);
+    }
+
+    /// `list` may wait for a drive: a folder that the user chooses meanwhile stays.
+    fn choose_workspace_listing(
+        &self,
+        canonical: &Path,
+        list: impl FnOnce(&Path) -> Option<Vec<PathBuf>>,
+    ) {
+        let before = self.listed(canonical);
+        match list(canonical) {
+            Some(listed) => self.set_listed_since(canonical, &before, listed),
             None => self.add_listed(canonical, []),
         }
     }
@@ -259,7 +269,7 @@ impl Scope {
             .insert(canonical.to_path_buf(), folders);
     }
 
-    /// As [`Self::set_listed`], after a save that began with `before`: with those the user chose since.
+    /// As [`Self::set_listed`], after a save or a choice that began with `before`: with those the user chose since.
     pub fn set_listed_since(&self, canonical: &Path, before: &[PathBuf], folders: Vec<PathBuf>) {
         self.keep(canonical);
         let mut workspaces = self.lock_workspaces();
@@ -495,6 +505,14 @@ mod tests {
         scope.set_listed_since(&renamed, &before, vec![a.clone()]);
         assert!(scope.check_workspace(&renamed).is_ok());
         assert_eq!(scope.listed(&file), [a, c]);
+        // Chosen again, while the user chose another folder.
+        let d = base.join("d");
+        scope.choose_workspace_listing(&file, |file| {
+            let listed = listed_folders(file);
+            scope.add_listed(file, [d.clone()]);
+            listed
+        });
+        assert_eq!(scope.listed(&file), [base.parent().unwrap(), &d]);
         // Chosen again: what it lists now. One that is not there yet lists nothing.
         scope.choose_workspace(&file);
         assert_eq!(scope.listed(&file), [base.parent().unwrap()]);
