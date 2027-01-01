@@ -1,0 +1,25 @@
+The new tests on the code before the correction (ff9b4b9): those of the long lines fail, those of the edges pass.
+     × interpreterOf reads a very long first line quickly (CR-001) 19814ms
+AssertionError: expected 19804.642974 to be less than 1000
+     × is read quickly when it is very long (CR-001) 19316ms
+AssertionError: expected 19308.242923 to be less than 1000
+     × reads a TOML array of tables never closed quickly 19399ms
+     × reads a TOML table never closed quickly 17937ms
+     × reads a key before spaces and a line separator quickly 4290ms
+     × reads backslashes in an INI value quickly 15499ms
+AssertionError: expected 15498.474768999993 to be less than 1000
+AssertionError: expected 17928.112031 to be less than 1000
+AssertionError: expected 19397.141572 to be less than 1000
+AssertionError: expected 4288.479221000001 to be less than 1000
+     × reads spaces in a Markdown heading quickly 46693ms
+     × reads spaces in a TOML value quickly 10171ms
+AssertionError: expected 10161.978095 to be less than 1000
+AssertionError: expected 46691.933701999995 to be less than 1000
+      Tests  5 passed | 241 skipped (246)
+
+The Markdown times above also hold the parser of the editor, a library, slow by itself on such a line (20,000 spaces: 1.5 s).
+With a tree made by hand, which leaves the parser out, on tree-builders.ts as it was:
+     × reads spaces in a Markdown heading quickly 10369ms
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+AssertionError: expected 10359.415798 to be less than 1000
+      Tests  1 failed | 1 passed | 32 skipped (34)

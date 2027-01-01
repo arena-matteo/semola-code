@@ -85,10 +85,18 @@ function openBrackets(value: string, depth: number): number {
   return Math.max(0, depth);
 }
 
-const TOML_TABLE = /^\s*\[\s*([^[\]]+?)\s*\]\s*(?:#.*)?$/;
-const TOML_ARRAY_TABLE = /^\s*\[\[\s*([^[\]]+?)\s*\]\]\s*(?:#.*)?$/;
+// In these expressions no two neighbours can read the same characters: otherwise the time grows
+// with the square of the line, or worse (m1-language-registry, CR-001).
+const TOML_TABLE = /^\s*\[([^[\]]+)\]\s*(?:#.*)?$/;
+const TOML_ARRAY_TABLE = /^\s*\[\[([^[\]]+)\]\]\s*(?:#.*)?$/;
 const TOML_KEY =
-  /^\s*((?:[A-Za-z0-9_-]+|"[^"]*"|'[^']*')(?:\s*\.\s*(?:[A-Za-z0-9_-]+|"[^"]*"|'[^']*'))*)\s*=\s*(.*)$/;
+  /^\s*((?:[A-Za-z0-9_-]+|"[^"]*"|'[^']*')(?:\s*\.\s*(?:[A-Za-z0-9_-]+|"[^"]*"|'[^']*'))*)\s*=\s*(.*)$/s;
+
+/** A value without the comment after it, which starts with a `#` after a space. */
+function withoutComment(value: string): string {
+  const at = value.search(/\s#/);
+  return at < 0 ? value : value.slice(0, at).trimEnd();
+}
 
 function toml(text: string, budget: Budget): OutlineNode[] {
   const out: OutlineNode[] = [];
@@ -190,7 +198,7 @@ function toml(text: string, budget: Budget): OutlineNode[] {
     const node: OutlineNode = {
       id: parent.ids.next(label),
       label,
-      detail: shorten(value.replace(/\s+#.*$/, "")),
+      detail: shorten(withoutComment(value)),
       kind: "key",
       from: line.from,
       to: line.to,
@@ -211,12 +219,13 @@ function toml(text: string, budget: Budget): OutlineNode[] {
 // ------------------------------------------------------------------------- INI and properties
 
 const INI_SECTION = /^\s*\[([^\]]+)\]\s*(?:[;#].*)?$/;
-const INI_KEY = /^\s*((?:\\.|[^=:\s\\])(?:\\.|[^=:\\])*?)\s*(?:[=:]\s*(.*)|\s+(\S.*))?$/;
+const INI_KEY = /^\s*((?:\\.|[^=:\s\\])+)(?:\s*[=:]\s*(.*)|\s+(\S.*)|\s*)$/s;
 
 /** Whether a line goes on in the next one (an odd number of backslashes at its end). */
 function continues(text: string): boolean {
-  const m = /\\+$/.exec(text);
-  return m !== null && m[0].length % 2 === 1;
+  let count = 0;
+  while (text[text.length - 1 - count] === "\\") count++;
+  return count % 2 === 1;
 }
 
 function ini(text: string, budget: Budget): OutlineNode[] {

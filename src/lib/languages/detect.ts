@@ -117,6 +117,13 @@ export function extensionsOf(name: string): string[] {
   return out;
 }
 
+/** Whether a word after `env` is an option or a `NAME=value`, not the program. */
+function isEnvArgument(word: string): boolean {
+  if (/^(?:-[i0uCSv]*|--\S+)$/.test(word)) return true;
+  const equals = word.indexOf("=", 1);
+  return equals > 0 && equals < word.length - 1;
+}
+
 /** The interpreter of a `#!` first line, as Linguist's Shebang.interpreter reads it: the
  * program's base name, after `env` and its options or variables, without a `.N` version
  * suffix ("python3.11" -> "python3"); the `sh` + `exec x "$0" "$@"` trick gives x. */
@@ -129,13 +136,11 @@ export function interpreterOf(text: string): string | null {
   let rest = line.slice(head[0].length);
   let script: string | undefined = head[0].split("/").pop();
   if (script === "env") {
-    rest = rest.replace(/^\s+/, "");
-    for (;;) {
-      const skip = /^((-[i0uCSv]*|--\S+)\s+)+/.exec(rest) ?? /^(\S+=\S+\s+)+/.exec(rest);
-      if (!skip) break;
-      rest = rest.slice(skip[0].length);
-    }
-    script = /^\S+/.exec(rest)?.[0];
+    const words = rest.trimStart().split(/\s+/);
+    // The last word is never skipped: it is the program, whatever it looks like.
+    const at = words.findIndex((word, i) => i === words.length - 1 || !isEnvArgument(word));
+    script = words[at];
+    rest = words.slice(at).join(" ");
   }
   if (!script) return null;
   script = script.replace(/(\.\d+)$/, "").replace(/^#!\s*/, "");

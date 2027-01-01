@@ -268,7 +268,7 @@ export function createLearning(
         id === base.language.id ? base : { ...base, language: known(id)!, by: "learned" };
       if (best !== null && bestShare >= LEARNED_SHARE) return learned(best);
       if (!UNSURE.includes(base.by)) return base;
-      const usual = chosen.reduce((a, b) => (choices[b]! > choices[a]! ? b : a));
+      const usual = chosen.reduce((a, b) => (choices[b]! > choices[a]! ? b : a), chosen[0]!);
       return learned(usual);
     },
 

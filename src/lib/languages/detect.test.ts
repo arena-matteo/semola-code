@@ -295,6 +295,24 @@ describe("helpers", () => {
     expect(interpreterOf("#!\n")).toBeNull();
   });
 
+  it("interpreterOf skips only whole words after env, never the last one", () => {
+    expect(interpreterOf("#!/usr/bin/env --split-string A= =b X==1 node\n")).toBe("A=");
+    expect(interpreterOf("#!/usr/bin/env X==1 - -vS --chdir=/tmp node --flag\n")).toBe("node");
+    expect(interpreterOf("#!/usr/bin/env -i A=1\n")).toBe("A=1");
+    expect(interpreterOf("#!/usr/bin/env\n")).toBeNull();
+    expect(interpreterOf("#!/usr/bin/env  \n")).toBeNull();
+    expect(interpreterOf("#!/usr/bin/env A=1 osascript -l JavaScript\n")).toBeNull();
+    expect(interpreterOf("#!/usr/bin/env --list A=-l osascript\n")).toBe("osascript");
+  });
+
+  it("interpreterOf reads a very long first line quickly (CR-001)", () => {
+    for (const long of ["x" + "=".repeat(100_000), "a=".repeat(50_000), "a=b ".repeat(25_000)]) {
+      const start = performance.now();
+      interpreterOf(`#!/usr/bin/env ${long}`);
+      expect(performance.now() - start).toBeLessThan(1000);
+    }
+  });
+
   it("sniff needs the whole JSON to parse", () => {
     expect(sniff("  ")).toBeNull();
     expect(sniff("[1, 2")).toBeNull();
