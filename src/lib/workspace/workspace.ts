@@ -109,8 +109,8 @@ export function createWorkspaceStore(
   let project = 0;
   /** How many times a file was applied: what was there before is not to be put back after it. */
   let applied = 0;
-  /** The last reading asked of the open file, until something is applied: it may hold an edit. */
-  let reading: { file: string } | null = null;
+  /** The last reading asked of the open file, until it ends: it may hold an edit. */
+  let reading: { file: string; ended: Promise<void> } | null = null;
   const isOpen = () => current().file !== null || current().folders.length > 0;
 
   function fail(error: unknown): WorkspaceOutcome {
@@ -123,9 +123,11 @@ export function createWorkspaceStore(
   }
 
   function apply(file: WorkspaceFile) {
-    if (file.path !== current().file) project++;
+    if (file.path !== current().file) {
+      project++;
+      reading = null;
+    }
     applied++;
-    reading = null;
     store.set({
       file: file.path,
       folders: file.folders,
@@ -185,7 +187,8 @@ export function createWorkspaceStore(
     path: string,
     source: "dialog" | "reload" = "dialog",
   ): Promise<WorkspaceOutcome> {
-    const mine = { file: path };
+    let end: () => void = () => {};
+    const mine = { file: path, ended: new Promise<void>((resolve) => (end = resolve)) };
     const from = project;
     if (path === current().file) reading = mine;
     try {
@@ -206,6 +209,7 @@ export function createWorkspaceStore(
       return "failed";
     } finally {
       if (reading === mine) reading = null;
+      end();
     }
   }
 
@@ -286,6 +290,13 @@ export function createWorkspaceStore(
         return fail(e);
       }
       if (project !== from) return "done";
+      // Read again meanwhile: if that succeeds the folder is open again, as the file says.
+      while (reading && beingRead()) {
+        const was = applied;
+        await reading.ended;
+        if (project !== from) return "done";
+        if (applied !== was) return changedOnDisk(current().file!);
+      }
       const { file: named, folders } = current();
       // The last folder of an untitled project: as when it is closed.
       if (named === null && folders.every((f) => samePath(f.path, path))) project++;

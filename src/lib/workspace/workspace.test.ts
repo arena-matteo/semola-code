@@ -224,6 +224,45 @@ describe("workspace store", () => {
     await expect(ws.save()).resolves.toBe("done");
   });
 
+  it("the answer of an older reading does not end the last one", async () => {
+    const { io } = fakeIpc();
+    const ws = createWorkspaceStore({ ipc: io });
+    await ws.openPath(file.path);
+    const answers: (() => void)[] = [];
+    io.openWorkspace = () => new Promise((resolve) => answers.push(() => resolve(file)));
+    const readings = [ws.reloadIfOpen(file.path), ws.reloadIfOpen(file.path)];
+    answers[0]!();
+    await readings[0];
+    await expect(ws.updateSetting("a", 1)).resolves.toBe("failed");
+    answers[1]!();
+    await readings[1];
+    await expect(ws.updateSetting("a", 1)).resolves.toBe("done");
+  });
+
+  it("a folder removed while the file is read again leaves, or stays as the file says", async () => {
+    for (const succeeds of [true, false]) {
+      const { io } = fakeIpc();
+      const ws = createWorkspaceStore({ ipc: io });
+      await ws.openPath(file.path);
+      let removed: () => void = () => {};
+      let end: () => void = () => {};
+      io.removeRoot = () => new Promise((resolve) => (removed = () => resolve(undefined as never)));
+      const removing = ws.removeFolder("/lib");
+      io.openWorkspace = () =>
+        new Promise((resolve, reject) => {
+          end = () => (succeeds ? resolve(file) : reject({ code: "Io", message: "x" }));
+        });
+      const read = ws.reloadIfOpen(file.path);
+      removed();
+      await Promise.resolve();
+      expect(ws.state().folders).toEqual(file.folders);
+      end();
+      await read;
+      await expect(removing).resolves.toBe(succeeds ? "failed" : "done");
+      expect(ws.state().folders.some((f) => f.path === "/lib")).toBe(succeeds);
+    }
+  });
+
   it("the failure of an earlier reading is not said after a later one succeeded", async () => {
     const { io } = fakeIpc();
     const ws = createWorkspaceStore({ ipc: io });

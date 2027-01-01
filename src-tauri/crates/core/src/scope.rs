@@ -256,11 +256,20 @@ impl Scope {
         targets.remove(canonical)
     }
 
-    /// The folders a chosen workspace file may open from now on: those it was just written with.
+    /// The folders a chosen workspace file may open from now on.
     pub fn set_listed(&self, canonical: &Path, folders: Vec<PathBuf>) {
         self.keep(canonical);
         self.lock_workspaces()
             .insert(canonical.to_path_buf(), folders);
+    }
+
+    /// As [`Self::set_listed`], after a save that began with `before`: with those the user chose since.
+    pub fn set_listed_since(&self, canonical: &Path, before: &[PathBuf], folders: Vec<PathBuf>) {
+        self.keep(canonical);
+        let mut workspaces = self.lock_workspaces();
+        let listed = workspaces.entry(canonical.to_path_buf()).or_default();
+        listed.retain(|folder| !before.contains(folder) && !folders.contains(folder));
+        listed.splice(0..0, folders);
     }
 
     /// A workspace file already chosen may open these folders too; no disk access.
@@ -481,6 +490,15 @@ mod tests {
         assert_eq!(scope.listed(&file), [base.join("a"), base.join("gone")]);
         scope.add_listed(&file, [base.join("a"), base.join("b")]);
         assert_eq!(scope.listed(&file).len(), 3);
+        // Written, while the user chose another one.
+        let [a, c] = ["a", "c"].map(|name| base.join(name));
+        let before = scope.listed(&file);
+        scope.add_listed(&file, [c.clone()]);
+        scope.set_listed_since(&file, &before, vec![a.clone()]);
+        let renamed = base.join("renamed.x");
+        scope.set_listed_since(&renamed, &before, vec![a.clone()]);
+        assert!(scope.check_workspace(&renamed).is_ok());
+        assert_eq!(scope.listed(&file), [a, c]);
         // Chosen again: what it lists now. One that is not there yet lists nothing.
         scope.choose_workspace(&file);
         assert_eq!(scope.listed(&file), [base.parent().unwrap()]);

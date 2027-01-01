@@ -54,6 +54,15 @@ struct Seen {
 }
 
 impl Open {
+    /// The folders the user chose since the project of `file` was as `was`.
+    fn chosen_since(&self, was: &Project, file: &Option<String>) -> Vec<String> {
+        if self.project.file != *file || was.file != *file {
+            return Vec::new();
+        }
+        let now = self.project.folders.iter();
+        now.filter(|f| !was.folders.contains(f)).cloned().collect()
+    }
+
     fn has_read(&mut self, file: &Path, holds: &Value) {
         if self.seen.get(file).is_some_and(|seen| seen.holds == *holds) {
             return;
@@ -176,6 +185,7 @@ impl OpenProject {
         let one = self.lock().files.entry(file.into()).or_default().clone();
         let mut before = text()?;
         while self.is_current(opening) {
+            let was = self.lock().project.clone();
             let workspace = read()?;
             // Its drive may be slow: asked before anything is held.
             let mut remembered = workspace.remembered(&scope.listed(Path::new(&workspace.path)));
@@ -192,15 +202,10 @@ impl OpenProject {
             // Read again after an edit it is the same project, also for a Save As that is ending.
             if open.project.file.as_ref() != Some(&workspace.path) {
                 open.turn += 1;
-            } else {
-                // With a folder of the file that the user chose while it was read.
-                for folder in &open.project.folders {
-                    let listed = workspace.folders.iter().any(|f| f.path == *folder);
-                    if listed && !remembered.folders.contains(folder) {
-                        remembered.folders.push(folder.clone());
-                    }
-                }
             }
+            // Nor is a folder forgotten that the user chose while the file was read.
+            let chosen = open.chosen_since(&was, &remembered.file);
+            remembered.folders.extend(chosen);
             scope.clear_roots();
             workspace.grant(scope);
             open.has_read(file, &workspace.raw);
@@ -222,8 +227,13 @@ impl OpenProject {
     ) -> Result<(), IpcError> {
         let one = self.lock().files.entry(file.into()).or_default().clone();
         let _writing = one.lock().unwrap_or_else(|e| e.into_inner());
-        let saved = write()?;
+        let was = self.lock().project.clone();
+        let mut saved = write()?;
         let mut open = self.lock();
+        let chosen = open.chosen_since(&was, &saved.file);
+        let new = |folder: &String| !saved.folders.contains(folder);
+        let chosen: Vec<_> = chosen.into_iter().filter(new).collect();
+        saved.folders.extend(chosen);
         if open.project.file != saved.file {
             if open.turn != turn.turn {
                 return Ok(());
@@ -519,14 +529,15 @@ pub fn save_workspace_file(
         let roots = scope.roots();
         let removed = folders_removed(&file, json);
         let holds = semola_workspace::write_workspace_if(scope, &file, json, check)?;
-        let mut before = scope.listed(&file);
+        let listed_before = scope.listed(&file);
+        let mut before = listed_before.clone();
         before.retain(|folder| !removed.contains(folder));
         // Now that it exists, the disk may write its name in another form.
         if let Ok(written) = std::fs::canonicalize(&file) {
             file = written;
         }
         let (saved, listed) = written_with(&file, json, &roots, &before);
-        scope.set_listed(&file, listed);
+        scope.set_listed_since(&file, &listed_before, listed);
         open.has_written(&file, holds);
         Ok(saved)
     })?;
@@ -1223,7 +1234,7 @@ mod tests {
         assert_eq!(read().unwrap().unwrap().folders.len(), 2);
         assert!(start.launch(vec![]).2.error.is_none());
         // Chosen while the file, which lists it, is read.
-        let three = r#"{"folders": [{"path": "x"}, {"path": "y"}, {"path": "z"}]}"#;
+        let three = r#"{"folders": [{"path": "x"}, {"path": "y"}, {"path": "x/../z"}]}"#;
         std::fs::write(&file, three).unwrap();
         let (scope, open, z) = (&scope, &open, start.user.path().join("z"));
         let canonical_file = canonical(&file).unwrap();
@@ -1244,6 +1255,17 @@ mod tests {
         let opened = open.open_file(data, scope, opening, &canonical_file, read, text);
         assert!(opened.unwrap().is_some() && z.is_dir());
         assert!(start.launch(vec![]).2.error.is_none());
+        // Chosen while it is written.
+        let late = PathBuf::from(start.folder("late"));
+        open.save_file(data, open.turn(), &canonical_file, || {
+            open.choose_folder(data, scope, &late);
+            Ok(project_written(&canonical_file, &json!({ "folders": [] })))
+        })
+        .unwrap();
+        let Remembered::Project(last) = start.remembered() else {
+            panic!("nothing is remembered");
+        };
+        assert_eq!(last.folders, [late.display().to_string()]);
         // Without a file it joins the project.
         let (scope, open) = (Scope::new(data), OpenProject::default());
         let a = start.folder("a");
