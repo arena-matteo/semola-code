@@ -80,6 +80,8 @@ fn create_main_window(app: &tauri::App, data_dir: &std::path::Path) -> tauri::Re
     {
         builder = builder.decorations(native);
     }
+    let dev_server = app.config().build.dev_url.clone();
+    let builder = gateway::page::keep_on_app(builder, dev_server.filter(|_| tauri::is_dev()));
     let window = builder.build()?;
     if let Some(state) = hidden {
         gateway::window::show(&window, state)?;
