@@ -15,15 +15,15 @@ A reason whose finding is no longer open is printed as a note, to be removed.
 
 --wait looks for the analysis of COMMIT for up to SECONDS, because it ends a few minutes after a push.
 The project is public: no token is used, and only its name, its branch and the id of its analysis are
-sent. The findings are read until two readings in a row, some seconds apart, say the same, because
-SonarQube may list an analysis a moment before its findings.
+sent. SonarQube may list an analysis a moment before its findings, so these are read until they are
+as many as the analysis counted, and the same in two readings some seconds apart.
 
 By hand, right before the merge of a promotion:
 git fetch origin && check_sonarqube.py "$(git rev-parse origin/env/dev)"
 
 Exit codes: 0 the commit can be promoted as far as SonarQube knows, 1 the gate is not OK or a finding
 has no reason, 2 nothing can be judged (another commit was analysed, no answer, an answer in a form not
-expected, findings that keep changing, a reasons file that cannot be read).
+expected, findings that do not match the analysis, a reasons file that cannot be read).
 
 Not noticed: what SonarQube does not know, a finding closed by hand in its site, and the code smells,
 which are not blocking.
@@ -165,15 +165,30 @@ def open_findings(project: str, branch: str) -> list[Open]:
     return sorted(out, key=lambda o: (o.finding.file, o.line or 0, o.finding.key))
 
 
+def counted(project: str, branch: str) -> int:
+    """How many findings the last analysis counted: a figure of the analysis itself, not of the list."""
+    metrics = {"bugs", "vulnerabilities", "security_hotspots"}
+    query = {"component": project, "branch": branch, "metricKeys": ",".join(sorted(metrics))}
+    measures = take(fetch("measures/component", query), list, "component", "measures")
+    values = {take(m, str, "metric"): take(m, str, "value") for m in measures}
+    if values.keys() != metrics or not all(v.isdecimal() for v in values.values()):
+        raise Blocked(f"SonarQube answered in a form not expected: the counts are {values}")
+    return sum(int(v) for v in values.values())
+
+
 def settled_findings(project: str, branch: str) -> list[Open]:
-    """The open findings, once two readings in a row give the same ones."""
+    """The open findings, once they are as many as counted and two readings in a row are the same."""
     found = open_findings(project, branch)
     for _ in range(READINGS - 1):
         time.sleep(PAUSE)
         before, found = found, open_findings(project, branch)
-        if found == before:
+        count = counted(project, branch)
+        if found == before and len(found) == count:
             return found
-    raise Blocked(f"the findings of {branch} keep changing: run the check again")
+    raise Blocked(
+        f"the analysis of {branch} counted {count} findings and the list has {len(found)},"
+        " or it keeps changing: run the check again"
+    )
 
 
 # ------------------------------------------------------------------------ reasons

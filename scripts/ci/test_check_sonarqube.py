@@ -60,6 +60,7 @@ class CheckSonarqubeTest(unittest.TestCase):
         self.gate = "OK"
         self.issues: list[dict] = []
         self.hotspots: list[dict] = []
+        self.counted: int | None = None  # by the analysis; None: as many as there are
         self.instead: dict[str, object] = {}  # an answer, an error or a function of the query
         self.calls: list[tuple[str, dict[str, str]]] = []
         self.clock = 0.0
@@ -100,6 +101,12 @@ class CheckSonarqubeTest(unittest.TestCase):
         if name == "qualitygates/project_status":
             self.assertEqual(query["analysisId"], f"analysis of {NOW}")
             return {"projectStatus": {"status": self.gate}}
+        if name == "measures/component":
+            self.assertEqual((query["component"], query["branch"]), (PROJECT, "env/dev"))
+            issues = len(self.issues) if self.counted is None else self.counted
+            counts = {"bugs": issues, "vulnerabilities": 0, "security_hotspots": len(self.hotspots)}
+            measures = [{"metric": metric, "value": str(count)} for metric, count in counts.items()]
+            return {"component": {"measures": measures}}
         kind, found = ("issues", self.issues) if name == "issues/search" else ("hotspots", self.hotspots)
         size, page = int(query["ps"]), int(query["p"])
         return {"paging": {"total": len(found)}, kind: found[(page - 1) * size : page * size]}
@@ -238,14 +245,32 @@ class CheckSonarqubeTest(unittest.TestCase):
         self.instead["issues/search"] = answer
 
     def test_sees_findings_listed_a_moment_after_their_analysis(self) -> None:
-        self.late(0, 1)
+        self.counted = 1
+        for readings in ((0, 1), (0, 0, 1), (0, 0, 0, 0, 1)):
+            with self.subTest(readings):
+                self.late(*readings)
+                code, out = self.run_check()
+                self.assertEqual(code, 1, out)
+                self.assertIn("1 open, 1 without a reason", out)
+
+    def test_two_readings_must_be_the_same_also_with_the_right_count(self) -> None:
+        pages = [[issue("closed")], [issue("new")]]
+        self.counted = 1
+        self.write([self.reason("closed")])
+        self.instead["issues/search"] = lambda _query: {
+            "paging": {"total": 1},
+            "issues": pages.pop(0) if len(pages) > 1 else pages[0],
+        }
         code, out = self.run_check()
         self.assertEqual(code, 1, out)
-        self.assertIn("1 open, 1 without a reason", out)
+        self.assertIn("typescript:S1 new", out)
 
-    def test_blocked_when_the_findings_keep_changing(self) -> None:
+    def test_blocked_when_the_list_never_matches_the_analysis(self) -> None:
+        self.counted = 1
+        self.assert_blocked("the analysis of env/dev counted 1 findings and the list has 0")
+        self.counted = None
         self.late(*range(20))
-        self.assert_blocked("the findings of env/dev keep changing")
+        self.assert_blocked("or it keeps changing")
 
     def test_blocked_when_a_new_analysis_comes_meanwhile(self) -> None:
         self.revisions = [NOW, BEFORE]
@@ -266,7 +291,7 @@ class CheckSonarqubeTest(unittest.TestCase):
         self.assert_blocked("env/dev was never analysed")
 
     def test_blocked_when_a_later_call_gets_no_answer(self) -> None:
-        for name in ("qualitygates/project_status", "issues/search", "hotspots/search"):
+        for name in ("qualitygates/project_status", "issues/search", "hotspots/search", "measures/component"):
             cut, line = http.client.IncompleteRead(b"{"), http.client.BadStatusLine("x")
             for error in (TimeoutError("timed out"), cut, line, b"<html>", b"\xff"):
                 with self.subTest(name, error=error):
@@ -284,6 +309,11 @@ class CheckSonarqubeTest(unittest.TestCase):
                 {"paging": {"total": 1}, "issues": [{"key": "k"}]},
             ],
             "hotspots/search": [{"paging": {"total": 0}}],
+            "measures/component": [
+                {"component": {"measures": []}},
+                {"component": {"measures": [{"metric": "bugs", "value": "1"}]}},
+                {"component": {"measures": [{"metric": "bugs", "value": 1}]}},
+            ],
         }
         for name, answers in cases.items():
             for answer in answers:
