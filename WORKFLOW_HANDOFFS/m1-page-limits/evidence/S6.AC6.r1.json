@@ -1,0 +1,20 @@
+{
+  "schema": 1,
+  "task_id": "m1-page-limits",
+  "plan_path": "WORKFLOW_HANDOFFS/m1-page-limits/plan.r1.approved.json",
+  "plan_sha256": "af2ad13a35044418e00e1a5fd7090fef771716a299abb20b88dbb4f19da34f7c",
+  "step_id": "S6",
+  "criterion_ref": "AC6",
+  "command": "git fetch -q origin && .venv/bin/python scripts/ci/check_reviewed_files.py origin/env/dev && test \"$(gh run list --branch feat/m1-page-limits --workflow CI --event pull_request --limit 1 --json headSha,conclusion --jq '.[0].headSha + \" \" + .[0].conclusion')\" = \"$(git rev-parse HEAD) success\" && test \"$(gh api \"repos/arena-matteo/semola-code/commits/$(git rev-parse HEAD)/check-runs\" --jq '.check_runs[] | select(.app.slug == \"sonarqubecloud\") | .conclusion')\" = success",
+  "cwd": ".",
+  "started_at": "2027-01-01T21:20:41Z",
+  "duration_seconds": 4.066,
+  "exit_code": 0,
+  "timed_out": false,
+  "output_tail": "git: error: couldn't create cache file '/var/folders/gg/cynrysk1335b1hpjmq0681qc0000gn/T/xcrun_db-HJJVLpka' (errno=Operation not permitted)\ngit: error: couldn't create cache file '/var/folders/gg/cynrysk1335b1hpjmq0681qc0000gn/T/xcrun_db-blAgh0vR' (errno=Operation not permitted)\n37 changed file(s) outside the task records; reviews: WORKFLOW_HANDOFFS/m1-page-limits/review\nEvery file is as reviewed.\ngit: error: couldn't create cache file '/var/folders/gg/cynrysk1335b1hpjmq0681qc0000gn/T/xcrun_db-3qHnqpLR' (errno=Operation not permitted)\ngit: error: couldn't create cache file '/var/folders/gg/cynrysk1335b1hpjmq0681qc0000gn/T/xcrun_db-Oz0X1IVs' (errno=Operation not permitted)\ngit: error: couldn't create cache file '/var/folders/gg/cynrysk1335b1hpjmq0681qc0000gn/T/xcrun_db-ONOsbeDO' (errno=Operation not permitted)\ngit: error: couldn't create cache file '/var/folders/gg/cynrysk1335b1hpjmq0681qc0000gn/T/xcrun_db-5d4M4gAF' (errno=Operation not permitted)\n",
+  "output_sha256": "0ddf4faded822c861090a47ee7c9dc7979f1958e7bd55cf7d76aaf4d14685555",
+  "match": {
+    "exit_code": 0
+  },
+  "match_result": true
+}
