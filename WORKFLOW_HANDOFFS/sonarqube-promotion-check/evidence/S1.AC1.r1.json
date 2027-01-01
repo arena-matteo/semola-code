@@ -1,0 +1,20 @@
+{
+  "schema": 1,
+  "task_id": "sonarqube-promotion-check",
+  "plan_path": "WORKFLOW_HANDOFFS/sonarqube-promotion-check/plan.r1.approved.json",
+  "plan_sha256": "8e918caf59fee8db697e41833e7bf6ecdfbd31165a2e9adefe1368e58d677d74",
+  "step_id": "S1",
+  "criterion_ref": "AC1",
+  "command": ".venv/bin/python -m unittest discover -s scripts/ci -p 'test_*.py' && test -f scripts/ci/test_check_sonarqube.py && grep -qF 'scripts/ci/check_sonarqube.py' .github/workflows/ci.yml && grep -qE '^  sonarqube:' .github/workflows/ci.yml && npx prettier --check .github/workflows/ci.yml",
+  "cwd": ".",
+  "started_at": "2027-01-01T14:54:51Z",
+  "duration_seconds": 48.262,
+  "exit_code": 0,
+  "timed_out": false,
+  "output_tail": "..........................................................\n----------------------------------------------------------------------\nRan 58 tests in 46.494s\n\nOK\nChecking formatting...\nAll matched files use Prettier code style!\n",
+  "output_sha256": "9e5eb5b09492e3b92daf7e165677665f511c029dc00eaa3ba7b7285819a72965",
+  "match": {
+    "exit_code": 0
+  },
+  "match_result": true
+}
