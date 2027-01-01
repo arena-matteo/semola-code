@@ -256,11 +256,28 @@ describe("workspace store", () => {
       removed();
       await Promise.resolve();
       expect(ws.state().folders).toEqual(file.folders);
+      // Told at once, whatever the reading does.
+      await expect(removing).resolves.toBe("failed");
+      expect(ws.state().error).toContain(file.path);
       end();
       await read;
-      await expect(removing).resolves.toBe(succeeds ? "failed" : "done");
+      await Promise.resolve();
       expect(ws.state().folders.some((f) => f.path === "/lib")).toBe(succeeds);
     }
+  });
+
+  it("a file picked before something else was opened does not take its place", async () => {
+    const { io, names } = fakeIpc();
+    const ws = createWorkspaceStore({ ipc: io });
+    let picked: () => void = () => {};
+    io.pickWorkspaceFile = () => new Promise((resolve) => (picked = () => resolve(file.path)));
+    const opening = ws.open();
+    io.openFolder = () => Promise.resolve("/b");
+    await expect(ws.openFolder()).resolves.toBe("done");
+    picked();
+    await expect(opening).resolves.toBe("cancelled");
+    expect(names()).not.toContain("openWorkspace");
+    expect(ws.state().file).toBeNull();
   });
 
   it("the failure of an earlier reading is not said after a later one succeeded", async () => {

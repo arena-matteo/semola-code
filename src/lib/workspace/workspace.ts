@@ -290,17 +290,20 @@ export function createWorkspaceStore(
         return fail(e);
       }
       if (project !== from) return "done";
-      // Read again meanwhile: if that succeeds the folder is open again, as the file says.
-      while (reading && beingRead()) {
+      const gone = () =>
+        store.update((s) => ({ ...s, folders: s.folders.filter((f) => !samePath(f.path, path)) }));
+      if (reading && beingRead()) {
+        // Read again meanwhile: if that succeeds the folder is open again, as the file says.
         const was = applied;
-        await reading.ended;
-        if (project !== from) return "done";
-        if (applied !== was) return changedOnDisk(current().file!);
+        void reading.ended.then(() => {
+          if (project === from && applied === was) gone();
+        });
+        return changedOnDisk(reading.file);
       }
       const { file: named, folders } = current();
       // The last folder of an untitled project: as when it is closed.
       if (named === null && folders.every((f) => samePath(f.path, path))) project++;
-      store.update((s) => ({ ...s, folders: s.folders.filter((f) => !samePath(f.path, path)) }));
+      gone();
       const file = current().file;
       return file ? saveTo(file) : "done";
     },
@@ -328,6 +331,7 @@ export function createWorkspaceStore(
     },
 
     async open() {
+      const from = project;
       let path: string | null;
       try {
         path = await io.pickWorkspaceFile({
@@ -338,7 +342,8 @@ export function createWorkspaceStore(
       } catch (e) {
         return fail(e);
       }
-      return path === null ? "cancelled" : openPath(path);
+      // Its folders are looked for before it is given: the user may have opened something else.
+      return path === null || project !== from ? "cancelled" : openPath(path);
     },
 
     openPath,

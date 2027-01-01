@@ -248,8 +248,9 @@ fn leads_to_itself(step: &Path) -> bool {
 /// anywhere on the way it leads now to somewhere the user did not choose (`OutOfScope`). The whole
 /// text is not compared: the same folder can come back with other letter case or another Unicode
 /// form.
-pub(crate) fn same_place(remembered: &str) -> Result<PathBuf, IpcError> {
-    let path = Path::new(remembered);
+pub fn same_place(remembered: &str) -> Result<PathBuf, IpcError> {
+    // Without a separator at the end, which hides a link.
+    let path: &Path = &Path::new(remembered).components().collect::<PathBuf>();
     let mut all_seen = true;
     for step in path.ancestors() {
         // The root (`/`, a drive, a share) is no link, and on Windows it may not be asked.

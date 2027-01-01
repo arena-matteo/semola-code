@@ -36,18 +36,14 @@ pub struct Scope {
 }
 
 /// Joins a path written in a workspace file (relative to the file's folder, `/` or `\`) to that
-/// folder.
+/// folder. Without a separator at the end: with one, the system follows a link without saying it.
 pub fn resolve_folder(base: &Path, written: &str) -> PathBuf {
     let normalized: PathBuf = if cfg!(windows) {
         PathBuf::from(written.replace('/', "\\"))
     } else {
         PathBuf::from(written)
     };
-    if normalized.is_absolute() {
-        normalized
-    } else {
-        base.join(normalized)
-    }
+    base.join(normalized).components().collect()
 }
 
 /// The folders a workspace file lists now ([`place_of`]); None when it is not a workspace file, with

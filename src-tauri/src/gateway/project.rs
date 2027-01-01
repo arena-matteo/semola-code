@@ -225,9 +225,10 @@ impl OpenProject {
         file: &Path,
         write: impl FnOnce() -> Result<Project, IpcError>,
     ) -> Result<(), IpcError> {
+        // Before anything that waits: what the user chooses from now on stays.
+        let was = self.lock().project.clone();
         let one = self.lock().files.entry(file.into()).or_default().clone();
         let _writing = one.lock().unwrap_or_else(|e| e.into_inner());
-        let was = self.lock().project.clone();
         let mut saved = write()?;
         let mut open = self.lock();
         let chosen = open.chosen_since(&was, &saved.file);
@@ -514,6 +515,7 @@ pub fn save_workspace_file(
     path: &Path,
     json: &Value,
 ) -> Result<String, IpcError> {
+    let listed_before = scope.listed(path);
     let mut file = scope.check_workspace(path)?;
     open.save_file(data_dir, turn, &file.clone(), || {
         // Chosen in the dialog, the user confirmed to replace it.
@@ -529,15 +531,15 @@ pub fn save_workspace_file(
         let roots = scope.roots();
         let removed = folders_removed(&file, json);
         let holds = semola_workspace::write_workspace_if(scope, &file, json, check)?;
-        let listed_before = scope.listed(&file);
-        let mut before = listed_before.clone();
+        let mut before = scope.listed(&file);
         before.retain(|folder| !removed.contains(folder));
         // Now that it exists, the disk may write its name in another form.
         if let Ok(written) = std::fs::canonicalize(&file) {
             file = written;
         }
         let (saved, listed) = written_with(&file, json, &roots, &before);
-        scope.set_listed_since(&file, &listed_before, listed);
+        let gone = [listed_before.as_slice(), &removed].concat();
+        scope.set_listed_since(&file, &gone, listed);
         open.has_written(&file, holds);
         Ok(saved)
     })?;
@@ -1110,6 +1112,71 @@ mod tests {
         scope.choose_workspace(&canonical(&file).unwrap());
         assert!(read().unwrap().is_some());
         assert_eq!(scope.roots(), [PathBuf::from(&c)]);
+    }
+
+    #[test]
+    fn a_folder_chosen_while_a_save_waits_keeps_its_permission() {
+        let start = Start::new("save-waits");
+        let data = start.data.path();
+        let z = PathBuf::from(start.folder("z"));
+        let file = start.user.path().join("w.semola-workspace");
+        std::fs::write(&file, r#"{"folders": []}"#).unwrap();
+        let file = canonical(&file).unwrap();
+        let (scope, open, _) = start.launch(vec![file.clone()]);
+        let one = open.lock().files.entry(file.clone()).or_default().clone();
+        let held = one.lock().unwrap();
+        let turn = open.turn();
+        std::thread::scope(|threads| {
+            let save = || {
+                let none = json!({ "folders": [] });
+                save_workspace_file(data, &scope, &open, turn, &file, &none)
+            };
+            let saving = threads.spawn(save);
+            // Until it waits for the file: it holds it with this test and the map.
+            while Arc::strong_count(&one) < 3 {
+                std::thread::yield_now();
+            }
+            open.choose_folder(data, &scope, &z);
+            drop(held);
+            saving.join().unwrap().unwrap();
+        });
+        assert_eq!(scope.listed(&file), std::slice::from_ref(&z));
+        let Remembered::Project(last) = start.remembered() else {
+            panic!("nothing is remembered");
+        };
+        assert_eq!(last.folders, [z.display().to_string()]);
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn a_link_that_takes_the_place_of_a_missing_folder_never_opens() {
+        let start = Start::new("reopen-slash");
+        let data = start.data.path();
+        let private = start.folder("private");
+        let file = start.user.path().join("w.semola-workspace");
+        for written in ["gen", "gen/", "./gen//"] {
+            let text = json!({ "folders": [{ "path": written }] }).to_string();
+            std::fs::write(&file, text).unwrap();
+            let (scope, open, _) = start.launch(vec![file.clone()]);
+            let read = || open_workspace_file(data, &scope, &open, open.begin(), &file);
+            read().unwrap();
+            let link = start.user.path().join("gen");
+            std::os::unix::fs::symlink(&private, &link).unwrap();
+            assert_eq!(
+                read().unwrap_err().code,
+                IpcErrorCode::OutOfScope,
+                "{written}"
+            );
+            let (scope, _, shown) = start.launch(vec![]);
+            assert!(
+                shown.error.is_some() && scope.roots().is_empty(),
+                "{written}"
+            );
+            // As an earlier version may have remembered it.
+            let slash = format!("{}/", link.display());
+            assert!(semola_workspace::recent::same_place(&slash).is_err());
+            std::fs::remove_file(link).unwrap();
+        }
     }
 
     /// A folder goes away and comes back, with a reload, a save and two starts without it, for each
