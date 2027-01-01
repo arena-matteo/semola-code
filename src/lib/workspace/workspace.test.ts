@@ -203,6 +203,34 @@ describe("workspace store", () => {
     await expect(ws.addFolder()).resolves.toBe("done");
   });
 
+  it("a save refused after the file was read again puts nothing of before back", async () => {
+    const edited = {
+      ...file,
+      folders: file.folders.map((f) => ({ ...f, exists: true })),
+      raw: { ...(file.raw as object), mine: 1 },
+    };
+    const { io } = fakeIpc({ pickFolder: () => Promise.resolve("/gone") });
+    for (const act of ["addFolder", "updateSetting"] as const) {
+      const ws = createWorkspaceStore({ ipc: io });
+      io.openWorkspace = () => Promise.resolve(file);
+      await ws.openPath(file.path);
+      let refuse: () => void = () => {};
+      io.saveWorkspace = () =>
+        new Promise((_, reject) => (refuse = () => reject({ code: "Exists", message: "x" })));
+      const saving = act === "addFolder" ? ws.addFolder() : ws.updateSetting("a", 1);
+      await vi.waitFor(() =>
+        expect(ws.state().folders.at(-1)!.exists || act !== "addFolder").toBe(true),
+      );
+      await Promise.resolve();
+      io.openWorkspace = () => Promise.resolve(edited);
+      await ws.reloadIfOpen(file.path);
+      refuse();
+      await expect(saving).resolves.toBe("failed");
+      expect(ws.state().raw).toEqual(edited.raw);
+      expect(ws.state().folders).toEqual(edited.folders);
+    }
+  });
+
   it("says that a file changed on the disk was not saved over", async () => {
     const { io, calls } = fakeIpc();
     const ws = createWorkspaceStore({ ipc: io });

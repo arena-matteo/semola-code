@@ -155,6 +155,23 @@ impl OpenProject {
         scope: &Scope,
         opening: Opening,
         file: &Path,
+        read: impl FnMut() -> Result<Workspace, IpcError>,
+        text: impl FnMut() -> Result<String, IpcError>,
+    ) -> Result<Option<Workspace>, IpcError> {
+        let opened = self.open_read(data_dir, scope, opening, file, read, text);
+        // What is wrong with a text that was asked again since is not said: it may be right by now.
+        match opened {
+            Err(_) if !self.is_current(opening) => Ok(None),
+            opened => opened,
+        }
+    }
+
+    fn open_read(
+        &self,
+        data_dir: &Path,
+        scope: &Scope,
+        opening: Opening,
+        file: &Path,
         mut read: impl FnMut() -> Result<Workspace, IpcError>,
         mut text: impl FnMut() -> Result<String, IpcError>,
     ) -> Result<Option<Workspace>, IpcError> {
@@ -325,38 +342,6 @@ fn reopen_wanted(data_dir: &Path) -> bool {
     settings.get(REOPEN_SETTING).and_then(Value::as_bool) != Some(false)
 }
 
-/// What the command line named becomes the project, unless another was opened since `asked`.
-fn open_named(
-    data_dir: &Path,
-    scope: &Scope,
-    open: &OpenProject,
-    asked: Turn,
-    named: StartupWorkspace,
-) -> StartupWorkspace {
-    let workspace = named.workspace.as_ref();
-    // It may take long, as below: what the user opened meanwhile stays.
-    let file = workspace.map(|w| w.remembered(&scope.listed(Path::new(&w.path))));
-    let mut now = open.lock();
-    if now.turn != asked.turn {
-        logging::log_event("workspace.reopen", json!({ "outcome": "late" }));
-        return StartupWorkspace::default();
-    }
-    now.turn += 1;
-    if let Some(workspace) = workspace {
-        now.has_read(Path::new(&workspace.path), &workspace.raw);
-    }
-    OpenProject::apply(now, data_dir, |project| {
-        if let Some(file) = file {
-            *project = file;
-        }
-        for folder in &named.folders {
-            project.add_folder(folder);
-        }
-    });
-    open.note_folders(data_dir, &named.folders);
-    named
-}
-
 /// The workspace of the start: the one the command line named (`named`, already open), else the
 /// last project. It may take long, on a drive that does not answer.
 pub fn project_at_start(
@@ -368,7 +353,24 @@ pub fn project_at_start(
 ) -> StartupWorkspace {
     if startup.workspace.is_some() || !startup.folders.is_empty() {
         if named.workspace.is_some() || !named.folders.is_empty() {
-            return open_named(data_dir, scope, open, open.turn(), named);
+            if let Some(workspace) = &named.workspace {
+                let file = Path::new(&workspace.path);
+                open.lock().has_read(file, &workspace.raw);
+            }
+            open.replace(data_dir, |project| {
+                if let Some(workspace) = &named.workspace {
+                    // The disk was asked when the file was chosen: the user may already be acting.
+                    let listed = scope.listed(Path::new(&workspace.path));
+                    *project = Project {
+                        file: Some(workspace.path.clone()),
+                        folders: listed.iter().map(|f| f.display().to_string()).collect(),
+                    };
+                }
+                for folder in &named.folders {
+                    project.add_folder(folder);
+                }
+            });
+            open.note_folders(data_dir, &named.folders);
         }
         return named;
     }
@@ -1194,27 +1196,38 @@ mod tests {
     }
 
     #[test]
-    fn a_folder_opened_while_the_named_file_is_looked_for_stays() {
-        let start = Start::new("reopen-named-late");
+    fn a_file_that_cannot_be_read_says_nothing_once_it_was_asked_again() {
+        let start = Start::new("reload-overtaken");
         let data = start.data.path();
-        let (a, b) = (start.folder("a"), start.folder("b"));
-        let file = start.user.path().join("w.semola-workspace");
-        std::fs::write(&file, r#"{"folders": [{"path": "a"}]}"#).unwrap();
+        let file = Path::new("/w.semola-workspace");
+        let (scope, open) = (Scope::new(data), OpenProject::default());
+        let failed = || Err(IpcError::new(IpcErrorCode::OutOfScope, "no"));
+        let text = || Ok(String::new());
         for late in [false, true] {
-            let (scope, open) = (Scope::new(data), OpenProject::default());
-            let paths = sort_startup_paths(vec![file.clone()]);
-            let named = super::super::app::startup_workspace(&scope, &paths);
-            let asked = open.turn();
-            if late {
-                replace_with_folder(data, &scope, &open, Path::new(&b)).unwrap();
+            // Of the file, and of its text.
+            for in_text in [false, true] {
+                let first = open.begin();
+                let again = || {
+                    if late {
+                        open.begin();
+                    }
+                };
+                let result = if in_text {
+                    let text = || {
+                        again();
+                        failed().map(|_: Workspace| String::new())
+                    };
+                    open.open_file(data, &scope, first, file, failed, text)
+                } else {
+                    let read = || {
+                        again();
+                        failed()
+                    };
+                    open.open_file(data, &scope, first, file, read, text)
+                };
+                assert_eq!(result.is_err(), !late);
+                assert!(late == matches!(result, Ok(None)));
             }
-            let shown = open_named(data, &scope, &open, asked, named);
-            assert_eq!(shown == StartupWorkspace::default(), late);
-            assert_eq!(scope.roots(), [PathBuf::from(if late { &b } else { &a })]);
-            let Remembered::Project(last) = start.remembered() else {
-                panic!("nothing is remembered");
-            };
-            assert_eq!(last.file.is_none(), late);
         }
     }
 

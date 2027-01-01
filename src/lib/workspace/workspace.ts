@@ -109,6 +109,8 @@ export function createWorkspaceStore(
   let project = 0;
   /** The open file as the user wrote it was refused, until it is read or written again. */
   let refused: { file: string; error: string } | null = null;
+  /** How many times a file was applied: what was there before is not to be put back after it. */
+  let applied = 0;
   /** The files being read, which may not be what is open. */
   const reading: string[] = [];
   const isOpen = () => current().file !== null || current().folders.length > 0;
@@ -124,6 +126,7 @@ export function createWorkspaceStore(
 
   function apply(file: WorkspaceFile) {
     if (file.path !== current().file) project++;
+    applied++;
     refused = null;
     store.set({
       file: file.path,
@@ -273,9 +276,10 @@ export function createWorkspaceStore(
         // Saved also when the file lists it already: so Rust knows that the user chose it.
         const file = current().file;
         if (!file) return "done";
+        const was = applied;
         const outcome = await saveTo(file);
         // Not saved: still missing, or to choose it again would do nothing.
-        if (outcome === "failed" && current().file === file) {
+        if (outcome === "failed" && current().file === file && applied === was) {
           store.update((s) => ({
             ...s,
             folders: s.folders.map((f) => (samePath(f.path, path) ? { ...f, exists: false } : f)),
@@ -382,13 +386,17 @@ export function createWorkspaceStore(
           : {};
       if (value === undefined) delete next[key];
       else next[key] = value;
-      store.update((s) => ({ ...s, raw: { ...s.raw, settings: next } }));
+      const raw = { ...before, settings: next };
+      store.update((s) => ({ ...s, raw }));
+      const was = applied;
       const changed = project;
       const outcome = await saveTo(file);
       if (project !== changed) return outcome;
+      // Read again meanwhile: what is open is what the file holds.
+      if (applied !== was) return outcome;
       // Saved elsewhere meanwhile: that file has the setting, whatever happened to this one.
       if (outcome === "done" || current().file !== file) applySettings(next);
-      else store.update((s) => ({ ...s, raw: before }));
+      else store.update((s) => (s.raw === raw ? { ...s, raw: before } : s));
       return outcome;
     },
 
