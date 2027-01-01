@@ -227,12 +227,21 @@ impl OpenProject {
     }
 
     /// As [`Self::change`], when another project, chosen `at` [`Self::next_choice`], takes the place of
-    /// the open one.
-    pub fn replace(&self, data_dir: &Path, at: u64, change: impl FnOnce(&mut Project)) {
+    /// the open one. Returns its [`Open::turn`].
+    pub fn replace(&self, data_dir: &Path, at: u64, change: impl FnOnce(&mut Project)) -> u64 {
         let mut open = self.lock();
         open.follow(at);
         open.turn += 1;
+        let turn = open.turn;
         Self::apply(open, data_dir, change);
+        turn
+    }
+
+    /// The answer about a folder that took the place of the open project at `turn`: None when by now
+    /// another one is open, and the window shows that one. Its drive may be slow to give the mark.
+    fn folder_answer(&self, data_dir: &Path, turn: u64, path: String) -> Option<String> {
+        self.note_folders(data_dir, std::slice::from_ref(&path));
+        (self.lock().turn == turn).then_some(path)
     }
 
     /// Opens a workspace file in the place of the open project; None, and nothing changes, if it came
@@ -266,6 +275,10 @@ impl OpenProject {
             }
             // Read again after an edit it is the same project, also for a Save As that is ending.
             if open.project.file.as_ref() != Some(&workspace.path) {
+                // The window asked for it before it knew that another project is open.
+                if matches!(opening, Opening::Again { .. }) {
+                    break;
+                }
                 open.turn += 1;
             }
             // Nor is a folder forgotten that the user chose while the file was read.
@@ -615,33 +628,32 @@ pub fn save_workspace_file(
     Ok(file.display().to_string())
 }
 
-/// Puts a folder in the place of the open project; returns its canonical path. When it cannot be
-/// opened, the present project stays.
-pub fn replace_with_folder(
+/// Puts a folder in the place of the open project; returns its canonical path, or None if by now
+/// another project is open. When it cannot be opened, the present project stays.
+pub fn replace_with_folder_at(
     data_dir: &Path,
     scope: &Scope,
     open: &OpenProject,
     folder: &Path,
     at: u64,
-) -> Result<String, IpcError> {
+) -> Result<Option<String>, IpcError> {
     let root = canonical(folder)?;
     let meta = std::fs::metadata(&root).map_err(|e| IpcError::from_io(&e, &root))?;
     if !meta.is_dir() {
         return Err(IpcError::new(IpcErrorCode::InvalidName, "not a folder").with_path(&root));
     }
     let path = root.display().to_string();
-    open.replace(data_dir, at, |project| {
+    let turn = open.replace(data_dir, at, |project| {
         scope.clear_roots();
         scope.add_resolved_root(root);
         *project = Project::default();
         project.add_folder(&path);
     });
-    open.note_folders(data_dir, std::slice::from_ref(&path));
-    Ok(path)
+    Ok(open.folder_answer(data_dir, turn, path))
 }
 
 /// Shows the folder dialog; the picked folder takes the place of the open project and is returned
-/// canonical, or null if cancelled (`explorer.root`).
+/// canonical, or null if cancelled or if a workspace file chosen after it is open (`explorer.root`).
 #[tauri::command]
 pub async fn open_folder<R: Runtime>(
     window: WebviewWindow<R>,
@@ -653,12 +665,12 @@ pub async fn open_folder<R: Runtime>(
         return Ok(None);
     };
     let at = open.next_choice();
-    let path = replace_with_folder(&state.data_dir.path, &state.scope, &open, &picked, at)?;
+    let path = replace_with_folder_at(&state.data_dir.path, &state.scope, &open, &picked, at)?;
     logging::log_event(
         "explorer.root",
         json!({"action": "open", "path": path, "source": "dialog"}),
     );
-    Ok(Some(path))
+    Ok(path)
 }
 
 #[cfg(test)]
@@ -666,6 +678,15 @@ mod tests {
     use super::*;
     use semola_core::data_dir::test_support::TempDir;
     use semola_core::startup::sort_startup_paths;
+
+    fn replace_with_folder(
+        data: &Path,
+        scope: &Scope,
+        open: &OpenProject,
+        folder: &Path,
+    ) -> Result<Option<String>, IpcError> {
+        replace_with_folder_at(data, scope, open, folder, open.next_choice())
+    }
 
     struct Start {
         data: TempDir,
@@ -708,23 +729,17 @@ mod tests {
         let (scope, open, shown) = start.launch(vec![]);
         assert_eq!(shown, StartupWorkspace::default());
         let data = start.data.path();
-        replace_with_folder(data, &scope, &open, Path::new(&a), open.next_choice()).unwrap();
+        replace_with_folder(data, &scope, &open, Path::new(&a)).unwrap();
         assert_eq!(scope.roots(), [PathBuf::from(&a)]);
         let (scope, open, shown) = start.launch(vec![]);
         assert_eq!(shown.folders, std::slice::from_ref(&a));
         assert!(shown.missing.is_none() && shown.error.is_none());
         assert_eq!(scope.roots(), [PathBuf::from(&a)]);
         // Another folder takes its place, a wrong one does not.
-        let wrong = replace_with_folder(
-            data,
-            &scope,
-            &open,
-            &start.user.path().join("gone"),
-            open.next_choice(),
-        );
+        let wrong = replace_with_folder(data, &scope, &open, &start.user.path().join("gone"));
         assert_eq!(wrong.unwrap_err().code, IpcErrorCode::NotFound);
         assert_eq!(scope.roots(), [PathBuf::from(&a)]);
-        replace_with_folder(data, &scope, &open, Path::new(&b), open.next_choice()).unwrap();
+        replace_with_folder(data, &scope, &open, Path::new(&b)).unwrap();
         assert_eq!(scope.roots(), [PathBuf::from(&b)]);
         let (_, open, shown) = start.launch(vec![]);
         assert_eq!(shown.folders, [b]);
@@ -816,7 +831,7 @@ mod tests {
         let open = OpenProject::default();
         // The user is quicker than the drive of the last project.
         std::fs::copy(data.join("recent.json"), data.join("kept.json")).unwrap();
-        replace_with_folder(data, &scope, &open, Path::new(&b), open.next_choice()).unwrap();
+        replace_with_folder(data, &scope, &open, Path::new(&b)).unwrap();
         std::fs::copy(data.join("kept.json"), data.join("recent.json")).unwrap();
         let paths = StartupPaths::default();
         let shown = project_at_start(data, &scope, &open, &paths, StartupWorkspace::default());
@@ -862,7 +877,7 @@ mod tests {
         save(turn, of("w", &[&a]));
         assert_eq!(start.remembered(), Remembered::Project(of("second", &[&a])));
         let turn = open.turn();
-        replace_with_folder(data, &scope, &open, Path::new(&b), open.next_choice()).unwrap();
+        replace_with_folder(data, &scope, &open, Path::new(&b)).unwrap();
         save(turn, of("second", &[&a]));
         let now = Project {
             file: None,
@@ -916,7 +931,7 @@ mod tests {
         assert!(ready(second).is_some());
         // A folder opened meanwhile stays.
         let late = open_slowly(&start, &scope, &open, |_| {
-            replace_with_folder(data, &scope, &open, Path::new(&b), open.next_choice()).unwrap();
+            replace_with_folder(data, &scope, &open, Path::new(&b)).unwrap();
         });
         assert_eq!(late.unwrap(), None);
         assert_eq!(scope.roots(), [PathBuf::from(&b)]);
@@ -1054,7 +1069,7 @@ mod tests {
         assert!(open.is_current(again) && opens(&b) && !open.is_current(again));
         // What was chosen before and is ready after: a folder, a Save As.
         let (at, turn, later) = (open.next_choice(), open.turn(), open.next_choice());
-        replace_with_folder(data, &scope, &open, Path::new(&z), at).unwrap();
+        replace_with_folder_at(data, &scope, &open, Path::new(&z), at).unwrap();
         let now = Turn {
             turn: open.turn().turn,
             ..turn
@@ -1063,6 +1078,20 @@ mod tests {
         open.save_file(data, now, &b, written).unwrap();
         open.picked(&a, later);
         assert!(opens(&a));
+        // The window is not told of the folder when the file opened before it was answered.
+        let folder = |project: &mut Project| *project = Project::default();
+        let turn = open.replace(data, open.next_choice(), folder);
+        assert_eq!(open.folder_answer(data, turn, z.clone()), Some(z.clone()));
+        open.picked(&a, open.next_choice());
+        assert!(opens(&a));
+        assert_eq!(open.folder_answer(data, turn, z.clone()), None);
+        // Nor does a file come back that the window wanted to read again before it knew.
+        let again = |file: &Path| {
+            let opening = open.opening(file, true);
+            let opened = open_workspace_file(data, &scope, &open, opening, file);
+            opened.unwrap().is_some()
+        };
+        assert!(!again(&b) && again(&a));
         // Chosen after, they stay.
         for save in [false, true] {
             let first = open.next_choice();
@@ -1070,7 +1099,7 @@ mod tests {
                 open.save_file(data, open.turn(), &b, written).unwrap();
             } else {
                 let at = open.next_choice();
-                replace_with_folder(data, &scope, &open, Path::new(&z), at).unwrap();
+                replace_with_folder_at(data, &scope, &open, Path::new(&z), at).unwrap();
             }
             open.picked(&a, first);
             assert!(!opens(&a), "{save}");
@@ -1265,7 +1294,7 @@ mod tests {
         // A folder open now, or that was removed from the file, is not this file's.
         write(&["a"]);
         scope.choose_workspace(&canonical(&file).unwrap());
-        replace_with_folder(data, &scope, &open, Path::new(&b), open.next_choice()).unwrap();
+        replace_with_folder(data, &scope, &open, Path::new(&b)).unwrap();
         write(&["a", "b"]);
         refused("b");
         write(&["a"]);
