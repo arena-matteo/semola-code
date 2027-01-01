@@ -1,0 +1,15 @@
+Owner's check of T34 (plan r2, step S5), debug build on macOS, 2026-12-31, code of commit e327fd4.
+
+11 points: encode and undo; Ctrl+click inside a selection; two selections; URL there and back; no selection; the
+clipboard entries of the menu; typing after a click outside the menu; a wrong text that stays as it is; an image in
+Base64 (question, warning with Cancel focused, saved file, hex in a new tab); the result in a new tab; Italian texts.
+
+First answer: point 3 could not be done (the instruction named Cmd, the key is Option) and the image was not decoded
+(the text file had been renamed). No defect of the app. The owner asked for more detailed steps for these two, 10 and 11.
+
+Second answer, to those steps and to the question whether 1, 2, 4, 5, 6, 7 and 8 were all fine: "tutto ok".
+
+Seen in the log of the app and on the disk: two ranges converted in one command; the saved image has the sha1 of the
+original (3384a79d1c14a068bc14a3a96392007d7f94c22a, 2144 bytes); results opened as hex and in a new tab; locale it.
+
+Not tried: Windows and Linux (menu key, Shift+F10, right click on one of several selections).

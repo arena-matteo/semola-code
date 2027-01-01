@@ -13,6 +13,7 @@ use semola_core::fsutil::atomic_write;
 use semola_core::ipc_error::{IpcError, IpcErrorCode};
 pub use semola_core::scope::Scope;
 use serde::Serialize;
+use std::borrow::Cow;
 use std::fs;
 use std::path::Path;
 use std::time::UNIX_EPOCH;
@@ -90,16 +91,20 @@ pub fn decode(bytes: &[u8], forced: Option<&'static encoding_rs::Encoding>) -> F
     }
 }
 
-/// Encodes editor text for saving: every line break becomes `eol`, then the text is encoded;
-/// a character the encoding cannot represent is an `Encoding` error.
+/// Encodes editor text for saving: every line break becomes `eol` (with none the text stays as it
+/// is), then the text is encoded; a character the encoding cannot represent is an `Encoding` error.
 pub fn encode(
     text: &str,
     encoding: &'static encoding_rs::Encoding,
     bom: bool,
-    eol: Eol,
+    eol: impl Into<Option<Eol>>,
     path: &Path,
 ) -> Result<Vec<u8>, IpcError> {
-    encoding::encode(&encoding::apply_eol(text, eol), encoding, bom).map_err(|u| {
+    let text = match eol.into() {
+        Some(eol) => Cow::Owned(encoding::apply_eol(text, eol)),
+        None => Cow::Borrowed(text),
+    };
+    encoding::encode(&text, encoding, bom).map_err(|u| {
         IpcError::new(
             IpcErrorCode::Encoding,
             format!("{u} in {}", encoding.name()),
@@ -167,7 +172,7 @@ pub fn write_file(
     text: &str,
     encoding: &str,
     bom: bool,
-    eol: Eol,
+    eol: impl Into<Option<Eol>>,
 ) -> Result<WriteResult, IpcError> {
     let path = scope.check(path)?;
     let encoding = encoding_for(encoding, &path)?;
@@ -615,6 +620,33 @@ mod tests {
         assert_eq!(err.code, IpcErrorCode::PermissionDenied);
         assert_eq!(fs::read(&kept).unwrap(), b"old");
         assert_eq!(fs::read_dir(&ro).unwrap().count(), 1);
+    }
+
+    /// The characters the front end sends for the bytes 80 to 9F (`src/lib/ipc/files.ts`).
+    const HIGH: &str = "€\u{81}‚ƒ„…†‡ˆ‰Š‹Œ\u{8D}Ž\u{8F}\u{90}‘’“”•–—˜™š›œ\u{9D}žŸ";
+
+    #[test]
+    fn without_a_line_ending_every_byte_is_written_as_it_is() {
+        let f = fixture("write-bytes");
+        let path = f.user.path().join("decoded.bin");
+        f.scope.allow(&path).unwrap();
+        let low = (0..0x80u8).map(char::from);
+        let all: String = low
+            .chain(HIGH.chars())
+            .chain((0xA0..=0xFFu8).map(char::from))
+            .collect();
+        let mut bytes: Vec<u8> = (0..=0xFFu8).collect();
+        let w = write_file(&f.scope, &path, &all, "windows-1252", false, None).unwrap();
+        assert_eq!(w.size, 256);
+        assert_eq!(fs::read(&path).unwrap(), bytes);
+        // The start of a PNG, and lone CR and LF.
+        bytes = b"\x89PNG\r\n\x1A\n\r\r\n\n\r".to_vec();
+        let png = "‰PNG\r\n\u{1A}\n\r\r\n\n\r";
+        write_file(&f.scope, &path, png, "windows-1252", false, None).unwrap();
+        assert_eq!(fs::read(&path).unwrap(), bytes);
+        // With a line ending, as always.
+        write_file(&f.scope, &path, "a\r\nb\rc", "windows-1252", false, Eol::Lf).unwrap();
+        assert_eq!(fs::read(&path).unwrap(), b"a\nb\nc");
     }
 
     #[test]

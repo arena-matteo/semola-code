@@ -1,0 +1,103 @@
+{
+  "record_version": "1.1",
+  "task_id": "m1-text-conversions",
+  "round": 3,
+  "created_at": "2026-12-31T17:31:31Z",
+  "plan": {
+    "path": "WORKFLOW_HANDOFFS/m1-text-conversions/plan.r2.approved.json",
+    "from_revision": 1
+  },
+  "reviewer": {
+    "kind": "tool",
+    "name": "/code-review high with the round files as explicit targets (Claude Code skill, forked context apart from the session that wrote the work)"
+  },
+  "compared": "The files listed and their difference from env/dev, against plan r2, THINK.md and THINK.r2.md; the corrections of round 2 first",
+  "limits": [
+    "The app was not run by the reviewer.",
+    "The behaviour of the webviews of macOS and Windows was judged from the sources of CodeMirror and from what is known of them."
+  ],
+  "files": [
+    {
+      "path": "src/app/Workbench.svelte",
+      "sha256": "a21f2d2aadf1fef63a9baeb0aeab970757975cf725bf93e1f7a40377f4106913"
+    },
+    {
+      "path": "src/app/commands/editor-menu.ts",
+      "sha256": "4e8a0f44e8eecb08601ce83eac080bbb40c5856905e5e7ce0b362384d6fd623c"
+    },
+    {
+      "path": "src/app/convert-workbench.test.ts",
+      "sha256": "fc6d255810af809f9680f6b23b4444acc3d43079389a792e725898b624063752"
+    },
+    {
+      "path": "src/lib/ui/ContextMenu.svelte",
+      "sha256": "31d69b700c5d27a36ffca6b00dc561ebfeca8c7070eb16e3b1a2a61ae49148ec"
+    }
+  ],
+  "excluded": [],
+  "findings": [
+    {
+      "id": "F1",
+      "severity": "important",
+      "origin": "pre-existing",
+      "status": "fixed",
+      "path": "src/lib/editor/CodeEditor.svelte",
+      "summary": "On macOS, Ctrl+click inside a selection opens the menu but the selection is lost when the button is released: a conversion then takes the whole document.",
+      "check": "src/app/convert-workbench.test.ts: on macOS Ctrl+click never reaches CodeMirror, elsewhere it does"
+    },
+    {
+      "id": "F2",
+      "severity": "important",
+      "origin": "pre-existing",
+      "status": "fixed",
+      "path": "src/app/commands/editor-menu.ts",
+      "summary": "Paste from the menu does not do what the key does with several cursors or after a copy of whole lines.",
+      "check": "src/app/convert-workbench.test.ts: pastes as the key does: one line for each cursor"
+    },
+    {
+      "id": "F3",
+      "severity": "important",
+      "origin": "pre-existing",
+      "status": "fixed",
+      "path": "src/app/commands/editor-menu.ts",
+      "summary": "Paste from the menu deletes the selected text when the clipboard holds no text.",
+      "check": "src/app/convert-workbench.test.ts: leaves the selection when the clipboard has no text"
+    },
+    {
+      "id": "F4",
+      "severity": "important",
+      "origin": "pre-existing",
+      "status": "fixed",
+      "path": "src/lib/editor/CodeEditor.svelte",
+      "summary": "On Windows the menu key can open the menu of the webview on top of the new one, when the key is released.",
+      "check": "src/app/convert-workbench.test.ts: the menu key of Windows does not open the menu of the webview over it"
+    },
+    {
+      "id": "F5",
+      "severity": "important",
+      "origin": "pre-existing",
+      "status": "fixed",
+      "path": "src/lib/ui/ContextMenu.svelte",
+      "summary": "After a click outside the menu of the editor the editor can stay without the focus, and what is typed is lost.",
+      "check": "src/app/convert-workbench.test.ts: closes when another tab is shown, and with a click outside that keeps the focus"
+    },
+    {
+      "id": "F6",
+      "severity": "important",
+      "origin": "pre-existing",
+      "status": "fixed",
+      "path": "src/app/Workbench.svelte",
+      "summary": "The menu of the editor stays open when a shortcut changes the tab, and its entries then act on the other document.",
+      "check": "src/app/convert-workbench.test.ts: closes when another tab is shown, and with a click outside that keeps the focus"
+    },
+    {
+      "id": "F7",
+      "severity": "important",
+      "origin": "pre-existing",
+      "status": "open",
+      "path": "src/app/QuestionDialog.svelte",
+      "summary": "After a click outside the question about the bytes, or outside the warning, the editor can stay without the focus, and what is typed is lost."
+    }
+  ],
+  "acceptance": null
+}

@@ -37,8 +37,12 @@
     onchange: (update: ViewUpdate) => void;
     oncursor: (cursor: Cursor) => void;
     onready: (api: EditorApi | null) => void;
+    /** A right click in the text, Shift+F10 or the menu key: where to open the menu. */
+    onmenu?: (x: number, y: number) => void;
+    /** On macOS Ctrl+click is a right click. */
+    mac?: boolean;
   }
-  let { doc, openIds, label, onchange, oncursor, onready }: Props = $props();
+  let { doc, openIds, label, onchange, oncursor, onready, onmenu, mac = false }: Props = $props();
 
   interface Kept {
     state: EditorState;
@@ -127,6 +131,39 @@
     target.dispatch({ effects: before.scroll });
   }
 
+  /**
+   * The press that opens the menu stays here: CodeMirror would take Ctrl+click of macOS for a click,
+   * and the browser, which knows one selection only, would drop the others. The menu then moves the
+   * cursor when it must.
+   */
+  function onmousedowncapture(event: MouseEvent) {
+    const opens = event.button === 2 || (mac && event.button === 0 && event.ctrlKey);
+    if (!opens || !onmenu || !view?.contentDOM.contains(event.target as Node)) return;
+    event.preventDefault();
+    event.stopPropagation();
+    view.focus();
+  }
+
+  function oncontextmenu(event: MouseEvent) {
+    if (!view || !onmenu || !view.contentDOM.contains(event.target as Node)) return;
+    event.preventDefault();
+    // Outside the selection the click moves the cursor, as in any editor. A cursor that is there
+    // counts: on Windows Shift+F10 comes here too, and the others must stay.
+    const at = view.posAtCoords({ x: event.clientX, y: event.clientY }, false);
+    const within = view.state.selection.ranges.some((range) => range.from <= at && at <= range.to);
+    if (!within) view.dispatch({ selection: { anchor: at } });
+    onmenu(event.clientX, event.clientY);
+  }
+
+  function onkeydown(event: KeyboardEvent) {
+    if (event.key !== "ContextMenu" && !(event.key === "F10" && event.shiftKey)) return;
+    if (!view || !onmenu || !view.contentDOM.contains(event.target as Node)) return;
+    event.preventDefault();
+    const at = view.coordsAtPos(view.state.selection.main.head);
+    const box = view.contentDOM.getBoundingClientRect();
+    onmenu(at?.left ?? box.left, at?.bottom ?? box.top);
+  }
+
   onMount(() => {
     show(doc);
     onready({
@@ -199,8 +236,12 @@
   });
 </script>
 
+<!-- svelte-ignore a11y_no_static_element_interactions -->
 <div
   class="code-editor"
+  {onmousedowncapture}
+  {oncontextmenu}
+  {onkeydown}
   bind:this={host}
   data-doc={doc.id}
   data-read-only={doc.readOnly}

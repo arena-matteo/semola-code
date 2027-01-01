@@ -1,0 +1,226 @@
+{
+  "record_version": "1.1",
+  "task_id": "m1-text-conversions",
+  "round": 8,
+  "created_at": "2026-12-31T18:05:17Z",
+  "plan": {
+    "path": "WORKFLOW_HANDOFFS/m1-text-conversions/plan.r2.approved.json",
+    "from_revision": 1
+  },
+  "reviewer": {
+    "kind": "tool",
+    "name": "/code-review high with the round files as explicit targets (Claude Code skill, forked context apart from the session that wrote the work)"
+  },
+  "compared": "The files listed, all given to the reviewer as explicit targets, and their difference from env/dev, against plan r2, THINK.md and THINK.r2.md; the correction of round 7 first",
+  "limits": [
+    "The app was not run by the reviewer.",
+    "The behaviour of the webviews of macOS and Windows was judged from the sources of CodeMirror and from what is known of them."
+  ],
+  "files": [
+    {
+      "path": "src/app/convert-workbench.test.ts",
+      "sha256": "a942fdcdc1938208e8fd4988ed86cba95ee2c83407e8480dde55e893f72bdd0a"
+    },
+    {
+      "path": "src/lib/editor/CodeEditor.svelte",
+      "sha256": "c02763d8871f978bdd50f1a38639c96aad8c6a5c99b9e71e16fc452e470f34d1"
+    },
+    {
+      "path": "src/app/commands/convert.ts",
+      "sha256": "6b8b3c9fdf4668675d69ef48bcb4ba20e109959ac37a1b6530aabc1ab8150bec"
+    },
+    {
+      "path": "src/app/QuestionDialog.svelte",
+      "sha256": "8b041ba00166746ed7b72a313850b7c62ec0a7b817026e4559c1ad1e47fc9ed0"
+    },
+    {
+      "path": "src/app/ZenityPrompt.svelte",
+      "sha256": "a56feb5c6839557bfec983323ee3d126704644ef0f02f7d5cfa953d16e155646"
+    },
+    {
+      "path": "src/app/QuickPick.svelte",
+      "sha256": "408555b0edd07f5e3f085b06251e695c0ac94bef2b66b35ddd7d9784a72cd3fd"
+    },
+    {
+      "path": "src/app/InputBox.svelte",
+      "sha256": "84f29e8b6cb3bde5972425098d316a47b2ff996d9e83caf8114e89d83844574b"
+    },
+    {
+      "path": "src/app/CommandPalette.svelte",
+      "sha256": "ec9a409c2b7a83708a01285b3526a11015570d1fad2314ba03ee9afcc620a214"
+    },
+    {
+      "path": "src/app/backdrops.test.ts",
+      "sha256": "96d0998ff1d361b59568954e0c20c861c096475b2947e1be0c1bda6e659d3e7c"
+    }
+  ],
+  "excluded": [],
+  "findings": [
+    {
+      "id": "F1",
+      "severity": "important",
+      "origin": "pre-existing",
+      "status": "fixed",
+      "path": "src/lib/editor/CodeEditor.svelte",
+      "summary": "On macOS, Ctrl+click inside a selection opens the menu but the selection is lost when the button is released: a conversion then takes the whole document.",
+      "check": "src/app/convert-workbench.test.ts: on macOS Ctrl+click never reaches CodeMirror, elsewhere it does"
+    },
+    {
+      "id": "F2",
+      "severity": "important",
+      "origin": "pre-existing",
+      "status": "fixed",
+      "path": "src/app/commands/editor-menu.ts",
+      "summary": "Paste from the menu does not do what the key does with several cursors or after a copy of whole lines.",
+      "check": "src/app/convert-workbench.test.ts: pastes as the key does: one line for each cursor"
+    },
+    {
+      "id": "F3",
+      "severity": "important",
+      "origin": "pre-existing",
+      "status": "fixed",
+      "path": "src/app/commands/editor-menu.ts",
+      "summary": "Paste from the menu deletes the selected text when the clipboard holds no text.",
+      "check": "src/app/convert-workbench.test.ts: leaves the selection when the clipboard has no text"
+    },
+    {
+      "id": "F4",
+      "severity": "important",
+      "origin": "pre-existing",
+      "status": "fixed",
+      "path": "src/lib/editor/CodeEditor.svelte",
+      "summary": "On Windows the menu key can open the menu of the webview on top of the new one, when the key is released.",
+      "check": "src/app/convert-workbench.test.ts: the menu key of Windows does not open the menu of the webview over it"
+    },
+    {
+      "id": "F5",
+      "severity": "important",
+      "origin": "pre-existing",
+      "status": "fixed",
+      "path": "src/lib/ui/ContextMenu.svelte",
+      "summary": "After a click outside the menu of the editor the editor can stay without the focus, and what is typed is lost.",
+      "check": "src/app/convert-workbench.test.ts: closes when another tab is shown, and with a click outside that keeps the focus"
+    },
+    {
+      "id": "F6",
+      "severity": "important",
+      "origin": "pre-existing",
+      "status": "fixed",
+      "path": "src/app/Workbench.svelte",
+      "summary": "The menu of the editor stays open when a shortcut changes the tab, and its entries then act on the other document.",
+      "check": "src/app/convert-workbench.test.ts: closes when another tab is shown, and with a click outside that keeps the focus"
+    },
+    {
+      "id": "F7",
+      "severity": "important",
+      "origin": "pre-existing",
+      "status": "fixed",
+      "path": "src/app/QuestionDialog.svelte",
+      "summary": "After a click outside the question about the bytes, or outside the warning, the editor can stay without the focus, and what is typed is lost.",
+      "check": "src/app/backdrops.test.ts: a press outside closes it and does not move the focus"
+    },
+    {
+      "id": "F8",
+      "severity": "important",
+      "origin": "pre-existing",
+      "status": "fixed",
+      "path": "src/app/Workbench.svelte",
+      "summary": "While the question about the bytes is open a shortcut still changes the tab behind it, and what is typed goes into the other file.",
+      "check": "src/app/convert-workbench.test.ts: no shortcut works behind the question"
+    },
+    {
+      "id": "F9",
+      "severity": "important",
+      "origin": "pre-existing",
+      "status": "fixed",
+      "path": "src/app/Workbench.svelte",
+      "summary": "A second question takes the place of an open one, which is never answered, and the editor is left without the focus.",
+      "check": "src/app/convert-workbench.test.ts: a second question cancels the first, and the focus comes back to the text"
+    },
+    {
+      "id": "F10",
+      "severity": "important",
+      "origin": "pre-existing",
+      "status": "fixed",
+      "path": "src/app/commands/convert.ts",
+      "summary": "Decoded bytes with a NUL enter the document as text, with their CR changed, and cannot be saved as they are.",
+      "check": "src/app/convert-workbench.test.ts: bytes with a NUL are not text, though they are valid UTF-8"
+    },
+    {
+      "id": "F11",
+      "severity": "important",
+      "origin": "correction",
+      "status": "fixed",
+      "path": "src/app/Workbench.svelte",
+      "summary": "A second question that takes the place of an open one appears without the focus, and what is typed goes into the document.",
+      "from": "F9",
+      "check": "src/app/convert-workbench.test.ts: a second question cancels the first, and the focus comes back to the text"
+    },
+    {
+      "id": "F12",
+      "severity": "important",
+      "origin": "pre-existing",
+      "status": "fixed",
+      "path": "src/app/commands/convert.ts",
+      "summary": "URL Decode still puts a NUL in the document, with the CR near it changed.",
+      "check": "src/app/convert-workbench.test.ts: so are the bytes with a NUL of a URL"
+    },
+    {
+      "id": "F13",
+      "severity": "important",
+      "origin": "pre-existing",
+      "status": "fixed",
+      "path": "src/lib/editor/CodeEditor.svelte",
+      "summary": "A right click on the empty last line does not move the cursor: Paste and the other entries act at the old place.",
+      "check": "src/app/convert-workbench.test.ts: moves the cursor to the click, also on an empty last line, not inside a selection"
+    },
+    {
+      "id": "F14",
+      "severity": "important",
+      "origin": "pre-existing",
+      "status": "fixed",
+      "path": "src/app/Workbench.svelte",
+      "summary": "With the menu of the editor open a shortcut opens the command palette under it, and a click there sends the keyboard back to the document.",
+      "check": "src/app/convert-workbench.test.ts: no shortcut works behind the menu"
+    },
+    {
+      "id": "F15",
+      "severity": "important",
+      "origin": "correction",
+      "status": "fixed",
+      "path": "src/app/commands/convert.ts",
+      "summary": "The bytes with a NUL of a URL have LF where the document has CRLF or CR.",
+      "from": "F12",
+      "check": "src/app/convert-workbench.test.ts: the bytes of a URL have the line endings of the document and no half character"
+    },
+    {
+      "id": "F16",
+      "severity": "important",
+      "origin": "correction",
+      "status": "fixed",
+      "path": "src/app/commands/convert.ts",
+      "summary": "The bytes with a NUL of a URL can hold EF BF BD in place of half a character, without a word.",
+      "from": "F12",
+      "check": "src/app/convert-workbench.test.ts: the bytes of a URL have the line endings of the document and no half character"
+    },
+    {
+      "id": "F17",
+      "severity": "important",
+      "origin": "pre-existing",
+      "status": "fixed",
+      "path": "src/lib/editor/CodeEditor.svelte",
+      "summary": "On Windows, Shift+F10 with several cursors leaves only one of them.",
+      "check": "src/app/convert-workbench.test.ts: keeps every cursor when one of them is under the menu"
+    },
+    {
+      "id": "F18",
+      "severity": "important",
+      "origin": "pre-existing",
+      "status": "fixed",
+      "path": "src/lib/editor/CodeEditor.svelte",
+      "summary": "On Windows a right click on one of several selections can drop all the others before the menu opens.",
+      "check": "src/app/convert-workbench.test.ts: the press that opens the menu never reaches CodeMirror nor the browser"
+    }
+  ],
+  "acceptance": null
+}
