@@ -82,12 +82,11 @@ impl Workspace {
         }
     }
 
-    /// Refuses a file that lists a folder the user did not choose with it, nor opened since
+    /// Refuses a file that lists a folder the user did not choose with it, nor saved in it since
     /// (m1-page-limits): it was written in the file after the choice. One that does not exist is
     /// refused too, or it would open when it appears.
     pub fn check_listed(&self, scope: &Scope) -> Result<(), IpcError> {
-        let mut known = scope.listed(Path::new(&self.path));
-        known.extend(scope.roots());
+        let known = scope.listed(Path::new(&self.path));
         match self.folders.iter().find(|f| !is_known(&known, f)) {
             None => Ok(()),
             Some(folder) => Err(IpcError::new(
@@ -253,11 +252,21 @@ pub fn find_project(project: &Project, ids: &FolderIds) -> Result<Reopened, IpcE
                 return Err(elsewhere(place));
             }
         }
-        // A missing folder that was not there is shown, and not remembered as the user's.
+        // A missing folder that was not there is shown, and not remembered as the user's. It may also
+        // be one of theirs written in another way (a link, other letters): those stay remembered.
         let mut now = Project::of_workspace(&workspace);
+        let listed = now.folders.len();
         let there = |f: &String| workspace.folders.iter().any(|w| w.exists && w.path == *f);
         now.folders
             .retain(|f| project.folders.contains(f) || there(f));
+        if now.folders.len() < listed {
+            let gone = project.folders.iter().filter(|f| same_place(f).is_err());
+            for folder in gone {
+                if !now.folders.contains(folder) {
+                    now.folders.push(folder.clone());
+                }
+            }
+        }
         return Ok(Reopened {
             project: now,
             workspace: Some(workspace),

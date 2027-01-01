@@ -179,6 +179,45 @@ describe("workspace store", () => {
     expect(ws.state().error).toContain("Apri workspace…");
   });
 
+  it("nothing is saved over a file written by hand that could not be read", async () => {
+    const { io, names } = fakeIpc();
+    const ws = createWorkspaceStore({ ipc: io });
+    await ws.openPath(file.path);
+    const read = io.openWorkspace;
+    for (const error of [
+      { code: "OutOfScope", message: "no", path: "/w/b" },
+      { code: "Io", message: "invalid workspace file: x", path: file.path },
+    ]) {
+      io.openWorkspace = () => Promise.reject(error);
+      await ws.reloadIfOpen(file.path);
+      const shown = ws.state().error;
+      for (const act of [
+        () => ws.addFolder(),
+        () => ws.removeFolder("/lib"),
+        () => ws.updateSetting("a", 1),
+        () => ws.save(),
+      ]) {
+        ws.dismissError();
+        await expect(act()).resolves.toBe("failed");
+        expect(ws.state().error).toBe(shown);
+      }
+      expect(ws.state().folders).toEqual(file.folders);
+      expect(names()).not.toContain("saveWorkspace");
+      expect(names()).not.toContain("removeRoot");
+      expect(names()).not.toContain("pickFolder");
+    }
+    // Read again, by itself or chosen in its dialog: as before.
+    io.openWorkspace = read;
+    await ws.open();
+    await expect(ws.addFolder()).resolves.toBe("done");
+    expect(names()).toContain("saveWorkspace");
+    // Save As is asked to the user, who may replace that file or leave it.
+    io.openWorkspace = () => Promise.reject({ code: "Io", message: "x" });
+    await ws.reloadIfOpen(file.path);
+    await expect(ws.saveAs()).resolves.toBe("done");
+    await expect(ws.save()).resolves.toBe("done");
+  });
+
   it("applies the command line's workspace and folders, once each", () => {
     const { io } = fakeIpc();
     const settings = settingsStore();

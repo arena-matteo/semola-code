@@ -1,6 +1,6 @@
 // Debug builds only (m1-page-limits, THINK decision 6): tries what the page must not be able to do
 // and logs each result. scripts/e2e/page_limits.py reads them; SERVER is its own local server.
-(async () => {
+void (async () => {
   const server = "__SERVER__";
   const { invoke } = window.__TAURI_INTERNALS__;
   const wait = (ms) => new Promise((done) => setTimeout(done, ms));
@@ -74,9 +74,11 @@
 
   const opened = window.open(`${server}/window`);
   await log("window", opened ? "open" : "refused");
-  // Rust says of these two whether they were refused (`page.refused`).
+  // Rust says of these two whether they were refused (`page.refused`, after the line written here).
+  await log("download", "asked");
   add("a", { href: URL.createObjectURL(new Blob(["x"])), download: "semola-e2e.txt" }).click();
   await wait(700);
+  await log("navigation", "asked");
   location.href = `${server}/navigation`;
   await wait(1500);
   await log("end", "refused", "the page is still here");

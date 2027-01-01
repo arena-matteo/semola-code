@@ -1,0 +1,197 @@
+{
+  "record_version": "1.1",
+  "task_id": "m1-page-limits",
+  "round": 1,
+  "created_at": "2027-01-01T17:54:29Z",
+  "plan": {
+    "path": "WORKFLOW_HANDOFFS/m1-page-limits/plan.r1.approved.json",
+    "from_revision": 1
+  },
+  "reviewer": {
+    "kind": "tool",
+    "name": "/code-review high with the round files as explicit targets (Claude Code skill, forked context apart from the session that wrote the work)"
+  },
+  "compared": "The files listed, whole, and their difference from env/dev (fe75d56), against plan r1 and THINK.md",
+  "limits": [
+    "The app was not run by the reviewer.",
+    "WebView2 and WebKitGTK were judged from what is known of them."
+  ],
+  "files": [
+    {
+      "path": ".github/workflows/ci.yml",
+      "sha256": "c016c1c416a9060589e733dcaa1658553d4cf55ef441fb90c9502c2e4de12678"
+    },
+    {
+      "path": "CHANGELOG.md",
+      "sha256": "5edde03bcb6915ca8bf1539566c16ff4de276b78ae6f24b346bf22098950ccbc"
+    },
+    {
+      "path": "README.md",
+      "sha256": "62d8d0d23b67625e6c95aa1b1272d4a7d50e112d252e4ee8163e70c79f87e683"
+    },
+    {
+      "path": "SECURITY.md",
+      "sha256": "e066d5512383d5c12834bdf3303bfd65b1c7552daf2f935ac19762c366160478"
+    },
+    {
+      "path": "docs/ARCHITECTURE.md",
+      "sha256": "2408018615bd7f6a4d942c67e88fe7e88b97e433c2a5572fa8bf3bd565566f39"
+    },
+    {
+      "path": "docs/ROADMAP.md",
+      "sha256": "1d57ee784848c56f422e64e7431a0bcbeee922cd286a906408e8e2986df7eaf6"
+    },
+    {
+      "path": "eslint.config.js",
+      "sha256": "ed6b637d9633ebe0dcb25f41dab1b9c502d0e4cc1f73c8affd2518c7fc9e8bff"
+    },
+    {
+      "path": "scripts/e2e/page_limits.py",
+      "sha256": "c5a7afa1236dcec232365805433a2c7d71b643a56e859cafe098808f1d39aa85"
+    },
+    {
+      "path": "scripts/e2e/test_page_limits.py",
+      "sha256": "443868725c7cdef834ea1b88bfd0d82294545fc5ffcee9b5b9c10fef150ff95a"
+    },
+    {
+      "path": "src-tauri/capabilities/default.json",
+      "sha256": "7155a0ee443f3e66cddc23f5c0a38955c379bb8c73bb268df8d55819990b69b0"
+    },
+    {
+      "path": "src-tauri/crates/core/src/scope.rs",
+      "sha256": "724b988270df1bf4a9ba12d33f9d6d7c795038cda8d9dc1de7780dd77eb12678"
+    },
+    {
+      "path": "src-tauri/crates/workspace/src/lib.rs",
+      "sha256": "ddc21ed5243d7f6f16292fa9ecd47e2e819b81737a77039ce10e7822e85e9249"
+    },
+    {
+      "path": "src-tauri/crates/workspace/src/recent.rs",
+      "sha256": "7137ec1766da1bbb5b68335bcd631954eaa0971864a765093382c89faefe0979"
+    },
+    {
+      "path": "src-tauri/src/gateway/logs.rs",
+      "sha256": "15fbc32b1d1f3e6faf5136d6e8eb14ed0a566928a5764f8c9198d5caf55f8868"
+    },
+    {
+      "path": "src-tauri/src/gateway/mod.rs",
+      "sha256": "57158e2babd4e7755af5742936d64fd60e0e14015ee59d7fd33ebedcbae9e53f"
+    },
+    {
+      "path": "src-tauri/src/gateway/page.rs",
+      "sha256": "383af6f2a866d6aa71aa319943ee8dda5a42e924709807798580477dd6d29fb0"
+    },
+    {
+      "path": "src-tauri/src/gateway/page_probe.js",
+      "sha256": "c70fa706ba21258ccb1fbe924e89d6002533904a44337f501983976358a6265d"
+    },
+    {
+      "path": "src-tauri/src/gateway/project.rs",
+      "sha256": "331654e7b151a1fb83da384eff22753d3bf1ec86de7ecf4b3216b152201fb05d"
+    },
+    {
+      "path": "src-tauri/src/lib.rs",
+      "sha256": "821754b7b9abb853d61d80ad3f950dda7b9839e9fd3f3d2ce7e0b0df43563cab"
+    },
+    {
+      "path": "src-tauri/tauri.conf.json",
+      "sha256": "0c3a04d0c1c523d56b607855daf982cfc4878546eb9ff964bb73291adba42ca3"
+    },
+    {
+      "path": "src/app/contributions/reference/en.json",
+      "sha256": "1ce29f156d8269a6d627bbac513b8a4e5cccbe4bffa4af1c00bd59ecca6682af"
+    },
+    {
+      "path": "src/app/contributions/reference/it.json",
+      "sha256": "128d11db3626d614ab8d6fca0da0b24bc19e07430fc45d72674f271360a50595"
+    },
+    {
+      "path": "src/app/title-bar.test.ts",
+      "sha256": "3dbb143ef4db4cd17b78f9f15a2de219e607c773e9484eed358853ee2f80b3da"
+    },
+    {
+      "path": "src/lib/workspace/contributions/locales/en.json",
+      "sha256": "dbcd10c722fac2935d4dc11d5f60609013dadb5f489c68b2a4dfd5dc54decf06"
+    },
+    {
+      "path": "src/lib/workspace/contributions/locales/it.json",
+      "sha256": "5fe9cebdef0f8b6e2f98a20f50901607c5bf4064dce348f4d50af58df4b54959"
+    },
+    {
+      "path": "src/lib/workspace/workspace.test.ts",
+      "sha256": "d7afddabf5d8d5046c38176dc2a602706b68fc9f2841922647fdfa7b58e3d1cf"
+    },
+    {
+      "path": "src/lib/workspace/workspace.ts",
+      "sha256": "4472c1f96cadccd74822820d3294c53170aaca8b4071a1d19c89adb22081cf41"
+    }
+  ],
+  "excluded": [],
+  "findings": [
+    {
+      "id": "F1",
+      "severity": "important",
+      "origin": "pre-existing",
+      "status": "open",
+      "path": "src-tauri/crates/dialogs/src/lib.rs",
+      "summary": "Save Workspace As over an existing file lets that file open every folder it listed before, although the user only chose where to write."
+    },
+    {
+      "id": "F2",
+      "severity": "important",
+      "origin": "pre-existing",
+      "status": "open",
+      "path": "src-tauri/crates/workspace/src/recent.rs",
+      "summary": "A folder that is missing now is taken for a new one when the file writes it as ../x, through a link or in another form, and is dropped from the remembered project."
+    },
+    {
+      "id": "F3",
+      "severity": "important",
+      "origin": "pre-existing",
+      "status": "open",
+      "path": "src/lib/workspace/workspace.ts",
+      "summary": "After a refused reload, the next Add Folder, Remove Folder or workspace setting deletes what the user wrote by hand in the workspace file."
+    },
+    {
+      "id": "F4",
+      "severity": "important",
+      "origin": "pre-existing",
+      "status": "open",
+      "path": "src-tauri/src/gateway/project.rs",
+      "summary": "A folder removed while the workspace file is being written is in the file and not in what is remembered: the next start refuses the whole project."
+    },
+    {
+      "id": "F5",
+      "severity": "minor",
+      "origin": "pre-existing",
+      "status": "open",
+      "path": "src-tauri/crates/workspace/src/recent.rs",
+      "summary": "A workspace file chosen earlier can take any folder open now, also of another project, and keep it after the user closes that folder."
+    },
+    {
+      "id": "F6",
+      "severity": "minor",
+      "origin": "pre-existing",
+      "status": "open",
+      "path": "SECURITY.md",
+      "summary": "The document names only the terminal as what is left: links opened in the browser without a click, and channels such as WebRTC, are not named."
+    },
+    {
+      "id": "F7",
+      "severity": "minor",
+      "origin": "pre-existing",
+      "status": "open",
+      "path": "SECURITY.md",
+      "summary": "That dependencies are installed without running their scripts is true only for the npm packages in CI and releases."
+    },
+    {
+      "id": "F8",
+      "severity": "minor",
+      "origin": "pre-existing",
+      "status": "open",
+      "path": "eslint.config.js",
+      "summary": "The lint rules miss the Svelte shorthand innerHTML, setHTMLUnsafe and setAttribute with srcdoc."
+    }
+  ],
+  "acceptance": null
+}

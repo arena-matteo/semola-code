@@ -107,6 +107,8 @@ export function createWorkspaceStore(
   const store = writable<WorkspaceState>({ ...EMPTY });
   const current = () => get(store);
   let project = 0;
+  /** The open file as the user wrote it was refused, until it is read or written again. */
+  let refused: { file: string; error: string } | null = null;
   const isOpen = () => current().file !== null || current().folders.length > 0;
 
   function fail(error: unknown): WorkspaceOutcome {
@@ -120,6 +122,7 @@ export function createWorkspaceStore(
 
   function apply(file: WorkspaceFile) {
     if (file.path !== current().file) project++;
+    refused = null;
     store.set({
       file: file.path,
       folders: file.folders,
@@ -127,6 +130,17 @@ export function createWorkspaceStore(
       error: null,
     });
     applySettings(file.settings);
+  }
+
+  /**
+   * True, with the message shown again, when the open file was written by hand and could not be
+   * applied: saving what is open would delete what the user wrote.
+   */
+  function unread(): boolean {
+    if (refused === null || refused.file !== current().file) return false;
+    const { error } = refused;
+    store.update((s) => ({ ...s, error }));
+    return true;
   }
 
   function serialize(includeMissing = true): Record<string, unknown> {
@@ -149,6 +163,7 @@ export function createWorkspaceStore(
     } catch (e) {
       return fail(e);
     }
+    if (refused?.file === file) refused = null;
     // Meanwhile another project was opened, or this one was saved elsewhere: the file is written,
     // and is not the open one.
     if (project !== saved || current().file !== before) return "done";
@@ -174,12 +189,14 @@ export function createWorkspaceStore(
       return "done";
     } catch (e) {
       // Rust opens only the folders listed when the user chose the file (m1-page-limits).
-      if (source === "reload" && isIpcError(e) && e.code === "OutOfScope" && e.path) {
-        const error = t("workspace.error.newFolder", { path: e.path });
-        store.update((s) => ({ ...s, error }));
-        return "failed";
-      }
-      return fail(e);
+      if (source !== "reload") return fail(e);
+      const error =
+        isIpcError(e) && e.code === "OutOfScope" && e.path
+          ? t("workspace.error.newFolder", { path: e.path })
+          : describeIpcError(e);
+      refused = { file: path, error };
+      store.update((s) => ({ ...s, error }));
+      return "failed";
     }
   }
 
@@ -219,6 +236,7 @@ export function createWorkspaceStore(
     dismissError: () => store.update((s) => ({ ...s, error: null })),
 
     async addFolder() {
+      if (unread()) return "failed";
       let path: string | null;
       try {
         path = await io.pickFolder(t("workspace.dialog.addFolder"));
@@ -248,6 +266,7 @@ export function createWorkspaceStore(
     },
 
     async removeFolder(path) {
+      if (unread()) return "failed";
       if (!current().folders.some((f) => samePath(f.path, path))) return "cancelled";
       const from = project;
       try {
@@ -318,11 +337,13 @@ export function createWorkspaceStore(
     },
 
     async save() {
+      if (unread()) return "failed";
       const file = current().file;
       return file ? saveTo(file) : "cancelled";
     },
 
     async updateSetting(key, value) {
+      if (unread()) return "failed";
       const file = current().file;
       if (!file) return "cancelled";
       const before = current().raw;

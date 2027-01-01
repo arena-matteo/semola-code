@@ -29,8 +29,8 @@ You will get an acknowledgement on a best-effort basis. Fixes go through the nor
 The interface runs in a web view, with the content of the app only. It reaches the files the user chose, the open folders and the app's data directory, and the integrated terminal.
 
 - **Refused:** scripts and connections other than the app's own, `eval`, frames, workers and forms; leaving the app, new windows and downloads; every system permission that the interface does not use. Where the web view knows Trusted Types, HTML made from text is refused too.
-- **Workspace files** open only the folders they listed when the user chose them, and those the user added since.
-- **What is left:** the terminal runs commands with the rights of the user, and what is typed in it comes from the page. These limits make it hard for hostile code to get into the page; they do not contain code that is already there. A terminal kept apart from the rest of the page is a study for after the MVP. Dependencies are part of the app: their versions are exact and they are installed without running their scripts.
+- **Workspace files** open only the folders they listed when the user opened them, and those the app saved in them since.
+- **What is left:** the terminal runs commands with the rights of the user, and what is typed in it comes from the page. These limits make it hard for hostile code to get into the page; they do not contain code that is already there. A terminal kept apart from the rest of the page is a study for after the MVP. Links open in the system browser, also when it is the page that asks; and a web view may have channels of its own, such as WebRTC, that the content policy does not govern. Dependencies are part of the app: the npm packages have exact versions, and CI and releases install them without running their scripts; the build scripts of the Rust crates do run.
 
 ## Scope
 

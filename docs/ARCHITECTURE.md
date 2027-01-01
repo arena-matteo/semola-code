@@ -250,9 +250,9 @@ What the page may do is decided outside it (m1-page-limits; for users, [SECURITY
 - **Where it may go:** `gateway::page` allows the app's own address (and the development server under `tauri dev`) and refuses navigation, new windows and downloads. Links open in the system browser, through `open_url`.
 - **Content policy** (`tauri.conf.json`) and **permissions** (`capabilities/default.json`): both lists are written again in a test, so loosening one is a visible choice. No group such as `core:default`.
 - **Trusted Types:** only Svelte's own policy, `svelte-trusted-html`, may make HTML. A library that needs another one is to be discussed first. A webview that does not know the rule ignores it.
-- **ESLint** refuses `{@html}`, `innerHTML` and the like, `eval` and `new Function` in `src`.
+- **ESLint** refuses `{@html}`, `innerHTML`, `srcdoc` and the other usual ways to make HTML from text, `eval` and `new Function` in `src`. It reads names: it is a reminder, not a barrier.
 - **The real app is tried:** in debug builds `SEMOLA_E2E_PAGE_LIMITS` makes the page run `page_probe.js`; `scripts/e2e/page_limits.py` wants every door refused and nothing received by its local server.
-- **Not contained:** the page types in the terminal, so code running in it has the rights of the user.
+- **Not contained:** the page types in the terminal, so code running in it has the rights of the user; `open_url` opens http and https links without asking who wants it.
 
 ## Tests
 

@@ -48,18 +48,79 @@ pub fn resolve_folder(base: &Path, written: &str) -> PathBuf {
     }
 }
 
-/// The folders a workspace file lists now, canonical when they exist; none when it cannot be read.
+/// The one way to write a place that may not exist: canonical as far as it exists, then the rest
+/// with no `..` and no link. So a folder has the same name before its drive goes away and after.
+pub fn place_of(path: &Path) -> PathBuf {
+    // As many links as a system follows before it gives up: they may go round in a circle.
+    place_through(path, &mut 40)
+}
+
+fn place_through(path: &Path, links: &mut u32) -> PathBuf {
+    if let Ok(place) = fs::canonicalize(path) {
+        return place;
+    }
+    match (path.parent(), path.components().next_back()) {
+        (Some(parent), Some(Component::Normal(name))) => {
+            let parent = place_through(parent, links);
+            let place = parent.join(name);
+            match fs::read_link(&place) {
+                Ok(target) if *links > 0 => {
+                    *links -= 1;
+                    place_through(&parent.join(target), links)
+                }
+                _ => place,
+            }
+        }
+        (Some(parent), Some(Component::ParentDir)) => {
+            let mut place = place_through(parent, links);
+            place.pop();
+            place
+        }
+        _ => verbatim_root(path),
+    }
+}
+
+/// The root of a drive or share that is not there, as Windows writes the canonical ones.
+fn verbatim_root(path: &Path) -> PathBuf {
+    use std::path::Prefix;
+    match path.components().next() {
+        Some(Component::Prefix(prefix)) => match prefix.kind() {
+            Prefix::Disk(letter) => {
+                PathBuf::from(format!(r"\\?\{}:\", letter.to_ascii_uppercase() as char))
+            }
+            Prefix::UNC(server, share) => PathBuf::from(format!(
+                r"\\?\UNC\{}\{}\",
+                server.to_string_lossy(),
+                share.to_string_lossy()
+            )),
+            _ => path.to_path_buf(),
+        },
+        _ => path.to_path_buf(),
+    }
+}
+
+/// The folders a workspace file lists now; none when it cannot be read. One written with other
+/// letters than the disk's is there twice: when it goes away, only what is written is left.
 fn listed_folders(file: &Path) -> Vec<PathBuf> {
     let text = fs::read_to_string(file).unwrap_or_default();
     let json: Value = serde_json::from_str(&strip_jsonc(&text)).unwrap_or_default();
     let base = file.parent().unwrap_or(Path::new(""));
     let list = json.get("folders").and_then(Value::as_array);
     let paths = list.into_iter().flatten().filter_map(|f| f.get("path"));
-    paths
-        .filter_map(Value::as_str)
-        .map(|written| resolve_folder(base, written))
-        .map(|folder| fs::canonicalize(&folder).unwrap_or(folder))
-        .collect()
+    let mut listed = Vec::new();
+    for written in paths.filter_map(Value::as_str) {
+        let folder = resolve_folder(base, written);
+        let as_written = match (folder.parent(), folder.file_name()) {
+            (Some(parent), Some(name)) => Some(place_of(parent).join(name)),
+            _ => None,
+        };
+        for place in std::iter::once(place_of(&folder)).chain(as_written) {
+            if !listed.contains(&place) {
+                listed.push(place);
+            }
+        }
+    }
+    listed
 }
 
 /// Canonical form of `path`. A file that does not exist yet (a Save target) is its canonical
@@ -200,6 +261,19 @@ impl Scope {
         self.keep(canonical);
         self.lock_workspaces()
             .insert(canonical.to_path_buf(), listed);
+    }
+
+    /// A file the user chose to write a workspace in. What it lists now is not their choice: it may
+    /// open nothing more than before, until it is written.
+    pub fn choose_workspace_target(&self, canonical: &Path) {
+        self.add_listed(canonical, []);
+    }
+
+    /// The folders a chosen workspace file may open from now on: those it was just written with.
+    pub fn set_listed(&self, canonical: &Path, folders: Vec<PathBuf>) {
+        self.keep(canonical);
+        self.lock_workspaces()
+            .insert(canonical.to_path_buf(), folders);
     }
 
     /// A workspace file already chosen may open these folders too; no disk access.
@@ -416,18 +490,74 @@ mod tests {
         assert!(scope.listed(&file).is_empty());
         scope.choose_workspace(&file);
         assert_eq!(scope.listed(&file), [base.join("a"), base.join("gone")]);
-        fs::write(&file, r#"{"folders": [{"path": "/"}]}"#).unwrap();
+        fs::write(&file, r#"{"folders": [{"path": ".."}]}"#).unwrap();
         assert_eq!(scope.listed(&file), [base.join("a"), base.join("gone")]);
         scope.add_listed(&file, [base.join("a"), base.join("b")]);
         assert_eq!(scope.listed(&file).len(), 3);
         // Chosen again: what it lists now. One that is not there yet, or is broken, lists nothing.
         scope.choose_workspace(&file);
-        assert_eq!(scope.listed(&file), [canonical(Path::new("/")).unwrap()]);
+        assert_eq!(scope.listed(&file), [base.parent().unwrap()]);
         fs::write(&file, "{").unwrap();
         for file in [file, base.join("new.x")] {
             scope.choose_workspace(&file);
             assert!(scope.listed(&file).is_empty());
             assert!(scope.check_workspace(&file).is_ok());
+        }
+    }
+
+    #[test]
+    fn a_file_chosen_to_be_written_opens_nothing_of_what_it_listed() {
+        let tmp = TempDir::new("scope-target");
+        let scope = scope_with(&tmp, &[]);
+        let base = canonical(tmp.path()).unwrap();
+        let file = base.join("w.x");
+        fs::write(&file, r#"{"folders": [{"path": "/"}]}"#).unwrap();
+        scope.choose_workspace_target(&file);
+        assert!(scope.check_workspace(&file).is_ok());
+        assert!(scope.listed(&file).is_empty());
+        // The open file, written again: what it may open stays, until it is written.
+        scope.set_listed(&file, vec![base.join("a")]);
+        scope.choose_workspace_target(&file);
+        assert_eq!(scope.listed(&file), [base.join("a")]);
+    }
+
+    #[test]
+    fn a_place_has_one_name_there_or_not() {
+        let tmp = TempDir::new("scope-place");
+        let base = canonical(tmp.path()).unwrap();
+        fs::create_dir_all(base.join("w")).unwrap();
+        let written = ["x/y", "w/../x/y", "w/./../x/z/../y", "gone/../x/y"];
+        for there in [false, true] {
+            for path in written.iter().take(if there { 2 } else { 4 }) {
+                assert_eq!(
+                    place_of(&base.join(path)),
+                    base.join("x/y"),
+                    "{path} {there}"
+                );
+            }
+            fs::create_dir_all(base.join("x/y")).unwrap();
+        }
+        #[cfg(windows)]
+        {
+            let gone = place_of(Path::new(r"B:\a\..\x"));
+            assert_eq!(gone, Path::new(r"\\?\B:\x"));
+            let share = place_of(Path::new(r"\\no-such-server.invalid\s\x"));
+            let canonical = Path::new(r"\\?\UNC\no-such-server.invalid\s\x");
+            assert_eq!(share, canonical);
+        }
+        #[cfg(unix)]
+        {
+            let file = base.join("w/p.x");
+            std::os::unix::fs::symlink(base.join("x"), base.join("link")).unwrap();
+            fs::write(&file, r#"{"folders": [{"path": "../link"}]}"#).unwrap();
+            let scope = scope_with(&tmp, &[]);
+            scope.choose_workspace(&file);
+            assert_eq!(scope.listed(&file), [base.join("x"), base.join("link")]);
+            fs::remove_dir_all(base.join("x")).unwrap();
+            assert_eq!(place_of(&base.join("link/y")), base.join("x/y"));
+            std::os::unix::fs::symlink(base.join("two"), base.join("one")).unwrap();
+            std::os::unix::fs::symlink(base.join("one"), base.join("two")).unwrap();
+            assert!(place_of(&base.join("one")).starts_with(&base));
         }
     }
 

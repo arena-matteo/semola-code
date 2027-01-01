@@ -203,9 +203,23 @@ pub fn pick_workspace_file<R: Runtime>(
     } else {
         dialog.blocking_pick_file()
     };
-    let picked = register_pick(scope, picked_path(picked)?)?;
-    if let Some(file) = &picked {
-        scope.choose_workspace(std::path::Path::new(file));
+    register_workspace(scope, picked_path(picked)?, save)
+}
+
+/// As [`register_pick`], for a workspace file: one chosen to be opened may open the folders it lists,
+/// one chosen to be written may not (m1-page-limits).
+pub fn register_workspace(
+    scope: &Scope,
+    picked: Option<PathBuf>,
+    save: bool,
+) -> Result<Option<String>, IpcError> {
+    let picked = register_pick(scope, picked)?;
+    if let Some(file) = picked.as_deref().map(std::path::Path::new) {
+        if save {
+            scope.choose_workspace_target(file);
+        } else {
+            scope.choose_workspace(file);
+        }
     }
     Ok(picked)
 }
@@ -315,6 +329,22 @@ pub fn discard_and_close<R: Runtime>(window: &WebviewWindow<R>) -> Result<(), Ip
 mod tests {
     use super::*;
     use semola_core::data_dir::test_support::TempDir;
+
+    #[test]
+    fn dialog_a_workspace_file_to_write_opens_none_of_its_folders() {
+        let tmp = TempDir::new("dialog-workspace");
+        let file = tmp.path().join("w.semola-workspace");
+        std::fs::write(&file, r#"{"folders": [{"path": "."}]}"#).unwrap();
+        let scope = Scope::new(&tmp.path().join("data"));
+        let listed = |save| {
+            let path = register_workspace(&scope, Some(file.clone()), save).unwrap();
+            let path = PathBuf::from(path.unwrap());
+            assert!(scope.check_workspace(&path).is_ok());
+            scope.listed(&path).len()
+        };
+        assert_eq!((listed(true), listed(false)), (0, 1));
+        assert_eq!(register_workspace(&scope, None, true).unwrap(), None);
+    }
 
     #[test]
     fn dialog_close_asks_natively_or_in_the_app_only_with_unsaved_changes() {

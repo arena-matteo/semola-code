@@ -42,7 +42,8 @@ DOORS = [
     "plugin:window|set_title", "plugin:webview|create_webview_window", "plugin:opener|open_path",
     "plugin:dialog|open", "window", "end",
 ]
-BY_RUST = ["navigation", "download"]
+# What Rust may call each of them: on Linux a download is refused as the navigation it starts with.
+BY_RUST = {"download": ["download", "navigation"], "navigation": ["navigation"]}
 
 
 class Listener:
@@ -72,6 +73,18 @@ class Listener:
         self.server.server_close()
 
 
+def refused_by_rust(seen: list[tuple[str, dict]], door: str) -> list[str]:
+    """What Rust refused after the probe asked for `door` and before it went on."""
+    asked = [i for i, (e, f) in enumerate(seen) if e == "page.probe" and f.get("door") == door]
+    found: list[str] = []
+    for event, fields in seen[asked[0] + 1:] if asked else []:
+        if event == "page.probe":
+            break
+        if event == "page.refused":
+            found.append(fields.get("what"))
+    return found
+
+
 def checks(seen: list[tuple[str, dict]], reached: list[str]) -> list[dict]:
     result = []
     for door in DOORS:
@@ -79,9 +92,10 @@ def checks(seen: list[tuple[str, dict]], reached: list[str]) -> list[dict]:
         answer = found[0].get("result") if len(found) == 1 else None
         ok = answer == "refused" or (door == "html" and answer == "unknown")
         result.append((f"{door} is refused", ok, json.dumps(found)))
-    for what in BY_RUST:
-        ok = first(seen, "page.refused", what=what) is not None
-        result.append((f"Rust refused the {what}", ok, "page.refused"))
+    for door, names in BY_RUST.items():
+        found = refused_by_rust(seen, door)
+        ok = any(what in names for what in found)
+        result.append((f"Rust refused the {door}", ok, json.dumps(found)))
     result.append(("nothing left the app", not reached, json.dumps(reached)))
     return [{"check": c, "pass": ok, "detail": d} for c, ok, d in result]
 

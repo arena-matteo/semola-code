@@ -33,8 +33,6 @@ FAKE_APP = textwrap.dedent(
     if mode != "release":
         if mode == "leak":
             urllib.request.urlopen(os.environ["SEMOLA_E2E_PAGE_LIMITS"] + "/fetch?x").read()
-        for what in page_limits.BY_RUST:
-            event("page.refused", {"what": what})
         for door in page_limits.DOORS:
             result = "refused"
             if mode == "open" and door == "image":
@@ -43,6 +41,10 @@ FAKE_APP = textwrap.dedent(
                 result = "unknown"
             if mode == "gone" and door == "end":
                 break
+            if door == "end":
+                for asked, names in page_limits.BY_RUST.items():
+                    event("page.probe", {"door": asked, "result": "asked"})
+                    event("page.refused", {"what": names[-1]})
             event("page.probe", {"door": door, "result": result, "detail": ""})
     time.sleep(60)
     """
@@ -90,6 +92,15 @@ class PageLimits(unittest.TestCase):
         seen = [("page.probe", {"door": d, "result": "unknown"}) for d in page_limits.DOORS]
         passed = [c["check"] for c in page_limits.checks(seen, []) if c["pass"]]
         self.assertEqual(passed, ["html is refused", "nothing left the app"])
+
+    def test_rust_must_refuse_each_one_when_it_is_asked(self) -> None:
+        probe = lambda door: ("page.probe", {"door": door})  # noqa: E731
+        refused = lambda what: ("page.refused", {"what": what})  # noqa: E731
+        seen = [refused("navigation"), probe("download"), probe("navigation"), refused("download")]
+        for door in page_limits.BY_RUST:
+            failed = [c["check"] for c in page_limits.checks(seen, []) if not c["pass"]]
+            self.assertIn(f"Rust refused the {door}", failed)
+        self.assertEqual(page_limits.refused_by_rust([], "download"), [])
 
     def test_arguments(self) -> None:
         for argv in ([], ["--"], ["--out", "--", "x"], ["--what", "1", "--", "x"],
