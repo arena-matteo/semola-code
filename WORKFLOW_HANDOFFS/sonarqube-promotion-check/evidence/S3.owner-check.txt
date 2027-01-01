@@ -1,0 +1,11 @@
+2026-12-31. The owner was shown the whole list: 9 findings to correct and 42 that are not defects here, in five
+groups with the reason of each. To the question whether those reasons could be recorded as their decision, the
+owner answered: "ok", and asked to go on the next day. Earlier the same day the owner refused a second exception
+to the rule: "nono passiamo anche da sonarqube come da prassi".
+
+Groups:
+- 30: A development tool, not part of the app: its paths and commands are chosen by us or by our CI, never by whoever uses the app.
+- 2: False alarm: the condition serves the type checker, or a library that may be missing.
+- 1: One read of date and size after the save of a large file, a tiny operation that does not hold up the others.
+- 6: The order by code unit is wanted: it must be the same on every computer, whatever its language.
+- 3: The usual permissions of the system, or those the file already had.

@@ -1,0 +1,55 @@
+Open bugs and vulnerabilities of env/dev, analysis of 5f700e4df9c7b48dd9e66c869713060625370415, each read in the code on 2026-12-31: 51.
+42 are not defects here (reasons in scripts/ci/sonarqube_reasons.json); 9 are to be fixed in their own task,
+m1-language-registry CR-001. No hotspot to review.
+
+reason   WORKFLOW_HANDOFFS/m0-activity-log/rehash/rehash.py:80 pythonsecurity:S8707 AaKi_Ete-fpHnCRk7ffL
+reason   scripts/ci/check_reviewed_files.py:45 pythonsecurity:S8705 AaKi_EuU-fpHnCRk7ffp
+reason   scripts/ci/validate_changed_handoffs.py:28 pythonsecurity:S8705 AaKi_EuW-fpHnCRk7ffq
+reason   scripts/e2e/explorer.py:62 pythonsecurity:S8707 AaKi_Eud-fpHnCRk7ffw
+reason   scripts/e2e/explorer.py:63 pythonsecurity:S8707 AaKi_Eud-fpHnCRk7ffx
+reason   scripts/e2e/explorer.py:82 pythonsecurity:S8707 AaKi_Eud-fpHnCRk7ffy
+reason   scripts/e2e/explorer.py:234 pythonsecurity:S8707 AaKi_Eud-fpHnCRk7ffz
+reason   scripts/e2e/explorer.py:332 pythonsecurity:S8707 AaKi_Eud-fpHnCRk7ff0
+reason   scripts/e2e/terminal.py:64 pythonsecurity:S8707 AaKi_Eub-fpHnCRk7ffu
+reason   scripts/e2e/terminal.py:66 pythonsecurity:S8707 AaKi_Eub-fpHnCRk7fft
+reason   scripts/e2e/terminal.py:273 pythonsecurity:S8707 AaKi_Eub-fpHnCRk7ffv
+reason   scripts/languages/samples_check.py:126 pythonsecurity:S8707 AaKi_EuP-fpHnCRk7ffn
+reason   scripts/perf/check.py:31 pythonsecurity:S8707 AaKi_Euk-fpHnCRk7ff5
+reason   scripts/perf/check.py:106 pythonsecurity:S8707 AaKi_Euk-fpHnCRk7ff4
+reason   scripts/perf/large_file.py:65 pythonsecurity:S8707 AaKi_Euj-fpHnCRk7ff2
+reason   scripts/perf/large_file.py:281 pythonsecurity:S8707 AaKi_Euj-fpHnCRk7ff3
+reason   scripts/perf/measure.py:283 pythonsecurity:S8707 AaKi_Eug-fpHnCRk7ff1
+reason   scripts/release/package.py:66 pythonsecurity:S8707 AaKi_EuJ-fpHnCRk7ffh
+reason   scripts/release/package.py:76 pythonsecurity:S8707 AaKi_EuJ-fpHnCRk7ffi
+reason   scripts/release/package.py:96 pythonsecurity:S2083 AaKi_EuJ-fpHnCRk7ffg
+reason   scripts/release/package.py:96 pythonsecurity:S8707 AaKi_EuJ-fpHnCRk7ffm
+reason   scripts/release/package.py:110 pythonsecurity:S8707 AaKi_EuJ-fpHnCRk7ffj
+reason   scripts/release/package.py:130 pythonsecurity:S8707 AaKi_EuJ-fpHnCRk7ffk
+reason   scripts/release/package.py:166 pythonsecurity:S8707 AaKi_EuJ-fpHnCRk7ffl
+reason   scripts/release/smoke.py:45 pythonsecurity:S8705 AaKi_EuH-fpHnCRk7fff
+reason   scripts/release/smoke.py:46 pythonsecurity:S8705 AaKi_EuH-fpHnCRk7ffe
+reason   skills/agent-workflow/validate_handoff.py:54 pythonsecurity:S8707 AaKi_Etn-fpHnCRk7ffO
+reason   skills/agent-workflow/validate_handoff.py:222 pythonsecurity:S6549 AaKi_Etn-fpHnCRk7ffN
+reason   skills/agent-workflow/validate_handoff.py:374 pythonsecurity:S8707 AaKi_Etn-fpHnCRk7ffP
+reason   skills/independent-review/check_review.py:116 pythonsecurity:S6549 AaKi_EuA-fpHnCRk7ffX
+reason   skills/agent-workflow/hooks/workflow_guard.py:55 pythonbugs:S2583 AaKi_Et6-fpHnCRk7ffW
+reason   skills/agent-workflow/validate_handoff.py:49 pythonbugs:S2583 AaKi_Etn-fpHnCRk7ffM
+reason   src-tauri/src/gateway/files.rs:301 rust:S7493 AaKi_EtX-fpHnCRk7ffK
+reason   scripts/arch/check-layers.mjs:132 javascript:S2871 AaKi_EuY-fpHnCRk7ffs
+reason   src/app/watch.ts:127 typescript:S2871 AaKi_Esy-fpHnCRk7ffD
+reason   src/lib/contributions/index.ts:66 typescript:S2871 AaKi_Esv-fpHnCRk7ffB
+reason   src/lib/contributions/index.ts:70 typescript:S2871 AaKi_Esv-fpHnCRk7ffC
+reason   src/lib/editor/palettes.ts:110 typescript:S2871 AaKi_EsD-fpHnCRk7fe1
+reason   src/lib/editor/palettes.ts:162 typescript:S2871 AaKi_EsD-fpHnCRk7fe2
+reason   skills/agent-workflow/wflib/common.py:168 python:S2612 AaKi_Ets-fpHnCRk7ffQ
+reason   skills/agent-workflow/wflib/inst_fs.py:69 python:S2612 AaKi_Etw-fpHnCRk7ffR
+reason   skills/agent-workflow/workflow_state.py:66 python:S2612 AaKi_Et1-fpHnCRk7ffS
+to fix   src/lib/terminal/highlight.ts:68 typescript:S5850 AaKi_EsT-fpHnCRk7fe6
+to fix   src/lib/languages/detect.ts:134 typescript:S5852 AaKi_Esg-fpHnCRk7fe-
+to fix   src/lib/languages/learning.ts:271 typescript:S6959 AaKi_Esj-fpHnCRk7fe_
+to fix   .github/workflows/ci.yml:186 githubactions:S8541 AaKi_EuF-fpHnCRk7ffb
+to fix   .github/workflows/ci.yml:211 githubactions:S6505 AaKi_EuF-fpHnCRk7ffc
+to fix   .github/workflows/release.yml:61 githubactions:S8541 AaKi_EuD-fpHnCRk7ffY
+to fix   .github/workflows/release.yml:94 githubactions:S6505 AaKi_EuD-fpHnCRk7ffZ
+to fix   .github/workflows/ci.yml:97 githubactions:S6505 AaKi_EuF-fpHnCRk7ffa
+to fix   .github/workflows/ci.yml:260 githubactions:S8541 AaKi_EuF-fpHnCRk7ffd
