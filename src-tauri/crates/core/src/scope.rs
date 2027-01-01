@@ -2,11 +2,13 @@
 //! writes a path the front end sent checks it here first.
 
 use crate::ipc_error::{IpcError, IpcErrorCode};
-use std::collections::HashSet;
+use crate::jsonc::strip_jsonc;
+use serde_json::Value;
+use std::collections::{HashMap, HashSet};
 use std::fs;
 use std::io;
 use std::path::{Component, Path, PathBuf};
-use std::sync::Mutex;
+use std::sync::{Mutex, MutexGuard};
 
 /// The file of the data directory that holds the last project (m1-layout-persistence). It decides
 /// which folders the next start makes reachable, so the commands never touch it.
@@ -26,8 +28,38 @@ pub struct Scope {
     data_dir: PathBuf,
     picked: Mutex<HashSet<PathBuf>>,
     roots: Mutex<Vec<PathBuf>>,
-    /// The workspace files the user chose: only these open, since each one adds root folders.
-    workspaces: Mutex<HashSet<PathBuf>>,
+    /// The workspace files the user chose: only these open, since each one adds root folders. With
+    /// each, the folders it may open (m1-page-limits): see [`Scope::choose_workspace`].
+    workspaces: Mutex<HashMap<PathBuf, Vec<PathBuf>>>,
+}
+
+/// Joins a path written in a workspace file (relative to the file's folder, `/` or `\`) to that
+/// folder.
+pub fn resolve_folder(base: &Path, written: &str) -> PathBuf {
+    let normalized: PathBuf = if cfg!(windows) {
+        PathBuf::from(written.replace('/', "\\"))
+    } else {
+        PathBuf::from(written)
+    };
+    if normalized.is_absolute() {
+        normalized
+    } else {
+        base.join(normalized)
+    }
+}
+
+/// The folders a workspace file lists now, canonical when they exist; none when it cannot be read.
+fn listed_folders(file: &Path) -> Vec<PathBuf> {
+    let text = fs::read_to_string(file).unwrap_or_default();
+    let json: Value = serde_json::from_str(&strip_jsonc(&text)).unwrap_or_default();
+    let base = file.parent().unwrap_or(Path::new(""));
+    let list = json.get("folders").and_then(Value::as_array);
+    let paths = list.into_iter().flatten().filter_map(|f| f.get("path"));
+    paths
+        .filter_map(Value::as_str)
+        .map(|written| resolve_folder(base, written))
+        .map(|folder| fs::canonicalize(&folder).unwrap_or(folder))
+        .collect()
 }
 
 /// Canonical form of `path`. A file that does not exist yet (a Save target) is its canonical
@@ -60,7 +92,7 @@ impl Scope {
             data_dir: fs::canonicalize(data_dir).unwrap_or_else(|_| data_dir.to_path_buf()),
             picked: Mutex::new(HashSet::new()),
             roots: Mutex::new(Vec::new()),
-            workspaces: Mutex::new(HashSet::new()),
+            workspaces: Mutex::new(HashMap::new()),
         }
     }
 
@@ -161,24 +193,42 @@ impl Scope {
             .insert(canonical.to_path_buf());
     }
 
-    /// A workspace file the user chose (its dialog, the command line, the last project).
+    /// A workspace file the user chose (its dialog, the command line). The folders it lists now are
+    /// the ones it may open: one written in it later is not the user's choice.
     pub fn choose_workspace(&self, canonical: &Path) {
+        let listed = listed_folders(canonical);
         self.keep(canonical);
-        self.workspaces
-            .lock()
-            .unwrap_or_else(|e| e.into_inner())
-            .insert(canonical.to_path_buf());
+        self.lock_workspaces()
+            .insert(canonical.to_path_buf(), listed);
+    }
+
+    /// A workspace file already chosen may open these folders too; no disk access.
+    pub fn add_listed(&self, canonical: &Path, folders: impl IntoIterator<Item = PathBuf>) {
+        self.keep(canonical);
+        let mut workspaces = self.lock_workspaces();
+        let listed = workspaces.entry(canonical.to_path_buf()).or_default();
+        for folder in folders {
+            if !listed.contains(&folder) {
+                listed.push(folder);
+            }
+        }
+    }
+
+    /// The folders a chosen workspace file may open.
+    pub fn listed(&self, canonical: &Path) -> Vec<PathBuf> {
+        let workspaces = self.lock_workspaces();
+        workspaces.get(canonical).cloned().unwrap_or_default()
+    }
+
+    fn lock_workspaces(&self) -> MutexGuard<'_, HashMap<PathBuf, Vec<PathBuf>>> {
+        self.workspaces.lock().unwrap_or_else(|e| e.into_inner())
     }
 
     /// The canonical path of a workspace file the user chose, else `OutOfScope`: being able to
     /// write a file is not enough to open the folders it lists.
     pub fn check_workspace(&self, path: &Path) -> Result<PathBuf, IpcError> {
         let canonical = self.check(path)?;
-        let chosen = self
-            .workspaces
-            .lock()
-            .unwrap_or_else(|e| e.into_inner())
-            .contains(&canonical);
+        let chosen = self.lock_workspaces().contains_key(&canonical);
         if chosen {
             Ok(canonical)
         } else {
@@ -352,6 +402,33 @@ mod tests {
         scope.clear_roots();
         assert!(scope.check_workspace(&files[0]).is_ok());
         assert!(scope.check_workspace(&files[1]).is_err());
+    }
+
+    #[test]
+    fn a_chosen_workspace_file_keeps_the_folders_it_listed_then() {
+        let tmp = TempDir::new("scope-listed");
+        let scope = scope_with(&tmp, &[]);
+        let base = canonical(tmp.path()).unwrap();
+        fs::create_dir(base.join("a")).unwrap();
+        let file = base.join("w.x");
+        let text = r#"{"folders": [{"path": "./a"}, {"path": "gone"}, {"name": "x"}, 1]} // mine"#;
+        fs::write(&file, text).unwrap();
+        assert!(scope.listed(&file).is_empty());
+        scope.choose_workspace(&file);
+        assert_eq!(scope.listed(&file), [base.join("a"), base.join("gone")]);
+        fs::write(&file, r#"{"folders": [{"path": "/"}]}"#).unwrap();
+        assert_eq!(scope.listed(&file), [base.join("a"), base.join("gone")]);
+        scope.add_listed(&file, [base.join("a"), base.join("b")]);
+        assert_eq!(scope.listed(&file).len(), 3);
+        // Chosen again: what it lists now. One that is not there yet, or is broken, lists nothing.
+        scope.choose_workspace(&file);
+        assert_eq!(scope.listed(&file), [canonical(Path::new("/")).unwrap()]);
+        fs::write(&file, "{").unwrap();
+        for file in [file, base.join("new.x")] {
+            scope.choose_workspace(&file);
+            assert!(scope.listed(&file).is_empty());
+            assert!(scope.check_workspace(&file).is_ok());
+        }
     }
 
     #[test]

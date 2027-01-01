@@ -165,6 +165,20 @@ describe("workspace store", () => {
     expect(calls.at(-1)).toEqual(["openWorkspace", [file.path, "reload"]]);
   });
 
+  it("a folder written in the open file by hand: the folders stay, the message says what to do", async () => {
+    const { io } = fakeIpc();
+    const ws = createWorkspaceStore({ ipc: io });
+    await ws.openPath(file.path);
+    io.openWorkspace = () => Promise.reject({ code: "OutOfScope", message: "no", path: "/w/b" });
+    await expect(ws.reloadIfOpen(file.path)).resolves.toBe(true);
+    expect(ws.state().error).toContain("/w/b");
+    expect(ws.state().error).toContain("Open Workspace…");
+    expect(ws.state().folders).toEqual(file.folders);
+    setCurrentLocale("it");
+    await ws.reloadIfOpen(file.path);
+    expect(ws.state().error).toContain("Apri workspace…");
+  });
+
   it("applies the command line's workspace and folders, once each", () => {
     const { io } = fakeIpc();
     const settings = settingsStore();

@@ -17,11 +17,11 @@ use semola_core::fsutil::atomic_write;
 use semola_core::ipc_error::{IpcError, IpcErrorCode};
 /// Moved to the core in m1-themes (user themes read JSON with comments too).
 pub use semola_core::jsonc::strip_jsonc;
-use semola_core::scope::{canonical, Scope};
+use semola_core::scope::{canonical, resolve_folder, Scope};
 use serde::Serialize;
 use serde_json::{Map, Value};
 use std::fs;
-use std::path::{Component, Path, PathBuf};
+use std::path::{Component, Path};
 
 /// Extension of workspace files.
 pub use semola_core::startup::WORKSPACE_EXTENSION;
@@ -196,21 +196,6 @@ fn invalid(path: &Path, why: impl Into<String>) -> IpcError {
     IpcError::new(IpcErrorCode::Io, why).with_path(path)
 }
 
-/// Joins a path written in a workspace file (relative to the file's folder, `/` or `\`) to that
-/// folder.
-fn resolve_folder(base: &Path, written: &str) -> PathBuf {
-    let normalized: PathBuf = if cfg!(windows) {
-        PathBuf::from(written.replace('/', "\\"))
-    } else {
-        PathBuf::from(written)
-    };
-    if normalized.is_absolute() {
-        normalized
-    } else {
-        base.join(normalized)
-    }
-}
-
 /// Parses a workspace file; every existing folder is returned canonical. Nothing is added to the
 /// scope here.
 pub fn parse_workspace(path: &Path, text: &str) -> Result<Workspace, IpcError> {
@@ -381,6 +366,7 @@ mod tests {
     use super::*;
     use semola_core::data_dir::test_support::TempDir;
     use serde_json::json;
+    use std::path::PathBuf;
 
     fn scope_with(tmp: &TempDir, roots: &[&str]) -> Scope {
         let data = tmp.path().join("data");

@@ -4,7 +4,7 @@
 // reachable; this store only follows what it answered.
 import { get, writable, type Readable } from "svelte/store";
 import * as ipc from "../ipc/workspace";
-import { describeIpcError } from "../ipc/app";
+import { describeIpcError, isIpcError } from "../ipc/app";
 import type { RenamedFolder, StartupWorkspace, WorkspaceFile, WorkspaceFolder } from "../ipc/types";
 import { t } from "../i18n";
 import type { SettingsStore } from "../settings/store";
@@ -173,6 +173,12 @@ export function createWorkspaceStore(
       apply(opened);
       return "done";
     } catch (e) {
+      // Rust opens only the folders listed when the user chose the file (m1-page-limits).
+      if (source === "reload" && isIpcError(e) && e.code === "OutOfScope" && e.path) {
+        const error = t("workspace.error.newFolder", { path: e.path });
+        store.update((s) => ({ ...s, error }));
+        return "failed";
+      }
       return fail(e);
     }
   }

@@ -72,11 +72,41 @@ pub fn project_written(file: &Path, json: &Value) -> Project {
 impl Workspace {
     /// Makes its folders reachable, as the user chose the file. It does not touch the disk.
     pub fn grant(&self, scope: &Scope) {
-        scope.choose_workspace(Path::new(&self.path));
-        for folder in self.folders.iter().filter(|f| f.exists) {
+        let folders = || self.folders.iter().filter(|f| f.exists);
+        scope.add_listed(
+            Path::new(&self.path),
+            folders().map(|f| PathBuf::from(&f.path)),
+        );
+        for folder in folders() {
             scope.add_resolved_root(PathBuf::from(&folder.path));
         }
     }
+
+    /// Refuses a file that lists a folder the user did not choose with it, nor opened since
+    /// (m1-page-limits): it was written in the file after the choice. One that does not exist is
+    /// refused too, or it would open when it appears.
+    pub fn check_listed(&self, scope: &Scope) -> Result<(), IpcError> {
+        let mut known = scope.listed(Path::new(&self.path));
+        known.extend(scope.roots());
+        match self.folders.iter().find(|f| !is_known(&known, f)) {
+            None => Ok(()),
+            Some(folder) => Err(IpcError::new(
+                IpcErrorCode::OutOfScope,
+                "the workspace file lists a folder it did not list when it was chosen, open it again",
+            )
+            .with_path(Path::new(&folder.path))),
+        }
+    }
+}
+
+/// Whether the folder is one of these, which may have been missing until now.
+fn is_known(known: &[PathBuf], folder: &crate::WorkspaceFolder) -> bool {
+    let place = Path::new(&folder.path);
+    known.iter().any(|k| k == place)
+        || folder.exists
+            && known
+                .iter()
+                .any(|k| same_place(&k.display().to_string()).is_ok_and(|k| k == place))
 }
 
 #[derive(Serialize, Deserialize)]
@@ -223,8 +253,13 @@ pub fn find_project(project: &Project, ids: &FolderIds) -> Result<Reopened, IpcE
                 return Err(elsewhere(place));
             }
         }
+        // A missing folder that was not there is shown, and not remembered as the user's.
+        let mut now = Project::of_workspace(&workspace);
+        let there = |f: &String| workspace.folders.iter().any(|w| w.exists && w.path == *f);
+        now.folders
+            .retain(|f| project.folders.contains(f) || there(f));
         return Ok(Reopened {
-            project: Project::of_workspace(&workspace),
+            project: now,
             workspace: Some(workspace),
             folders: Vec::new(),
             missing: Vec::new(),
@@ -279,6 +314,9 @@ impl Reopened {
     pub fn grant(&self, scope: &Scope) {
         if let Some(workspace) = &self.workspace {
             workspace.grant(scope);
+            // With the missing ones, which may come back.
+            let folders = self.project.folders.iter().map(PathBuf::from);
+            scope.add_listed(Path::new(&workspace.path), folders);
         }
         for folder in &self.folders {
             scope.add_resolved_root(PathBuf::from(folder));
