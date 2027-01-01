@@ -317,15 +317,17 @@ pub fn write_workspace(scope: &Scope, path: &Path, json: &Value) -> Result<Value
     write_workspace_if(scope, path, json, || Ok(()))
 }
 
-/// As [`write_workspace`], if `check` agrees: it is asked last, when only the write is left. Its
-/// folders may be on a slow drive, and the file may change while they are looked for.
+/// As [`write_workspace`], if `check` agrees. It is asked first, as its reason comes before any about
+/// the folders, and again when only the write is left: the folders may be on a slow drive, and the
+/// file may change while they are looked for.
 pub fn write_workspace_if(
     scope: &Scope,
     path: &Path,
     json: &Value,
-    check: impl FnOnce() -> Result<(), IpcError>,
+    check: impl Fn() -> Result<(), IpcError>,
 ) -> Result<Value, IpcError> {
     let path = scope.check(path)?;
+    check()?;
     let missing = missing_folders(&path);
     let mut object: Map<String, Value> = json
         .as_object()
@@ -402,21 +404,32 @@ mod tests {
     }
 
     #[test]
-    fn a_file_is_checked_when_only_the_write_is_left() {
+    fn a_file_is_checked_first_and_when_only_the_write_is_left() {
         let tmp = TempDir::new("ws-check");
         let file = tmp.path().join("w.semola-workspace");
         fs::write(&file, "{}").unwrap();
         let file = canonical(&file).unwrap();
         let scope = Scope::new(&tmp.path().join("data"));
         scope.keep(&file);
-        let refuse = || Err(invalid(&file, "no"));
-        // A folder that may not be listed is said first: every folder was looked for before.
-        let list = serde_json::json!({ "folders": [{ "path": "/" }] });
-        let error = write_workspace_if(&scope, &file, &list, refuse).unwrap_err();
-        assert_ne!(error.message, "no");
+        let asked = std::cell::Cell::new(0);
+        let refuse_at = |time| {
+            asked.set(0);
+            let (asked, file) = (&asked, &file);
+            move || {
+                asked.set(asked.get() + 1);
+                match asked.get() == time {
+                    true => Err(invalid(file, "no")),
+                    false => Ok(()),
+                }
+            }
+        };
         let plain = serde_json::json!({ "a": 1 });
-        let error = write_workspace_if(&scope, &file, &plain, refuse).unwrap_err();
-        assert_eq!(error.message, "no");
+        let wrong = serde_json::json!({ "folders": [{ "path": "gone/gone" }] });
+        // Before its folders are looked for, and after.
+        for (json, time, no) in [(&wrong, 1, true), (&wrong, 2, false), (&plain, 2, true)] {
+            let error = write_workspace_if(&scope, &file, json, refuse_at(time)).unwrap_err();
+            assert_eq!(error.message == "no", no, "{error:?}");
+        }
         assert_eq!(fs::read_to_string(&file).unwrap(), "{}");
         assert_eq!(write_workspace(&scope, &file, &plain).unwrap(), plain);
     }

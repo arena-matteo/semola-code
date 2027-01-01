@@ -42,7 +42,33 @@ struct Open {
     files: HashMap<PathBuf, Arc<Mutex<()>>>,
     /// By workspace file: what the app last read from it or wrote in it. A file that holds something
     /// else has an edit that the app does not know: it is not written over.
-    seen: HashMap<PathBuf, Value>,
+    seen: HashMap<PathBuf, Seen>,
+    /// How many times a file was read and held something else than before.
+    reads: u64,
+}
+
+struct Seen {
+    holds: Value,
+    /// The [`Open::reads`] of when this came from the disk.
+    read: u64,
+}
+
+impl Open {
+    fn has_read(&mut self, file: &Path, holds: &Value) {
+        if self.seen.get(file).is_some_and(|seen| seen.holds == *holds) {
+            return;
+        }
+        self.reads += 1;
+        let (holds, read) = (holds.clone(), self.reads);
+        self.seen.insert(file.into(), Seen { holds, read });
+    }
+}
+
+/// When a save was asked: which project was open, and what had been read until then.
+#[derive(Clone, Copy)]
+pub struct Turn {
+    turn: u64,
+    reads: u64,
 }
 
 /// A workspace file that is being opened: see [`OpenProject::begin`].
@@ -73,30 +99,38 @@ impl OpenProject {
         (open.turn, open.asked) == (opening.turn, opening.asked)
     }
 
-    fn saw(&self, file: &Path, holds: Value) {
-        self.lock().seen.insert(file.into(), holds);
+    /// What the app has just written in the file.
+    fn has_written(&self, file: &Path, holds: Value) {
+        let mut open = self.lock();
+        let read = open.seen.get(file).map_or(0, |seen| seen.read);
+        open.seen.insert(file.into(), Seen { holds, read });
     }
 
-    /// Refuses to write over an edit that the app has not read (m1-page-limits).
-    fn check_seen(&self, file: &Path) -> Result<(), IpcError> {
-        let Some(seen) = self.lock().seen.get(file).cloned() else {
-            return Ok(());
+    /// Refuses to write over an edit that the app had not read when the save was asked, at `asked`
+    /// (m1-page-limits): what it writes does not have it.
+    fn check_seen(&self, file: &Path, asked: Turn) -> Result<(), IpcError> {
+        let why = "the workspace file changed on the disk and was not read";
+        let changed = || Err(IpcError::new(IpcErrorCode::Exists, why).with_path(file));
+        let seen = match self.lock().seen.get(file) {
+            None => return Ok(()),
+            Some(seen) if seen.read > asked.reads => return changed(),
+            Some(seen) => seen.holds.clone(),
         };
         let text = match std::fs::read_to_string(file) {
             Ok(text) => text,
             Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Ok(()),
             Err(e) => return Err(IpcError::from_io(&e, file)),
         };
-        if serde_json::from_str::<Value>(&strip_jsonc(&text)).is_ok_and(|now| now == seen) {
-            return Ok(());
+        match serde_json::from_str::<Value>(&strip_jsonc(&text)) {
+            Ok(now) if now == seen => Ok(()),
+            _ => changed(),
         }
-        let why = "the workspace file changed on the disk and was not read";
-        Err(IpcError::new(IpcErrorCode::Exists, why).with_path(file))
     }
 
     /// Which project is open, for a save that ends later: [`Self::save_file`].
-    pub fn turn(&self) -> u64 {
-        self.lock().turn
+    pub fn turn(&self) -> Turn {
+        let Open { turn, reads, .. } = *self.lock();
+        Turn { turn, reads }
     }
 
     /// Changes the open project and remembers it, if it is another one. `change` must not touch
@@ -146,7 +180,7 @@ impl OpenProject {
             }
             scope.clear_roots();
             workspace.grant(scope);
-            open.seen.insert(file.into(), workspace.raw.clone());
+            open.has_read(file, &workspace.raw);
             Self::apply(open, data_dir, |project| *project = remembered);
             return Ok(Some(workspace));
         }
@@ -159,7 +193,7 @@ impl OpenProject {
     pub fn save_file(
         &self,
         data_dir: &Path,
-        turn: u64,
+        turn: Turn,
         file: &Path,
         write: impl FnOnce() -> Result<Project, IpcError>,
     ) -> Result<(), IpcError> {
@@ -168,7 +202,7 @@ impl OpenProject {
         let saved = write()?;
         let mut open = self.lock();
         if open.project.file != saved.file {
-            if open.turn != turn {
+            if open.turn != turn.turn {
                 return Ok(());
             }
             open.turn += 1;
@@ -291,6 +325,38 @@ fn reopen_wanted(data_dir: &Path) -> bool {
     settings.get(REOPEN_SETTING).and_then(Value::as_bool) != Some(false)
 }
 
+/// What the command line named becomes the project, unless another was opened since `asked`.
+fn open_named(
+    data_dir: &Path,
+    scope: &Scope,
+    open: &OpenProject,
+    asked: Turn,
+    named: StartupWorkspace,
+) -> StartupWorkspace {
+    let workspace = named.workspace.as_ref();
+    // It may take long, as below: what the user opened meanwhile stays.
+    let file = workspace.map(|w| w.remembered(&scope.listed(Path::new(&w.path))));
+    let mut now = open.lock();
+    if now.turn != asked.turn {
+        logging::log_event("workspace.reopen", json!({ "outcome": "late" }));
+        return StartupWorkspace::default();
+    }
+    now.turn += 1;
+    if let Some(workspace) = workspace {
+        now.has_read(Path::new(&workspace.path), &workspace.raw);
+    }
+    OpenProject::apply(now, data_dir, |project| {
+        if let Some(file) = file {
+            *project = file;
+        }
+        for folder in &named.folders {
+            project.add_folder(folder);
+        }
+    });
+    open.note_folders(data_dir, &named.folders);
+    named
+}
+
 /// The workspace of the start: the one the command line named (`named`, already open), else the
 /// last project. It may take long, on a drive that does not answer.
 pub fn project_at_start(
@@ -302,20 +368,7 @@ pub fn project_at_start(
 ) -> StartupWorkspace {
     if startup.workspace.is_some() || !startup.folders.is_empty() {
         if named.workspace.is_some() || !named.folders.is_empty() {
-            if let Some(workspace) = &named.workspace {
-                open.saw(Path::new(&workspace.path), workspace.raw.clone());
-            }
-            let workspace = named.workspace.as_ref();
-            let file = workspace.map(|w| w.remembered(&scope.listed(Path::new(&w.path))));
-            open.replace(data_dir, |project| {
-                if let Some(file) = file {
-                    *project = file;
-                }
-                for folder in &named.folders {
-                    project.add_folder(folder);
-                }
-            });
-            open.note_folders(data_dir, &named.folders);
+            return open_named(data_dir, scope, open, open.turn(), named);
         }
         return named;
     }
@@ -356,8 +409,7 @@ pub fn project_at_start(
         }
         found.grant(scope);
         if let Some(workspace) = &found.workspace {
-            let file = PathBuf::from(&workspace.path);
-            now.seen.insert(file, workspace.raw.clone());
+            now.has_read(Path::new(&workspace.path), &workspace.raw);
         }
         now.project = found.project.clone();
         now.ids = found.ids.clone();
@@ -440,7 +492,7 @@ pub fn save_workspace_file(
     data_dir: &Path,
     scope: &Scope,
     open: &OpenProject,
-    turn: u64,
+    turn: Turn,
     path: &Path,
     json: &Value,
 ) -> Result<String, IpcError> {
@@ -452,7 +504,7 @@ pub fn save_workspace_file(
             if chosen {
                 Ok(())
             } else {
-                open.check_seen(&file)
+                open.check_seen(&file, turn)
             }
         };
         // Asked before the write: a folder removed while it lasts is in the file all the same.
@@ -467,7 +519,7 @@ pub fn save_workspace_file(
         }
         let (saved, listed) = written_with(&file, json, &roots, &before);
         scope.set_listed(&file, listed);
-        open.saw(&file, holds);
+        open.has_written(&file, holds);
         Ok(saved)
     })?;
     Ok(file.display().to_string())
@@ -785,7 +837,12 @@ mod tests {
                 let json = serde_json::from_str(text).unwrap();
                 Ok(project_written(file, &json))
             };
-            open.save_file(start.data.path(), open.turn() + 1, file, write)
+            let now = open.turn();
+            let other = Turn {
+                turn: now.turn + 1,
+                ..now
+            };
+            open.save_file(start.data.path(), other, file, write)
                 .unwrap();
         });
         assert_eq!(opened.unwrap().unwrap().folders.len(), 2);
@@ -1137,6 +1194,31 @@ mod tests {
     }
 
     #[test]
+    fn a_folder_opened_while_the_named_file_is_looked_for_stays() {
+        let start = Start::new("reopen-named-late");
+        let data = start.data.path();
+        let (a, b) = (start.folder("a"), start.folder("b"));
+        let file = start.user.path().join("w.semola-workspace");
+        std::fs::write(&file, r#"{"folders": [{"path": "a"}]}"#).unwrap();
+        for late in [false, true] {
+            let (scope, open) = (Scope::new(data), OpenProject::default());
+            let paths = sort_startup_paths(vec![file.clone()]);
+            let named = super::super::app::startup_workspace(&scope, &paths);
+            let asked = open.turn();
+            if late {
+                replace_with_folder(data, &scope, &open, Path::new(&b)).unwrap();
+            }
+            let shown = open_named(data, &scope, &open, asked, named);
+            assert_eq!(shown == StartupWorkspace::default(), late);
+            assert_eq!(scope.roots(), [PathBuf::from(if late { &b } else { &a })]);
+            let Remembered::Project(last) = start.remembered() else {
+                panic!("nothing is remembered");
+            };
+            assert_eq!(last.file.is_none(), late);
+        }
+    }
+
+    #[test]
     fn a_save_never_writes_over_an_edit_that_was_not_read() {
         let start = Start::new("save-seen");
         let data = start.data.path();
@@ -1157,6 +1239,20 @@ mod tests {
                 assert_eq!(error.code, IpcErrorCode::Exists);
                 assert_eq!(std::fs::read_to_string(&file).unwrap(), edit);
             }
+            // Asked before an edit was read: what it writes does not have it.
+            let asked = open.turn();
+            let late = |turn| save_workspace_file(data, &scope, &open, turn, &file, &list(5.0));
+            std::fs::write(&file, r#"{"folders": [{"path": "a"}], "mine": 2}"#).unwrap();
+            for _ in 0..2 {
+                let read = open_workspace_file(data, &scope, &open, open.begin(), &file);
+                assert!(read.unwrap().is_some());
+            }
+            assert_eq!(late(asked).unwrap_err().code, IpcErrorCode::Exists);
+            // Two asked together, and one asked before the same text was read again.
+            let asked = open.turn();
+            late(asked).unwrap();
+            open_workspace_file(data, &scope, &open, open.begin(), &file).unwrap();
+            late(asked).unwrap();
             // Chosen in the dialog to be replaced; then written by another program, and read.
             scope.choose_workspace_target(&canonical(&file).unwrap());
             save(2.0).unwrap();
@@ -1236,6 +1332,6 @@ mod tests {
         // Another file is another project.
         let turn = open.turn();
         open_workspace_file(data, &scope, &open, open.begin(), &w1).unwrap();
-        assert_ne!(open.turn(), turn);
+        assert_ne!(open.turn().turn, turn.turn);
     }
 }

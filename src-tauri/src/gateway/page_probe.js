@@ -79,7 +79,8 @@ void (async () => {
   // Rust says of these two whether they were refused (`page.refused`, after the line written here).
   await log("download", "asked");
   add("a", { href: URL.createObjectURL(new Blob(["x"])), download: "semola-e2e.txt" }).click();
-  await wait(700);
+  // A slow Windows tells of the first download after a second.
+  await wait(3000);
   await log("navigation", "asked");
   location.href = `${server}/navigation`;
   await wait(1500);

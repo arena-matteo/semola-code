@@ -109,8 +109,7 @@ export function createWorkspaceStore(
   let project = 0;
   /** The open file as the user wrote it was refused, until it is read or written again. */
   let refused: { file: string; error: string } | null = null;
-  /** The saves that have not ended; and the files being read, which may not be what is open. */
-  let saving: Promise<unknown> = Promise.resolve();
+  /** The files being read, which may not be what is open. */
   const reading: string[] = [];
   const isOpen = () => current().file !== null || current().folders.length > 0;
 
@@ -167,9 +166,7 @@ export function createWorkspaceStore(
     const saved = project;
     let written: string;
     try {
-      const save = io.saveWorkspace(file, serialize(same));
-      saving = Promise.allSettled([saving, save]);
-      written = await save;
+      written = await io.saveWorkspace(file, serialize(same));
     } catch (e) {
       // Rust does not write over an edit that was not read (m1-page-limits).
       if (!isIpcError(e) || e.code !== "Exists") return fail(e);
@@ -196,11 +193,9 @@ export function createWorkspaceStore(
     path: string,
     source: "dialog" | "reload" = "dialog",
   ): Promise<WorkspaceOutcome> {
-    // Read after the saves of what was open: one that ends later would seem to know this text.
     const again = path === current().file;
     if (again) reading.push(path);
     try {
-      if (again) await saving;
       const opened = await io.openWorkspace(path, source);
       if (opened === null) return "cancelled";
       apply(opened);
