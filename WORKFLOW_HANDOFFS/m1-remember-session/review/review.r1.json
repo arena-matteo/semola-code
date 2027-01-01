@@ -1,0 +1,217 @@
+{
+  "record_version": "1.1",
+  "task_id": "m1-remember-session",
+  "round": 1,
+  "created_at": "2026-12-31T15:28:04Z",
+  "plan": {
+    "path": "WORKFLOW_HANDOFFS/m1-remember-session/plan.r1.approved.json",
+    "from_revision": 1
+  },
+  "reviewer": {
+    "kind": "tool",
+    "name": "/code-review high with the round files as explicit targets (Claude Code skill, forked context apart from the session that wrote the work)"
+  },
+  "compared": "The files listed and their difference from env/dev (49c97d0), against plan r1 and THINK.md",
+  "limits": [
+    "The app was not run by the reviewer.",
+    "The behaviour on Windows and Linux was judged from the sources of Tauri and tao."
+  ],
+  "files": [
+    {
+      "path": "CHANGELOG.md",
+      "sha256": "0e6a55607f9373ded86e7aacdcd4700a530ac19ff78bc49a6e48172ee924a809"
+    },
+    {
+      "path": "README.md",
+      "sha256": "be8d466dc5a1bfcb1ada94fd0e20747a660779246dceee3a9d891c403332b9f6"
+    },
+    {
+      "path": "docs/ARCHITECTURE.md",
+      "sha256": "e4bcee3006c9f938c80124b53726456b83673406ea512cde270728aa463eddbb"
+    },
+    {
+      "path": "docs/FEATURES.md",
+      "sha256": "c83b6f3ad3591ac47fe411c18fce9b79cbc604d2376fb97a3ad5571145fed533"
+    },
+    {
+      "path": "docs/ROADMAP.md",
+      "sha256": "328eec5a094e67c5da8a50af93da53a3a8de2828f2288fa508997342bbf464be"
+    },
+    {
+      "path": "src-tauri/crates/core/src/scope.rs",
+      "sha256": "f023dc112de612a97149b1327f269efb20c0b9885e18cd3aa6b40e3ff22e1685"
+    },
+    {
+      "path": "src-tauri/crates/settings/src/lib.rs",
+      "sha256": "7838201fef8849534e33f69f8952e14672456729a23e8ad655e79df91e18baca"
+    },
+    {
+      "path": "src-tauri/crates/settings/src/session.rs",
+      "sha256": "fea87b407efbfcb37648c12c4acac3ec52ee8fe5719681521d8ff681de160e69"
+    },
+    {
+      "path": "src-tauri/crates/settings/src/state.rs",
+      "sha256": "66b28065935f26487b6170aa4a75ca4b3c1d0adf3e4ed99b786f6073341b48f2"
+    },
+    {
+      "path": "src-tauri/crates/settings/src/window.rs",
+      "sha256": "3a6448ce7340dce6282948fba85f47aaa3bcb670f0762b4c754ebe262f78ab7f"
+    },
+    {
+      "path": "src-tauri/src/gateway/bindings.rs",
+      "sha256": "32ff0d6b37b77b6479a96201d406511b88e60cb952a3df2428d3a7003a0a3b23"
+    },
+    {
+      "path": "src-tauri/src/gateway/contract.rs",
+      "sha256": "c7cea183733afd5dccc13abab6c03064522619b19a363c267ea963dad6824ec9"
+    },
+    {
+      "path": "src-tauri/src/gateway/mod.rs",
+      "sha256": "6aa8bf23299caa5e83fcbb8cc4dabb52e5dd42cc4c5db20815641dc1ee199ef7"
+    },
+    {
+      "path": "src-tauri/src/gateway/settings.rs",
+      "sha256": "9fa3db35e86c118a20b40a7f39c15b79fcf9634d3b34a8500b16747218acb6eb"
+    },
+    {
+      "path": "src-tauri/src/gateway/window.rs",
+      "sha256": "02e4e58d5bf451ed24c4b28a919ea5bfa50faf3606f597a130ae0a97ed8d8908"
+    },
+    {
+      "path": "src-tauri/src/lib.rs",
+      "sha256": "9f8640e53e6199c97f1b22e3dcf2cd20ad7f13391aece2642ad5be4e4c434b6e"
+    },
+    {
+      "path": "src/App.svelte",
+      "sha256": "66977f9daa9f12ea545af516379da6bc5ebe6a079b5d873fc589e87b45514ebc"
+    },
+    {
+      "path": "src/app/Workbench.svelte",
+      "sha256": "639c8393c03ca4ad049ee52fd0412997c78c2bbef34525a243ecd8a2b1066a04"
+    },
+    {
+      "path": "src/app/contributions/reference/en.json",
+      "sha256": "2f0e31d2592da1a98ca4ff829ee6b4678aa1301a7c09a7c7e6ca46e964a0a6de"
+    },
+    {
+      "path": "src/app/contributions/reference/it.json",
+      "sha256": "fd2f77d4bff39ae54d8366467aef6056c2b405b7e366799588c8d2cacb1ef2d9"
+    },
+    {
+      "path": "src/app/explorer-workbench.test.ts",
+      "sha256": "3da926f28b9077e70de3556fdbe4ab6b19ed2a885ed8da1f0dfefa11bd10a8ae"
+    },
+    {
+      "path": "src/app/reopen-workbench.test.ts",
+      "sha256": "b59df8a5b47866e9155783cb72a3ef82a8dd010bfd7aa2f114fc5bdec99d3743"
+    },
+    {
+      "path": "src/app/session.svelte.ts",
+      "sha256": "52bbf81466341411e3e99325789d0dceac04ae8410f63db6451054b681ca5490"
+    },
+    {
+      "path": "src/app/session.test.ts",
+      "sha256": "94c7e0c61ea5fa57609dc1e1c9259efaac278c4e15cc4537884febf6d6ece8d4"
+    },
+    {
+      "path": "src/app/terminal-workbench.test.ts",
+      "sha256": "0dc3c1bb80d1aec3c6be212ee7e27e7f9e3ce540eaec542e693b0b9a555d1d30"
+    },
+    {
+      "path": "src/lib/epoch/state.svelte.ts",
+      "sha256": "db4e7a5f446fbf8c2045edd58b2da1efc9192de638a15109900a6c38244fe700"
+    },
+    {
+      "path": "src/lib/explorer/Explorer.svelte",
+      "sha256": "25e7446f066cc819977e07df8660784bc6f72883b573ce7b296cf103192f6eeb"
+    },
+    {
+      "path": "src/lib/explorer/contributions/locales/en.json",
+      "sha256": "4e561decab2a1595bdc38014a5d4abd88d4ad1f255d75afb110123209dcc5bab"
+    },
+    {
+      "path": "src/lib/explorer/contributions/locales/it.json",
+      "sha256": "5136cd2295534393d32463cc4e8c55d1a8bf70cc4f138358f325a56f53d861b3"
+    },
+    {
+      "path": "src/lib/ipc/generated/commands.ts",
+      "sha256": "40f72eb23199ec47c3a1fd3169838c38cbad3f8f65930cc3ecf902384f2da6cd"
+    },
+    {
+      "path": "src/lib/ipc/session.ts",
+      "sha256": "84fa616f8ecd0ad36f98ab5b795dc9566a7b31549cffa0e4d17a4af20298ec0b"
+    },
+    {
+      "path": "src/lib/terminal/TerminalsView.svelte",
+      "sha256": "f747bf4cfdc7f88aebf13a13b7bbcd5579b92643981bb3a5629735e1d0e918f1"
+    },
+    {
+      "path": "src/lib/terminal/terminals.test.ts",
+      "sha256": "b85cca0a634bdc2dad5c90a5b8774e878b25bd78479ee06ac97c4a2104e1bea6"
+    },
+    {
+      "path": "src/lib/terminal/terminals.ts",
+      "sha256": "759a8a76e1f3724c91fbad2867bbae273c0fd2cf0411e8a86e73bbc54cb9435c"
+    }
+  ],
+  "excluded": [],
+  "findings": [
+    {
+      "id": "F1",
+      "severity": "important",
+      "origin": "pre-existing",
+      "status": "open",
+      "path": "src-tauri/src/gateway/window.rs",
+      "summary": "Under Wayland with the system's title bar drawn by GTK the window is larger at every start."
+    },
+    {
+      "id": "F2",
+      "severity": "important",
+      "origin": "pre-existing",
+      "status": "open",
+      "path": "src-tauri/crates/settings/src/window.rs",
+      "summary": "On Windows with two screens of different scales the window reopens on the other screen, or cut to the wrong one."
+    },
+    {
+      "id": "F3",
+      "severity": "important",
+      "origin": "pre-existing",
+      "status": "open",
+      "path": "src-tauri/crates/settings/src/window.rs",
+      "summary": "On Windows a window whose screen is gone opens with its right and bottom edges outside the screen."
+    },
+    {
+      "id": "F4",
+      "severity": "important",
+      "origin": "pre-existing",
+      "status": "open",
+      "path": "src-tauri/crates/settings/src/window.rs",
+      "summary": "A window maximized on the second screen reopens maximized on the first."
+    },
+    {
+      "id": "F5",
+      "severity": "important",
+      "origin": "pre-existing",
+      "status": "open",
+      "path": "src/app/session.svelte.ts",
+      "summary": "The remembered terminals are written over when the file was not read before the first terminal opens."
+    },
+    {
+      "id": "F6",
+      "severity": "important",
+      "origin": "pre-existing",
+      "status": "open",
+      "path": "src/app/Workbench.svelte",
+      "summary": "One start without the usual project makes the terminals forget their folders for good."
+    },
+    {
+      "id": "F7",
+      "severity": "important",
+      "origin": "pre-existing",
+      "status": "open",
+      "path": "src-tauri/src/gateway/window.rs",
+      "summary": "On Windows a window that hangs over the left edge of the screens does not come back to its place."
+    }
+  ],
+  "acceptance": null
+}

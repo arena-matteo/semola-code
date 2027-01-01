@@ -11,6 +11,7 @@
   import { gotoOffset, type GotoTarget } from "./goto";
   import { applyIndentation, indentationOf, sameIndentation } from "./indentation";
   import { applyHighlight } from "./highlight";
+  import { applyCompletion, closeSuggestions } from "./completion";
   import { getLocale } from "../i18n";
   import { reportReady } from "../ready-events";
 
@@ -56,6 +57,7 @@
 
   function show(document: OpenDocument) {
     if (view && loadedId !== -1 && openIds.includes(loadedId)) {
+      closeSuggestions(view);
       kept.set(loadedId, { state: view.state, scroll: view.scrollSnapshot() });
     }
     const saved = kept.get(document.id);
@@ -90,15 +92,25 @@
     highlight(document);
   }
 
-  /** Highlights the shown document as its language, loaded on first use (m1-syntax-highlighting). */
+  /**
+   * Gives the shown document its language: the colors (m1-syntax-highlighting) and the autocomplete
+   * (m1-autocomplete-basic), each loaded on first use.
+   */
   function highlight(document: OpenDocument) {
     if (!view) return;
-    const id = document.id;
-    void applyHighlight(
-      view,
-      { language: document.language, large: document.large !== null },
-      () => view !== null && loadedId === id,
-    );
+    giveLanguage(document.id, document.language, document.large !== null);
+  }
+
+  /** The language last given to the shown document: a slower load of an earlier one is dropped. */
+  let given = "";
+
+  function giveLanguage(id: number, language: string, large: boolean) {
+    if (!view) return;
+    const target = { language, large };
+    const mine = (given = JSON.stringify([id, language, large]));
+    const stillShown = () => view !== null && loadedId === id && given === mine;
+    void applyHighlight(view, target, stillShown);
+    void applyCompletion(view, target, stillShown);
   }
 
   /** Puts the cursor on the line and column it had, when that line still exists. */
@@ -170,12 +182,13 @@
     }
   });
 
-  // The document's language changed (Save As to another extension): highlight it again.
+  // The document's language changed (by hand, or Save As to another extension): its colors and its
+  // suggestions follow.
   $effect(() => {
     const language = doc.language;
     const large = doc.large !== null;
     if (view && doc.id === loadedId) {
-      void applyHighlight(view, { language, large }, () => view !== null && loadedId === doc.id);
+      giveLanguage(doc.id, language, large);
     }
   });
 

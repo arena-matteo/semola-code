@@ -27,7 +27,7 @@ export function createLayoutActions(store: LayoutStore, log: LogFn = logEvent): 
 
   return {
     toggle(region, via) {
-      if (region === "sidebar") store.toggleSidebar();
+      if (region === "sidebar") store.toggleSidebar(via === "tab");
       else store.togglePanel();
       logToggle(region, via);
     },

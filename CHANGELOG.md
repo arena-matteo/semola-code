@@ -9,6 +9,31 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- The app as it was left (m1-remember-session, UI-02).
+  - The window opens with the size, the place and the maximized state it had, never larger than its screen nor on a screen that is not connected (under Wayland the place is the system's choice).
+  - The terminals come back with name, order and folder, each with a new shell that starts when its tab is shown; the epoch converter with its fields, unit and zone.
+  - The empty explorer and Welcome show what can be done and its key: Open Folder, Open File, New File and All Commands; the explorer no longer lists `.DS_Store`; the color theme is chosen from a list in Settings too; new icons for Refresh and Collapse All.
+  - New back-end commands `read_session` and `write_session`; data files `window.json`, out of reach of the front end, and `session.json`.
+  - Log events `window.restore`, `session.read`, `session.write` and `session.restore`, without names, folders or values.
+- The last project and the layout at start (m1-layout-persistence, UI-02 and the first part of ED-12).
+  - The folders or the workspace that were open come back when the app starts; the command line comes first, a closed project stays closed, and new setting `workbench.reopenLastWorkspace` (default true) turns it off.
+  - The visibility and the sizes of the side bar and of the panel, the view and the tab are remembered for each project, and without one. A size reduced by a small window comes back when there is room.
+  - **Open Folder…** (Ctrl+Shift+O, Cmd+Shift+O on macOS) replaces the open project; **Close Folder and Open Another…** (Ctrl+Shift+W, Cmd+Shift+W) closes it first.
+  - **Refresh** shows a workspace folder renamed on the disk under its new name, and so does the next start; a folder moved elsewhere, or listed by a workspace file, stays missing.
+  - New back-end commands `open_folder`, `follow_renamed_folders`, `read_workspace_state` and `write_workspace_state`; data files `recent.json`, out of reach of the front end, and `state/<hash>.json`, without paths.
+  - Log events `workspace.reopen`, `state.read`, `state.write` and `layout.restore`, without paths.
+- Suggestions while typing (m1-autocomplete-basic, AC-01): from the second letter, the keywords of the language, the words of the file, the names of JSON, XML, HTML and CSS, and the words learned from the user's corrections, in one list without repeats.
+  - Tab accepts, Enter always starts a new line, Esc closes; the shortest word comes first; **Trigger Suggest** (Ctrl+Space, on macOS also Option+Esc) asks for the list, also in comments, strings, plain text, Markdown and the languages without syntax colors, where it does not come by itself.
+  - Keywords for 214 languages, derived from the installed highlighters by `scripts/languages/keywords.mjs`, with those they lack added by hand; `npm run verify` checks that the lists are up to date.
+  - New settings `editor.autocomplete` and `editor.learnedSuggestions` (default true), the first that can be set per language; English and Italian texts.
+  - `@codemirror/autocomplete`, already installed through the language packages, is now a direct dependency, loaded with the first document.
+  - Log events `completion.load {language, ms, outcome}` and `completion.accept {language, source}`, never the words.
+- Epoch converter (m1-epoch-converter, EP-01): an **Epoch** tab in the bottom panel, the third icon under Terminal and Output, also opened by **Epoch: Open Converter**.
+  - A value in seconds, milliseconds, microseconds or nanoseconds since 1970, with its unit read from the number of digits or chosen, gives ISO 8601 in UTC and in a time zone, an RFC 2822-like date, the time relative to now (in whole calendar months and years of that zone) and the four units; negative values and 19-digit nanoseconds are exact (`BigInt`).
+  - A date and time, in the zone or with its own offset, gives the four units; a time skipped or repeated by summer time is moved or taken as the earlier one, and the tab says so.
+  - The time zone list comes from the system (UTC first, the computer's zone at the start); a live "now" in the four units ticks every second while the tab is shown, with a pause; every value has a copy button. The zone and the fields stay when the panel closes.
+  - Log events `epoch.open` and `epoch.convert {direction, unit}`, never the values.
+  - The themed drop-down moved to `src/lib/ui` so features can use it.
 - Icons and colors for files and folders (m1-file-icons, FX-06): the explorer shows an icon per file type and per folder kind, open or closed, and the editor's tabs show the icon of their file.
   - The type comes from the name, `files.associations` and the language; no file is opened. The icons are drawn for Semola Code, without brand logos.
   - In the explorer the icon and the name take their color from the syntax palette, else from the theme, adjusted where needed to 4.5:1 on the side bar, also for hidden entries; new setting `explorer.colorNames` (default true) for the names. A change of theme, palette, association or setting shows at once.
@@ -213,6 +238,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Fixed
 
 - The terminal takes its new width at once when the side bar appears, instead of shrinking for a quarter of a second and filling the log with `ResizeObserver loop` errors (m1-terminal-panel CR-001).
+- A terminal no longer loses what is typed, or its new size, while its shell is starting (m1-terminal-panel CR-003). On Windows, when the app was slow to start, the lost input could be the answer the console waits for before showing anything. A shell that ends right after asking the terminal something no longer starts again by itself.
 - On macOS and Linux, ending a terminal or closing the app now also ends a shell that ignores the hang-up (m1-terminal-backend CR-001): it has half a second to end by itself, then it is ended by force; before, it stayed alive in the background and the panel waited for its end. Programs started from the shell are not forced, so one left running on purpose, such as with `nohup`, stays.
 - On macOS, ending a terminal whose output was not all read could leave the shell stuck, and closing the app could then hang (m1-terminal-backend CR-002): the output is now read to the end and dropped, and closing the app returns as soon as its shells have ended, waiting 3 seconds at most.
 - Saving a file again while a save was still in progress (holding Ctrl+S) no longer fails with "not found" (m0-editor-core CR-001): each write has its own temporary file, and the editor runs one save at a time per document, the newest text always last; saves that wait together become one.

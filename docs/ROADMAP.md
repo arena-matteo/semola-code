@@ -94,7 +94,9 @@ data/
   snippets/<langId>.json   user snippets (M2)
   state/<workspace>.json   layout, open tabs, cursors (per workspace)
   backups/                 hot-exit backups of unsaved buffers (M2)
-  recent.json              recent files and workspaces
+  recent.json              the last project (written and read by Rust alone)
+  window.json              size and place of the window (written and read by Rust alone)
+  session.json             terminal tabs, values of the epoch converter
   logs/                    activity logs, one per launch (see §Logging)
   logs/terminal/           terminal session logs (input and output)
 ```
@@ -173,7 +175,7 @@ npm run perf:check      # budgets (warn-only until 3 green runs, then failing)
 2. The first commit holds the task's workflow artifacts: `docs(workflow): add <slug> brief, prompt and plan`. Then `plan.rN.approved.json`, once the human approves.
 3. One approved step = one Executor invocation = one atomic Conventional Commit, for example `feat(explorer): add create-entry command`. The step's report JSON goes in the same commit.
 4. The repository hooks stay active (`core.hooksPath=.githooks`). Commits and pushes use only the no-reply identity. No force-push.
-5. After the last step: push the branch and open a PR. The PR body lists the task's acceptance criteria as a checklist, each with its evidence (report paths, CI links). The PR gets a code review before the merge (CONTRIBUTING §Workflow rules, rule 7). Squash-merge into `env/dev` once the review's serious findings are fixed (or deferred by the owner under rule 7), CI is green and the owner approves. The squash subject is the task's Conventional Commit summary.
+5. After the last step: push the branch and open a PR. The PR body lists the task's acceptance criteria as a checklist, each with its evidence (report paths, CI links). The PR gets a code review before the merge (CONTRIBUTING §Workflow rules, rule 7). Squash-merge into `env/dev` once the review's serious findings are fixed (or deferred by the owner under rule 7), CI is green, the owner approves and, right before the merge, `scripts/ci/check_reviewed_files.py origin/env/dev` exits 0 on the commit to merge (CONTRIBUTING §Branches). The squash subject is the task's Conventional Commit summary.
    - Promotion to `main` (PROD) is a separate pull request `env/dev` → `main`, merged with a merge commit when the owner decides and `check_review.py pending` exits 0 on the commit to merge (no deferred or unsettled review finding); then `env/dev` is fast-forwarded to `main` (CONTRIBUTING §Branches).
 6. Any later fix to a merged task: new `fix/<slug>` branch from `env/dev` (also when urgent: no hotfixes from `main` for now, CONTRIBUTING §Branches), same slug, `skills/change-assurance/SKILL.md` path (baseline → change → post → certify).
 
@@ -183,7 +185,7 @@ npm run perf:check      # budgets (warn-only until 3 green runs, then failing)
 | Milestone | Goal | Tasks |
 | --- | --- | --- |
 | **M0 Skeleton** | Runnable Tauri app with workbench layout and a plain editor, portable data dir, activity log, CI on 3 OS, per-OS portable artifacts, measured performance baseline. | 9 |
-| **M1 MVP** | Daily-usable editor: multi-root explorer with file icons, tabs, highlighting and detection, themes, terminal, JSON/XML outline, epoch converter, save-format suggestion, basic autocomplete, text conversions (Base64, URL), log access, IT/EN UI. | 29 |
+| **M1 MVP** | Daily-usable editor: multi-root explorer with file icons, tabs, highlighting and detection, themes, terminal, JSON/XML outline, epoch converter, save-format suggestion, basic autocomplete, text conversions (Base64, URL), log access, IT/EN UI. | 31 |
 | **M2 Full** | Formatter + user-defined rules (engine and UI), JSON/XML/text comparator, split view, session restore, search, snippets, theme import, terminal profiles (with Claude Code), git status, more text conversions, language-aware auto-correction. | 25 |
 | **M3 Later** | Optional extras: minimap, .code-workspace import, external formatter hook, LSP client. | 4 |
 | **M4 Integrations** | Git history with a graph, GitHub/GitLab accounts and remote history, Claude chat (EV-003, 2026-12-12). | 4 |
@@ -853,6 +855,8 @@ HIGH-risk triggers: none expected
 
 #### T31 `m1-epoch-converter` — Epoch converter
 
+> **Delivered (2026-12-21)**: the Epoch tab of the bottom panel, with the command Epoch: Open Converter; the zone and the fields last for the session. It was also the first task reviewed with the independent review of method 2.1.0.
+
 Risk: **not a HIGH-risk candidate (Planner computes LOW/MEDIUM)**. Features: EP-01. Expected plan size: 4 steps. Branch: `feat/m1-epoch-converter`.
 
 ```text
@@ -873,6 +877,8 @@ HIGH-risk triggers: none expected
 
 Risk: **not a HIGH-risk candidate (Planner computes LOW/MEDIUM)**. Features: AC-01. Expected plan size: 4 steps. Branch: `feat/m1-autocomplete-basic`.
 
+> **Delivered (2026-12-30)**: suggestions while typing and on request. The keyword lists are one per highlighter, generated from the installed packages, not one per language id.
+
 ```text
 TASK REQUEST — paste into Promptizer
 Slug: m1-autocomplete-basic
@@ -889,7 +895,9 @@ HIGH-risk triggers: none expected
 
 #### T33 `m1-layout-persistence` — Layout persistence
 
-Risk: **HIGH-risk candidate — file-system writes**. Features: UI-02. Expected plan size: 2 steps. Branch: `feat/m1-layout-persistence`.
+Risk: **HIGH-risk candidate — file-system writes**. Features: UI-02, ED-12 (last project). Expected plan size: 2 steps. Branch: `feat/m1-layout-persistence`.
+
+> **Widened by the owner (2026-12-31)**: the last project opens again at start (taken from T45), with Open Folder… and Close Folder and Open Another… and their keys. Six steps.
 
 ```text
 TASK REQUEST — paste into Promptizer
@@ -903,6 +911,24 @@ Out of scope: Open tabs (m2-session-restore). Fixes to delivered work go through
 Depends on: m1-explorer-multiroot
 Narrowest verification: npm run test -- --run layout-persist (PROPOSED; real command per project-context.md after M0)
 HIGH-risk triggers: file-system writes
+```
+
+#### T73 `m1-remember-session` — The app as it was left
+
+Risk: **HIGH-risk candidate — file-system writes**. Features: UI-02. Expected plan size: 6 steps. Branch: `feat/m1-remember-session`. Added on 2026-12-31, asked by the owner in the check of T33; before T34.
+
+```text
+TASK REQUEST — paste into Promptizer
+Slug: m1-remember-session
+Intent: The window comes back with its size and place, the terminal tabs with name and folder, the epoch converter with its values; new icons for Refresh and Collapse All; the shortcuts in the empty explorer.
+Task class: substantial
+Context: UI-02; m1-layout-persistence, m1-terminal-panel, m1-epoch-converter, m1-explorer-multiroot. Project rules: project-context.md. Audit trail: WORKFLOW_HANDOFFS/m1-remember-session/.
+Constraints: data/window.json written and read by Rust alone; data/session.json with known sections; a window is never restored where it cannot be reached; a restored terminal starts its shell when it is shown. Plan ≤ 6 atomic steps, one Conventional Commit per step on branch feat/m1-remember-session, no-reply identity only, manual handoffs, human approval of the exact plan revision before any edit.
+Expected evidence: Rust and Vitest tests, a restart in the mounted workbench; owner's check.
+Out of scope: Text and programs of the terminals; open tabs (m2-session-restore). Fixes to delivered work go through skills/change-assurance/SKILL.md, not this task.
+Depends on: m1-layout-persistence
+Narrowest verification: npm run verify
+HIGH-risk triggers: file-system writes; IPC contract change
 ```
 
 #### T34 `m1-text-conversions` — Text conversions: framework, Base64, URL
@@ -1013,7 +1039,7 @@ Context: Milestone M1 demo script and acceptance criteria in docs/ROADMAP.md. Pr
 Constraints: Defects found here go through change-assurance on the owning task; this task only records, tags and drafts. Plan ≤ 6 atomic steps, one Conventional Commit per step on branch chore/m1-mvp-release, no-reply identity only, manual handoffs, human approval of the exact plan revision before any edit.
 Expected evidence: Regression output on 3 OS; perf table; demo checklist ticked by the owner; draft release URL.
 Out of scope: New features. Fixes to delivered work go through skills/change-assurance/SKILL.md, not this task.
-Depends on: m1-settings-ui, m1-title-bar, m1-syntax-palettes, m1-editing-essentials, m1-large-file-mode, m1-file-watching, m1-terminal-panel, m1-outline-json-xml, m1-suggest-save-format, m1-epoch-converter, m1-autocomplete-basic, m1-layout-persistence, m1-text-conversions, m1-log-access, m1-file-icons
+Depends on: m1-settings-ui, m1-title-bar, m1-syntax-palettes, m1-editing-essentials, m1-large-file-mode, m1-file-watching, m1-terminal-panel, m1-outline-json-xml, m1-suggest-save-format, m1-epoch-converter, m1-autocomplete-basic, m1-layout-persistence, m1-remember-session, m1-text-conversions, m1-log-access, m1-file-icons
 Narrowest verification: npm run verify && npm run test:e2e && npm run perf:check (PROPOSED; real command per project-context.md after M0)
 HIGH-risk triggers: release step
 ```
@@ -1204,10 +1230,12 @@ HIGH-risk triggers: none expected
 
 Risk: **HIGH-risk candidate — file-system writes**. Features: ED-12, ED-19. Expected plan size: 5 steps. Branch: `feat/m2-session-restore`.
 
+> **Already delivered by T33 (2026-12-31)**: the last project opens again at start (`recent.json`); by T73: size and place of the window, terminal tabs. Tabs and cursors get their own section in `state/<hash>.json`.
+
 ```text
 TASK REQUEST — paste into Promptizer
 Slug: m2-session-restore
-Intent: Persist open workspace, tabs, cursors; back up unsaved buffers to data/backups on exit and restore them; auto save modes.
+Intent: Persist tabs, cursors (the open workspace: done in T33); back up unsaved buffers to data/backups on exit and restore them; auto save modes.
 Task class: substantial
 Context: KB §a (S64); ED-12, ED-19. Project rules: project-context.md. Audit trail: WORKFLOW_HANDOFFS/m2-session-restore/.
 Constraints: Backups written atomically; restored only after integrity check; removed after save. Plan ≤ 6 atomic steps, one Conventional Commit per step on branch feat/m2-session-restore, no-reply identity only, manual handoffs, human approval of the exact plan revision before any edit.
@@ -1738,6 +1766,7 @@ HIGH-risk triggers: credentials; network access; new dependencies (HTTP client o
 | `m1-terminal-backend` | terminal/PTY and process spawning; new dependencies (portable-pty) |
 | `m1-terminal-panel` | new dependencies (@xterm/*); terminal/PTY |
 | `m1-layout-persistence` | file-system writes |
+| `m1-remember-session` | file-system writes; IPC contract change |
 | `m1-text-conversions` | file-system writes (save decoded bytes as a file) |
 | `m1-mvp-release` | release step |
 | `m2-formatter-core` | new dependencies (jsonc-parser) |

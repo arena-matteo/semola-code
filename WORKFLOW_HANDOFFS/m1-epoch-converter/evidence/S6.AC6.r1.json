@@ -1,0 +1,20 @@
+{
+  "schema": 1,
+  "task_id": "m1-epoch-converter",
+  "plan_path": "WORKFLOW_HANDOFFS/m1-epoch-converter/plan.r3.approved.json",
+  "plan_sha256": "c72055b93ed88c5c35b386d9c1386f1445ad96e83b6fe6f5e174b0ea42eb90af",
+  "step_id": "S6",
+  "criterion_ref": "AC6",
+  "command": "git fetch -q origin && .venv/bin/python scripts/ci/check_reviewed_files.py origin/env/dev && test \"$(gh run list --branch feat/m1-epoch-converter --workflow CI --event pull_request --limit 1 --json headSha,conclusion --jq '.[0].headSha + \" \" + .[0].conclusion')\" = \"$(git rev-parse HEAD) success\" && test \"$(gh api \"repos/arena-matteo/semola-code/commits/$(git rev-parse HEAD)/check-runs\" --jq '.check_runs[] | select(.app.slug == \"sonarqubecloud\") | .conclusion')\" = success",
+  "cwd": ".",
+  "started_at": "2026-12-29T19:03:23Z",
+  "duration_seconds": 4.791,
+  "exit_code": 0,
+  "timed_out": false,
+  "output_tail": "36 changed file(s) outside the task records; reviews: WORKFLOW_HANDOFFS/m1-epoch-converter/review\nEvery file is as reviewed.\n",
+  "output_sha256": "5d107da194b07a562c7df6b7a92c0caeaa3051af4afdc5de58ea6f0b76effb6d",
+  "match": {
+    "exit_code": 0
+  },
+  "match_result": true
+}

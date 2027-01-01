@@ -1,0 +1,175 @@
+{
+  "record_version": "1.1",
+  "task_id": "m1-autocomplete-basic",
+  "round": 14,
+  "created_at": "2026-12-30T18:40:54Z",
+  "plan": {
+    "path": "WORKFLOW_HANDOFFS/m1-autocomplete-basic/plan.r1.approved.json",
+    "from_revision": 1
+  },
+  "reviewer": {
+    "kind": "tool",
+    "name": "/code-review high with the round files as explicit targets (Claude Code skill, forked context apart from the session that wrote the work)"
+  },
+  "compared": "The three files listed: the corrections of F74-F80, and their whole difference from 4ea5f85",
+  "limits": [
+    "The app was not run by the reviewer; the findings were reproduced in a mounted editor."
+  ],
+  "files": [
+    {
+      "path": "README.md",
+      "sha256": "f38138ece07f5212be8594a9b856e9a39c4bd5a74a0eef0f2cf1fdd5be1e57ac"
+    },
+    {
+      "path": "src/lib/editor/completion-sources.ts",
+      "sha256": "1e401c93f2734a74a76cb26c218d6bd1e7ab634e74d9a26138331fa146f98a76"
+    },
+    {
+      "path": "src/lib/editor/completion.test.ts",
+      "sha256": "7f4e0363681f392a725486b6991c8a286fffbb61af8e2f29ae3bd5471de5e97b"
+    }
+  ],
+  "excluded": [],
+  "findings": [
+    {
+      "id": "F74",
+      "severity": "important",
+      "origin": "correction",
+      "from": "F70",
+      "path": "src/lib/editor/completion-sources.ts",
+      "status": "fixed",
+      "summary": "The space after the comma of var(--name, ) still stops the editor for seconds in a style sheet of 1 MB.",
+      "check": "src/lib/editor/completion.test.ts: F70: the first variable of a large style sheet"
+    },
+    {
+      "id": "F75",
+      "severity": "important",
+      "origin": "correction",
+      "from": "F9",
+      "path": "src/lib/editor/completion-sources.ts",
+      "status": "fixed",
+      "summary": "In the editor the style attribute of HTML and Vue has no list when the cursor is before the closing quote: the matching of brackets has looked at that quote.",
+      "check": "src/lib/editor/completion.test.ts: F75: the style attribute has its list"
+    },
+    {
+      "id": "F76",
+      "severity": "important",
+      "origin": "correction",
+      "from": "F71",
+      "path": "src/lib/editor/completion-sources.ts",
+      "status": "fixed",
+      "summary": "A hex color after an interpolation or a data URL opens the list, and Tab breaks it.",
+      "check": "src/lib/editor/completion.test.ts: F71, F76-F80: a hex color typed"
+    },
+    {
+      "id": "F77",
+      "severity": "important",
+      "origin": "correction",
+      "from": "F71",
+      "path": "src/lib/editor/completion-sources.ts",
+      "status": "fixed",
+      "summary": "The same in the arguments of a mixin, after @return and in @supports.",
+      "check": "src/lib/editor/completion.test.ts: F71, F76-F80: a hex color typed"
+    },
+    {
+      "id": "F78",
+      "severity": "important",
+      "origin": "correction",
+      "from": "F71",
+      "path": "src/lib/editor/completion-sources.ts",
+      "status": "fixed",
+      "summary": "The same in the first declaration of a style attribute.",
+      "check": "src/lib/editor/completion.test.ts: F71, F76-F80: a hex color typed"
+    },
+    {
+      "id": "F79",
+      "severity": "important",
+      "origin": "correction",
+      "from": "F71",
+      "path": "src/lib/editor/completion-sources.ts",
+      "status": "fixed",
+      "summary": "The same in Stylus without a colon.",
+      "check": "src/lib/editor/completion.test.ts: F71, F76-F80: a hex color typed"
+    },
+    {
+      "id": "F80",
+      "severity": "important",
+      "origin": "correction",
+      "from": "F71",
+      "path": "src/lib/editor/completion-sources.ts",
+      "status": "fixed",
+      "summary": "The same in a map or an :export block whose key is the name of a tag.",
+      "check": "src/lib/editor/completion.test.ts: F71, F76-F80: a hex color typed"
+    },
+    {
+      "id": "F81",
+      "severity": "important",
+      "origin": "pre-existing",
+      "path": "src/lib/editor/completion-sources.ts",
+      "status": "open",
+      "summary": "In a declaration followed by another one the list has the pseudo-classes and not the values of CSS (`color: re` without `red`)."
+    },
+    {
+      "id": "F82",
+      "severity": "important",
+      "origin": "pre-existing",
+      "path": "src/lib/editor/completion-sources.ts",
+      "status": "open",
+      "summary": "In the style sheets without a highlighter (PostCSS, SugarSS) a hex color becomes a word."
+    },
+    {
+      "id": "F83",
+      "severity": "important",
+      "origin": "pre-existing",
+      "path": "src/lib/editor/completion-sources.ts",
+      "status": "open",
+      "summary": "In a PHP file without a tag of PHP yet, the prose of the HTML gets the keywords of PHP."
+    },
+    {
+      "id": "F84",
+      "severity": "important",
+      "origin": "pre-existing",
+      "path": "src/lib/editor/completion-sources.ts",
+      "status": "open",
+      "summary": "The style attribute has no list, or a wrong one, until its last quote is typed."
+    },
+    {
+      "id": "F85",
+      "severity": "important",
+      "origin": "pre-existing",
+      "path": "src/lib/editor/completion-sources.ts",
+      "status": "open",
+      "summary": "In Java and PHP comments and Go raw strings not closed yet the list opens by itself."
+    },
+    {
+      "id": "F86",
+      "severity": "important",
+      "origin": "pre-existing",
+      "path": "src/lib/editor/completion-sources.ts",
+      "status": "open",
+      "summary": "In shell, Perl, Tcl and Dockerfile a variable used with `$` does not find the name declared without it."
+    },
+    {
+      "id": "F87",
+      "severity": "important",
+      "origin": "pre-existing",
+      "path": "src/lib/editor/completion-sources.ts",
+      "status": "open",
+      "summary": "In the languages without a highlighter the list opens by itself in comments and strings."
+    }
+  ],
+  "acceptance": null,
+  "approach_change": {
+    "summary": "Whether a color or an id goes after a # is no longer guessed: in a style sheet the list does not come by itself there while the letters may be a color. An id made of such letters waits for the first other letter or for Trigger Suggest, and the README says so: a missing list costs a key, a broken color costs the text. This replaces the corrections of F67, F71 and F72. The inside of var() is told with the same test the package uses, so the package is never asked where it would read the whole tree; and it is not asked when the list would not show. The node at the cursor is resolved in one place, free of what other parts of the editor looked at before.",
+    "approved_by": null,
+    "findings": [
+      "F74",
+      "F75",
+      "F76",
+      "F77",
+      "F78",
+      "F79",
+      "F80"
+    ]
+  }
+}

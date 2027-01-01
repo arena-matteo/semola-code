@@ -9,6 +9,8 @@ import { workspaceCommands } from "../../lib/workspace/commands";
 import type { Handlers, WorkbenchContext } from "./context";
 
 export type ExplorerAction =
+  | "openFolder"
+  | "closeAndOpenFolder"
   | "addFolder"
   | "openWorkspace"
   | "saveWorkspaceAs"
@@ -40,8 +42,28 @@ export function createExplorerActions(ctx: WorkbenchContext, showExplorer: () =>
     return roots.length === 1 ? roots[0]! : null;
   }
 
+  /**
+   * Lists the folders again, and gives a workspace folder renamed on the disk its new name. Neither
+   * waits for the other: one folder may be on a drive that does not answer.
+   */
+  async function refresh(path?: string) {
+    const expanded = new Set(
+      [...tree.state().nodes].filter(([, node]) => node.expanded).map(([open]) => open),
+    );
+    const listing = tree.refresh(path);
+    const renamed = await workspace.followRenamed();
+    for (const { from, to } of renamed) if (expanded.has(from)) await tree.expand(to);
+    await listing;
+  }
+
   async function explorerCommand(id: ExplorerAction, path?: string) {
     switch (id) {
+      case "openFolder":
+        await workspace.openFolder();
+        break;
+      case "closeAndOpenFolder":
+        await workspace.closeAndOpenFolder();
+        break;
       case "addFolder":
         await workspace.addFolder();
         break;
@@ -52,7 +74,7 @@ export function createExplorerActions(ctx: WorkbenchContext, showExplorer: () =>
         await workspace.saveAs();
         break;
       case "refresh":
-        await tree.refresh(path);
+        await refresh(path);
         break;
       case "collapseAll":
         tree.collapseAll();
@@ -86,6 +108,8 @@ export function explorerAndWorkspaceCommands(
   return [
     workspaceCommands({
       state: () => workspace.state(),
+      openFolder: () => explorer.explorerCommand("openFolder"),
+      closeAndOpenFolder: () => explorer.explorerCommand("closeAndOpenFolder"),
       addFolder: () => explorer.explorerCommand("addFolder"),
       removeFolder: () => explorer.explorerCommand("removeFolder"),
       open: () => explorer.explorerCommand("openWorkspace"),

@@ -47,7 +47,7 @@ Every owner-requested feature, by exact name, with its matrix IDs:
 | PL-03 | Lightweight budgets | Cold-start and idle-RAM budgets measured per OS and gated in CI (targets in ROADMAP) | requested | Must | M | PL-02 | M0 |
 | PL-04 | Single instance and open-with | Second launch forwards file paths to the running window; CLI `semola <path…>` | baseline | Should | M | PL-01 | M2 |
 | UI-01 | Workbench layout | Activity bar, left sidebar, tabbed editor area, bottom panel, status bar; resizable, collapsible (KB §a) | requested | Must | M | — | M0 |
-| UI-02 | Layout persistence | Panel sizes/visibility remembered per workspace | baseline | Should | S | UI-01, PL-01 | M1 |
+| UI-02 | Layout persistence | Panel sizes/visibility, view and tab remembered per workspace; the window, the terminal tabs and the epoch converter as they were left (m1-remember-session) | baseline | Should | S | UI-01, PL-01 | M1 |
 | UI-03 | Title bar drawn by the app | The window's title bar, drag, double-click and buttons drawn in the selected theme's colors on Linux and Windows (native buttons on macOS), `window.titleBarStyle` to use the system's from the next start; form controls in the theme's colors too. Owner request 2026-12-12 (ROADMAP D17). Delivered by m1-title-bar | requested | Must | S | UI-01, TH-01 | M1 |
 | ED-01 | Core text editing | CodeMirror 6 editor: line numbers, folding, bracket matching, auto-indent, soft wrap toggle (KB §c) | baseline | Must | S | UI-01 | M0 |
 | ED-02 | Undo/redo | Per-buffer transactional history, survives tab switches (KB §a) | baseline | Must | S | ED-01 | M0 |
@@ -60,7 +60,7 @@ Every owner-requested feature, by exact name, with its matrix IDs:
 | ED-09 | Default keybindings | VS Code-compatible default keymap per OS | baseline | Must | S | ED-08 | M1 |
 | ED-10 | User keybinding overrides | `keybindings.json` in data dir; conflict detection | baseline | Should | M | ED-09 | M2 |
 | ED-11 | Settings | Layered JSON settings (default < user < workspace < language), settings UI with search (KB §a) | baseline | Must | M | PL-01 | M1 |
-| ED-12 | Session restore | Reopen workspace, tabs, cursor positions; hot exit backups of unsaved buffers in data dir (KB §a) | baseline | Should | M | ED-06, ED-11 | M2 |
+| ED-12 | Session restore | Reopen workspace (delivered with UI-02 in M1), tabs, cursor positions; hot exit backups of unsaved buffers in data dir (KB §a) | baseline | Should | M | ED-06, ED-11 | M2 |
 | ED-13 | Encoding handling | Detect BOM/UTF-8/legacy (chardetng); show and change encoding; reopen with encoding (KB §a) | baseline | Must | M | ED-01 | M1 |
 | ED-14 | EOL handling | Detect LF/CRLF/CR, show in status bar, convert (KB §a) | baseline | Must | S | ED-01 | M1 |
 | ED-15 | i18n IT/EN | All UI strings in catalogs; English default, Italian complete; CodeMirror phrases translated (KB §a) | requested | Must | M | UI-01 | M1 |
@@ -94,12 +94,12 @@ Every owner-requested feature, by exact name, with its matrix IDs:
 | FM-04 | EditorConfig support | Apply `.editorconfig` indentation/EOL/charset/trim/final-newline (KB §i) | baseline | Should | M | FM-02 | M2 |
 | FM-05 | External formatter hook | Per-language external CLI formatter via stdin/stdout (KB §i) | baseline | Could | M | FM-01 | M3 |
 | SF-01 | Suggest save format | On save of untitled/mismatched file, suggest detected format's extension; never auto-apply (KB §j). Delivered by m1-suggest-save-format (2026-12-14) for files without an extension or with a language chosen by hand: a bar after Ctrl+S with Rename (on disk), Keep and Never (with Undo and commands to turn it on again), Save As pre-filled; untitled documents by T72 m1-untitled-files (2026-12-15), their Save As pre-filled with the extension | requested | Must | S | SX-02 | M1 |
-| EP-01 | Epoch converter | s/ms/µs/ns ↔ human date, unit auto-detect, timezone selector, live "now", copy (KB §l) | requested | Must | M | UI-01, ED-15 | M1 |
+| EP-01 | Epoch converter | s/ms/µs/ns ↔ human date, unit auto-detect, timezone selector, live "now", copy (KB §l). Delivered by m1-epoch-converter (2026-12-21): a tab of the bottom panel and the command Epoch: Open Converter; reverse conversion from a date in a zone or with its own offset, summer-time gaps and overlaps named; the zone and the fields last for the session | requested | Must | M | UI-01, ED-15 | M1 |
 | EP-02 | Convert selection as epoch | Command/context action on a selected number (KB §l) | requested | Could | S | EP-01 | M2 |
 | DF-01 | JSON/XML/text comparator: text mode | Compare two tabs/files/clipboard; side-by-side and inline; ignore whitespace/EOL (KB §m) | requested | Must | M | ED-06 | M2 |
 | DF-02 | JSON/XML/text comparator: semantic JSON diff | Key-order and whitespace-insensitive canonical diff + structural change list (KB §m) | requested | Must | M | DF-01 | M2 |
 | DF-03 | JSON/XML/text comparator: semantic XML diff | Attribute-order and whitespace-insensitive canonical diff (KB §m) | requested | Must | L | DF-01 | M2 |
-| AC-01 | Syntax-aware autocomplete | Completions from language keywords, buffer words and syntax-tree symbols for the detected or user-selected language (KB §h) | requested | Must | M | SX-02 | M1 |
+| AC-01 | Syntax-aware autocomplete | Completions from language keywords, buffer words and syntax-tree symbols for the detected or user-selected language (KB §h). Delivered by m1-autocomplete-basic (2026-12-30): while typing and with Trigger Suggest, keywords for 214 languages, words learned from the user's corrections, settings `editor.autocomplete` and `editor.learnedSuggestions` also per language | requested | Must | M | SX-02 | M1 |
 | AC-02 | Snippets | Built-in + user snippets per language (VS Code-style JSON) (KB §h) | requested | Should | M | AC-01 | M2 |
 | AC-03 | LSP client (optional) | User-configured external language servers (KB §h) | requested | Could | L | AC-01 | M3 |
 | AC-04 | Language-aware auto-correction | Typos corrected to (or offered as) the nearest known word of the detected or user-selected language: its keywords and the words learned from the user's corrected files; switchable in settings (`editor.autoCorrect`). Added 2026-12-12 (owner, m1-language-registry) | requested | Should | M | SX-02, AC-01 | M2 |

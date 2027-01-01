@@ -16,10 +16,16 @@ use std::io;
 use std::path::{Path, PathBuf};
 
 pub mod palettes;
+pub mod session;
+pub mod state;
+pub mod window;
 pub use palettes::{
     delete_syntax_palette, list_syntax_palettes, write_syntax_palette, PaletteFile,
     PaletteFileError, SyntaxPalettes,
 };
+
+pub use session::{read_session, write_session};
+pub use state::{read_workspace_state, write_workspace_state, WorkspaceState};
 
 /// Settings files the front end may read and write: the user's settings, and the language
 /// detection's memory of the user's corrections (m1-language-registry, THINK decision 7), and

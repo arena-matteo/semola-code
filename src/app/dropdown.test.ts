@@ -2,7 +2,7 @@
 // native <select> left in the components (its list would follow the desktop's colors).
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { flushSync, mount, unmount } from "svelte";
-import Dropdown from "./Dropdown.svelte";
+import Dropdown from "../lib/ui/Dropdown.svelte";
 
 let app: Record<string, unknown> | null = null;
 let outside: HTMLButtonElement | null = null;

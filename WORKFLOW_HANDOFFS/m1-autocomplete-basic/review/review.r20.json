@@ -1,0 +1,58 @@
+{
+  "record_version": "1.1",
+  "task_id": "m1-autocomplete-basic",
+  "round": 20,
+  "created_at": "2026-12-30T19:55:08Z",
+  "plan": {
+    "path": "WORKFLOW_HANDOFFS/m1-autocomplete-basic/plan.r1.approved.json",
+    "from_revision": 1
+  },
+  "reviewer": {
+    "kind": "tool",
+    "name": "/code-review high with the round files as explicit targets (Claude Code skill, forked context apart from the session that wrote the work)"
+  },
+  "compared": "The two files listed: the correction of F110",
+  "limits": [
+    "The app was not run by the reviewer; the finding was reproduced with the function of the suggestions."
+  ],
+  "files": [
+    {
+      "path": "src/lib/editor/completion-sources.ts",
+      "sha256": "3c84884fc5b987fc3e49ac25139a9a11a870dfc8f414787bd176db802cc33107"
+    },
+    {
+      "path": "src/lib/editor/completion.test.ts",
+      "sha256": "4709f76772927800921379e99eada9d3ccdbae3cd0d7b8002f9fe25682253b73"
+    }
+  ],
+  "excluded": [],
+  "findings": [
+    {
+      "id": "F110",
+      "severity": "important",
+      "origin": "correction",
+      "from": "F109",
+      "path": "src/lib/editor/completion-sources.ts",
+      "status": "fixed",
+      "summary": "After a block comment of almost 2,000 characters the next declaration gets pseudo-classes and not values.",
+      "check": "src/lib/editor/completion.test.ts: F110: a comment cut by the limit"
+    },
+    {
+      "id": "F111",
+      "severity": "important",
+      "origin": "correction",
+      "from": "F110",
+      "path": "src/lib/editor/completion-sources.ts",
+      "status": "open",
+      "summary": "Far down a style sheet, a `*/` in a line comment or a string before the cursor hides the values."
+    }
+  ],
+  "acceptance": null,
+  "approach_change": {
+    "summary": "What the limit cuts is left out for comments as for addresses: a comment whose start is not in the text read is dropped up to its end.",
+    "approved_by": null,
+    "findings": [
+      "F110"
+    ]
+  }
+}

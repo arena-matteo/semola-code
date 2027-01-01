@@ -1,0 +1,10 @@
+Start of the debug build, macOS (Intel), 2026-12-31. Milliseconds after app.start, median of the launches, from the activity log.
+
+No project (3 launches):                  workbench.ready 1491, state.read 1509, layout.restore 1516, terminal.spawn 1699
+Project named on the command line (1):     workbench.ready 1545, state.read 1653, layout.restore 1663, terminal.spawn 1849
+Last project opened again (3 launches):    workbench.ready 1401, workspace.reopen 1433, state.read 1490, layout.restore 1500, terminal.spawn 1676
+
+The window is ready before the project and its layout are read, and the shell starts at the same time with and without a project.
+
+saved layout with the panel hidden (1 launch): {'app.start': 0, 'workbench.ready': 2179, 'workspace.reopen': 2181, 'state.read': 2245, 'layout.restore': 2255}
+   ['layout.restore {"outcome":"done"}'] no shell started

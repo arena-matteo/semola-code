@@ -1,0 +1,351 @@
+{
+  "schema_version": "2.0",
+  "task_id": "m1-autocomplete-basic",
+  "handoff_id": "m1-autocomplete-basic.plan.r1.approved",
+  "revision": 1,
+  "created_at": "2026-12-30T14:02:12Z",
+  "stage": "plan",
+  "producer": "Planner",
+  "consumer": "Executor",
+  "predecessor": null,
+  "intent": {
+    "objective": "While typing, the editor suggests the keywords of the language, the words of the file, the symbols of JSON, XML, HTML and CSS, and the words learned from the user's corrections; it can be turned off in the settings.",
+    "task_class": "substantial"
+  },
+  "scope": {
+    "allowed_paths": [
+      "src",
+      "scripts/languages",
+      "package.json",
+      "package-lock.json",
+      "README.md",
+      "CHANGELOG.md",
+      "docs/ARCHITECTURE.md",
+      "docs/FEATURES.md",
+      "docs/DEPENDENCIES.md",
+      "docs/ROADMAP.md",
+      "WORKFLOW_HANDOFFS/m1-autocomplete-basic"
+    ],
+    "exclusions": [
+      "Snippets, language servers, auto-correction, completions from other files",
+      "Any back-end, IPC contract or file write change",
+      "docs/architecture/layers.json and the CI workflow",
+      "Promotion to main"
+    ],
+    "constraints": [
+      "Owner: suggestions by themselves while typing and with Ctrl+Space; Enter and Tab accept; keywords for as many languages as possible",
+      "The only new direct dependency is @codemirror/autocomplete, at the installed version, pinned",
+      "Off in large and read-only files; loaded on first use",
+      "Words never logged",
+      "IT and EN strings (parity test), reference catalogs updated",
+      "Existing tests stay unchanged, except the reference catalogs and those that count settings, commands or phrases",
+      "Starts after PR #92 is merged, with env/dev merged into the branch",
+      "Merge only after green CI on the three systems, SonarQube green, the review and the owner's check",
+      "No-reply identity only"
+    ]
+  },
+  "context": {
+    "facts": [
+      {
+        "id": "F1",
+        "statement": "@codemirror/autocomplete 6.20.4 is already installed through the language packages and not used by the editor.",
+        "source_ref": "A2",
+        "locator": "Evidence"
+      },
+      {
+        "id": "F2",
+        "statement": "Words derived from the installed grammars and modes cover about 199 of the 310 languages with a highlighter.",
+        "source_ref": "A2",
+        "locator": "Evidence"
+      }
+    ],
+    "assumptions": [
+      "Option+Esc is free on macOS in the app's webview; otherwise the command keeps Ctrl+Space and the palette."
+    ],
+    "blocking_unknowns": []
+  },
+  "artifacts": [
+    {
+      "id": "A1",
+      "path": "WORKFLOW_HANDOFFS/m1-autocomplete-basic/REQUEST.md",
+      "purpose": "Roadmap text and the owner's decisions"
+    },
+    {
+      "id": "A2",
+      "path": "WORKFLOW_HANDOFFS/m1-autocomplete-basic/THINK.md",
+      "purpose": "Evidence, decisions, limits, the owner's check and rollback"
+    }
+  ],
+  "acceptance_criteria": [
+    {
+      "id": "AC1",
+      "condition": "THINK 1: the keyword lists are generated from the installed packages, with the hand-made ones merged; --check is part of npm run verify; a test counts the languages covered (at least 199); npm run verify passes.",
+      "verification": {
+        "kind": "command",
+        "instruction": "npm run verify",
+        "expected_result": "exit 0",
+        "match": {
+          "exit_code": 0
+        }
+      }
+    },
+    {
+      "id": "AC2",
+      "condition": "THINK 2, 3, 6, 8: the merged sources with their order and case, when the list shows, loaded on first use, log events without words; @codemirror/autocomplete declared and in docs/DEPENDENCIES.md; tests per source; npm run verify passes.",
+      "verification": {
+        "kind": "command",
+        "instruction": "npm run verify",
+        "expected_result": "exit 0",
+        "match": {
+          "exit_code": 0
+        }
+      }
+    },
+    {
+      "id": "AC3",
+      "condition": "THINK 4, 5, 7, 9: keys, Trigger Suggest, the two settings live, theme colors, EN and IT texts, end-to-end test in the workbench; times and script sizes in evidence/S3.speed.txt; docs updated; npm run verify passes.",
+      "verification": {
+        "kind": "command",
+        "instruction": "npm run verify",
+        "expected_result": "exit 0",
+        "match": {
+          "exit_code": 0
+        }
+      }
+    },
+    {
+      "id": "AC4",
+      "condition": "THINK 10: the independent review is recorded and passes, with the findings of SonarQube on the draft pull request settled.",
+      "verification": {
+        "kind": "command",
+        "instruction": ".venv/bin/python skills/independent-review/check_review.py check m1-autocomplete-basic",
+        "expected_result": "exit 0: every file reviewed in its present form, no important finding open",
+        "match": {
+          "exit_code": 0
+        }
+      }
+    },
+    {
+      "id": "AC5",
+      "condition": "THINK \"Owner's check\": the owner answers every point, recorded in evidence/S5.owner.txt; what the owner asks to correct is corrected and reviewed.",
+      "verification": {
+        "kind": "command",
+        "instruction": "test -s WORKFLOW_HANDOFFS/m1-autocomplete-basic/evidence/S5.owner.txt && .venv/bin/python skills/independent-review/check_review.py check m1-autocomplete-basic",
+        "expected_result": "exit 0: the answers are recorded and every file is still as reviewed",
+        "match": {
+          "exit_code": 0
+        }
+      }
+    },
+    {
+      "id": "AC6",
+      "condition": "PR into env/dev, every job and SonarQube green on the last commit, review closed after the last report, squash-merge.",
+      "verification": {
+        "kind": "command",
+        "instruction": "git fetch -q origin && .venv/bin/python scripts/ci/check_reviewed_files.py origin/env/dev && test \"$(gh run list --branch feat/m1-autocomplete-basic --workflow CI --event pull_request --limit 1 --json headSha,conclusion --jq '.[0].headSha + \" \" + .[0].conclusion')\" = \"$(git rev-parse HEAD) success\" && test \"$(gh api \"repos/arena-matteo/semola-code/commits/$(git rev-parse HEAD)/check-runs\" --jq '.check_runs[] | select(.app.slug == \"sonarqubecloud\") | .conclusion')\" = success",
+        "expected_result": "exit 0: the files to merge are the reviewed ones, and the CI and SonarQube are green on the present commit",
+        "match": {
+          "exit_code": 0
+        }
+      }
+    }
+  ],
+  "approval": {
+    "status": "approved",
+    "evidence": {
+      "source_ref": "wf approve WORKFLOW_HANDOFFS/m1-autocomplete-basic/plan.r1.json",
+      "statement": "Approvo il piano r1 di T32, rischio alto: accetto la nuova dipendenza diretta @codemirror/autocomplete, già installata, e la modifica di più di 10 file",
+      "approved_revision": 1,
+      "approved_sha256": "76cc5bac07569592c97e1c26e278804fdf3c04a5b6e8e52b381b6a74706d5c1a",
+      "approved_by": "semola",
+      "approved_at": "2026-12-30T14:02:12Z"
+    }
+  },
+  "payload": {
+    "summary": "Autocomplete in the editor (KB h, AC-01): keyword lists generated from the installed grammars, merged sources, keys and settings, tests and docs; review with SonarQube on a draft pull request; the owner's check; CI and squash-merge into env/dev. Risk HIGH: a new direct runtime dependency, already installed through other packages, and more than 10 files. Rollback: revert of the squash commit; a user can turn editor.autocomplete off.",
+    "decision_record": "A2",
+    "risk": {
+      "level": "HIGH",
+      "triggers": [
+        "new runtime dependency (@codemirror/autocomplete, already installed)",
+        "more than 10 files"
+      ]
+    },
+    "steps": [
+      {
+        "id": "S1",
+        "action": "THINK 1: scripts/languages/keywords.mjs with its tests and the hand-made lists, the generated lists, --check in npm run verify.",
+        "paths": [
+          "scripts/languages",
+          "src/lib/editor/keywords",
+          "src/lib/editor",
+          "package.json",
+          "package-lock.json",
+          "WORKFLOW_HANDOFFS/m1-autocomplete-basic/evidence"
+        ],
+        "depends_on": [],
+        "acceptance_refs": [
+          "AC1"
+        ],
+        "verification": {
+          "kind": "command",
+          "instruction": "npm run verify",
+          "expected_result": "exit 0",
+          "match": {
+            "exit_code": 0
+          }
+        }
+      },
+      {
+        "id": "S2",
+        "action": "THINK 2, 3, 6, 8: src/lib/editor/completion.ts with its sources and tests, the dependency declared, the module loaded on first use by the editor.",
+        "paths": [
+          "src",
+          "package.json",
+          "package-lock.json",
+          "docs/DEPENDENCIES.md",
+          "WORKFLOW_HANDOFFS/m1-autocomplete-basic/evidence"
+        ],
+        "depends_on": [
+          "S1"
+        ],
+        "acceptance_refs": [
+          "AC2"
+        ],
+        "verification": {
+          "kind": "command",
+          "instruction": "npm run verify",
+          "expected_result": "exit 0",
+          "match": {
+            "exit_code": 0
+          }
+        }
+      },
+      {
+        "id": "S3",
+        "action": "THINK 4, 5, 7, 9: keys, command, settings, colors, texts, reference catalogs, end-to-end test, times and sizes, docs.",
+        "paths": [
+          "src",
+          "README.md",
+          "CHANGELOG.md",
+          "docs/ARCHITECTURE.md",
+          "docs/FEATURES.md",
+          "docs/DEPENDENCIES.md",
+          "docs/ROADMAP.md",
+          "WORKFLOW_HANDOFFS/m1-autocomplete-basic/evidence"
+        ],
+        "depends_on": [
+          "S2"
+        ],
+        "acceptance_refs": [
+          "AC3"
+        ],
+        "verification": {
+          "kind": "command",
+          "instruction": "npm run verify",
+          "expected_result": "exit 0",
+          "match": {
+            "exit_code": 0
+          }
+        }
+      },
+      {
+        "id": "S4",
+        "action": "THINK 10: push, draft PR into env/dev; check_review.py and /code-review on the listed files; the findings of the review and of SonarQube corrected with tests, in further rounds.",
+        "paths": [
+          "src",
+          "scripts/languages",
+          "package.json",
+          "package-lock.json",
+          "README.md",
+          "CHANGELOG.md",
+          "docs/ARCHITECTURE.md",
+          "docs/FEATURES.md",
+          "docs/DEPENDENCIES.md",
+          "docs/ROADMAP.md",
+          "WORKFLOW_HANDOFFS/m1-autocomplete-basic/evidence",
+          "WORKFLOW_HANDOFFS/m1-autocomplete-basic/review"
+        ],
+        "depends_on": [
+          "S3"
+        ],
+        "acceptance_refs": [
+          "AC4"
+        ],
+        "verification": {
+          "kind": "command",
+          "instruction": ".venv/bin/python skills/independent-review/check_review.py check m1-autocomplete-basic",
+          "expected_result": "exit 0: every file reviewed in its present form, no important finding open",
+          "match": {
+            "exit_code": 0
+          }
+        }
+      },
+      {
+        "id": "S5",
+        "action": "THINK \"Owner's check\": the owner checks every point in the debug build; answers recorded; corrections the owner asks for, with tests and a further round.",
+        "paths": [
+          "src",
+          "scripts/languages",
+          "package.json",
+          "package-lock.json",
+          "README.md",
+          "CHANGELOG.md",
+          "docs/ARCHITECTURE.md",
+          "docs/FEATURES.md",
+          "docs/DEPENDENCIES.md",
+          "docs/ROADMAP.md",
+          "WORKFLOW_HANDOFFS/m1-autocomplete-basic/evidence",
+          "WORKFLOW_HANDOFFS/m1-autocomplete-basic/review"
+        ],
+        "depends_on": [
+          "S4"
+        ],
+        "acceptance_refs": [
+          "AC5"
+        ],
+        "verification": {
+          "kind": "command",
+          "instruction": "test -s WORKFLOW_HANDOFFS/m1-autocomplete-basic/evidence/S5.owner.txt && .venv/bin/python skills/independent-review/check_review.py check m1-autocomplete-basic",
+          "expected_result": "exit 0: the answers are recorded and every file is still as reviewed",
+          "match": {
+            "exit_code": 0
+          }
+        }
+      },
+      {
+        "id": "S6",
+        "action": "The PR ready, with criteria and evidence; every job and SonarQube green on the last commit. A failure of the CI or of SonarQube is corrected here with a further round. After the report of this step check_review.py close, push, CI and SonarQube green on that commit too, check_reviewed_files.py, squash-merge at that exact commit.",
+        "paths": [
+          "src",
+          "scripts/languages",
+          "package.json",
+          "package-lock.json",
+          "README.md",
+          "CHANGELOG.md",
+          "docs/ARCHITECTURE.md",
+          "docs/FEATURES.md",
+          "docs/DEPENDENCIES.md",
+          "docs/ROADMAP.md",
+          "WORKFLOW_HANDOFFS/m1-autocomplete-basic/evidence",
+          "WORKFLOW_HANDOFFS/m1-autocomplete-basic/review"
+        ],
+        "depends_on": [
+          "S5"
+        ],
+        "acceptance_refs": [
+          "AC6"
+        ],
+        "verification": {
+          "kind": "command",
+          "instruction": "git fetch -q origin && .venv/bin/python scripts/ci/check_reviewed_files.py origin/env/dev && test \"$(gh run list --branch feat/m1-autocomplete-basic --workflow CI --event pull_request --limit 1 --json headSha,conclusion --jq '.[0].headSha + \" \" + .[0].conclusion')\" = \"$(git rev-parse HEAD) success\" && test \"$(gh api \"repos/arena-matteo/semola-code/commits/$(git rev-parse HEAD)/check-runs\" --jq '.check_runs[] | select(.app.slug == \"sonarqubecloud\") | .conclusion')\" = success",
+          "expected_result": "exit 0: the files to merge are the reviewed ones, and the CI and SonarQube are green on the present commit",
+          "match": {
+            "exit_code": 0
+          }
+        }
+      }
+    ]
+  },
+  "next_action": "Owner reviews and approves the exact plan revision with wf approve."
+}

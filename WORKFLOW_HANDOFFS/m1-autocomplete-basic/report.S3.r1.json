@@ -1,0 +1,195 @@
+{
+  "schema_version": "2.0",
+  "task_id": "m1-autocomplete-basic",
+  "handoff_id": "m1-autocomplete-basic.report.S3.r1",
+  "revision": 1,
+  "created_at": "2026-12-30T14:29:45Z",
+  "stage": "report",
+  "producer": "Executor",
+  "consumer": "User",
+  "predecessor": {
+    "path": "WORKFLOW_HANDOFFS/m1-autocomplete-basic/plan.r1.approved.json",
+    "handoff_id": "m1-autocomplete-basic.plan.r1.approved",
+    "revision": 1,
+    "sha256": "f463626d8dcc842b901dd7a539211032f80afaa97b1a188318b648288401bc17"
+  },
+  "intent": {
+    "objective": "While typing, the editor suggests the keywords of the language, the words of the file, the symbols of JSON, XML, HTML and CSS, and the words learned from the user's corrections; it can be turned off in the settings.",
+    "task_class": "substantial"
+  },
+  "scope": {
+    "allowed_paths": [
+      "src",
+      "scripts/languages",
+      "package.json",
+      "package-lock.json",
+      "README.md",
+      "CHANGELOG.md",
+      "docs/ARCHITECTURE.md",
+      "docs/FEATURES.md",
+      "docs/DEPENDENCIES.md",
+      "docs/ROADMAP.md",
+      "WORKFLOW_HANDOFFS/m1-autocomplete-basic"
+    ],
+    "exclusions": [
+      "Snippets, language servers, auto-correction, completions from other files",
+      "Any back-end, IPC contract or file write change",
+      "docs/architecture/layers.json and the CI workflow",
+      "Promotion to main"
+    ],
+    "constraints": [
+      "Owner: suggestions by themselves while typing and with Ctrl+Space; Enter and Tab accept; keywords for as many languages as possible",
+      "The only new direct dependency is @codemirror/autocomplete, at the installed version, pinned",
+      "Off in large and read-only files; loaded on first use",
+      "Words never logged",
+      "IT and EN strings (parity test), reference catalogs updated",
+      "Existing tests stay unchanged, except the reference catalogs and those that count settings, commands or phrases",
+      "Starts after PR #92 is merged, with env/dev merged into the branch",
+      "Merge only after green CI on the three systems, SonarQube green, the review and the owner's check",
+      "No-reply identity only"
+    ]
+  },
+  "context": {
+    "facts": [],
+    "assumptions": [],
+    "blocking_unknowns": []
+  },
+  "artifacts": [
+    {
+      "id": "PLAN",
+      "path": "WORKFLOW_HANDOFFS/m1-autocomplete-basic/plan.r1.approved.json",
+      "purpose": "Approved plan executed by this report",
+      "sha256": "f463626d8dcc842b901dd7a539211032f80afaa97b1a188318b648288401bc17"
+    }
+  ],
+  "acceptance_criteria": [
+    {
+      "id": "AC1",
+      "condition": "THINK 1: the keyword lists are generated from the installed packages, with the hand-made ones merged; --check is part of npm run verify; a test counts the languages covered (at least 199); npm run verify passes.",
+      "verification": {
+        "kind": "command",
+        "instruction": "npm run verify",
+        "expected_result": "exit 0",
+        "match": {
+          "exit_code": 0
+        }
+      }
+    },
+    {
+      "id": "AC2",
+      "condition": "THINK 2, 3, 6, 8: the merged sources with their order and case, when the list shows, loaded on first use, log events without words; @codemirror/autocomplete declared and in docs/DEPENDENCIES.md; tests per source; npm run verify passes.",
+      "verification": {
+        "kind": "command",
+        "instruction": "npm run verify",
+        "expected_result": "exit 0",
+        "match": {
+          "exit_code": 0
+        }
+      }
+    },
+    {
+      "id": "AC3",
+      "condition": "THINK 4, 5, 7, 9: keys, Trigger Suggest, the two settings live, theme colors, EN and IT texts, end-to-end test in the workbench; times and script sizes in evidence/S3.speed.txt; docs updated; npm run verify passes.",
+      "verification": {
+        "kind": "command",
+        "instruction": "npm run verify",
+        "expected_result": "exit 0",
+        "match": {
+          "exit_code": 0
+        }
+      }
+    },
+    {
+      "id": "AC4",
+      "condition": "THINK 10: the independent review is recorded and passes, with the findings of SonarQube on the draft pull request settled.",
+      "verification": {
+        "kind": "command",
+        "instruction": ".venv/bin/python skills/independent-review/check_review.py check m1-autocomplete-basic",
+        "expected_result": "exit 0: every file reviewed in its present form, no important finding open",
+        "match": {
+          "exit_code": 0
+        }
+      }
+    },
+    {
+      "id": "AC5",
+      "condition": "THINK \"Owner's check\": the owner answers every point, recorded in evidence/S5.owner.txt; what the owner asks to correct is corrected and reviewed.",
+      "verification": {
+        "kind": "command",
+        "instruction": "test -s WORKFLOW_HANDOFFS/m1-autocomplete-basic/evidence/S5.owner.txt && .venv/bin/python skills/independent-review/check_review.py check m1-autocomplete-basic",
+        "expected_result": "exit 0: the answers are recorded and every file is still as reviewed",
+        "match": {
+          "exit_code": 0
+        }
+      }
+    },
+    {
+      "id": "AC6",
+      "condition": "PR into env/dev, every job and SonarQube green on the last commit, review closed after the last report, squash-merge.",
+      "verification": {
+        "kind": "command",
+        "instruction": "git fetch -q origin && .venv/bin/python scripts/ci/check_reviewed_files.py origin/env/dev && test \"$(gh run list --branch feat/m1-autocomplete-basic --workflow CI --event pull_request --limit 1 --json headSha,conclusion --jq '.[0].headSha + \" \" + .[0].conclusion')\" = \"$(git rev-parse HEAD) success\" && test \"$(gh api \"repos/arena-matteo/semola-code/commits/$(git rev-parse HEAD)/check-runs\" --jq '.check_runs[] | select(.app.slug == \"sonarqubecloud\") | .conclusion')\" = success",
+        "expected_result": "exit 0: the files to merge are the reviewed ones, and the CI and SonarQube are green on the present commit",
+        "match": {
+          "exit_code": 0
+        }
+      }
+    }
+  ],
+  "approval": {
+    "status": "pending",
+    "evidence": null
+  },
+  "payload": {
+    "plan_ref": "PLAN",
+    "step_id": "S3",
+    "status": "PASS",
+    "correction_cycles": 1,
+    "changed_paths": [
+      "CHANGELOG.md",
+      "README.md",
+      "WORKFLOW_HANDOFFS/m1-autocomplete-basic/evidence/S3.AC3.r1.json",
+      "WORKFLOW_HANDOFFS/m1-autocomplete-basic/evidence/S3.AC3.r2.json",
+      "WORKFLOW_HANDOFFS/m1-autocomplete-basic/evidence/S3.speed.txt",
+      "docs/ARCHITECTURE.md",
+      "docs/FEATURES.md",
+      "docs/ROADMAP.md",
+      "src/App.svelte",
+      "src/app/Workbench.svelte",
+      "src/app/completion-workbench.test.ts",
+      "src/app/contributions/reference/commands.json",
+      "src/app/contributions/reference/en.json",
+      "src/app/contributions/reference/it.json",
+      "src/app/contributions/reference/keymap.json",
+      "src/app/contributions/reference/settings.json",
+      "src/app/settings-view.test.ts",
+      "src/lib/editor/CodeEditor.svelte",
+      "src/lib/editor/completion-options.ts",
+      "src/lib/editor/completion-sources.ts",
+      "src/lib/editor/completion.ts",
+      "src/lib/editor/contributions/commands.json",
+      "src/lib/editor/contributions/index.ts",
+      "src/lib/editor/contributions/keymap.json",
+      "src/lib/editor/contributions/locales/en.json",
+      "src/lib/editor/contributions/locales/it.json",
+      "src/lib/editor/contributions/settings.json",
+      "src/lib/settings/form.test.ts",
+      "src/lib/settings/settings.test.ts",
+      "src/lib/settings/store.test.ts",
+      "src/lib/settings/store.ts"
+    ],
+    "results": [
+      {
+        "criterion_ref": "AC3",
+        "status": "PASS",
+        "evidence": "exit_code=0; output_sha256=8418407d885037c3e0da07b3ce0357ca2f5ffbb6c4079921f5d6f09e91bcec8e Second attempt: the first (S3.AC3.r1.json) stopped at one lint error in a new test; in its file the local path of the project is replaced by <project>, so its output digest is the one of the original text. RUST_TEST_THREADS=1. Times and sizes in evidence/S3.speed.txt. Corrects a defect of S2: the suggestions did not follow a change of the document language; the new test fails without the correction. Tests changed: only those that list or count the settings (21 to 23), and the reference catalogs. SettingsStore has a new method, getFor(key, language): the app never told the store which language is shown, so the language blocks were not applied. The mark of each suggestion is a letter; its kind is also written in the row, which screen readers read.",
+        "evidence_ref": {
+          "path": "WORKFLOW_HANDOFFS/m1-autocomplete-basic/evidence/S3.AC3.r2.json",
+          "sha256": "ad8fd0001d3a90d1a2d308d1165bc1866be9ade4c12a2253a8872a22082a3f4a"
+        }
+      }
+    ],
+    "next_step": "S4"
+  },
+  "next_action": "Human reviews the report; the next step starts only on an explicit go-ahead."
+}

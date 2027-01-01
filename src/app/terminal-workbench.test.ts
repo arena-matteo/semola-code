@@ -3,6 +3,7 @@
 // Several terminals in their tabs (CR-001), with a fake xterm and a fake back end.
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { flushSync, mount, unmount } from "svelte";
+import { createSessionKeeper, SESSION_DELAY, type SessionKeeper } from "./session.svelte";
 import type { TerminalEvent } from "../lib/ipc/types";
 
 /** A shell started by the workbench, as the back end sees it. */
@@ -204,8 +205,14 @@ describe("several terminals in the workbench (CR-001)", () => {
     for (let i = 0; i < 6; i++) await new Promise((r) => setTimeout(r, 0));
     flushSync();
   };
-  async function open(folders: string[] = []) {
+  async function open(
+    folders: string[] = [],
+    session?: SessionKeeper,
+    panel = true,
+    startup?: Promise<void>,
+  ) {
     store = createLayoutStore();
+    if (!panel) store.togglePanel();
     const workspace = createWorkspaceStore();
     const state: WorkspaceState = {
       ...workspace.state(),
@@ -226,7 +233,17 @@ describe("several terminals in the workbench (CR-001)", () => {
     const log = (name: string, fields: unknown) => void logged.push([name, fields]);
     app = mount(Workbench, {
       target,
-      props: { info, error: null, store, log, mac: false, commands, workspace: withFolders },
+      props: {
+        info,
+        error: null,
+        store,
+        log,
+        mac: false,
+        commands,
+        workspace: withFolders,
+        session,
+        startup,
+      },
     });
     await painted();
     await settle();
@@ -277,6 +294,86 @@ describe("several terminals in the workbench (CR-001)", () => {
       ["terminal.new", { source: "keyboard", count: 2 }],
       ["terminal.new", { source: "button", count: 3 }],
     ]);
+  });
+
+  /** The session file with these terminals, and what is written in it. */
+  async function lastTime(tabs: unknown[], active: number) {
+    const disk: Record<string, unknown> = { terminals: { tabs, active } };
+    const session = createSessionKeeper({
+      read: () => Promise.resolve({ ...disk }),
+      write: (section, json) => {
+        disk[section] = json;
+        return Promise.resolve();
+      },
+      log: () => undefined,
+    });
+    await session.start();
+    return { session, disk };
+  }
+  const TABS = [
+    { number: 1, name: "server", folder: "/w/app" },
+    { number: 3, folder: "/w/docs" },
+    { number: 2, name: "old", folder: "/w/gone" },
+    { number: 4, name: "home", folder: null },
+  ];
+
+  it("comes back with names, order and folders; a shell starts when its tab is shown", async () => {
+    const { session, disk } = await lastTime(TABS, 1);
+    await open(["/w/app", "/w/docs"], session);
+    expect(names()).toEqual(["server", "Terminal 3", "old", "home"]);
+    expect(selected()).toBe("Terminal 3");
+    expect(shells.map((shell) => shell.cwd)).toEqual(["/w/docs"]);
+    await click(tabs()[0]!);
+    expect(shown().contains(document.activeElement)).toBe(true);
+    // Its folder is not of the project: the one of a new terminal.
+    await click(tabs()[2]!);
+    await click(tabs()[3]!);
+    expect(shells.map((shell) => shell.cwd)).toEqual(["/w/docs", "/w/app", "/w/app", undefined]);
+    // Shown again: the same shell.
+    await click(tabs()[1]!);
+    expect(shells).toHaveLength(4);
+    await vi.waitFor(() =>
+      expect(disk.terminals).toEqual({
+        // The folder that is not open now is remembered all the same.
+        tabs: TABS,
+        active: 1,
+      }),
+    );
+  });
+
+  it("a hidden panel starts no shell and forgets no terminal", async () => {
+    const { session, disk } = await lastTime(TABS, 0);
+    await open(["/w/app"], session, false);
+    expect(shells).toHaveLength(0);
+    await new Promise((resolve) => setTimeout(resolve, SESSION_DELAY + 50));
+    expect(disk.terminals).toEqual({ tabs: TABS, active: 0 });
+    await run("workbench.action.terminal.toggleTerminal");
+    expect(names()).toEqual(["server", "Terminal 3", "old", "home"]);
+    expect(shells).toHaveLength(1);
+  });
+
+  it("a new terminal asked while the app starts comes after those of the last time", async () => {
+    let started: () => void = () => undefined;
+    const startup = new Promise<void>((resolve) => (started = resolve));
+    const { session } = await lastTime(TABS.slice(0, 2), 0);
+    await open(["/w/app"], session, true, startup);
+    void commands.run("workbench.action.terminal.new", "keyboard");
+    await settle();
+    expect(shells).toHaveLength(0);
+    started();
+    await settle();
+    expect(names()).toEqual(["server", "Terminal 3", "Terminal 2"]);
+    expect(selected()).toBe("Terminal 2");
+  });
+
+  it("a new terminal asked with the panel hidden comes after those of the last time", async () => {
+    const { session } = await lastTime(TABS.slice(0, 2), 0);
+    await open(["/w/app"], session, false);
+    await run("workbench.action.terminal.new");
+    expect(names()).toEqual(["server", "Terminal 3", "Terminal 2"]);
+    expect(selected()).toBe("Terminal 2");
+    // Only the one on the screen has a shell.
+    expect(shells).toHaveLength(1);
   });
 
   it("each keeps its own shell and text; a hidden one goes on working", async () => {
@@ -336,7 +433,7 @@ describe("several terminals in the workbench (CR-001)", () => {
     expect(tabs()[1]!.textContent).not.toContain("(ended)");
   });
 
-  it("switches Terminal and Output in a column of icons, with their names and the keyboard", async () => {
+  it("switches Terminal, Output and Epoch in a column of icons, with their names and the keyboard", async () => {
     await open();
     const column = q('section[aria-label="Panel"] > [role="tablist"]')!;
     expect(column.getAttribute("aria-orientation")).toBe("vertical");
@@ -344,10 +441,11 @@ describe("several terminals in the workbench (CR-001)", () => {
     expect(buttons.map((b) => [b.title, b.getAttribute("aria-label"), b.tabIndex])).toEqual([
       ["Terminal", "Terminal", 0],
       ["Output", "Output", -1],
+      ["Epoch", "Epoch", -1],
     ]);
     // Icons only; the terminals' tabs are not in the column.
     expect(column.textContent!.trim()).toBe("");
-    expect(column.querySelectorAll("svg")).toHaveLength(2);
+    expect(column.querySelectorAll("svg")).toHaveLength(3);
     expect(column.contains(q(".terminal-tabs"))).toBe(false);
     const press = (key: string) =>
       document.activeElement!.dispatchEvent(
@@ -357,13 +455,15 @@ describe("several terminals in the workbench (CR-001)", () => {
     press("ArrowDown");
     expect(document.activeElement).toBe(buttons[1]);
     press("ArrowDown");
+    expect(document.activeElement).toBe(buttons[2]);
+    press("ArrowDown");
     expect(document.activeElement).toBe(buttons[0]);
     press("End");
-    expect(document.activeElement).toBe(buttons[1]);
+    expect(document.activeElement).toBe(buttons[2]);
     expect(buttons[0]!.getAttribute("aria-selected")).toBe("true"); // moved, not selected
     await click(buttons[1]!);
     expect(store.current().activePanelTab).toBe("output");
-    expect(buttons.map((b) => b.tabIndex)).toEqual([-1, 0]);
+    expect(buttons.map((b) => b.tabIndex)).toEqual([-1, 0, -1]);
     await click(buttons[0]!);
     expect(selected()).toBe("Terminal 1");
     expect(shells).toHaveLength(1);
@@ -449,6 +549,43 @@ describe("several terminals in the workbench (CR-001)", () => {
     expect(shells.map((shell) => shell.typed)).toEqual(["", "", ""]);
     await press("PageUp", { ctrlKey: false });
     expect(shells[2]!.typed).toBe("<PageUp>");
+  });
+
+  it("Ctrl+Shift+W and Ctrl+Shift+O inside the terminal do not touch the project", async () => {
+    await open(["/w/app"]);
+    const ran: string[] = [];
+    const original = commands.run.bind(commands);
+    commands.run = async (id, source) => {
+      ran.push(id);
+      return source === "keyboard" ? true : original(id, source);
+    };
+    const press = async (on: EventTarget, key: string) => {
+      const init = { key, code: `Key${key}`, ctrlKey: true, shiftKey: true };
+      on.dispatchEvent(new KeyboardEvent("keydown", { ...init, bubbles: true, cancelable: true }));
+      await settle();
+    };
+    shown().screen.focus();
+    const inside = document.activeElement!;
+    expect(shown().contains(inside)).toBe(true);
+    await press(inside, "W");
+    await press(inside, "O");
+    expect(ran).toEqual([]);
+    expect(shells[0]!.typed).toBe("");
+    // Nor on a terminal's tab, or in the find bar.
+    await press(tabs()[0]!, "W");
+    expect(ran).toEqual([]);
+    await run("workbench.action.terminal.focusFind");
+    ran.length = 0;
+    const field = q<HTMLInputElement>(".terminal .find input")!;
+    await press(field, "W");
+    expect(ran).toEqual([]);
+    // The same keys work elsewhere.
+    await press(window, "W");
+    await press(window, "O");
+    expect(ran).toEqual([
+      "workbench.action.closeAndOpenFolder",
+      "workbench.action.files.openFolder",
+    ]);
   });
 
   it("the commands rename the active terminal and move between terminals", async () => {

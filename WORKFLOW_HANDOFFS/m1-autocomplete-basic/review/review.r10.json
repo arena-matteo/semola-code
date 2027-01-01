@@ -1,0 +1,120 @@
+{
+  "record_version": "1.1",
+  "task_id": "m1-autocomplete-basic",
+  "round": 10,
+  "created_at": "2026-12-30T17:34:24Z",
+  "plan": {
+    "path": "WORKFLOW_HANDOFFS/m1-autocomplete-basic/plan.r1.approved.json",
+    "from_revision": 1
+  },
+  "reviewer": {
+    "kind": "tool",
+    "name": "/code-review high with the round files as explicit targets (Claude Code skill, forked context apart from the session that wrote the work)"
+  },
+  "compared": "The three files listed: the corrections of F58-F60, and their whole difference from 4ea5f85",
+  "limits": [
+    "The app was not run by the reviewer; the findings were reproduced in a mounted editor or by calling the sources."
+  ],
+  "files": [
+    {
+      "path": "README.md",
+      "sha256": "6666d19cfa1f7ab762ca7e3c0be8d7b3896355a8ebc48d624cbdf9f893c4212b"
+    },
+    {
+      "path": "src/lib/editor/completion-sources.ts",
+      "sha256": "2b6303733383c83f16cb02dd89ff11ef290e57cda086494685df4a61bc33cc62"
+    },
+    {
+      "path": "src/lib/editor/completion.test.ts",
+      "sha256": "36f9e092369bf029a502e772f98e0924ad6371a850abba9db23d409ae930fff1"
+    }
+  ],
+  "excluded": [],
+  "findings": [
+    {
+      "id": "F58",
+      "severity": "important",
+      "origin": "correction",
+      "from": "F53",
+      "path": "src/lib/editor/completion-sources.ts",
+      "status": "fixed",
+      "summary": "The list of variables still opens by itself for a name with an emoji, a sign or an escape closed by a space.",
+      "check": "src/lib/editor/completion.test.ts: F41, F51, F53-F60: offers the variables by itself"
+    },
+    {
+      "id": "F59",
+      "severity": "important",
+      "origin": "correction",
+      "from": "F53",
+      "path": "src/lib/editor/completion-sources.ts",
+      "status": "fixed",
+      "summary": "In SCSS, Trigger Suggest right after `$` offers CSS properties or values, and not the variables.",
+      "check": "src/lib/editor/completion.test.ts: F59: asked at a sign"
+    },
+    {
+      "id": "F60",
+      "severity": "important",
+      "origin": "correction",
+      "from": "F53",
+      "path": "src/lib/editor/completion-sources.ts",
+      "status": "fixed",
+      "summary": "In Less the at-rules do not come even when asked for once the file has a variable, and the README does not say that they wait.",
+      "check": "src/lib/editor/completion.test.ts: F60: gives the at-rules"
+    },
+    {
+      "id": "F61",
+      "severity": "important",
+      "origin": "correction",
+      "from": "F58",
+      "path": "src/lib/editor/completion-sources.ts",
+      "status": "open",
+      "summary": "The editor freezes on a line that has a variable whose name holds about ten hex escapes: the pattern can read each in many ways."
+    },
+    {
+      "id": "F62",
+      "severity": "important",
+      "origin": "correction",
+      "from": "F2",
+      "path": "src/lib/editor/completion-sources.ts",
+      "status": "open",
+      "summary": "In indented Sass, and wherever the brace is on the next line, Enter after a finished nested tag writes a property (`li`, `lighting-color`)."
+    },
+    {
+      "id": "F63",
+      "severity": "important",
+      "origin": "correction",
+      "from": "F59",
+      "path": "src/lib/editor/completion-sources.ts",
+      "status": "open",
+      "summary": "In Less a mixin call written last in a block gets no list, and Trigger Suggest there writes a property after the name."
+    },
+    {
+      "id": "F64",
+      "severity": "important",
+      "origin": "correction",
+      "from": "F2",
+      "path": "src/lib/editor/completion-sources.ts",
+      "status": "open",
+      "summary": "Enter after the finished CSS values `dark`, `light`, `paint` or `under` writes a longer word."
+    },
+    {
+      "id": "F65",
+      "severity": "important",
+      "origin": "correction",
+      "from": "F2",
+      "path": "src/lib/editor/completion-sources.ts",
+      "status": "open",
+      "summary": "In Stylus, Enter after a hex color made of letters writes a word (`#def`, `#default`)."
+    }
+  ],
+  "acceptance": null,
+  "approach_change": {
+    "summary": "Variables and at-rules of style sheets have one place of their own (`signedPlace`), told by the sign before the cursor with the characters the grammar accepts, and no longer by the CSS package, which answers for another position when the tree has no variable yet. The variables are the names of the document with that sign, however declared; the at-rules are a fixed list (CSS, and those of Sass). The owner's decision holds: variables only when asked for; in Less also the at-rules, since there an `@` may be either.",
+    "approved_by": null,
+    "findings": [
+      "F58",
+      "F59",
+      "F60"
+    ]
+  }
+}

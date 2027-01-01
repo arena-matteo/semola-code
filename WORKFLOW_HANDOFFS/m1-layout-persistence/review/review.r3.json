@@ -1,0 +1,282 @@
+{
+  "record_version": "1.1",
+  "task_id": "m1-layout-persistence",
+  "round": 3,
+  "created_at": "2026-12-31T11:16:24Z",
+  "plan": {
+    "path": "WORKFLOW_HANDOFFS/m1-layout-persistence/plan.r1.approved.json",
+    "from_revision": 1
+  },
+  "reviewer": {
+    "kind": "tool",
+    "name": "/code-review high with the round files as explicit targets (Claude Code skill, forked context apart from the session that wrote the work)"
+  },
+  "compared": "The files listed and their difference from env/dev (0015535), against plan r1 and THINK.md",
+  "limits": [
+    "The app was not run by the reviewer."
+  ],
+  "files": [
+    {
+      "path": "README.md",
+      "sha256": "a6e6ef26d7ec32d4dd50cef382eab944a77cce1a1843d2ef25e5bf0e21a9b02a"
+    },
+    {
+      "path": "src-tauri/crates/workspace/src/lib.rs",
+      "sha256": "4ddd53c92b638fa382a814967ae2a77ed1906214a42c696685c07ec344edce1f"
+    },
+    {
+      "path": "src-tauri/crates/workspace/src/recent.rs",
+      "sha256": "8d5a8c4fd7e87e79ce1200c771589eb4ac77947e5d380eff8e8ed0624177407e"
+    },
+    {
+      "path": "src-tauri/src/gateway/app.rs",
+      "sha256": "7322f9706f133b1803fdbc53213d245a4065c9676d0d7de1faecf10473bcbf1e"
+    },
+    {
+      "path": "src-tauri/src/gateway/project.rs",
+      "sha256": "c87e21b7c6e927ebc4ca196973b518b159eb52774a562d22e85afd4bbf5fa35d"
+    },
+    {
+      "path": "src-tauri/src/gateway/workspace.rs",
+      "sha256": "1341942279e1d33fa067017ca1a44541cacd974f80a2417746fd245e63381d35"
+    },
+    {
+      "path": "src/app/layout/keeper.ts",
+      "sha256": "b7968fd6b9ad2df71c51d2c77052a2bd1d90cdac8b3cfd6068a5d60fa64a864b"
+    },
+    {
+      "path": "src/app/layout/layout-keeper.test.ts",
+      "sha256": "53ec17c60b4338046b40dcf08b2f23bdc3b23983e01e1e1fdf607ed90e123a01"
+    },
+    {
+      "path": "src/app/reopen-workbench.test.ts",
+      "sha256": "2a55d5abf01b096073d42ef67f22185c864f638d5b9328f35b465ee43b00c54a"
+    },
+    {
+      "path": "src/lib/workspace/open-folder.test.ts",
+      "sha256": "72c2bbfc599e491a94e9a96688dd1b06634fe5de4d7ed2f0473662fc6292fc84"
+    },
+    {
+      "path": "src/lib/workspace/workspace.ts",
+      "sha256": "f650f9e6cec00bf50ffd64f886ec35eb9495675cc935fe6db5ed4adfa080a741"
+    }
+  ],
+  "excluded": [],
+  "findings": [
+    {
+      "id": "F1",
+      "severity": "important",
+      "origin": "pre-existing",
+      "status": "fixed",
+      "path": "src/app/layout/keeper.ts",
+      "summary": "Opening a workspace file that lists the same folders as the open project overwrites the layout remembered for it.",
+      "check": "src/app/layout/layout-keeper.test.ts: opening a workspace file with the same folders"
+    },
+    {
+      "id": "F2",
+      "severity": "important",
+      "origin": "pre-existing",
+      "status": "fixed",
+      "path": "src/App.svelte",
+      "summary": "When the drive of the last project does not answer, the terminal and the layout wait for it without a limit.",
+      "check": "src/app/reopen-workbench.test.ts: does not hold the start; src-tauri/src/gateway/project.rs (an answer that comes too late)"
+    },
+    {
+      "id": "F3",
+      "severity": "important",
+      "origin": "pre-existing",
+      "status": "fixed",
+      "path": "src/app/layout/keeper.ts",
+      "summary": "A click while the layout is being read replaces everything that was remembered for that project.",
+      "check": "src/app/layout/layout-keeper.test.ts: keeps what the user moves while it is read; a change made just before the project is left"
+    },
+    {
+      "id": "F4",
+      "severity": "important",
+      "origin": "pre-existing",
+      "status": "fixed",
+      "path": "src/app/layout/keeper.ts",
+      "summary": "A project opened for the first time comes back with the default layout when nothing was moved in it.",
+      "check": "src/app/layout/layout-keeper.test.ts: a project opened for the first time"
+    },
+    {
+      "id": "F5",
+      "severity": "important",
+      "origin": "pre-existing",
+      "status": "fixed",
+      "path": "src/lib/workspace/workspace.ts",
+      "summary": "Save Workspace As with a missing folder leaves it out of the file but not of the store, and the next saves are refused.",
+      "check": "src/lib/workspace/open-folder.test.ts: leaves with Save As"
+    },
+    {
+      "id": "F6",
+      "severity": "important",
+      "origin": "pre-existing",
+      "status": "fixed",
+      "path": "src-tauri/crates/workspace/src/recent.rs",
+      "summary": "A remembered folder replaced by a link gives access, at the next start, to a place the user did not choose.",
+      "check": "src-tauri/crates/workspace/src/recent.rs: recent_folder_replaced_by_a_link_is_missing"
+    },
+    {
+      "id": "F7",
+      "severity": "important",
+      "origin": "pre-existing",
+      "status": "fixed",
+      "path": "src/lib/workspace/workspace.ts",
+      "summary": "Add Folder on a dimmed folder whose drive is connected again leaves it dimmed.",
+      "check": "src/lib/workspace/open-folder.test.ts: comes back when it is added again"
+    },
+    {
+      "id": "F8",
+      "severity": "important",
+      "origin": "pre-existing",
+      "status": "accepted",
+      "path": "src-tauri/src/gateway/workspace.rs",
+      "summary": "Code in the page can write a workspace file and open it, so protecting recent.json is no barrier against it, as docs/ARCHITECTURE.md claimed. The claim is corrected after round 1; the behaviour is older than this work and waits for the owner's decision.",
+      "accepted_by": "owner (arena-matteo)",
+      "reason": "Accepted by the owner on 2026-12-31 for this task: the same code can already use the terminal, so closing only this way protects nothing. A task of its own, asked by the owner, deals with the whole before the MVP (T35)."
+    },
+    {
+      "id": "F9",
+      "severity": "important",
+      "origin": "correction",
+      "from": "F7",
+      "status": "fixed",
+      "path": "src/lib/explorer/tree.ts",
+      "summary": "A missing folder added again stays dimmed in the tree: the correction of F7 changed only the workspace store.",
+      "check": "src/app/reopen-workbench.test.ts: a missing folder added again can be opened in the tree"
+    },
+    {
+      "id": "F10",
+      "severity": "important",
+      "origin": "correction",
+      "from": "F6",
+      "status": "fixed",
+      "path": "src-tauri/crates/workspace/src/recent.rs",
+      "summary": "A folder listed in the workspace file and replaced by a link, or written in the file while the app was closed, gives access at the next start to a place the user did not open.",
+      "check": "src-tauri/crates/workspace/src/recent.rs: recent_folder_replaced_by_a_link_is_missing, recent_workspace_file_comes_back_with_its_folders"
+    },
+    {
+      "id": "F11",
+      "severity": "important",
+      "origin": "pre-existing",
+      "status": "fixed",
+      "path": "src/lib/workspace/workspace.ts",
+      "summary": "A save of the workspace file that ends after another project was opened brings the old file back, in the window and in recent.json.",
+      "check": "src/lib/workspace/open-folder.test.ts: does not bring its file back; src-tauri/src/gateway/project.rs: a_save_that_ends_after_another_project_was_opened_does_not_bring_it_back"
+    },
+    {
+      "id": "F12",
+      "severity": "important",
+      "origin": "correction",
+      "from": "F1",
+      "status": "fixed",
+      "path": "src/app/layout/keeper.ts",
+      "summary": "After the open folder is opened again, the next added folder can replace the layout on the screen with an old one.",
+      "check": "src/app/layout/layout-keeper.test.ts: the same folder opened again is the same project"
+    },
+    {
+      "id": "F13",
+      "severity": "important",
+      "origin": "correction",
+      "from": "F6",
+      "status": "fixed",
+      "path": "src-tauri/crates/workspace/src/recent.rs",
+      "summary": "On macOS a folder that comes back in another Unicode form is reported as gone; on Windows a path that is not in the verbatim form too (job verify (windows-latest) of 80ed55e).",
+      "check": "src-tauri/crates/workspace/src/recent.rs: recent_folder_comes_back_in_another_unicode_form_or_letter_case; the Windows job"
+    },
+    {
+      "id": "F14",
+      "severity": "important",
+      "origin": "correction",
+      "from": "F2",
+      "status": "fixed",
+      "path": "src-tauri/src/gateway/app.rs",
+      "summary": "With one processor the search of the last project holds the other commands, so the limit of 2 seconds does not free the start.",
+      "check": "src-tauri/src/gateway/app.rs: the search runs in spawn_blocking (read, not reproduced: no machine with one processor); src-tauri/src/gateway/contract.rs calls the command"
+    },
+    {
+      "id": "F15",
+      "severity": "important",
+      "origin": "correction",
+      "from": "F1",
+      "status": "fixed",
+      "path": "src/app/layout/keeper.ts",
+      "summary": "A folder added or removed while the layout is being read loses that layout.",
+      "check": "src/app/layout/layout-keeper.test.ts: a folder added while the layout is read goes on with that layout"
+    },
+    {
+      "id": "F16",
+      "severity": "important",
+      "origin": "correction",
+      "from": "F11",
+      "status": "open",
+      "path": "src-tauri/src/gateway/project.rs",
+      "summary": "The new test of F11 cannot pass on Windows: its file name is not absolute there."
+    },
+    {
+      "id": "F17",
+      "severity": "important",
+      "origin": "correction",
+      "from": "F10",
+      "status": "open",
+      "path": "src-tauri/src/gateway/workspace.rs",
+      "summary": "Removing a dimmed folder that is now a link to an open folder cuts off the open one."
+    },
+    {
+      "id": "F18",
+      "severity": "important",
+      "origin": "correction",
+      "from": "F13",
+      "status": "open",
+      "path": "src-tauri/crates/workspace/src/recent.rs",
+      "summary": "On Windows a project on a volume mounted in a folder without a drive letter is reported as gone at every start."
+    },
+    {
+      "id": "F19",
+      "severity": "important",
+      "origin": "correction",
+      "from": "F10",
+      "status": "open",
+      "path": "src-tauri/crates/workspace/src/recent.rs",
+      "summary": "A folder of a workspace file whose drive was off when the file was opened stays dimmed at every later start."
+    },
+    {
+      "id": "F20",
+      "severity": "important",
+      "origin": "correction",
+      "from": "F10",
+      "status": "open",
+      "path": "src-tauri/crates/workspace/src/lib.rs",
+      "summary": "Saving a workspace can replace the entry of a dimmed folder with a second copy of another folder."
+    },
+    {
+      "id": "F21",
+      "severity": "important",
+      "origin": "correction",
+      "from": "F11",
+      "status": "open",
+      "path": "src/lib/workspace/workspace.ts",
+      "summary": "A slow save of the old workspace file that ends after Save Workspace As puts the old file back as the open one."
+    },
+    {
+      "id": "F22",
+      "severity": "important",
+      "origin": "correction",
+      "from": "F1",
+      "status": "open",
+      "path": "src/app/layout/keeper.ts",
+      "summary": "Removing the only folder of an untitled project overwrites the layout remembered for a window without a project."
+    },
+    {
+      "id": "F23",
+      "severity": "minor",
+      "origin": "correction",
+      "from": "F10",
+      "status": "open",
+      "path": "src-tauri/crates/workspace/src/recent.rs",
+      "summary": "A folder removed from a workspace can stay in recent.json when its name differs in letter case or Unicode form."
+    }
+  ],
+  "acceptance": null
+}

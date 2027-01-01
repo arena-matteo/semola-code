@@ -10,6 +10,7 @@ export type {
   Chunk,
   ContentKind,
   Created,
+  RenamedFolder,
   DirEntry,
   DiscardPrompt,
   EntryKind,

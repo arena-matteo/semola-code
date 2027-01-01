@@ -22,20 +22,36 @@ export async function openStartupFiles(
   return paths.length;
 }
 
+/** A start does not wait longer than this for the last project: its drive may never answer. */
+export const REOPEN_LIMIT = 2000;
+
+const NOTHING: StartupWorkspace = { workspace: null, error: null, folders: [] };
+
 /**
- * The command line's workspace file and folders (m1-explorer-multiroot, THINK decision 5),
- * already made reachable by Rust; true when there was any.
+ * The command line's workspace file and folders (m1-explorer-multiroot, THINK decision 5), else the
+ * last project (m1-layout-persistence), already made reachable by Rust; true when there was any.
+ * After `limit` the start goes on without it (false, and `onslow` is told); it is shown when it
+ * comes, unless the user opened something else: then Rust answers that there is nothing.
  */
 export async function openStartupWorkspace(
   workspace: Pick<WorkspaceStore, "applyStartup">,
   get: () => Promise<StartupWorkspace> = getStartupWorkspace,
+  onslow: () => void = () => {},
+  limit = REOPEN_LIMIT,
 ): Promise<boolean> {
-  let startup: StartupWorkspace;
-  try {
-    startup = await get();
-  } catch {
-    return false;
-  }
-  workspace.applyStartup(startup);
-  return startup.workspace !== null || startup.error !== null || startup.folders.length > 0;
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const shown = get()
+    .catch(() => NOTHING)
+    .then((startup) => {
+      clearTimeout(timer);
+      workspace.applyStartup(startup);
+      return startup.workspace !== null || startup.error !== null || startup.folders.length > 0;
+    });
+  const late = new Promise<boolean>((resolve) => {
+    timer = setTimeout(() => {
+      onslow();
+      resolve(false);
+    }, limit);
+  });
+  return Promise.race([shown, late]);
 }

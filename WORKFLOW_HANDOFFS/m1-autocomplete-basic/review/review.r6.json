@@ -1,0 +1,175 @@
+{
+  "record_version": "1.1",
+  "task_id": "m1-autocomplete-basic",
+  "round": 6,
+  "created_at": "2026-12-30T16:46:44Z",
+  "plan": {
+    "path": "WORKFLOW_HANDOFFS/m1-autocomplete-basic/plan.r1.approved.json",
+    "from_revision": 1
+  },
+  "reviewer": {
+    "kind": "tool",
+    "name": "/code-review high with the round files as explicit targets (Claude Code skill, forked context apart from the session that wrote the work)"
+  },
+  "compared": "The four files listed: the corrections of F36-F45, and their whole difference from 4ea5f85",
+  "limits": [
+    "The app was not run by the reviewer; the findings were reproduced in a mounted editor or by calling the sources.",
+    "F43-F45 come from a first pass of this round, stopped before its end; each was shown by a test and corrected before the pass recorded here, which read the corrections."
+  ],
+  "files": [
+    {
+      "path": "README.md",
+      "sha256": "750b75202cd3fa924ceff037a9ec424bb6c5d2f2b30f067f95779c76c040c100"
+    },
+    {
+      "path": "src/lib/editor/completion-sources.ts",
+      "sha256": "d9363665bcad537449c38c88342f94d02bda981fcb35bf1922983cfdceb2a451"
+    },
+    {
+      "path": "src/lib/editor/completion.test.ts",
+      "sha256": "52a29a8c7a7a8f26a7493ef4a3bdd708b185c748856a25f963b45d05b271885c"
+    },
+    {
+      "path": "src/lib/languages/learning.ts",
+      "sha256": "b8e883a5f7530c3e7bf7ef0b2cb1e6e7d90b20cb01c4a954ff69ba4a2d5fe2e8"
+    }
+  ],
+  "excluded": [],
+  "findings": [
+    {
+      "id": "F36",
+      "severity": "important",
+      "origin": "correction",
+      "from": "F32",
+      "path": "src/lib/editor/completion-sources.ts",
+      "status": "fixed",
+      "summary": "With text selected, accepting a suggestion asked for by hand deletes the selection.",
+      "check": "src/lib/editor/completion.test.ts: F36: a choice does not replace"
+    },
+    {
+      "id": "F37",
+      "severity": "important",
+      "origin": "correction",
+      "from": "F2",
+      "path": "src/lib/editor/completion-sources.ts",
+      "status": "fixed",
+      "summary": "Enter after a finished learned word writes a longer learned word: the learned words come without the one typed, so it is not known as finished.",
+      "check": "src/lib/editor/completion.test.ts: F37, F38: knows a finished word"
+    },
+    {
+      "id": "F38",
+      "severity": "important",
+      "origin": "correction",
+      "from": "F2",
+      "path": "src/lib/editor/completion-sources.ts",
+      "status": "fixed",
+      "summary": "After a dot, Enter after a finished member named like a keyword (`self.class`) writes a longer word of the file.",
+      "check": "src/lib/editor/completion.test.ts: F37, F38: knows a finished word"
+    },
+    {
+      "id": "F39",
+      "severity": "important",
+      "origin": "correction",
+      "from": "F31",
+      "path": "src/lib/editor/completion-sources.ts",
+      "status": "fixed",
+      "summary": "JSONiq and JSON5, which have the highlighter of JSON, get no suggestions in most places.",
+      "check": "src/lib/editor/completion.test.ts: F39, F42: the relatives of JSON"
+    },
+    {
+      "id": "F40",
+      "severity": "important",
+      "origin": "correction",
+      "from": "F7",
+      "path": "src/lib/editor/completion-sources.ts",
+      "status": "fixed",
+      "summary": "Esc closes both the list and the find box when pressed while the list on the screen is being asked for again.",
+      "check": "src/lib/editor/completion.test.ts: F40: Escape stops at a list"
+    },
+    {
+      "id": "F41",
+      "severity": "important",
+      "origin": "correction",
+      "from": "F2",
+      "path": "src/lib/editor/completion-sources.ts",
+      "status": "fixed",
+      "summary": "While a CSS variable is being named the list closes, because its own declaration counts as a finished word.",
+      "check": "src/lib/editor/completion.test.ts: F41: the variable being named"
+    },
+    {
+      "id": "F42",
+      "severity": "important",
+      "origin": "correction",
+      "from": "F23",
+      "path": "src/lib/editor/completion-sources.ts",
+      "status": "fixed",
+      "summary": "In JSON5 a key after a comment that ends the line before is not offered.",
+      "check": "src/lib/editor/completion.test.ts: F39, F42: the relatives of JSON"
+    },
+    {
+      "id": "F43",
+      "severity": "important",
+      "origin": "correction",
+      "from": "F41",
+      "path": "src/lib/editor/completion-sources.ts",
+      "status": "fixed",
+      "summary": "In Less, Enter after a finished variable writes a longer one: the names declared elsewhere are looked for among the nodes of CSS only.",
+      "check": "src/lib/editor/completion.test.ts: F43: a variable declared elsewhere"
+    },
+    {
+      "id": "F44",
+      "severity": "important",
+      "origin": "correction",
+      "from": "F39",
+      "path": "src/lib/editor/completion-sources.ts",
+      "status": "fixed",
+      "summary": "In JSON5 and JSONiq the list opens by itself in comments and in some strings, which the grammar of JSON does not know.",
+      "check": "src/lib/editor/completion.test.ts: F44: JSON5 and JSONiq"
+    },
+    {
+      "id": "F45",
+      "severity": "important",
+      "origin": "correction",
+      "from": "F37",
+      "path": "src/lib/editor/completion-sources.ts",
+      "status": "fixed",
+      "summary": "With the learned suggestions off, a learned word still closes the list.",
+      "check": "src/lib/editor/completion.test.ts: F45: a learned word does not close"
+    },
+    {
+      "id": "F46",
+      "severity": "important",
+      "origin": "correction",
+      "from": "F43",
+      "path": "src/lib/editor/completion-sources.ts",
+      "status": "open",
+      "summary": "Enter after a finished CSS property or value, or a finished HTML tag or attribute, writes a longer one: every option typed whole was dropped as if it were a variable being named."
+    },
+    {
+      "id": "F47",
+      "severity": "important",
+      "origin": "correction",
+      "from": "F43",
+      "path": "src/lib/editor/completion-sources.ts",
+      "status": "open",
+      "summary": "In a long stylesheet a variable declared more than 100,000 characters from the cursor does not count as finished, and Enter writes a longer one."
+    }
+  ],
+  "acceptance": null,
+  "approach_change": {
+    "summary": "Three things were deduced from something near them and are now asked for directly. Whether a word is finished is a question of its own (`finished`: the keywords of the language, the learned words through the new `learning.knows`, the options), and no longer read from the list shown, which leaves words out for other reasons. Whether a list is there, for Esc, is whether it is on the screen, not the state of the package's requests. Which languages are JSON is a list, not the MIME type of the highlighter: JSON5 and JSONiq get the words of the file like any other language, and JSON alone has the reading of keys and values. A selection is given up before the list is asked for, so that a choice has nothing to replace. For the three findings of the first pass of this round, stopped before its end: whether a variable is declared elsewhere is read from the text, the same way for every language, and not from the kinds of node of one grammar; and a language without a fitting grammar has no list by itself, like prose, so that nothing is deduced from a tree that is not its own.",
+    "approved_by": null,
+    "findings": [
+      "F36",
+      "F37",
+      "F38",
+      "F39",
+      "F40",
+      "F41",
+      "F42",
+      "F43",
+      "F44",
+      "F45"
+    ]
+  }
+}

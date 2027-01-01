@@ -290,5 +290,21 @@
   "files.saveFormat.resetAll": {
     "title": "command.files.saveFormat.resetAll",
     "category": "command.category.file"
+  },
+  "epoch.open": {
+    "title": "command.epoch.open",
+    "category": "command.category.epoch"
+  },
+  "editor.action.triggerSuggest": {
+    "title": "command.editor.action.triggerSuggest",
+    "category": "command.category.editor"
+  },
+  "workbench.action.files.openFolder": {
+    "title": "command.workbench.action.files.openFolder",
+    "category": "command.category.file"
+  },
+  "workbench.action.closeAndOpenFolder": {
+    "title": "command.workbench.action.closeAndOpenFolder",
+    "category": "command.category.file"
   }
 }

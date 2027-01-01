@@ -1,0 +1,80 @@
+{
+  "record_version": "1.0",
+  "task_id": "m1-epoch-converter",
+  "round": 6,
+  "created_at": "2026-12-21T20:15:08Z",
+  "plan": {
+    "path": "WORKFLOW_HANDOFFS/m1-epoch-converter/plan.r1.approved.json",
+    "from_revision": 1
+  },
+  "reviewer": {
+    "kind": "tool",
+    "name": "/code-review high with the round files as explicit targets (Claude Code skill, forked context apart from the session that wrote the work)"
+  },
+  "compared": "the listed files read whole (a first run without a target compared the branch with main and reviewed the method upgrade of PR #88 instead; it is not counted)",
+  "limits": [
+    "The app was not run by the reviewer."
+  ],
+  "files": [
+    {
+      "path": "src/app/Workbench.svelte",
+      "sha256": "46018f21b87d73f128b4fb1927c473d33f3ae5ef046343b3748ea282d46dfe4c",
+      "reviewed": true
+    },
+    {
+      "path": "src/app/epoch-workbench.test.ts",
+      "sha256": "84044320107a4ee14ed077842c05eea355c210fa83d1dd0503f47b1f7c084285",
+      "reviewed": true
+    },
+    {
+      "path": "src/lib/epoch/EpochView.svelte",
+      "sha256": "62abe63acf9551b39d08e22081d01a8aebee165f421687247eed6fccb115af4a",
+      "reviewed": true
+    },
+    {
+      "path": "src/lib/epoch/epoch-view.svelte.test.ts",
+      "sha256": "dcd0ffd41ee6e7b210cea28ec9a41f722a5730351956f014bdefdfb26cdc49be",
+      "reviewed": true
+    },
+    {
+      "path": "src/lib/ui/Dropdown.svelte",
+      "sha256": "ee95d2e7a67686967d75048751715ca4112802aae452990b1b51ef54c91804f9",
+      "reviewed": true
+    }
+  ],
+  "excluded": [],
+  "findings": [
+    {
+      "id": "R10",
+      "severity": "important",
+      "path": "src/lib/epoch/EpochView.svelte",
+      "summary": "While Now is paused, Relative is measured from the paused instant instead of the present, for the rest of the session.",
+      "status": "fixed",
+      "check": "src/lib/epoch/epoch-view.svelte.test.ts: R10"
+    },
+    {
+      "id": "R11",
+      "severity": "important",
+      "path": "src/lib/ui/Dropdown.svelte",
+      "summary": "The list fixed on the window stays at its old place when the button moves without a scroll or resize (a shortcut moves the panel, the panel is hidden and shown).",
+      "status": "fixed",
+      "check": "the fixed list was removed: src/lib/ui/Dropdown.svelte is byte-identical to env/dev src/app/Dropdown.svelte; the Epoch tab has no drop-down (epoch-view test \"chooses the unit with toggle buttons\")"
+    },
+    {
+      "id": "R12",
+      "severity": "important",
+      "path": "src/lib/ui/Dropdown.svelte",
+      "summary": "Wheeling past the end of a long list scrolls the panel around it, and the scroll closes the list.",
+      "status": "fixed",
+      "check": "the fixed list was removed (as R11); the zone is picked in the app quick pick (epoch-workbench test \"picks the zone in the quick pick\")"
+    },
+    {
+      "id": "R13",
+      "severity": "important",
+      "path": "src/lib/epoch/epoch.ts",
+      "summary": "Relative time shows \"11 months ago\" for exactly one year (365 days): the month count is truncated below 12 and the year branch is never reached.",
+      "status": "open"
+    }
+  ],
+  "acceptance": null
+}

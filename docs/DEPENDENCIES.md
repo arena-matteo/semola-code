@@ -26,6 +26,7 @@ Last updated: 2026-12-05 by `m0-tauri-scaffold`.
 | `@tauri-apps/plugin-log` | 2.10.2 | MIT OR Apache-2.0 | JS side of the activity log (`log:default` capability) |
 | `@codemirror/state` | 6.7.6 | MIT | Editor state, transactions, `EditorState.phrases` |
 | `@codemirror/view` | 6.44.2 | MIT | Editor view, line numbers, active line, keymaps |
+| `@codemirror/autocomplete` | 6.20.4 | MIT | Autocomplete (m1-autocomplete-basic): the list, its keys and its accessibility; also required by the language packages. Loaded with the first document |
 | `@codemirror/commands` | 6.11.2 | MIT | Undo/redo history and the default keymap |
 | `@codemirror/language` | 6.13.1 | MIT | Folding (fold gutter, fold service) and bracket matching |
 | `@codemirror/search` | 6.7.3 | MIT | Search engine of the find box (`SearchQuery`: case, whole word, regex) and the occurrence commands; its only dependency, `crelt`, was already installed |
@@ -55,7 +56,7 @@ Last updated: 2026-12-05 by `m0-tauri-scaffold`.
 | `@xterm/addon-web-links` | 0.12.0 | MIT | Clickable links, opened in the browser through Rust's `open_url` (http and https only) |
 | `@xterm/addon-unicode11` | 0.9.0 | MIT | Unicode 11 widths (emoji, wide characters); needs `allowProposedApi` |
 
-The CodeMirror packages bring these transitive packages, all MIT: `@codemirror/autocomplete` 6.20.4 and `@codemirror/lint` 6.9.8 (required by some language packages, not used by the editor yet), `@codemirror/streamparser` 6.0.0, `@lezer/common` 1.5.7, `@lezer/lr` 1.4.13, the parsers `@lezer/cpp` 1.1.6, `@lezer/css` 1.3.9, `@lezer/go` 1.0.3, `@lezer/html` 1.3.14, `@lezer/java` 1.2.4, `@lezer/javascript` 1.5.8, `@lezer/json` 1.0.3, `@lezer/markdown` 1.8.3, `@lezer/php` 1.0.6, `@lezer/python` 1.1.22, `@lezer/rust` 1.0.3, `@lezer/sass` 1.1.0, `@lezer/xml` 1.0.7, `@lezer/yaml` 1.0.4, `@marijn/find-cluster-break` 1.0.4, `crelt` 1.0.7, `style-mod` 4.1.5, `w3c-keyname` 2.2.8. One copy each of `@codemirror/state`, `view` and `language` is installed. The `codemirror` meta package and `@codemirror/language-data` are not used: the language packages are imported one by one from the registry's loader (m1-syntax-highlighting).
+The CodeMirror packages bring these transitive packages, all MIT: `@codemirror/lint` 6.9.8 (required by some language packages, not used by the editor yet), `@codemirror/streamparser` 6.0.0, `@lezer/common` 1.5.7, `@lezer/lr` 1.4.13, the parsers `@lezer/cpp` 1.1.6, `@lezer/css` 1.3.9, `@lezer/go` 1.0.3, `@lezer/html` 1.3.14, `@lezer/java` 1.2.4, `@lezer/javascript` 1.5.8, `@lezer/json` 1.0.3, `@lezer/markdown` 1.8.3, `@lezer/php` 1.0.6, `@lezer/python` 1.1.22, `@lezer/rust` 1.0.3, `@lezer/sass` 1.1.0, `@lezer/xml` 1.0.7, `@lezer/yaml` 1.0.4, `@marijn/find-cluster-break` 1.0.4, `crelt` 1.0.7, `style-mod` 4.1.5, `w3c-keyname` 2.2.8. One copy each of `@codemirror/state`, `view` and `language` is installed. The `codemirror` meta package and `@codemirror/language-data` are not used: the language packages are imported one by one from the registry's loader (m1-syntax-highlighting).
 
 ## Front end: data
 

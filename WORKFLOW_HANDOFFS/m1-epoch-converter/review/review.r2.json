@@ -1,0 +1,109 @@
+{
+  "record_version": "1.0",
+  "task_id": "m1-epoch-converter",
+  "round": 2,
+  "created_at": "2026-12-21T19:37:57Z",
+  "plan": {
+    "path": "WORKFLOW_HANDOFFS/m1-epoch-converter/plan.r1.approved.json",
+    "from_revision": 1
+  },
+  "reviewer": {
+    "kind": "tool",
+    "name": "/code-review high (Claude Code skill, forked context apart from the session that wrote the work)"
+  },
+  "compared": "the uncommitted corrections of R1-R5 against 354be50 (git diff, the two new files marked with git add -N), every listed file read whole",
+  "limits": [
+    "The app was not run by the reviewer.",
+    "src/lib/ui/dropdown-place.ts and its test were in the same diff but are not listed in this round (they were committed during the step when it was opened, see the S5 report); round 3 lists them."
+  ],
+  "files": [
+    {
+      "path": "src/lib/epoch/EpochView.svelte",
+      "sha256": "b34483fc85426ef7181584aef819be99c5b7de333b55757a91a25e6b2a59134b",
+      "reviewed": true
+    },
+    {
+      "path": "src/lib/epoch/epoch-view.svelte.test.ts",
+      "sha256": "6b65b98bebf1bdd4f5bd8becc8c535d2262efa994845279327e07c28365c1ddc",
+      "reviewed": true
+    },
+    {
+      "path": "src/lib/epoch/epoch.test.ts",
+      "sha256": "7c44f57e708b49fe8a2e55f84858ad014129ddf939142829203192a0fb8aca46",
+      "reviewed": true
+    },
+    {
+      "path": "src/lib/epoch/epoch.ts",
+      "sha256": "7d62a14d3dce7719a203aa6e87eeeb63112c37f368539ac83ab48422db5a71c9",
+      "reviewed": true
+    },
+    {
+      "path": "src/lib/epoch/state.svelte.ts",
+      "sha256": "b870e4d4869bb26a2d747ab882493240e919043cc7f5b4aea7b9f892e3258f95",
+      "reviewed": true
+    },
+    {
+      "path": "src/lib/ui/Dropdown.svelte",
+      "sha256": "475763bbf89fc57bf59bd127f4be748395debdd3afa6e547c0aa2bf48047e8e9",
+      "reviewed": true
+    }
+  ],
+  "excluded": [],
+  "findings": [
+    {
+      "id": "R1",
+      "severity": "important",
+      "path": "src/lib/epoch/epoch.ts",
+      "summary": "Date to epoch throws a RangeError for dates near the edges of the Date range (wallToInstant reads offsets one day past them), so the tab stops updating instead of saying the date is out of range.",
+      "status": "fixed",
+      "check": "src/lib/epoch/epoch.test.ts: review round 1 > R1"
+    },
+    {
+      "id": "R2",
+      "severity": "important",
+      "path": "src/lib/epoch/epoch.ts",
+      "summary": "Near the Date range limits ISO in a zone and RFC 2822 show NaN text: hasDate accepts the instant but the zone offset moves it past the range.",
+      "status": "fixed",
+      "check": "src/lib/epoch/epoch.test.ts: review round 1 > R2"
+    },
+    {
+      "id": "R3",
+      "severity": "important",
+      "path": "src/lib/epoch/epoch.ts",
+      "summary": "Relative time says \"this month\" for instants 30 days away: months is below 1 there and truncates to 0.",
+      "status": "fixed",
+      "check": "src/lib/epoch/epoch.test.ts: review round 1 > R3"
+    },
+    {
+      "id": "R4",
+      "severity": "important",
+      "path": "src/lib/epoch/EpochView.svelte",
+      "summary": "A paused Now jumps to the present after switching panel tabs: the paused instant is not kept with the pause in the session state.",
+      "status": "fixed",
+      "check": "src/lib/epoch/epoch-view.svelte.test.ts: R4"
+    },
+    {
+      "id": "R5",
+      "severity": "important",
+      "path": "src/lib/epoch/EpochView.svelte",
+      "summary": "The drop-down lists are cut off: the unit list by the card overflow, the zone list by the panel view in a short panel.",
+      "status": "fixed",
+      "check": "src/lib/ui/dropdown-place.test.ts"
+    },
+    {
+      "id": "R6",
+      "severity": "important",
+      "path": "src/lib/ui/Dropdown.svelte",
+      "summary": "An open drop-down closes when anything in the window scrolls (terminal output, a reveal), not only a container around it.",
+      "status": "open"
+    },
+    {
+      "id": "R7",
+      "severity": "important",
+      "path": "src/lib/epoch/epoch.ts",
+      "summary": "A local zone that Intl cannot format (such as Etc/Unknown) breaks the Epoch tab: localZone does not check it.",
+      "status": "open"
+    }
+  ],
+  "acceptance": null
+}

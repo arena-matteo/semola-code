@@ -5,7 +5,7 @@
 import { get, writable, type Readable } from "svelte/store";
 import * as ipc from "../ipc/workspace";
 import { describeIpcError } from "../ipc/app";
-import type { StartupWorkspace, WorkspaceFile, WorkspaceFolder } from "../ipc/types";
+import type { RenamedFolder, StartupWorkspace, WorkspaceFile, WorkspaceFolder } from "../ipc/types";
 import { t } from "../i18n";
 import type { SettingsStore } from "../settings/store";
 import { activeSettingsStore } from "../settings/app";
@@ -21,6 +21,8 @@ export interface WorkspaceState {
   raw: Record<string, unknown>;
   /** The last failure, already translated; null after a success. */
   error: string | null;
+  /** The last project is still being looked for, on a drive that is slow to answer. */
+  opening?: boolean;
 }
 
 export type WorkspaceOutcome = "done" | "cancelled" | "exists" | "failed";
@@ -29,10 +31,26 @@ export type WorkspaceIpc = typeof ipc;
 
 export interface WorkspaceStore extends Readable<WorkspaceState> {
   state(): WorkspaceState;
+  /**
+   * Which project is open: the number stays when folders are added or removed and with Save As, and
+   * changes when another one is opened or it is closed. Already new when the subscribers are told.
+   */
+  project(): number;
+  /** Says that the last project is still being looked for, until `applyStartup`. */
+  showOpening(): void;
   /** Add Folder to Workspace…: the folder dialog; saved at once when there is a file. */
   addFolder(): Promise<WorkspaceOutcome>;
+  /** Open Folder…: the folder dialog, then that folder in the place of the open project. */
+  openFolder(): Promise<WorkspaceOutcome>;
+  /** Close Folder and Open Another…: when the dialog is cancelled, nothing is open. */
+  closeAndOpenFolder(): Promise<WorkspaceOutcome>;
   /** Remove Folder from Workspace; saved at once when there is a file. */
   removeFolder(path: string): Promise<WorkspaceOutcome>;
+  /**
+   * Shows the folders renamed on the disk under their new name, and says which. Not those of a
+   * workspace file, which is not written over by itself.
+   */
+  followRenamed(): Promise<readonly RenamedFolder[]>;
   /** Open Workspace…: the open dialog, then the file's folders and settings. */
   open(): Promise<WorkspaceOutcome>;
   /** Opens a workspace file already reachable (picked, or the current one again). */
@@ -50,7 +68,7 @@ export interface WorkspaceStore extends Readable<WorkspaceState> {
   updateSetting(key: string, value: unknown): Promise<WorkspaceOutcome>;
   /** After the workspace file was saved in the editor: read it again. False for other files. */
   reloadIfOpen(path: string): Promise<boolean>;
-  /** The command line's workspace file and folders (already reachable in Rust). */
+  /** The workspace of the start (already reachable in Rust): the command line's, or the last. */
   applyStartup(startup: StartupWorkspace): void;
   /**
    * The object written to the workspace file. Missing folders are kept when writing the file
@@ -88,6 +106,8 @@ export function createWorkspaceStore(
   const settings = options.settings ?? (() => null);
   const store = writable<WorkspaceState>({ ...EMPTY });
   const current = () => get(store);
+  let project = 0;
+  const isOpen = () => current().file !== null || current().folders.length > 0;
 
   function fail(error: unknown): WorkspaceOutcome {
     store.update((s) => ({ ...s, error: describeIpcError(error) }));
@@ -99,6 +119,7 @@ export function createWorkspaceStore(
   }
 
   function apply(file: WorkspaceFile) {
+    if (file.path !== current().file) project++;
     store.set({
       file: file.path,
       folders: file.folders,
@@ -119,12 +140,26 @@ export function createWorkspaceStore(
   }
 
   async function saveTo(file: string): Promise<WorkspaceOutcome> {
+    const before = current().file;
+    const same = file === before;
+    const saved = project;
+    let written: string;
     try {
-      await io.saveWorkspace(file, serialize(file === current().file));
+      written = await io.saveWorkspace(file, serialize(same));
     } catch (e) {
       return fail(e);
     }
-    store.update((s) => ({ ...s, file, error: null }));
+    // Meanwhile another project was opened, or this one was saved elsewhere: the file is written,
+    // and is not the open one.
+    if (project !== saved || current().file !== before) return "done";
+    // A new file has only the folders that exist: the others leave the workspace with it, or the
+    // next save would name folders that the file does not know.
+    store.update((s) => ({
+      ...s,
+      file: (!same && written) || file,
+      folders: same ? s.folders : s.folders.filter((folder) => folder.exists),
+      error: null,
+    }));
     return "done";
   }
 
@@ -133,16 +168,46 @@ export function createWorkspaceStore(
     source: "dialog" | "reload" = "dialog",
   ): Promise<WorkspaceOutcome> {
     try {
-      apply(await io.openWorkspace(path, source));
+      const opened = await io.openWorkspace(path, source);
+      if (opened === null) return "cancelled";
+      apply(opened);
       return "done";
     } catch (e) {
       return fail(e);
     }
   }
 
+  async function openFolder(): Promise<WorkspaceOutcome> {
+    let path: string | null;
+    try {
+      path = await io.openFolder(t("workspace.dialog.openFolder"));
+    } catch (e) {
+      return fail(e);
+    }
+    if (path === null) return "cancelled";
+    project++;
+    store.set({ ...EMPTY, folders: [{ path, name: null, exists: true }] });
+    applySettings(undefined);
+    return "done";
+  }
+
+  async function close(): Promise<WorkspaceOutcome> {
+    try {
+      await io.closeWorkspace();
+    } catch (e) {
+      return fail(e);
+    }
+    project++;
+    store.set({ ...EMPTY });
+    applySettings(undefined);
+    return "done";
+  }
+
   return {
     subscribe: store.subscribe,
     state: current,
+    project: () => project,
+    showOpening: () => store.update((s) => ({ ...s, opening: true })),
     serialize,
     folderName: (folder) => folder.name ?? lastSegment(folder.path),
     dismissError: () => store.update((s) => ({ ...s, error: null })),
@@ -155,7 +220,18 @@ export function createWorkspaceStore(
         return fail(e);
       }
       if (path === null) return "cancelled";
-      if (current().folders.some((f) => samePath(f.path, path))) return "exists";
+      const known = current().folders.find((f) => samePath(f.path, path));
+      if (known?.exists) return "exists";
+      if (known) {
+        // It was missing (a drive connected again): the dialog has just found it.
+        store.update((s) => ({
+          ...s,
+          folders: s.folders.map((f) => (f === known ? { ...f, exists: true } : f)),
+          error: null,
+        }));
+        return "done";
+      }
+      if (!isOpen()) project++;
       store.update((s) => ({
         ...s,
         folders: [...s.folders, { path, name: null, exists: true }],
@@ -167,14 +243,41 @@ export function createWorkspaceStore(
 
     async removeFolder(path) {
       if (!current().folders.some((f) => samePath(f.path, path))) return "cancelled";
+      const from = project;
       try {
         await io.removeRoot(path);
       } catch (e) {
         return fail(e);
       }
+      if (project !== from) return "done";
+      const { file: named, folders } = current();
+      // The last folder of an untitled project: as when it is closed.
+      if (named === null && folders.every((f) => samePath(f.path, path))) project++;
       store.update((s) => ({ ...s, folders: s.folders.filter((f) => !samePath(f.path, path)) }));
       const file = current().file;
       return file ? saveTo(file) : "done";
+    },
+
+    async followRenamed() {
+      if (current().file !== null || current().folders.length === 0) return [];
+      const from = project;
+      let renamed: RenamedFolder[];
+      try {
+        renamed = await io.followRenamedFolders();
+      } catch (e) {
+        fail(e);
+        return [];
+      }
+      if (project !== from || current().file !== null || renamed.length === 0) return [];
+      const names = new Map(renamed.map((r) => [r.from, r.to]));
+      store.update((s) => ({
+        ...s,
+        folders: s.folders.map((f) => {
+          const path = names.get(f.path);
+          return path === undefined ? f : { ...f, path, exists: true };
+        }),
+      }));
+      return renamed;
     },
 
     async open() {
@@ -225,22 +328,26 @@ export function createWorkspaceStore(
       if (value === undefined) delete next[key];
       else next[key] = value;
       store.update((s) => ({ ...s, raw: { ...s.raw, settings: next } }));
+      const changed = project;
       const outcome = await saveTo(file);
-      if (outcome === "done") applySettings(next);
+      if (project !== changed) return outcome;
+      // Saved elsewhere meanwhile: that file has the setting, whatever happened to this one.
+      if (outcome === "done" || current().file !== file) applySettings(next);
       else store.update((s) => ({ ...s, raw: before }));
       return outcome;
     },
 
-    async close() {
-      try {
-        await io.closeWorkspace();
-      } catch (e) {
-        return fail(e);
+    openFolder,
+
+    async closeAndOpenFolder() {
+      if (isOpen()) {
+        const closed = await close();
+        if (closed !== "done") return closed;
       }
-      store.set({ ...EMPTY });
-      applySettings(undefined);
-      return "done";
+      return openFolder();
     },
+
+    close,
 
     async reloadIfOpen(path) {
       const file = current().file;
@@ -250,13 +357,17 @@ export function createWorkspaceStore(
     },
 
     applyStartup(startup) {
+      if (current().opening) store.update((s) => ({ ...s, opening: false }));
       if (startup.workspace) apply(startup.workspace);
       else if (startup.error) fail(startup.error);
       const known = new Set(current().folders.map((f) => f.path));
-      const added = startup.folders
-        .filter((path) => !known.has(path))
-        .map((path) => ({ path, name: null, exists: true }));
+      const folders = [
+        ...startup.folders.map((path) => ({ path, name: null, exists: true })),
+        ...(startup.missing ?? []).map((path) => ({ path, name: null, exists: false })),
+      ];
+      const added = folders.filter((folder) => !known.has(folder.path));
       if (added.length > 0) {
+        if (!isOpen()) project++;
         store.update((s) => ({ ...s, folders: [...s.folders, ...added] }));
       }
     },

@@ -1,0 +1,350 @@
+{
+  "schema_version": "2.0",
+  "task_id": "m1-remember-session",
+  "handoff_id": "m1-remember-session.plan.r1.approved",
+  "revision": 1,
+  "created_at": "2026-12-31T15:02:32Z",
+  "stage": "plan",
+  "producer": "Planner",
+  "consumer": "Executor",
+  "predecessor": null,
+  "intent": {
+    "objective": "The app comes back as it was left: size and place of the window, terminal tabs with name and folder, values of the epoch converter. The explorer gets new icons for Refresh and Collapse All, and shows the shortcuts when nothing is open.",
+    "task_class": "substantial"
+  },
+  "scope": {
+    "allowed_paths": [
+      "src",
+      "src-tauri",
+      "README.md",
+      "CHANGELOG.md",
+      "docs/ARCHITECTURE.md",
+      "docs/FEATURES.md",
+      "docs/ROADMAP.md",
+      "WORKFLOW_HANDOFFS/m1-remember-session"
+    ],
+    "exclusions": [
+      "Text, history and running programs of the terminals",
+      "Open tabs, cursors and unsaved texts (T45 m2-session-restore)",
+      "Following a renamed folder listed by a workspace file",
+      "The macOS defect of terminals opened together",
+      "New dependencies",
+      "docs/architecture/layers.json and the CI workflow",
+      "Promotion to main"
+    ],
+    "constraints": [
+      "Owner, 2026-12-31: window, terminal names and epoch values are remembered; new icons for refresh and minimize; shortcuts with what they do in the empty explorer",
+      "data/window.json written and read by Rust alone and protected by Scope; data/session.json through two commands with known sections, 64 KB at most; all writes atomic",
+      "The window is never restored where it cannot be reached",
+      "A restored terminal starts its shell only when its tab is shown, in a folder of the open project or the home folder",
+      "A damaged or missing file never stops the start",
+      "No name, value or path in the new log events",
+      "Bindings regenerated and contract tests for the new commands; IT and EN texts, reference catalogs updated",
+      "Existing tests stay unchanged, except the reference catalogs, the counts and the texts of the empty explorer",
+      "Merge only after green CI on the three systems, SonarQube green, the review and the owner's check",
+      "No-reply identity only"
+    ]
+  },
+  "context": {
+    "facts": [
+      {
+        "id": "F1",
+        "statement": "The window is created in Rust from tauri.conf.json, always 1280 x 800; nothing remembers its size.",
+        "source_ref": "A2",
+        "locator": "Evidence"
+      },
+      {
+        "id": "F2",
+        "statement": "The terminal tabs live in memory and belong to the app, not to the project; each mounted terminal starts its shell.",
+        "source_ref": "A2",
+        "locator": "Evidence"
+      },
+      {
+        "id": "F3",
+        "statement": "The values of the epoch converter live in memory only, by the decision of T31.",
+        "source_ref": "A2",
+        "locator": "Evidence"
+      },
+      {
+        "id": "F4",
+        "statement": "Refresh and Collapse All are characters of the font; the buttons of the empty explorer do not show their keys.",
+        "source_ref": "A2",
+        "locator": "Evidence"
+      }
+    ],
+    "assumptions": [
+      "Reading one small file before the window is created does not slow the start in a way the user sees; the time is recorded in evidence/S1.start.txt."
+    ],
+    "blocking_unknowns": []
+  },
+  "artifacts": [
+    {
+      "id": "A1",
+      "path": "WORKFLOW_HANDOFFS/m1-remember-session/REQUEST.md",
+      "purpose": "The owner's words and what the Planner proposes"
+    },
+    {
+      "id": "A2",
+      "path": "WORKFLOW_HANDOFFS/m1-remember-session/THINK.md",
+      "purpose": "Evidence, decisions, limits, the owner's check and rollback"
+    }
+  ],
+  "acceptance_criteria": [
+    {
+      "id": "AC1",
+      "condition": "THINK 1-8, 15: window.json and session.json in Rust; tests for size limits, a screen that is gone, maximized, damaged and missing files, protection in Scope, unknown section and size refused, other sections kept; bindings and contract tests; time of the start in evidence/S1.start.txt; npm run verify passes.",
+      "verification": {
+        "kind": "command",
+        "instruction": "RUST_TEST_THREADS=1 npm run verify",
+        "expected_result": "exit 0",
+        "match": {
+          "exit_code": 0
+        }
+      }
+    },
+    {
+      "id": "AC2",
+      "condition": "THINK 9-15: terminals and epoch converter restored and saved; tests in the mounted workbench: names, order, folder no longer in the project, one shell for the tab shown and none for a hidden panel, values and zone back, what the user does first wins; npm run verify passes.",
+      "verification": {
+        "kind": "command",
+        "instruction": "RUST_TEST_THREADS=1 npm run verify",
+        "expected_result": "exit 0",
+        "match": {
+          "exit_code": 0
+        }
+      }
+    },
+    {
+      "id": "AC3",
+      "condition": "THINK 16-18, 20: the two icons, the empty explorer with the keys, IT and EN texts, docs, roadmap and CHANGELOG; tests of the empty explorer; npm run verify passes.",
+      "verification": {
+        "kind": "command",
+        "instruction": "RUST_TEST_THREADS=1 npm run verify",
+        "expected_result": "exit 0",
+        "match": {
+          "exit_code": 0
+        }
+      }
+    },
+    {
+      "id": "AC4",
+      "condition": "THINK 19: the independent review is recorded and passes, with the findings of SonarQube on the draft pull request settled.",
+      "verification": {
+        "kind": "command",
+        "instruction": ".venv/bin/python skills/independent-review/check_review.py check m1-remember-session",
+        "expected_result": "exit 0: every file reviewed in its present form, no important finding open",
+        "match": {
+          "exit_code": 0
+        }
+      }
+    },
+    {
+      "id": "AC5",
+      "condition": "THINK \"Owner's check\": the owner answers every point, recorded in evidence/S5.owner.txt; what the owner asks to correct is corrected and reviewed.",
+      "verification": {
+        "kind": "command",
+        "instruction": "test -s WORKFLOW_HANDOFFS/m1-remember-session/evidence/S5.owner.txt && .venv/bin/python skills/independent-review/check_review.py check m1-remember-session",
+        "expected_result": "exit 0: the answers are recorded and every file is still as reviewed",
+        "match": {
+          "exit_code": 0
+        }
+      }
+    },
+    {
+      "id": "AC6",
+      "condition": "PR into env/dev, every job and SonarQube green on the last commit, review closed after the last report, squash-merge.",
+      "verification": {
+        "kind": "command",
+        "instruction": "git fetch -q origin && .venv/bin/python scripts/ci/check_reviewed_files.py origin/env/dev && test \"$(gh run list --branch feat/m1-remember-session --workflow CI --event pull_request --limit 1 --json headSha,conclusion --jq '.[0].headSha + \" \" + .[0].conclusion')\" = \"$(git rev-parse HEAD) success\" && test \"$(gh api \"repos/arena-matteo/semola-code/commits/$(git rev-parse HEAD)/check-runs\" --jq '.check_runs[] | select(.app.slug == \"sonarqubecloud\") | .conclusion')\" = success",
+        "expected_result": "exit 0: the files to merge are the reviewed ones, and the CI and SonarQube are green on the present commit",
+        "match": {
+          "exit_code": 0
+        }
+      }
+    }
+  ],
+  "approval": {
+    "status": "approved",
+    "evidence": {
+      "source_ref": "wf approve WORKFLOW_HANDOFFS/m1-remember-session/plan.r1.json",
+      "statement": "Approvo il piano r1 di T73: finestra, terminali, valori epoch, icone e scorciatoie in Esplora vuota",
+      "approved_revision": 1,
+      "approved_sha256": "57a31bdacec486e9208541e0efebf22e69522ee728559ca74520558d0dee3422",
+      "approved_by": "semola",
+      "approved_at": "2026-12-31T15:02:32Z"
+    }
+  },
+  "payload": {
+    "summary": "Window size and place (data/window.json, Rust alone), terminal tabs and epoch values (data/session.json, two new commands), two icons and the shortcuts of the empty explorer; tests and docs; review with SonarQube on a draft pull request; the owner's check; CI and squash-merge into env/dev. Risk HIGH: file-system writes and a change of the IPC contract. Rollback: revert of the squash commit; the two files are then ignored.",
+    "decision_record": "A2",
+    "risk": {
+      "level": "HIGH",
+      "triggers": [
+        "file-system writes (data/window.json, data/session.json)",
+        "IPC contract change (two new commands)",
+        "more than 10 files"
+      ]
+    },
+    "steps": [
+      {
+        "id": "S1",
+        "action": "THINK 1-8, 15: the Rust side: the window remembered and restored, the session file and its two commands; bindings, contract and unit tests.",
+        "paths": [
+          "src-tauri",
+          "src/lib/ipc",
+          "docs/ARCHITECTURE.md",
+          "WORKFLOW_HANDOFFS/m1-remember-session/evidence"
+        ],
+        "depends_on": [],
+        "acceptance_refs": [
+          "AC1"
+        ],
+        "verification": {
+          "kind": "command",
+          "instruction": "RUST_TEST_THREADS=1 npm run verify",
+          "expected_result": "exit 0",
+          "match": {
+            "exit_code": 0
+          }
+        }
+      },
+      {
+        "id": "S2",
+        "action": "THINK 9-15: terminal tabs and epoch converter restored at start and saved, shells started when shown; tests in the mounted workbench.",
+        "paths": [
+          "src",
+          "WORKFLOW_HANDOFFS/m1-remember-session/evidence"
+        ],
+        "depends_on": [
+          "S1"
+        ],
+        "acceptance_refs": [
+          "AC2"
+        ],
+        "verification": {
+          "kind": "command",
+          "instruction": "RUST_TEST_THREADS=1 npm run verify",
+          "expected_result": "exit 0",
+          "match": {
+            "exit_code": 0
+          }
+        }
+      },
+      {
+        "id": "S3",
+        "action": "THINK 16-18, 20: icons and empty explorer, with tests; docs, roadmap and CHANGELOG.",
+        "paths": [
+          "src",
+          "README.md",
+          "CHANGELOG.md",
+          "docs/ARCHITECTURE.md",
+          "docs/FEATURES.md",
+          "docs/ROADMAP.md",
+          "WORKFLOW_HANDOFFS/m1-remember-session/evidence"
+        ],
+        "depends_on": [
+          "S2"
+        ],
+        "acceptance_refs": [
+          "AC3"
+        ],
+        "verification": {
+          "kind": "command",
+          "instruction": "RUST_TEST_THREADS=1 npm run verify",
+          "expected_result": "exit 0",
+          "match": {
+            "exit_code": 0
+          }
+        }
+      },
+      {
+        "id": "S4",
+        "action": "THINK 19: push, draft PR into env/dev; check_review.py and /code-review on the listed files; the findings of the review and of SonarQube corrected with tests, in further rounds.",
+        "paths": [
+          "src",
+          "src-tauri",
+          "README.md",
+          "CHANGELOG.md",
+          "docs/ARCHITECTURE.md",
+          "docs/FEATURES.md",
+          "docs/ROADMAP.md",
+          "WORKFLOW_HANDOFFS/m1-remember-session/evidence",
+          "WORKFLOW_HANDOFFS/m1-remember-session/review"
+        ],
+        "depends_on": [
+          "S3"
+        ],
+        "acceptance_refs": [
+          "AC4"
+        ],
+        "verification": {
+          "kind": "command",
+          "instruction": ".venv/bin/python skills/independent-review/check_review.py check m1-remember-session",
+          "expected_result": "exit 0: every file reviewed in its present form, no important finding open",
+          "match": {
+            "exit_code": 0
+          }
+        }
+      },
+      {
+        "id": "S5",
+        "action": "THINK \"Owner's check\": the owner checks every point in the debug build; answers recorded; corrections the owner asks for, with tests and a further round.",
+        "paths": [
+          "src",
+          "src-tauri",
+          "README.md",
+          "CHANGELOG.md",
+          "docs/ARCHITECTURE.md",
+          "docs/FEATURES.md",
+          "docs/ROADMAP.md",
+          "WORKFLOW_HANDOFFS/m1-remember-session/evidence",
+          "WORKFLOW_HANDOFFS/m1-remember-session/review"
+        ],
+        "depends_on": [
+          "S4"
+        ],
+        "acceptance_refs": [
+          "AC5"
+        ],
+        "verification": {
+          "kind": "command",
+          "instruction": "test -s WORKFLOW_HANDOFFS/m1-remember-session/evidence/S5.owner.txt && .venv/bin/python skills/independent-review/check_review.py check m1-remember-session",
+          "expected_result": "exit 0: the answers are recorded and every file is still as reviewed",
+          "match": {
+            "exit_code": 0
+          }
+        }
+      },
+      {
+        "id": "S6",
+        "action": "The PR ready, with criteria and evidence; every job and SonarQube green on the last commit. A failure of the CI or of SonarQube is corrected here with a further round. After the report of this step check_review.py close, push, CI and SonarQube green on that commit too, check_reviewed_files.py, squash-merge at that exact commit.",
+        "paths": [
+          "src",
+          "src-tauri",
+          "README.md",
+          "CHANGELOG.md",
+          "docs/ARCHITECTURE.md",
+          "docs/FEATURES.md",
+          "docs/ROADMAP.md",
+          "WORKFLOW_HANDOFFS/m1-remember-session/evidence",
+          "WORKFLOW_HANDOFFS/m1-remember-session/review"
+        ],
+        "depends_on": [
+          "S5"
+        ],
+        "acceptance_refs": [
+          "AC6"
+        ],
+        "verification": {
+          "kind": "command",
+          "instruction": "git fetch -q origin && .venv/bin/python scripts/ci/check_reviewed_files.py origin/env/dev && test \"$(gh run list --branch feat/m1-remember-session --workflow CI --event pull_request --limit 1 --json headSha,conclusion --jq '.[0].headSha + \" \" + .[0].conclusion')\" = \"$(git rev-parse HEAD) success\" && test \"$(gh api \"repos/arena-matteo/semola-code/commits/$(git rev-parse HEAD)/check-runs\" --jq '.check_runs[] | select(.app.slug == \"sonarqubecloud\") | .conclusion')\" = success",
+          "expected_result": "exit 0: the files to merge are the reviewed ones, and the CI and SonarQube are green on the present commit",
+          "match": {
+            "exit_code": 0
+          }
+        }
+      }
+    ]
+  },
+  "next_action": "Owner reviews and approves the exact plan revision with wf approve."
+}

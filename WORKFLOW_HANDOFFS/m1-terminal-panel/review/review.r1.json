@@ -1,0 +1,56 @@
+{
+  "record_version": "1.1",
+  "task_id": "m1-terminal-panel",
+  "round": 1,
+  "created_at": "2026-12-23T14:42:33Z",
+  "plan": {
+    "path": "WORKFLOW_HANDOFFS/m1-terminal-panel/plan.r7.approved.json",
+    "from_revision": 7
+  },
+  "reviewer": {
+    "kind": "tool",
+    "name": "/code-review high (Claude Code), run apart from the session that wrote the work"
+  },
+  "compared": "The six files listed, whole, and their difference from env/dev (3c4df00), against THINK.r7.md decisions 1, 2, 3, 5 and 6",
+  "limits": [
+    "The reviewer ran no check on Windows; evidence/T3.trial.txt has the one of step T3"
+  ],
+  "files": [
+    {
+      "path": "CHANGELOG.md",
+      "sha256": "27cae1728eeed02938c700a90f381b3dfcb41f4ce4daf545ec4f1456cc56a544"
+    },
+    {
+      "path": "docs/ARCHITECTURE.md",
+      "sha256": "a3a77429cb278a4958134d954ab8311a737214c51bd69ec17b5f4897cc0c6f73"
+    },
+    {
+      "path": "scripts/e2e/terminal.py",
+      "sha256": "b557379b5ef56287d496f3432a3b8418a20fb26c808bc42e5e065737e54c0175"
+    },
+    {
+      "path": "scripts/e2e/test_terminal.py",
+      "sha256": "d29ac745263dbd07c12842e2a372f002c24673b989ff16b61bd70775aa230775"
+    },
+    {
+      "path": "src/lib/terminal/session.test.ts",
+      "sha256": "ea5eab83a798c662a1e7c1ecdc50c90ff74da68258b644e33b26c91d5eb16f4c"
+    },
+    {
+      "path": "src/lib/terminal/session.ts",
+      "sha256": "441b9d58704479ed14790c9f1bb2bde73ddb0fb3dbe5fd3cbed00b2dc12d3fa7"
+    }
+  ],
+  "excluded": [],
+  "findings": [
+    {
+      "id": "F1",
+      "severity": "important",
+      "origin": "pre-existing",
+      "status": "open",
+      "path": "src/lib/terminal/session.ts",
+      "summary": "A new shell can receive xterm's answers to questions asked by the shell that ended: they arrive after its end, the first one starts a new shell as a key would, and the next ones are kept and sent to it as typed input."
+    }
+  ],
+  "acceptance": null
+}

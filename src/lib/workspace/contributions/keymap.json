@@ -1,0 +1,12 @@
+[
+  {
+    "key": "ctrl+shift+o",
+    "mac": "cmd+shift+o",
+    "command": "workbench.action.files.openFolder"
+  },
+  {
+    "key": "ctrl+shift+w",
+    "mac": "cmd+shift+w",
+    "command": "workbench.action.closeAndOpenFolder"
+  }
+]

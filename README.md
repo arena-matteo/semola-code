@@ -84,15 +84,15 @@ The window follows the VS Code layout:
 
 - **Activity bar** (far left): Explorer, Search and [Outline](#outline), each icon in its theme color (`semola.iconExplorer`, `semola.iconSearch`, `semola.iconOutline`). Clicking the active view hides or shows the side bar; clicking another view switches to it. The gear at the bottom opens the [settings editor](#settings).
 - **Side bar**: the content of the selected view.
-- **Editor area**: tabs; for now a Welcome tab, which shows the data directory, or the open file, plus the Settings tab while it is open.
-- **Panel** (bottom): Terminal and Output, chosen with the two icons in the column at its left (see [Terminal](#terminal)). Up and Down move between the icons, Enter selects.
+- **Editor area**: tabs; for now a Welcome tab, which shows what you can do, with its keys, and the data directory, or the open file, plus the Settings tab while it is open.
+- **Panel** (bottom): Terminal, Output and [Epoch](#epoch-converter), chosen with the three icons in the column at its left (see [Terminal](#terminal)). Up and Down move between the icons, Enter selects.
 - **Status bar**: whether the data directory is portable, the items of the file in the active tab (see [Editor](#editor)), plus buttons to show or hide the side bar and the panel.
 
 The side bar and the panel are resized by dragging the bar between regions. With the keyboard, focus the bar with Tab, then:
 - move it with the arrow keys (10 px; 50 px with Shift);
 - jump to the smallest or largest size with Home or End.
 
-Double-click a bar to restore the default size. Sizes always leave the editor at least 300 px wide and 150 px high. They reset at every start; remembering them is planned (`m1-layout-persistence`).
+Double-click a bar to restore the default size. Sizes always leave the editor at least 300 px wide and 150 px high. The app remembers them, see below.
 
 | Shortcut | Windows / Linux | macOS |
 | --- | --- | --- |
@@ -106,6 +106,13 @@ Double-click a bar to restore the default size. Sizes always leave the editor at
 Show the Explorer and Show Search open their view and never hide the side bar; clicking the view's icon in the activity bar still toggles it.
 
 Every layout change is recorded in the activity log (`layout.toggle`, `layout.resize`, `layout.view`, `layout.panelTab`).
+
+**The layout is remembered for each project**, and for a window without one: which of the side bar and the panel are shown, their sizes, the view of the side bar and the tab of the panel. It comes back when the app starts and when you open that project again; a project seen for the first time takes what is on the screen. A window too small for a size shows less and gives it back when there is room. It is kept in the `state` folder of the data directory, in files that name no folder; without them, or with a damaged one, the layout is the default one. A change is saved a moment after it is made.
+
+**The app comes back as you left it**, whatever project is open:
+
+- **The window** has its size and place again, and is maximized if it was; full screen and minimized are not remembered. If the screen it was on is not connected any more, the window opens in the middle of the main one, or, if another screen is in the same position, moved wholly inside it; it is never larger than the screen. Under Wayland (Linux) an app does not know the place of its window: only the size and maximized come back, and with the system's title bar only maximized. Kept in `window.json` in the data directory.
+- **The terminals** come back with their names, order and folders (see [Several terminals](#several-terminals)), and the **epoch converter** with its values. Both are kept in `session.json` in the data directory, in clear: delete the file to forget them.
 
 The regions show placeholders until the features that fill them arrive.
 
@@ -130,6 +137,8 @@ Every action of the workbench is a command with an id, as in VS Code (for exampl
 | View: Show Search | Ctrl+Shift+F | Cmd+Shift+F |
 | File: New Untitled File | Ctrl+N | Cmd+N |
 | File: Open File… | Ctrl+O | Cmd+O |
+| File: Open Folder… | Ctrl+Shift+O | Cmd+Shift+O |
+| File: Close Folder and Open Another… | Ctrl+Shift+W | Cmd+Shift+W |
 | File: Save | Ctrl+S | Cmd+S |
 | File: Save As… | Ctrl+Shift+S | Cmd+Shift+S |
 | Preferences: Open Settings | Ctrl+, | Cmd+, |
@@ -153,6 +162,7 @@ Every action of the workbench is a command with an id, as in VS Code (for exampl
 | Editor: Indent Using Spaces | — | — |
 | Editor: Indent Using Tabs | — | — |
 | Editor: Detect Indentation from Content | — | — |
+| Editor: Trigger Suggest | Ctrl+Space | Ctrl+Space, Option+Esc |
 | Find: Find | Ctrl+F | Cmd+F |
 | Find: Replace | Ctrl+H | Cmd+Alt+F |
 | Find: Find Next | F3 | Cmd+G |
@@ -200,7 +210,7 @@ The layout is inspired by Xcode: a light navigator-like side, rounded tabs, segm
 
 The palettes are our own values, inspired by those styles; no theme file is copied. In every bundled theme all text meets a 4.5:1 contrast ratio on its background (a test checks it).
 
-- **Color Theme…** (command palette) lists the families; moving through the list shows each one at once, **Enter** keeps it (saved as `ui.theme` in `settings.json`), **Esc** goes back.
+- **Color Theme…** (command palette) lists the families; moving through the list shows each one at once, **Enter** keeps it (saved as `ui.theme` in `settings.json`), **Esc** goes back. In **Settings**, Appearance, **Color theme** is a list of the same families.
 - **Light or dark** follows the operating system and switches live. To force one, set `ui.colorScheme`: `"system"` (default), `"light"` or `"dark"`; any other value counts as `"system"` and shows the [invalid-settings warning](#settings).
 
 ```json
@@ -209,7 +219,7 @@ The palettes are our own values, inspired by those styles; no theme file is copi
 
 - A family that does not exist, or has no variant for the current light or dark, uses Semola Classic's.
 
-**Your own themes.** Put theme files in the `themes` folder of the data directory (`<data>/themes/*.json`); they are read at start and each time **Color Theme…** opens, and listed after the bundled families (marked *your theme*). The format is a subset of VS Code's color theme JSON, comments allowed:
+**Your own themes.** Put theme files in the `themes` folder of the data directory (`<data>/themes/*.json`); they are read at start and each time **Color Theme…** or Settings opens, and listed after the bundled families (marked *your theme*). The format is a subset of VS Code's color theme JSON, comments allowed:
 
 ```jsonc
 {
@@ -268,6 +278,7 @@ The editor area hosts a [CodeMirror 6](https://codemirror.net/) editor with one 
 | Save as | Ctrl+Shift+S | Cmd+Shift+S |
 | Go to line and column | Ctrl+G | Ctrl+G |
 | Find / Replace | Ctrl+F / Ctrl+H | Cmd+F / Cmd+Alt+F |
+| Suggestions on request | Ctrl+Space | Ctrl+Space, Option+Esc |
 | Select line | Ctrl+L | Cmd+L |
 | Move line up / down | Alt+Up / Alt+Down | Alt+Up / Alt+Down |
 | Copy line up / down | Shift+Alt+Up / Down (Linux: Ctrl+Shift+Alt+Up / Down) | Shift+Alt+Up / Down |
@@ -315,6 +326,17 @@ All of Linguist's rules (450 Ruby patterns) are translated to JavaScript, none d
 - **Save As** starts with the suggested name; the name you type always wins.
 - The setting `files.suggestSaveFormat` (default `true`, in Settings, section Files) turns every suggestion off.
 - Log events: `saveFormat.suggest {language, by, reason}`, `saveFormat.choice {choice}`, `saveFormat.rename {outcome, replace}` (no names or text), and `file.rename` with the path like the other file events.
+
+**Suggestions while typing.** From the second letter of a word the editor offers how to go on, the shortest word first: after a choice, one more letter brings the longer ones, as Tab does with the folders in a shell. **Tab** writes the choice, which completes the word and changes nothing else; the arrows move, Esc closes the list. By itself the list has only words that begin with the letters typed, and it closes when the word is one it knows (`do`, `pass`, a name of the file), so that Tab does what it always does; it comes back if the word goes on. **Enter** always starts a new line, also with the list open.
+- What it offers, each entry saying what it is:
+  - the **keywords** of the language, for 214 languages (JSON, YAML, TOML and their relatives have their constants, such as `true`); in the script and the style of an HTML or Vue file, those of JavaScript, TypeScript and CSS (a style with `lang="scss"` or `lang="less"` is read as plain text). SQL and the other languages that ignore case follow the capitals you type;
+  - the **words of the file**;
+  - the **names** that belong to the place: the keys a JSON file already has (once the quote of the key is typed), the tags and attributes an XML file already uses and the tag to close, the tags and attributes of HTML, the properties and values of CSS, Less and Sass, their rules (`@media`) and the variables of the file (`--name`, `@name`, `$name`);
+  - the **words learned** from the files whose language you corrected (below), those that usually follow the word before first, as long as nothing is typed or the length is the same.
+- **Trigger Suggest** (Ctrl+Space; on macOS also Option+Esc) asks for the list at any moment, also with the words that only contain the letters typed. In plain text, Markdown, JSON5 and JSONiq, in comments and in strings it comes only this way; so it does in the languages without syntax colors, where the editor cannot tell a comment from code.
+- After a `#` in a style sheet the list waits as long as the letters may be a color (`#fee`), so that a color never becomes a word; an id such as `#feedback` comes with Trigger Suggest.
+- It stays off in [large files](#editor) and in documents that cannot be edited.
+- `editor.autocomplete` turns everything off, `editor.learnedSuggestions` only the learned words; both can be set for one language: `{ "[markdown]": { "editor.autocomplete": false } }`.
 
 **Learning from corrections.** When you choose a file's language and remember it (for the file or its extension, not **Only now**) and it differs from what detection says, the app remembers it in `language-learning.json` in the data directory: the language you chose for that kind of file (extension, file name or `#!` interpreter) and the words of the file, with the words that follow them. Similar files are then recognised as that language (shown as *from your past corrections* in the tooltip). The file stays on your computer; the log records only languages and counts, never words.
 - The setting `languages.learning` (default `true`) turns it off: corrections are neither used nor recorded, and those remembered stay.
@@ -404,7 +426,7 @@ All of Linguist's rules (450 Ruby patterns) are translated to JavaScript, none d
 - Saving is atomic: the new text goes to a temporary file that then replaces the old one, and the file's permissions are kept.
 
 **Access and safety.**
-- The Open and Save dialogs are opened by the Rust side. The app reads and writes only the files picked there during the session, the folders in the explorer (added from a dialog, a workspace file you open or the command line), plus its data directory. The web view has no file-system or dialog permission.
+- The Open and Save dialogs are opened by the Rust side. The app reads and writes only the files picked there during the session, the folders in the explorer (added from a dialog, a workspace file you open, the command line or the last project), plus its data directory. The file that names the last project (`recent.json`) is written and read by the Rust side alone, unless you pick it yourself in a dialog. A workspace file is opened only if you chose it: in its dialog, on the command line, or as the last project. The web view has no file-system or dialog permission.
 - Closing the window with unsaved changes asks first (Discard / Cancel); the message names the file, or says how many files have unsaved changes. Saving from that question is not available yet.
 
 **Dialogs on Linux.** The Open, Save and folder dialogs go through the desktop portal (`xdg-desktop-portal`), so KDE shows its own dialogs and GNOME its own. Without a portal they fall back to `zenity`. The two questions (save a tab's changes, discard on window close) are shown by `zenity`, which is **recommended**: install it with the system's package manager (for example `sudo dnf install zenity`, `sudo apt install zenity`, `sudo zypper install zenity`, `sudo pacman -S zenity`). Without it:
@@ -425,10 +447,14 @@ Windows and macOS always show their own questions, so nothing is offered there.
 
 ## Explorer and workspaces
 
-The **Explorer** view of the side bar (Ctrl/Cmd+Shift+E) shows the folders of the workspace, as in VS Code. With none, it offers **Add Folder…** and **Open Workspace…**.
+The **Explorer** view of the side bar (Ctrl/Cmd+Shift+E) shows the folders of the workspace, as in VS Code. With none, it offers **Open Folder…**, **Open File…**, **New File** and **All Commands…**; Add Folder and Open Workspace are in the command palette, and Add Folder is the **+** in the header too.
 
-- **Folders.** Add Folder to Workspace… (the **+** in the header) adds a folder; several folders make a multi-root workspace. A single folder opens expanded. The header also has **Refresh** and **Collapse All**, and shows the workspace's name (its file name, or Untitled).
-- **The tree.** Folders come first, then files, case-insensitive; a folder is listed when first expanded. Every file is shown, hidden ones included (names starting with `.`, and the hidden attribute on Windows); the setting `explorer.showHiddenFiles` hides them. Only the rows in view are drawn, so a folder with thousands of entries stays smooth.
+- **Open Folder…** (Ctrl/Cmd+Shift+O) puts a folder in the place of the open project; cancelled, nothing changes. **Close Folder and Open Another…** (Ctrl/Cmd+Shift+W) closes the project first: cancelled, nothing is open. The open files stay in their tabs either way.
+- **The last project opens again** when the app starts, with its folders or its workspace file. A folder, a workspace or a file named on the command line comes first, and a project you closed stays closed. A folder that only got another name on the disk opens under it (not one that a workspace file lists: the file is yours to change). One that no longer exists is dimmed; when nothing is left, the explorer says why, and the project comes back at the next start if its folder does. If a folder leads elsewhere now (a link took its place), or the workspace file lists one you have not opened with it, nothing opens by itself and the explorer asks you to open the project again. If its drive does not answer within 2 seconds, the app starts without it and shows it when it comes. The setting `workbench.reopenLastWorkspace` (default `true`, in Settings, section Files and explorer) turns it off. Open files and unsaved texts are not reopened yet (`m2-session-restore`).
+
+- **With no folder open** it shows what you can do and the key for it: open a folder or a file, make a new file, list all the commands. Welcome, in the editor area, shows the same.
+- **Folders.** Add Folder to Workspace… (the **+** in the header) adds a folder; several folders make a multi-root workspace. A single folder opens expanded. The header also has **Refresh**, which also shows a workspace folder renamed on the disk under its new name (if it is still in the same place, and no workspace file lists it), and **Collapse All**, and shows the workspace's name (its file name, or Untitled).
+- **The tree.** Folders come first, then files, case-insensitive; a folder is listed when first expanded. Every file is shown, hidden ones included (names starting with `.`, and the hidden attribute on Windows); the setting `explorer.showHiddenFiles` hides them. Only `.DS_Store`, which the macOS Finder leaves in folders, is never shown. Only the rows in view are drawn, so a folder with thousands of entries stays smooth.
 - **Icons and colors.** Each entry has an icon for its type: letters for a language (`Py`, `TS`), a shape for the rest (images, archives, settings, locks…), and a mark on known folders (`src`, `tests`, `docs`, `.git`…). The type comes from the name and from `files.associations`; no file is opened for it. The icon and the name take their color from the syntax palette, else from the theme, adjusted where needed so that it can be read. The setting `explorer.colorNames` (default `true`, in Settings, section Files and explorer) turns the color of the names off. The tabs of the editor show the same icons.
 - **Opening files.** A click opens a file in a **preview tab** and a double click keeps it open, like Enter; a click on a folder expands or collapses it. The active tab's file is selected in the tree when its folder is listed.
 - **Links.** A symbolic link inside the workspace folders opens like its target. One that leads outside them, or to nothing, is dimmed with a tooltip and never opened. A folder that no longer exists stays dimmed too.
@@ -462,7 +488,7 @@ The **Explorer** view of the side bar (Ctrl/Cmd+Shift+E) shows the folders of th
 - While a workspace file is open, adding or removing a folder saves it at once. A folder listed in the file that does not exist now is kept in it, dimmed in the explorer.
 - `settings` is the [workspace level](#settings) of the settings. Saving the open workspace file in the editor applies it again.
 
-**Log events.** `app.args {files, folders, workspace}`, `explorer.root {action, path, source}`, `explorer.list {path, entries, skipped, ms}`, `explorer.open {preview, outcome}`, `explorer.create {path, kind, outcome, folders, warnings, code}`, `workspace.open {path, folders, missing, settings, source}`, `workspace.save {folders}`, `workspace.close`, `watch.set {roots, files, ignored, polled, exclude}`, `watch.change {created, modified, removed, rescan}`, `watch.fallback {path, error}`, `doc.reload {reason, outcome}`, `doc.externalChange {dirty, large, choice}` and `doc.deleted {dirty}`.
+**Log events.** `app.args {files, folders, workspace}`, `explorer.root {action, path, source}`, `explorer.list {path, entries, skipped, ms}`, `explorer.open {preview, outcome}`, `explorer.create {path, kind, outcome, folders, warnings, code}`, `workspace.open {path, folders, missing, settings, source}`, `workspace.save {folders}`, `workspace.close`, `workspace.reopen {outcome, file, folders, missing}`, `state.read {outcome}`, `state.write {section}`, `layout.restore {outcome}` (these four without paths), `watch.set {roots, files, ignored, polled, exclude}`, `watch.change {created, modified, removed, rescan}`, `watch.fallback {path, error}`, `doc.reload {reason, outcome}`, `doc.externalChange {dirty, large, choice}` and `doc.deleted {dirty}`.
 
 ## Outline
 
@@ -486,6 +512,18 @@ The **Outline** view shows the structure of the file in the active tab. Open it 
 
 **Log events.** `outline.build {language, family, nodes, ms, truncated}` (when the size or the file changes) and `outline.jump {kind}`; never the labels or the text.
 
+## Epoch converter
+
+The **Epoch** tab of the bottom panel (the clock, third icon in the panel's column, or **Epoch: Open Converter** in the palette) converts times since 1970-01-01T00:00:00Z.
+
+- **Time zone** at the top: UTC first, then the zones the system knows; the computer's zone is chosen at the start. Where the system gives no list, only UTC and the computer's zone are offered.
+- **Epoch → date.** Type a whole number, with a sign if needed; spaces, `_`, commas or dots between groups of three digits are allowed. With **Auto** the unit comes from the number of digits (up to 11 seconds, 12–14 milliseconds, 15–17 microseconds, 18 or more nanoseconds) and is shown under the field; the drop-down next to it chooses it. The tab gives ISO 8601 in UTC and in the zone, an RFC 2822-like date in the zone, the time relative to now and the value in the four units (seconds and milliseconds rounded down). All the arithmetic is in whole nanoseconds, so 19-digit values and negative values are exact; values beyond about ±275,000 years get only the units.
+- **Date → epoch.** Type `YYYY-MM-DD HH:MM`, with seconds and up to nine decimals if needed (`T` may replace the space). The date is read in the zone, unless it ends with `Z` or an offset such as `+01:00`. A time the clocks skipped (spring forward) is moved forward by the gap; one they repeated (fall back) is taken the first time; the tab says which.
+- **Now**: the current time in the four units, every second while the tab is shown; **Pause** stops it.
+- Each value has a copy button; the status bar says what was copied.
+- The fields, the unit and the zone stay when the panel closes, and come back at the next start. The computer's own zone is followed, not remembered; the pause and a text longer than 200 characters are not remembered.
+- **Log events**: `epoch.open` and `epoch.convert {direction, unit}`; never the values.
+
 ## Terminal
 
 The **Terminal** view of the bottom panel runs this system's default shell, as in VS Code. Several terminals can be open, each in its tab ([below](#several-terminals)).
@@ -498,6 +536,7 @@ The **Terminal** view of the bottom panel runs this system's default shell, as i
   - paste: Ctrl+Shift+V (Cmd+V on macOS);
   - find in the terminal: Ctrl+F (Cmd+F on macOS);
   - the command palette, Quick Open, Show or hide the panel, Ctrl+\` and Ctrl+Shift+\` stay the app's; on macOS every Cmd shortcut does;
+  - Ctrl+Shift+W and Ctrl+Shift+O do nothing in the terminal, its find bar and its tabs on Linux and Windows, so that the key that closes a tab in other terminals does not close the project;
   - Ctrl+PageDown and Ctrl+PageUp, Ctrl+Tab and Ctrl+Shift+Tab (Cmd+Alt+Right and Cmd+Alt+Left on macOS), the keys that change file in the editor, go to the next and previous terminal.
 - **Find bar:** Enter for the next match, Shift+Enter for the previous, Escape to close.
 - **Links** (`http://` and `https://` only) open in the browser on click.
@@ -511,7 +550,8 @@ The tabs are in the panel's header and work like the file tabs, except that they
 - **Open:** the **+** after the last tab, or Ctrl+Shift+\` (also from inside a terminal). When the workspace has several folders it asks in which one, the active file's first; Escape opens nothing.
 - **Change:** click a tab. The others keep running, with their text and scroll position. With many tabs, the mouse wheel scrolls them.
 - **Close:** the **×**, a middle click, Delete on the focused tab, or the tab's menu (right click, Shift+F10 or the Menu key). It ends that shell **without asking, also when a command is running**. Closing the last terminal hides the panel; showing it again opens a new one.
-- **Rename:** F2 on the focused tab, a double click, or the menu. Enter confirms, Escape keeps the old name, an empty name goes back to "Terminal 1". A name lasts while the terminal is open.
+- **Rename:** F2 on the focused tab, a double click, or the menu. Enter confirms, Escape keeps the old name, an empty name goes back to "Terminal 1". The name comes back at the next start.
+- **At the next start** the tabs come back (20 at most), with their names and in their folders; the one you were using is shown. Each has a new shell, which starts when you show its tab: the text on the screen and the programs that were running are lost. Where that folder is not of the open project, the shell starts in the one a new terminal gets, and the folder stays remembered.
 - A terminal whose shell has ended keeps its tab, dimmed, until a key starts a new shell or you close it. **Kill the Active Terminal** ends the shell and keeps the tab.
 - Terminals are not side by side, and are not restored after a restart. Shell profiles are planned (TM-02, M2).
 
@@ -608,13 +648,16 @@ Settings are stored in `settings.json` in the data directory, as one flat JSON o
 | `log.level` | `error`, `warn`, `info`, `debug`, `trace` | `info` | at the next start |
 | `files.largeFileThresholdMB` | 1–2048 | `20` | at the next file opened |
 | `files.maxFileSizeMB` | 1–2048 | `256` | at the next file opened |
+| `workbench.reopenLastWorkspace` | `true`, `false` | `true` | at the next start |
 | `explorer.showHiddenFiles` | `true`, `false` | `true` | at once |
 | `zenity.prompt` | `ask`, `declined` | `ask` | at the next question (Linux without zenity) |
 | `languages.learning` | `true`, `false` | `true` | at the next file opened |
+| `editor.autocomplete` | `true`, `false` | `true` | at once; also per language |
+| `editor.learnedSuggestions` | `true`, `false` | `true` | at once; also per language |
 | `files.associations` | `{ "<path or *.ext>": "<language id>" }` | `{}` | at once (open files too) |
 
 **Settings editor.** The gear at the bottom of the activity bar, or Ctrl+, (Cmd+, on macOS), opens a **Settings** tab next to the document. Settings and Syntax Colors close the explorer to make room; it opens again when you go back to a file or close them, unless you opened or closed it yourself in the meantime (`layout.toggle {via: tab}`). It lists every setting of the schema with its title, key and description, in the interface language:
-- **Sections**: Appearance (color scheme, color theme, syntax color palette, title bar), Editor (file associations, language learning), Files and explorer (file size limits, watcher exclusions, hidden files, colored names), Language, Activity log, Advanced. The **index** at the left lists them with their counts and takes you to one (the one in view is marked); each section's heading closes and opens it, and what you close stays closed while the app runs.
+- **Sections**: Appearance (color scheme, color theme, syntax color palette, title bar), Editor (file associations, language learning, suggestions), Files and explorer (file size limits, watcher exclusions, hidden files, colored names), Language, Activity log, Advanced. The **index** at the left lists them with their counts and takes you to one (the one in view is marked); each section's heading closes and opens it, and what you close stays closed while the app runs.
 - **Search** stays at the top (with Open settings.json) while the sections scroll below it. It keeps the settings whose key, title, description or value names contain every word typed, in the interface language or in English; only the sections with matches are shown (open), and the index shows how many each has.
 - **Changes are saved at once** into `settings.json`, keeping every other key in the file, and apply at once. A number or text that is not allowed is not saved; the row says why.
 - A setting set in the file is marked **Modified**; **Reset to default** removes it from the file. A row also shows the problem of an invalid value.
@@ -632,7 +675,7 @@ The strongest level that holds a valid value wins:
 - **Objects** merge key by key with the levels below.
 - **Lists and other values** replace them.
 
-Some settings belong to the user level only: `ui.locale` and the `log.*` settings. Only settings meant for a single language can go inside a `[language]` block, and none of today's settings is.
+Some settings belong to the user level only: `ui.locale` and the `log.*` settings. Only settings meant for a single language can go inside a `[language]` block: today `editor.autocomplete` and `editor.learnedSuggestions`.
 
 ```json
 {

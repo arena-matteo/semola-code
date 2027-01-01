@@ -154,6 +154,29 @@ class RunTest(unittest.TestCase):
         self.assertEqual(code, 1)
         self.assertIn("FAIL  the shell answered e2e-term-ok", text)
 
+    def test_a_failure_shows_the_events_and_the_raw_log(self) -> None:
+        code, text = self.run_main(["terminal.py", "--input", "--timeout", "3", "--", *self.command("mute")])
+        self.assertEqual(code, 1)
+        self.assertIn('terminal.testInput {"bytes": 19}', text)
+        self.assertIn('OUT "\\u001b[?2004h$ "', text)
+
+    def test_a_success_shows_neither(self) -> None:
+        code, text = self.run_main(["terminal.py", "--input", "--timeout", "20", "--", *self.command("ok")])
+        self.assertEqual(code, 0, text)
+        self.assertNotIn("terminal.testInput {", text)
+        self.assertNotIn(" OUT ", text)
+
+    def test_the_report_is_short_and_plain(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            folder = Path(tmp) / "logs" / "terminal"
+            folder.mkdir(parents=True)
+            lines = [f"t OUT \"{n} \u2500\"" for n in range(200)]
+            (folder / "a-t1.log").write_text("\n".join(lines), encoding="utf-8")
+            text = terminal.report([], Path(tmp))
+            self.assertTrue(text.isascii())
+            self.assertIn("199 \\u2500", text)
+            self.assertNotIn("OUT \"100 ", text)
+
     def test_an_early_exit(self) -> None:
         code, text = self.run_main(["terminal.py", "--input", "--timeout", "20", "--", *self.command("crash")])
         self.assertEqual(code, 3)

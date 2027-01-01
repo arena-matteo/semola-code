@@ -1,0 +1,219 @@
+{
+  "record_version": "1.1",
+  "task_id": "m1-layout-persistence",
+  "round": 2,
+  "created_at": "2026-12-31T11:01:37Z",
+  "plan": {
+    "path": "WORKFLOW_HANDOFFS/m1-layout-persistence/plan.r1.approved.json",
+    "from_revision": 1
+  },
+  "reviewer": {
+    "kind": "tool",
+    "name": "/code-review high with the round files as explicit targets (Claude Code skill, forked context apart from the session that wrote the work)"
+  },
+  "compared": "The files listed and their difference from env/dev (0015535), against plan r1 and THINK.md",
+  "limits": [
+    "The app was not run by the reviewer."
+  ],
+  "files": [
+    {
+      "path": "README.md",
+      "sha256": "b7fcbd71b61695442ae60dde7a67bbeb5a7b0e7212d9c4d61b19acfb415b3e0a"
+    },
+    {
+      "path": "docs/ARCHITECTURE.md",
+      "sha256": "ca3cae5769fd7178ee1ddf7a1a1e303cfaaed20a93a497bd915bf2ee8f4d5fb5"
+    },
+    {
+      "path": "src-tauri/crates/workspace/src/recent.rs",
+      "sha256": "e6fa162d3f4bac990dbd8635d979182a7774331e6d74035eda8398ceda0e7e6a"
+    },
+    {
+      "path": "src-tauri/src/gateway/project.rs",
+      "sha256": "261b214324d1795bc1cab71beb209b7d8dea50c8ea6498a424f47f1b64a6ccbf"
+    },
+    {
+      "path": "src/App.svelte",
+      "sha256": "f777105d561e5265fd3a7c33cc268644079065971711fdd27250f765a453ef79"
+    },
+    {
+      "path": "src/app/contributions/reference/en.json",
+      "sha256": "09943e8bb727609e5215722ccac8f5e8af09fd90f7b18fc7b340a6025b9314c1"
+    },
+    {
+      "path": "src/app/contributions/reference/it.json",
+      "sha256": "eb31d4012120d22561a41fd0d53dff5b308df36c7af46488727007dcb2d973fe"
+    },
+    {
+      "path": "src/app/layout/keeper.ts",
+      "sha256": "626a223d6b1f120c347b272a99935a515313416b35c229598eca47122ae5f344"
+    },
+    {
+      "path": "src/app/layout/layout-keeper.test.ts",
+      "sha256": "505bb3536b014986deb6a7479bbf75df6e1b38d8edaeba1c24626819486cc197"
+    },
+    {
+      "path": "src/app/reopen-workbench.test.ts",
+      "sha256": "a0b65dbb68187e5b9c45a32803e2e1d177bb8e4c206f365698d1da3c7d56bc6e"
+    },
+    {
+      "path": "src/lib/explorer/Explorer.svelte",
+      "sha256": "a3d417438e8a11b7818f34fb10304bdec19733d5f12defde196aab78bcee44c6"
+    },
+    {
+      "path": "src/lib/explorer/contributions/locales/en.json",
+      "sha256": "b30e0e0b1b1dda8dad2f89446c60c2a4a92ed57c3c571684c0b4e75df54cdb3f"
+    },
+    {
+      "path": "src/lib/explorer/contributions/locales/it.json",
+      "sha256": "7a8f502cc243e086c4379d58cb670e19a8709898e976cdf5a51ecefe3657e5da"
+    },
+    {
+      "path": "src/lib/workspace/open-folder.test.ts",
+      "sha256": "931e2a17ad4672d7fa2c3cd6c29678ffecc822b2d21fa3793bb924e2b1216357"
+    },
+    {
+      "path": "src/lib/workspace/workspace.ts",
+      "sha256": "886bed21f3079b6e57f52e659cf985dbc3131be2e53ec58ad4f9145d5ce7af07"
+    }
+  ],
+  "excluded": [],
+  "findings": [
+    {
+      "id": "F1",
+      "severity": "important",
+      "origin": "pre-existing",
+      "status": "fixed",
+      "path": "src/app/layout/keeper.ts",
+      "summary": "Opening a workspace file that lists the same folders as the open project overwrites the layout remembered for it.",
+      "check": "src/app/layout/layout-keeper.test.ts: opening a workspace file with the same folders"
+    },
+    {
+      "id": "F2",
+      "severity": "important",
+      "origin": "pre-existing",
+      "status": "fixed",
+      "path": "src/App.svelte",
+      "summary": "When the drive of the last project does not answer, the terminal and the layout wait for it without a limit.",
+      "check": "src/app/reopen-workbench.test.ts: does not hold the start; src-tauri/src/gateway/project.rs (an answer that comes too late)"
+    },
+    {
+      "id": "F3",
+      "severity": "important",
+      "origin": "pre-existing",
+      "status": "fixed",
+      "path": "src/app/layout/keeper.ts",
+      "summary": "A click while the layout is being read replaces everything that was remembered for that project.",
+      "check": "src/app/layout/layout-keeper.test.ts: keeps what the user moves while it is read; a change made just before the project is left"
+    },
+    {
+      "id": "F4",
+      "severity": "important",
+      "origin": "pre-existing",
+      "status": "fixed",
+      "path": "src/app/layout/keeper.ts",
+      "summary": "A project opened for the first time comes back with the default layout when nothing was moved in it.",
+      "check": "src/app/layout/layout-keeper.test.ts: a project opened for the first time"
+    },
+    {
+      "id": "F5",
+      "severity": "important",
+      "origin": "pre-existing",
+      "status": "fixed",
+      "path": "src/lib/workspace/workspace.ts",
+      "summary": "Save Workspace As with a missing folder leaves it out of the file but not of the store, and the next saves are refused.",
+      "check": "src/lib/workspace/open-folder.test.ts: leaves with Save As"
+    },
+    {
+      "id": "F6",
+      "severity": "important",
+      "origin": "pre-existing",
+      "status": "fixed",
+      "path": "src-tauri/crates/workspace/src/recent.rs",
+      "summary": "A remembered folder replaced by a link gives access, at the next start, to a place the user did not choose.",
+      "check": "src-tauri/crates/workspace/src/recent.rs: recent_folder_replaced_by_a_link_is_missing"
+    },
+    {
+      "id": "F7",
+      "severity": "important",
+      "origin": "pre-existing",
+      "status": "fixed",
+      "path": "src/lib/workspace/workspace.ts",
+      "summary": "Add Folder on a dimmed folder whose drive is connected again leaves it dimmed.",
+      "check": "src/lib/workspace/open-folder.test.ts: comes back when it is added again"
+    },
+    {
+      "id": "F8",
+      "severity": "important",
+      "origin": "pre-existing",
+      "status": "accepted",
+      "path": "src-tauri/src/gateway/workspace.rs",
+      "summary": "Code in the page can write a workspace file and open it, so protecting recent.json is no barrier against it, as docs/ARCHITECTURE.md claimed. The claim is corrected after round 1; the behaviour is older than this work and waits for the owner's decision.",
+      "accepted_by": "owner (arena-matteo)",
+      "reason": "Accepted by the owner on 2026-12-31 for this task: the same code can already use the terminal, so closing only this way protects nothing. A task of its own, asked by the owner, deals with the whole before the MVP (T35)."
+    },
+    {
+      "id": "F9",
+      "severity": "important",
+      "origin": "correction",
+      "from": "F7",
+      "status": "open",
+      "path": "src/lib/explorer/tree.ts",
+      "summary": "A missing folder added again stays dimmed in the tree: the correction of F7 changed only the workspace store."
+    },
+    {
+      "id": "F10",
+      "severity": "important",
+      "origin": "correction",
+      "from": "F6",
+      "status": "open",
+      "path": "src-tauri/crates/workspace/src/recent.rs",
+      "summary": "A folder listed in the workspace file and replaced by a link, or written in the file while the app was closed, gives access at the next start to a place the user did not open."
+    },
+    {
+      "id": "F11",
+      "severity": "important",
+      "origin": "pre-existing",
+      "status": "open",
+      "path": "src/lib/workspace/workspace.ts",
+      "summary": "A save of the workspace file that ends after another project was opened brings the old file back, in the window and in recent.json."
+    },
+    {
+      "id": "F12",
+      "severity": "important",
+      "origin": "correction",
+      "from": "F1",
+      "status": "open",
+      "path": "src/app/layout/keeper.ts",
+      "summary": "After the open folder is opened again, the next added folder can replace the layout on the screen with an old one."
+    },
+    {
+      "id": "F13",
+      "severity": "important",
+      "origin": "correction",
+      "from": "F6",
+      "status": "open",
+      "path": "src-tauri/crates/workspace/src/recent.rs",
+      "summary": "On macOS a folder that comes back in another Unicode form is reported as gone; on Windows a path that is not in the verbatim form too (job verify (windows-latest) of 80ed55e)."
+    },
+    {
+      "id": "F14",
+      "severity": "important",
+      "origin": "correction",
+      "from": "F2",
+      "status": "open",
+      "path": "src-tauri/src/gateway/app.rs",
+      "summary": "With one processor the search of the last project holds the other commands, so the limit of 2 seconds does not free the start."
+    },
+    {
+      "id": "F15",
+      "severity": "important",
+      "origin": "correction",
+      "from": "F1",
+      "status": "open",
+      "path": "src/app/layout/keeper.ts",
+      "summary": "A folder added or removed while the layout is being read loses that layout."
+    }
+  ],
+  "acceptance": null
+}

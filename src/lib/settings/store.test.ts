@@ -264,3 +264,17 @@ describe("settings store", () => {
     expect(listener).toHaveBeenCalledTimes(3);
   });
 });
+
+describe("getFor (m1-autocomplete-basic)", () => {
+  it("gives a language its own values, after every change and without changing the store", () => {
+    const store = createSettingsStore({ read: async () => ({}), write: async () => undefined });
+    const key = "editor.autocomplete";
+    expect(store.getFor(key, "python")).toBe(true);
+    store.setLayer("user", { [key]: false, "[python]": { [key]: true } });
+    expect(store.getFor(key, "python")).toBe(true);
+    expect(store.getFor(key, "sql")).toBe(false);
+    expect(store.get(key)).toBe(false);
+    store.setLayer("workspace", { "[python]": { [key]: false } });
+    expect(store.getFor(key, "python")).toBe(false);
+  });
+});
