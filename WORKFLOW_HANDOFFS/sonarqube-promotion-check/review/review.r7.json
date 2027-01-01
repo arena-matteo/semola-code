@@ -1,0 +1,40 @@
+{
+  "record_version": "1.1",
+  "task_id": "sonarqube-promotion-check",
+  "round": 7,
+  "created_at": "2027-01-01T16:30:26Z",
+  "plan": {
+    "path": "WORKFLOW_HANDOFFS/sonarqube-promotion-check/plan.r1.approved.json",
+    "from_revision": 1
+  },
+  "reviewer": {
+    "kind": "tool",
+    "name": "/code-review high with the round files as explicit targets (Claude Code skill, forked context apart from the session that wrote the work)"
+  },
+  "compared": "The two files that git joined when env/dev, with #100, was merged into the branch, given to the reviewer as explicit targets, and their difference from env/dev. No finding.",
+  "limits": [
+    "The order in which SonarQube Cloud lists an analysis and its findings could not be seen from outside: the call that says it asks for an account."
+  ],
+  "files": [
+    {
+      "path": ".github/workflows/ci.yml",
+      "sha256": "16f0f7a6a18b3f0aba95b3b44d9e7ecbb8fdcd0cda54770b04a44e65349b4dec"
+    },
+    {
+      "path": "CHANGELOG.md",
+      "sha256": "b25f12071e888e89410be5e000d841c41789bb3e04995f7b19159f99e38d0e70"
+    }
+  ],
+  "excluded": [],
+  "findings": [
+    {
+      "id": "F4",
+      "severity": "minor",
+      "origin": "pre-existing",
+      "status": "open",
+      "path": "CONTRIBUTING.md",
+      "summary": "The job prints the place of open findings in a public log, while rule 7 wants security problems described only in general terms; SonarQube already shows the same to everyone."
+    }
+  ],
+  "acceptance": null
+}

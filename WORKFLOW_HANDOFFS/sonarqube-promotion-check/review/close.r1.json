@@ -1,0 +1,15 @@
+{
+  "record_version": "1.1",
+  "task_id": "sonarqube-promotion-check",
+  "closed_at": "2027-01-01T16:33:35Z",
+  "last_round": 7,
+  "reports": [
+    "report.S1.r1.json",
+    "report.S2.r1.json",
+    "report.S3.r1.json",
+    "report.S4.r1.json",
+    "report.S5.r1.json",
+    "report.S6.r1.json"
+  ],
+  "deferred": []
+}

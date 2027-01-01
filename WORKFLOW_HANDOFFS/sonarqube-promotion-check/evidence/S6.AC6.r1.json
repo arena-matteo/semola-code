@@ -1,0 +1,20 @@
+{
+  "schema": 1,
+  "task_id": "sonarqube-promotion-check",
+  "plan_path": "WORKFLOW_HANDOFFS/sonarqube-promotion-check/plan.r1.approved.json",
+  "plan_sha256": "8e918caf59fee8db697e41833e7bf6ecdfbd31165a2e9adefe1368e58d677d74",
+  "step_id": "S6",
+  "criterion_ref": "AC6",
+  "command": "git fetch -q origin && .venv/bin/python scripts/ci/check_reviewed_files.py origin/env/dev && test \"$(gh run list --branch chore/sonarqube-promotion-check --workflow CI --event pull_request --limit 1 --json headSha,conclusion --jq '.[0].headSha + \" \" + .[0].conclusion')\" = \"$(git rev-parse HEAD) success\"",
+  "cwd": ".",
+  "started_at": "2027-01-01T16:16:00Z",
+  "duration_seconds": 3.351,
+  "exit_code": 0,
+  "timed_out": false,
+  "output_tail": "git: error: couldn't create cache file '/var/folders/gg/cynrysk1335b1hpjmq0681qc0000gn/T/xcrun_db-sZpPJSHw' (errno=Operation not permitted)\ngit: error: couldn't create cache file '/var/folders/gg/cynrysk1335b1hpjmq0681qc0000gn/T/xcrun_db-R7Wv7FMh' (errno=Operation not permitted)\n8 changed file(s) outside the task records; reviews: WORKFLOW_HANDOFFS/sonarqube-promotion-check/review\nEvery file is as reviewed.\ngit: error: couldn't create cache file '/var/folders/gg/cynrysk1335b1hpjmq0681qc0000gn/T/xcrun_db-LKTe8b5d' (errno=Operation not permitted)\ngit: error: couldn't create cache file '/var/folders/gg/cynrysk1335b1hpjmq0681qc0000gn/T/xcrun_db-Dnhf8oiw' (errno=Operation not permitted)\n",
+  "output_sha256": "a659ca416022d1ee43055c9c3c387361f27f0cddaa6a54b026890fcac3d8b3a4",
+  "match": {
+    "exit_code": 0
+  },
+  "match_result": true
+}
