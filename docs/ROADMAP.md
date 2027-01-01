@@ -933,7 +933,7 @@ HIGH-risk triggers: file-system writes; IPC contract change
 
 #### T34 `m1-text-conversions` — Text conversions: framework, Base64, URL
 
-Risk: **HIGH-risk candidate — file-system writes**. Features: TX-01, TX-02, TX-03. Expected plan size: 5 steps. Branch: `feat/m1-text-conversions`.
+Risk: **HIGH-risk candidate — file-system writes; IPC contract change**. Features: TX-01, TX-02, TX-03. Expected plan size: 5 steps. Branch: `feat/m1-text-conversions`.
 
 ```text
 TASK REQUEST — paste into Promptizer
@@ -1767,7 +1767,7 @@ HIGH-risk triggers: credentials; network access; new dependencies (HTTP client o
 | `m1-terminal-panel` | new dependencies (@xterm/*); terminal/PTY |
 | `m1-layout-persistence` | file-system writes |
 | `m1-remember-session` | file-system writes; IPC contract change |
-| `m1-text-conversions` | file-system writes (save decoded bytes as a file) |
+| `m1-text-conversions` | file-system writes (save decoded bytes as a file); IPC contract change (optional line ending of `write_file`) |
 | `m1-mvp-release` | release step |
 | `m2-formatter-core` | new dependencies (jsonc-parser) |
 | `m2-formatter-prettier` | new dependencies (prettier) |

@@ -1,0 +1,346 @@
+{
+  "schema_version": "2.0",
+  "task_id": "m1-text-conversions",
+  "handoff_id": "m1-text-conversions.plan.r2.approved",
+  "revision": 2,
+  "created_at": "2026-12-31T17:12:49Z",
+  "stage": "plan",
+  "producer": "Planner",
+  "consumer": "Executor",
+  "predecessor": null,
+  "intent": {
+    "objective": "Five Convert commands, in the palette and in a context menu of the editor, that turn the selection or the whole document into Base64 or URL encoding and back, as one undoable edit or in a new tab; bytes that are not text can be saved as a file after a warning.",
+    "task_class": "substantial"
+  },
+  "scope": {
+    "allowed_paths": [
+      "src",
+      "src-tauri",
+      "README.md",
+      "CHANGELOG.md",
+      "docs/ARCHITECTURE.md",
+      "docs/FEATURES.md",
+      "docs/ROADMAP.md",
+      "WORKFLOW_HANDOFFS/m1-text-conversions"
+    ],
+    "exclusions": [
+      "Hex, case, escapes, quoted-printable, hashes, Base32 (m2-text-conversions-extra)",
+      "New dependencies",
+      "Any other change of the Rust side or of the IPC contract than the optional line ending of write_file",
+      "docs/architecture/layers.json and the CI workflow",
+      "Promotion to main"
+    ],
+    "constraints": [
+      "Text to bytes and back always through UTF-8; never btoa or atob",
+      "An error never changes the text",
+      "One command is one step of undo, also with several selections",
+      "Bytes that are not UTF-8 never enter the document; they are saved only after a warning whose default is Cancel, through the existing dialog and write_file",
+      "The converted text never goes to the activity log",
+      "EN and IT texts, reference catalogs updated",
+      "Existing tests stay unchanged, except the reference catalogs and the counts",
+      "Merge only after green CI on the three systems, SonarQube green, the review and the owner's check",
+      "No-reply identity only",
+      "write_file with a line ending behaves as before"
+    ]
+  },
+  "context": {
+    "facts": [
+      {
+        "id": "F1",
+        "statement": "btoa breaks on text that is not Latin-1 and encodeURIComponent throws on a lone surrogate; the native Base64 methods are not verified in the webviews.",
+        "source_ref": "A2",
+        "locator": "Evidence"
+      },
+      {
+        "id": "F2",
+        "statement": "The editor has no context menu of its own; the other views share ContextMenu.svelte.",
+        "source_ref": "A2",
+        "locator": "Evidence"
+      },
+      {
+        "id": "F3",
+        "statement": "write_file turns every CR and CR LF into the line ending given, before the encoding: today it cannot write a byte 0D that is not a line ending.",
+        "source_ref": "A3",
+        "locator": "What was wrong"
+      }
+    ],
+    "assumptions": [
+      "windows-1252 maps the 256 byte values one to one in the webview and in Rust; S3 proves it with a test on all of them on both sides of the call."
+    ],
+    "blocking_unknowns": []
+  },
+  "artifacts": [
+    {
+      "id": "A1",
+      "path": "WORKFLOW_HANDOFFS/m1-text-conversions/REQUEST.md",
+      "purpose": "The request of the roadmap"
+    },
+    {
+      "id": "A2",
+      "path": "WORKFLOW_HANDOFFS/m1-text-conversions/THINK.md",
+      "purpose": "Evidence, decisions, limits, the owner's check and rollback"
+    },
+    {
+      "id": "A3",
+      "path": "WORKFLOW_HANDOFFS/m1-text-conversions/THINK.r2.md",
+      "purpose": "Decision record of revision 2: bytes written without touching the line endings"
+    }
+  ],
+  "acceptance_criteria": [
+    {
+      "id": "AC1",
+      "condition": "THINK 1, 2, 6-8: the codec with the RFC 4648 section 10 vectors, both alphabets, padding on and off, strict refusals, accents and emoji there and back, lone surrogate, wrong % sequences, bytes that are not UTF-8; npm run verify passes.",
+      "verification": {
+        "kind": "command",
+        "instruction": "RUST_TEST_THREADS=1 npm run verify",
+        "expected_result": "exit 0",
+        "match": {
+          "exit_code": 0
+        }
+      }
+    },
+    {
+      "id": "AC2",
+      "condition": "THINK 3-5, 7, 11-14: commands, settings and context menu, tested in the mounted workbench: selection, several selections, whole document, one undo, error without a change, new tab, line endings, large and read-only files, the menu by mouse and by keys, clipboard refused; npm run verify passes.",
+      "verification": {
+        "kind": "command",
+        "instruction": "RUST_TEST_THREADS=1 npm run verify",
+        "expected_result": "exit 0",
+        "match": {
+          "exit_code": 0
+        }
+      }
+    },
+    {
+      "id": "AC3",
+      "condition": "THINK r2 1-4 and THINK 9, 10: the question with the hex, the warning with Cancel focused, the save through the existing dialog and command with all the 256 byte values and CR, LF, CR LF unchanged on the disk (Rust test), the present calls of write_file as before, cancelled at each point without a file written; README, CHANGELOG, FEATURES, ARCHITECTURE and ROADMAP; npm run verify passes.",
+      "verification": {
+        "kind": "command",
+        "instruction": "RUST_TEST_THREADS=1 npm run verify",
+        "expected_result": "exit 0",
+        "match": {
+          "exit_code": 0
+        }
+      }
+    },
+    {
+      "id": "AC4",
+      "condition": "THINK 15: the independent review is recorded and passes, with the findings of SonarQube on the draft pull request settled.",
+      "verification": {
+        "kind": "command",
+        "instruction": ".venv/bin/python skills/independent-review/check_review.py check m1-text-conversions",
+        "expected_result": "exit 0: every file reviewed in its present form, no important finding open",
+        "match": {
+          "exit_code": 0
+        }
+      }
+    },
+    {
+      "id": "AC5",
+      "condition": "THINK \"Owner's check\": the owner answers every point, recorded in evidence/S5.owner.txt; what the owner asks to correct is corrected and reviewed.",
+      "verification": {
+        "kind": "command",
+        "instruction": "test -s WORKFLOW_HANDOFFS/m1-text-conversions/evidence/S5.owner.txt && .venv/bin/python skills/independent-review/check_review.py check m1-text-conversions",
+        "expected_result": "exit 0: the answers are recorded and every file is still as reviewed",
+        "match": {
+          "exit_code": 0
+        }
+      }
+    },
+    {
+      "id": "AC6",
+      "condition": "PR into env/dev, every job and SonarQube green on the last commit, review closed after the last report, squash-merge.",
+      "verification": {
+        "kind": "command",
+        "instruction": "git fetch -q origin && .venv/bin/python scripts/ci/check_reviewed_files.py origin/env/dev && test \"$(gh run list --branch feat/m1-text-conversions --workflow CI --event pull_request --limit 1 --json headSha,conclusion --jq '.[0].headSha + \" \" + .[0].conclusion')\" = \"$(git rev-parse HEAD) success\" && test \"$(gh api \"repos/arena-matteo/semola-code/commits/$(git rev-parse HEAD)/check-runs\" --jq '.check_runs[] | select(.app.slug == \"sonarqubecloud\") | .conclusion')\" = success",
+        "expected_result": "exit 0: the files to merge are the reviewed ones, and the CI and SonarQube are green on the present commit",
+        "match": {
+          "exit_code": 0
+        }
+      }
+    }
+  ],
+  "approval": {
+    "status": "approved",
+    "evidence": {
+      "source_ref": "wf approve WORKFLOW_HANDOFFS/m1-text-conversions/plan.r2.json",
+      "statement": "Approvo il piano r2 di T34: il salvataggio dei byte decodificati non tocca gli a capo, con una piccola modifica in Rust",
+      "approved_revision": 2,
+      "approved_sha256": "4f6ede077cc178855f7b5ab44b1d15887b2e6c7ef9fc5183cc5cdf99aac465e9",
+      "approved_by": "semola",
+      "approved_at": "2026-12-31T17:12:49Z"
+    }
+  },
+  "payload": {
+    "summary": "A pure codec for Base64 and URL, five commands with three settings and a context menu of the editor, the save of decoded bytes after a warning; tests and docs; review with SonarQube on a draft pull request; the owner's check; CI and squash-merge into env/dev. Risk HIGH: a file is written with bytes nobody checked, through the existing command, whose line ending becomes optional (IPC contract). Rollback: revert of the squash commit. Revision 2: S1 and S2 stay as they are; write_file could not write a byte 0D unchanged.",
+    "decision_record": "A2",
+    "risk": {
+      "level": "HIGH",
+      "triggers": [
+        "file-system writes (decoded bytes saved as a file)",
+        "more than 10 files",
+        "IPC contract: the line ending of write_file becomes optional"
+      ]
+    },
+    "steps": [
+      {
+        "id": "S1",
+        "action": "THINK 1, 2, 6-8: the codec src/lib/editor/convert.ts and its tests.",
+        "paths": [
+          "src",
+          "WORKFLOW_HANDOFFS/m1-text-conversions/evidence"
+        ],
+        "depends_on": [],
+        "acceptance_refs": [
+          "AC1"
+        ],
+        "verification": {
+          "kind": "command",
+          "instruction": "RUST_TEST_THREADS=1 npm run verify",
+          "expected_result": "exit 0",
+          "match": {
+            "exit_code": 0
+          }
+        }
+      },
+      {
+        "id": "S2",
+        "action": "THINK 3-5, 7, 11-14: the five commands, the three settings, the context menu of the editor, EN and IT texts, with tests in the mounted workbench.",
+        "paths": [
+          "src",
+          "WORKFLOW_HANDOFFS/m1-text-conversions/evidence"
+        ],
+        "depends_on": [
+          "S1"
+        ],
+        "acceptance_refs": [
+          "AC2"
+        ],
+        "verification": {
+          "kind": "command",
+          "instruction": "RUST_TEST_THREADS=1 npm run verify",
+          "expected_result": "exit 0",
+          "match": {
+            "exit_code": 0
+          }
+        }
+      },
+      {
+        "id": "S3",
+        "action": "THINK r2 1-4: the optional line ending of write_file, with Rust tests and generated types. THINK 9, 10: bytes that are not text: the question, the warning, the save; documents.",
+        "paths": [
+          "src",
+          "src-tauri",
+          "README.md",
+          "CHANGELOG.md",
+          "docs/ARCHITECTURE.md",
+          "docs/FEATURES.md",
+          "docs/ROADMAP.md",
+          "WORKFLOW_HANDOFFS/m1-text-conversions/evidence"
+        ],
+        "depends_on": [
+          "S2"
+        ],
+        "acceptance_refs": [
+          "AC3"
+        ],
+        "verification": {
+          "kind": "command",
+          "instruction": "RUST_TEST_THREADS=1 npm run verify",
+          "expected_result": "exit 0",
+          "match": {
+            "exit_code": 0
+          }
+        }
+      },
+      {
+        "id": "S4",
+        "action": "THINK 15: push, draft PR into env/dev; check_review.py and /code-review on the listed files; the findings of the review and of SonarQube corrected with tests, in further rounds.",
+        "paths": [
+          "src",
+          "src-tauri",
+          "README.md",
+          "CHANGELOG.md",
+          "docs/ARCHITECTURE.md",
+          "docs/FEATURES.md",
+          "docs/ROADMAP.md",
+          "WORKFLOW_HANDOFFS/m1-text-conversions/evidence",
+          "WORKFLOW_HANDOFFS/m1-text-conversions/review"
+        ],
+        "depends_on": [
+          "S3"
+        ],
+        "acceptance_refs": [
+          "AC4"
+        ],
+        "verification": {
+          "kind": "command",
+          "instruction": ".venv/bin/python skills/independent-review/check_review.py check m1-text-conversions",
+          "expected_result": "exit 0: every file reviewed in its present form, no important finding open",
+          "match": {
+            "exit_code": 0
+          }
+        }
+      },
+      {
+        "id": "S5",
+        "action": "THINK \"Owner's check\": the owner checks every point in the debug build; answers recorded; corrections the owner asks for, with tests and a further round.",
+        "paths": [
+          "src",
+          "src-tauri",
+          "README.md",
+          "CHANGELOG.md",
+          "docs/ARCHITECTURE.md",
+          "docs/FEATURES.md",
+          "docs/ROADMAP.md",
+          "WORKFLOW_HANDOFFS/m1-text-conversions/evidence",
+          "WORKFLOW_HANDOFFS/m1-text-conversions/review"
+        ],
+        "depends_on": [
+          "S4"
+        ],
+        "acceptance_refs": [
+          "AC5"
+        ],
+        "verification": {
+          "kind": "command",
+          "instruction": "test -s WORKFLOW_HANDOFFS/m1-text-conversions/evidence/S5.owner.txt && .venv/bin/python skills/independent-review/check_review.py check m1-text-conversions",
+          "expected_result": "exit 0: the answers are recorded and every file is still as reviewed",
+          "match": {
+            "exit_code": 0
+          }
+        }
+      },
+      {
+        "id": "S6",
+        "action": "The PR ready, with criteria and evidence; every job and SonarQube green on the last commit. A failure of the CI or of SonarQube is corrected here with a further round. After the report of this step check_review.py close, push, CI and SonarQube green on that commit too, check_reviewed_files.py, squash-merge at that exact commit.",
+        "paths": [
+          "src",
+          "src-tauri",
+          "README.md",
+          "CHANGELOG.md",
+          "docs/ARCHITECTURE.md",
+          "docs/FEATURES.md",
+          "docs/ROADMAP.md",
+          "WORKFLOW_HANDOFFS/m1-text-conversions/evidence",
+          "WORKFLOW_HANDOFFS/m1-text-conversions/review"
+        ],
+        "depends_on": [
+          "S5"
+        ],
+        "acceptance_refs": [
+          "AC6"
+        ],
+        "verification": {
+          "kind": "command",
+          "instruction": "git fetch -q origin && .venv/bin/python scripts/ci/check_reviewed_files.py origin/env/dev && test \"$(gh run list --branch feat/m1-text-conversions --workflow CI --event pull_request --limit 1 --json headSha,conclusion --jq '.[0].headSha + \" \" + .[0].conclusion')\" = \"$(git rev-parse HEAD) success\" && test \"$(gh api \"repos/arena-matteo/semola-code/commits/$(git rev-parse HEAD)/check-runs\" --jq '.check_runs[] | select(.app.slug == \"sonarqubecloud\") | .conclusion')\" = success",
+          "expected_result": "exit 0: the files to merge are the reviewed ones, and the CI and SonarQube are green on the present commit",
+          "match": {
+            "exit_code": 0
+          }
+        }
+      }
+    ]
+  },
+  "next_action": "Owner approves plan r2; the Executor runs S3."
+}

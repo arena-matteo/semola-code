@@ -1,0 +1,82 @@
+{
+  "record_version": "1.1",
+  "task_id": "sonarqube-promotion-check",
+  "round": 2,
+  "created_at": "2027-01-01T15:12:57Z",
+  "plan": {
+    "path": "WORKFLOW_HANDOFFS/sonarqube-promotion-check/plan.r1.approved.json",
+    "from_revision": 1
+  },
+  "reviewer": {
+    "kind": "tool",
+    "name": "/code-review high with the round files as explicit targets (Claude Code skill, forked context apart from the session that wrote the work)"
+  },
+  "compared": "The files listed, all given to the reviewer as explicit targets with the reasons file and project-context.md, and their difference from env/dev, against THINK.r1.md; the corrections of round 1 first",
+  "limits": [
+    "The order in which SonarQube Cloud lists an analysis and its findings could not be seen from outside: the call that says it asks for an account."
+  ],
+  "files": [
+    {
+      "path": ".github/workflows/ci.yml",
+      "sha256": "a2f1f3f2bf063ce360aa5fa7909b5354c5012f446b5d9c5b7a1503ec5f25e96b"
+    },
+    {
+      "path": "CHANGELOG.md",
+      "sha256": "924472f3de5c25e2d75c6df0a528f7a56e54e15ac149af58be0d1861291a4887"
+    },
+    {
+      "path": "CONTRIBUTING.md",
+      "sha256": "6719e6ae04675d6a539ec37412e653e1fecf432972c388ccde194f9fd010a361"
+    },
+    {
+      "path": "README.md",
+      "sha256": "4e252e800723ee4699d9015c71b478646e104ca847f15cb030e28c79c7541657"
+    },
+    {
+      "path": "scripts/ci/check_sonarqube.py",
+      "sha256": "ed24ffdf89b6a85ef947eb8a3f2b1c3d60f914356ae04ee95d0e0a1ce8d922a3"
+    },
+    {
+      "path": "scripts/ci/test_check_sonarqube.py",
+      "sha256": "a21c7551ab3a57922cf68ea1bac28b3e5d685c2c9b2f84d080f7ef1b464d9997"
+    }
+  ],
+  "excluded": [],
+  "findings": [
+    {
+      "id": "F1",
+      "severity": "important",
+      "origin": "pre-existing",
+      "status": "fixed",
+      "path": "scripts/ci/check_sonarqube.py",
+      "summary": "An answer of SonarQube cut short or malformed ends the check with a traceback and exit code 1, which means that something has no reason, and ends the wait too.",
+      "check": "scripts/ci/test_check_sonarqube.py: test_blocked_when_a_later_call_gets_no_answer, test_goes_on_waiting_after_an_answer_cut_short"
+    },
+    {
+      "id": "F2",
+      "severity": "important",
+      "origin": "pre-existing",
+      "status": "fixed",
+      "path": "scripts/ci/check_sonarqube.py",
+      "summary": "Run by hand, the check reads the reasons of the working folder and not of the commit to promote: a reason not merged yet would count.",
+      "check": "scripts/ci/test_check_sonarqube.py: test_reads_the_commit_and_not_the_working_folder"
+    },
+    {
+      "id": "F3",
+      "severity": "important",
+      "origin": "pre-existing",
+      "status": "open",
+      "path": "scripts/ci/check_sonarqube.py",
+      "summary": "The findings are read as soon as the analysis is listed, and SonarQube may still give those of the analysis before: the check could pass with a new finding open."
+    },
+    {
+      "id": "F4",
+      "severity": "minor",
+      "origin": "pre-existing",
+      "status": "open",
+      "path": "CONTRIBUTING.md",
+      "summary": "The job prints the place of open findings in a public log, while rule 7 wants security problems described only in general terms; SonarQube already shows the same to everyone."
+    }
+  ],
+  "acceptance": null
+}

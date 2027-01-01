@@ -2,7 +2,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { setCurrentLocale } from "../../lib/i18n/state.svelte";
 import { createSettingsStore } from "../../lib/settings/store";
-import { families } from "../style/bundled-themes";
+import { BUNDLED_FAMILIES, families } from "../style/bundled-themes";
 import { createSchemeController } from "../style/scheme";
 import { parseTheme } from "../style/themes";
 import { PALETTES } from "../style/tokens";
@@ -46,6 +46,29 @@ function setup(answer: (onactive: (id: string) => void) => string | null) {
   const run = createSelectTheme(ctx, () => controller, reload);
   return { root, controller, settings, writes, picks, logs, ctx, run, reload };
 }
+
+describe("name of a user's theme family", () => {
+  const label = (name: string) => {
+    const light = { ...BUNDLED_FAMILIES[0]!.variants.light!, name };
+    return familyLabel({ id: "mine", user: true, variants: { light } } as Parameters<
+      typeof familyLabel
+    >[0]);
+  };
+
+  it("leaves out a final Light or Dark, with the spaces before it", () => {
+    expect(label("Night Owl  Light")).toBe("Night Owl");
+    expect(label("Night Owl dark")).toBe("Night Owl");
+    expect(label("Daylight")).toBe("Daylight");
+    expect(label("Light Owl")).toBe("Light Owl");
+    expect(label(" dark")).toBe("mine");
+  });
+
+  it("is read quickly when it is very long (CR-001)", () => {
+    const start = performance.now();
+    label(`a${" ".repeat(100_000)}b`);
+    expect(performance.now() - start).toBeLessThan(1000);
+  });
+});
 
 describe("Color Theme…", () => {
   it("lists the families, translated, the current one active; the user's marked", () => {

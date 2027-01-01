@@ -1,0 +1,101 @@
+{
+  "record_version": "1.1",
+  "task_id": "m1-text-conversions",
+  "round": 2,
+  "created_at": "2026-12-31T17:23:41Z",
+  "plan": {
+    "path": "WORKFLOW_HANDOFFS/m1-text-conversions/plan.r2.approved.json",
+    "from_revision": 1
+  },
+  "reviewer": {
+    "kind": "tool",
+    "name": "/code-review high with the round files as explicit targets (Claude Code skill, forked context apart from the session that wrote the work)"
+  },
+  "compared": "The files listed and their difference from env/dev (fe3d98b), against plan r2, THINK.md and THINK.r2.md; the corrections of round 1 first",
+  "limits": [
+    "The app was not run by the reviewer.",
+    "The behaviour of the webviews of macOS and Windows was judged from the sources of CodeMirror and from what is known of them."
+  ],
+  "files": [
+    {
+      "path": "src/app/Workbench.svelte",
+      "sha256": "aeb74a702c121c5c24e2e69972edd8ecd717cf522bd4bf5294a84869d6860c03"
+    },
+    {
+      "path": "src/app/commands/editor-menu.ts",
+      "sha256": "feecf304e27c84fd7022358902ea5a61bec8b3f5d16c51b118c4c3ef108926ad"
+    },
+    {
+      "path": "src/app/convert-workbench.test.ts",
+      "sha256": "032b0c67d8c343cfb342cdb0349fcd4e66592df1688eee0820b09d195183dfae"
+    },
+    {
+      "path": "src/lib/editor/CodeEditor.svelte",
+      "sha256": "00379c24cffc1f3a62069b36cfcdb88a5769460e40239cc27e6693d8b8aa69cc"
+    },
+    {
+      "path": "src/lib/editor/EditorArea.svelte",
+      "sha256": "c731120d289a04daa3ee87959ce5a8b8ec1f023de0fecaa566275f8c72f42ca0"
+    },
+    {
+      "path": "src/lib/ui/ContextMenu.svelte",
+      "sha256": "b1f28628617f0621c029dbc12f354a7f1f40ba28ff2890069491570f8a774bae"
+    }
+  ],
+  "excluded": [],
+  "findings": [
+    {
+      "id": "F1",
+      "severity": "important",
+      "origin": "pre-existing",
+      "status": "fixed",
+      "path": "src/lib/editor/CodeEditor.svelte",
+      "summary": "On macOS, Ctrl+click inside a selection opens the menu but the selection is lost when the button is released: a conversion then takes the whole document.",
+      "check": "src/app/convert-workbench.test.ts: on macOS Ctrl+click never reaches CodeMirror, elsewhere it does"
+    },
+    {
+      "id": "F2",
+      "severity": "important",
+      "origin": "pre-existing",
+      "status": "fixed",
+      "path": "src/app/commands/editor-menu.ts",
+      "summary": "Paste from the menu does not do what the key does with several cursors or after a copy of whole lines.",
+      "check": "src/app/convert-workbench.test.ts: pastes as the key does: one line for each cursor"
+    },
+    {
+      "id": "F3",
+      "severity": "important",
+      "origin": "pre-existing",
+      "status": "fixed",
+      "path": "src/app/commands/editor-menu.ts",
+      "summary": "Paste from the menu deletes the selected text when the clipboard holds no text.",
+      "check": "src/app/convert-workbench.test.ts: leaves the selection when the clipboard has no text"
+    },
+    {
+      "id": "F4",
+      "severity": "important",
+      "origin": "pre-existing",
+      "status": "fixed",
+      "path": "src/lib/editor/CodeEditor.svelte",
+      "summary": "On Windows the menu key can open the menu of the webview on top of the new one, when the key is released.",
+      "check": "src/app/convert-workbench.test.ts: the menu key of Windows does not open the menu of the webview over it"
+    },
+    {
+      "id": "F5",
+      "severity": "important",
+      "origin": "pre-existing",
+      "status": "open",
+      "path": "src/lib/ui/ContextMenu.svelte",
+      "summary": "After a click outside the menu of the editor the editor can stay without the focus, and what is typed is lost."
+    },
+    {
+      "id": "F6",
+      "severity": "important",
+      "origin": "pre-existing",
+      "status": "open",
+      "path": "src/app/Workbench.svelte",
+      "summary": "The menu of the editor stays open when a shortcut changes the tab, and its entries then act on the other document."
+    }
+  ],
+  "acceptance": null
+}

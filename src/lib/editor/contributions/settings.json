@@ -16,6 +16,35 @@
       "section": "editor",
       "title": "settings.editor.learnedSuggestions.title",
       "description": "settings.editor.learnedSuggestions"
+    },
+    "convert.output": {
+      "type": "string",
+      "enum": ["replace", "newTab"],
+      "default": "replace",
+      "scope": "application",
+      "section": "editor",
+      "title": "settings.convert.output.title",
+      "description": "settings.convert.output",
+      "enumLabels": {
+        "replace": "settings.convert.output.replace",
+        "newTab": "settings.convert.output.newTab"
+      }
+    },
+    "convert.base64Padding": {
+      "type": "boolean",
+      "default": true,
+      "scope": "application",
+      "section": "editor",
+      "title": "settings.convert.base64Padding.title",
+      "description": "settings.convert.base64Padding"
+    },
+    "convert.base64Strict": {
+      "type": "boolean",
+      "default": false,
+      "scope": "application",
+      "section": "editor",
+      "title": "settings.convert.base64Strict.title",
+      "description": "settings.convert.base64Strict"
     }
   }
 }

@@ -140,7 +140,7 @@ pub fn commands() -> Vec<Command> {
                 arg("text", s()),
                 arg("encoding", s()),
                 arg("bom", ty::<bool>()),
-                arg("eol", ty::<encoding::Eol>()),
+                arg("eol", ty::<Option<encoding::Eol>>()),
             ],
             ty::<semola_files::WriteResult>(),
         ),

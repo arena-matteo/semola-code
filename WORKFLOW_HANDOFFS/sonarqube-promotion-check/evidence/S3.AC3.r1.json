@@ -1,0 +1,20 @@
+{
+  "schema": 1,
+  "task_id": "sonarqube-promotion-check",
+  "plan_path": "WORKFLOW_HANDOFFS/sonarqube-promotion-check/plan.r1.approved.json",
+  "plan_sha256": "8e918caf59fee8db697e41833e7bf6ecdfbd31165a2e9adefe1368e58d677d74",
+  "step_id": "S3",
+  "criterion_ref": "AC3",
+  "command": "git fetch -q origin && { .venv/bin/python scripts/ci/check_sonarqube.py \"$(git rev-parse origin/env/dev)\"; test $? -le 1; } && test -s WORKFLOW_HANDOFFS/sonarqube-promotion-check/evidence/S3.findings.txt && test -s WORKFLOW_HANDOFFS/sonarqube-promotion-check/evidence/S3.owner-check.txt",
+  "cwd": ".",
+  "started_at": "2027-01-01T14:56:38Z",
+  "duration_seconds": 1.863,
+  "exit_code": 0,
+  "timed_out": false,
+  "output_tail": "git: error: couldn't create cache file '/var/folders/gg/cynrysk1335b1hpjmq0681qc0000gn/T/xcrun_db-6X9WpSiX' (errno=Operation not permitted)\ngit: error: couldn't create cache file '/var/folders/gg/cynrysk1335b1hpjmq0681qc0000gn/T/xcrun_db-cPh0HpW9' (errno=Operation not permitted)\ngit: error: couldn't create cache file '/var/folders/gg/cynrysk1335b1hpjmq0681qc0000gn/T/xcrun_db-EsoFw8vs' (errno=Operation not permitted)\ngit: error: couldn't create cache file '/var/folders/gg/cynrysk1335b1hpjmq0681qc0000gn/T/xcrun_db-wR62wPvd' (errno=Operation not permitted)\nenv/dev at 5f700e4df9c7b48dd9e66c869713060625370415: quality gate OK, 51 open, 9 without a reason.\n  .github/workflows/ci.yml:97 vulnerability githubactions:S6505 AaKi_EuF-fpHnCRk7ffa: Omitting \"--ignore-scripts\" allows lifecycle scripts to run during package installation.\n  .github/workflows/ci.yml:186 vulnerability githubactions:S8541 AaKi_EuF-fpHnCRk7ffb: Omitting \"--only-binary :all:\" can lead to the execution of setup scripts. Make sure it is safe here.\n  .github/workflows/ci.yml:211 vulnerability githubactions:S6505 AaKi_EuF-fpHnCRk7ffc: Omitting \"--ignore-scripts\" allows lifecycle scripts to run during package installation.\n  .github/workflows/ci.yml:260 vulnerability githubactions:S8541 AaKi_EuF-fpHnCRk7ffd: Omitting \"--only-binary :all:\" can lead to the execution of setup scripts. Make sure it is safe here.\n  .github/workflows/release.yml:61 vulnerability githubactions:S8541 AaKi_EuD-fpHnCRk7ffY: Omitting \"--only-binary :all:\" can lead to the execution of setup scripts. Make sure it is safe here.\n  .github/workflows/release.yml:94 vulnerability githubactions:S6505 AaKi_EuD-fpHnCRk7ffZ: Omitting \"--ignore-scripts\" allows lifecycle scripts to run during package installation.\n  src/lib/languages/detect.ts:134 vulnerability typescript:S5852 AaKi_Esg-fpHnCRk7fe-: Fix this regular expression that is vulnerable to exponential backtracking, as it can lead to denial of service.\n  src/lib/languages/learning.ts:271 bug typescript:S6959 AaKi_Esj-fpHnCRk7fe_: Add an initial value to this \"reduce()\" call.\n  src/lib/terminal/highlight.ts:68 bug typescript:S5850 AaKi_EsT-fpHnCRk7fe6: Group parts of the regex together to make the intended operator precedence explicit.\n",
+  "output_sha256": "97fd724b0cd261d988670876540d619dcd29799a5c0540a2c7ff4383ad07b500",
+  "match": {
+    "exit_code": 0
+  },
+  "match_result": true
+}

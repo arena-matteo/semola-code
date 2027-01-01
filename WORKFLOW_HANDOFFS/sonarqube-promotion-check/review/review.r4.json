@@ -1,0 +1,52 @@
+{
+  "record_version": "1.1",
+  "task_id": "sonarqube-promotion-check",
+  "round": 4,
+  "created_at": "2027-01-01T15:25:22Z",
+  "plan": {
+    "path": "WORKFLOW_HANDOFFS/sonarqube-promotion-check/plan.r1.approved.json",
+    "from_revision": 1
+  },
+  "reviewer": {
+    "kind": "tool",
+    "name": "/code-review high with the round files as explicit targets (Claude Code skill, forked context apart from the session that wrote the work)"
+  },
+  "compared": "The files listed, given to the reviewer as explicit targets, and their difference from env/dev, against THINK.r1.md; the new approach for F3 first. F3 is not closed: an analysis that waited long in the queue was not seen as recent.",
+  "limits": [
+    "The order in which SonarQube Cloud lists an analysis and its findings could not be seen from outside: the call that says it asks for an account."
+  ],
+  "files": [
+    {
+      "path": ".github/workflows/ci.yml",
+      "sha256": "0e30c1a8f9a7043fa6f378195556c172700de6540edb32eea1930149edae7f38"
+    },
+    {
+      "path": "scripts/ci/check_sonarqube.py",
+      "sha256": "374ef901c28d2a61077a80f0b21f56ad659e2ea54dfc6352e49ff3f368c83436"
+    },
+    {
+      "path": "scripts/ci/test_check_sonarqube.py",
+      "sha256": "29166b370880317a820ccfbf64d8af28ee967e04fa84328686cd992b0d881b85"
+    }
+  ],
+  "excluded": [],
+  "findings": [
+    {
+      "id": "F3",
+      "severity": "important",
+      "origin": "pre-existing",
+      "status": "open",
+      "path": "scripts/ci/check_sonarqube.py",
+      "summary": "The findings are read as soon as the analysis is listed, and SonarQube may still give those of the analysis before: the check could pass with a new finding open."
+    },
+    {
+      "id": "F4",
+      "severity": "minor",
+      "origin": "pre-existing",
+      "status": "open",
+      "path": "CONTRIBUTING.md",
+      "summary": "The job prints the place of open findings in a public log, while rule 7 wants security problems described only in general terms; SonarQube already shows the same to everyone."
+    }
+  ],
+  "acceptance": null
+}

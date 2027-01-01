@@ -150,6 +150,9 @@
   import { findCommands, type FindOption } from "../lib/editor/find-commands";
   import { suggestCommands } from "../lib/editor/completion";
   import { selectionCommands } from "./commands/selection";
+  import { convertCommands, createConvertActions } from "./commands/convert";
+  import { editorMenuItems } from "./commands/editor-menu";
+  import ContextMenu from "../lib/ui/ContextMenu.svelte";
   import { createExplorerActions, explorerAndWorkspaceCommands } from "./commands/explorer";
 
   interface Props {
@@ -477,6 +480,13 @@
   const logs = createLogActions(ctx);
   const encoding = createEncodingActions(ctx);
   const indent = createIndentationActions(ctx);
+  const conversions = createConvertActions(ctx, { ask: askInApp });
+  /** The menu of the editor's text, when it is open. */
+  let editorMenu = $state<{ x: number; y: number; tab: unknown } | null>(null);
+  // Its entries are those of one document: a shortcut that shows another tab closes it.
+  $effect(() => {
+    if (editorMenu && editorMenu.tab !== docs.active) editorMenu = null;
+  });
 
   // Language switch shared by the status-bar item and the command.
   let localeError = $state<string | null>(null);
@@ -597,6 +607,8 @@
     buttons: QuestionButton[],
     cancelId: string,
   ): Promise<string> {
+    // One question at a time: the open one is cancelled, and gives the focus back first.
+    question?.onanswer(question.cancelId);
     const focus = document.activeElement instanceof HTMLElement ? document.activeElement : null;
     return new Promise((resolve) => {
       question = {
@@ -1279,6 +1291,7 @@
       selectionCommands(ctx, { open: openGoto, isOpen: () => gotoOpen }),
       indentationCommands(ctx, indent),
       suggestCommands(ctx),
+      convertCommands(conversions),
       findCommands(ctx, {
         isOpen: () => findOpen,
         canReplace: () => findOpen && findOptions.search !== "" && !findReadOnly(),
@@ -1306,6 +1319,8 @@
     // Bound keys never reach the webview's own handling (e.g. Ctrl+S, Ctrl+O), even when the
     // command cannot run right now.
     event.preventDefault();
+    // A question is answered, and the menu closed, first: a command acts on what is under them.
+    if (question || editorMenu) return;
     const target = event.target instanceof Element ? event.target : null;
     if (isOffInTerminal(command, mac) && target?.closest(".terminal, .terminal-tabs")) return;
     void commands.run(command, "keyboard");
@@ -1502,6 +1517,8 @@
           editor = api;
           outlineModel.changed();
         }}
+        onmenu={(x, y) => (editorMenu = { x, y, tab: docs.active })}
+        {mac}
         onactivate={activate}
         onclose={(key) => void closeTab(key)}
         onpin={(id) => documents.pin(id)}
@@ -1683,14 +1700,28 @@
   {#if install}
     <ZenityPrompt actions={install.actions} onclose={install.onclose} />
   {/if}
-  {#if question}
-    <QuestionDialog
-      title={question.title}
-      message={question.message}
-      buttons={question.buttons}
-      cancelId={question.cancelId}
-      onanswer={question.onanswer}
+  {#if editorMenu}
+    <ContextMenu
+      label={t("editor.menu")}
+      items={editorMenuItems(ctx, commands, mac)}
+      x={editorMenu.x}
+      y={editorMenu.y}
+      onclose={() => {
+        editorMenu = null;
+        editor?.focus();
+      }}
     />
+  {/if}
+  {#if question}
+    {#key question}
+      <QuestionDialog
+        title={question.title}
+        message={question.message}
+        buttons={question.buttons}
+        cancelId={question.cancelId}
+        onanswer={question.onanswer}
+      />
+    {/key}
   {/if}
   {#if pick}
     <!-- A new pick (the encoding after the action) starts with an empty box. -->

@@ -1,0 +1,20 @@
+{
+  "schema": 1,
+  "task_id": "m1-language-registry",
+  "plan_path": "WORKFLOW_HANDOFFS/m1-language-registry/plan.r6.approved.json",
+  "plan_sha256": "9e24df65a0bbc92f20348bf27edbe47a3316ea73fa98caafc9754af8aaa1bcc7",
+  "step_id": "W4-REVIEW",
+  "criterion_ref": "CR3",
+  "command": ".venv/bin/python skills/independent-review/check_review.py check m1-language-registry",
+  "cwd": ".",
+  "started_at": "2027-01-01T15:46:01Z",
+  "duration_seconds": 0.683,
+  "exit_code": 0,
+  "timed_out": false,
+  "output_tail": "REVIEW: PASS\n  NOTE: limit of round 1: The app was not run by the reviewer.\n  NOTE: limit of round 1: release.yml runs only on a pull request into main or on a tag: it is seen working at the promotion.\n  NOTE: only the work since plan revision 5 was required\n",
+  "output_sha256": "8930cbde66333e8629e503a654545cd66197000af0b1e7b2e138370525de3693",
+  "match": {
+    "exit_code": 0
+  },
+  "match_result": true
+}

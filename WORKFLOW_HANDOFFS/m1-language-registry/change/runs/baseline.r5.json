@@ -1,0 +1,1765 @@
+{
+  "phase": "baseline",
+  "suite_id": "slow-lines",
+  "command": "bash WORKFLOW_HANDOFFS/m1-language-registry/change/checks/run_suite.r5.sh",
+  "executed_at": "2027-01-01T15:19:00Z",
+  "workspace_ref": "979509b15501c94f301cc5300f4a6b5ab79eafe1",
+  "tests": [
+    {
+      "id": "src/app/commands-workbench.test.ts > workbench commands > registers every catalog command, and removes them on unmount",
+      "status": "PASS"
+    },
+    {
+      "id": "src/app/commands-workbench.test.ts > workbench commands > runs the layout commands from the keymap and logs them",
+      "status": "PASS"
+    },
+    {
+      "id": "src/app/commands-workbench.test.ts > workbench commands > Show Explorer and Show Search show their view and never hide the side bar",
+      "status": "PASS"
+    },
+    {
+      "id": "src/app/commands-workbench.test.ts > workbench commands > bound keys are always taken from the webview, even when the command cannot run",
+      "status": "PASS"
+    },
+    {
+      "id": "src/app/commands-workbench.test.ts > workbench commands > opens a file, the settings and settings.json through commands",
+      "status": "PASS"
+    },
+    {
+      "id": "src/app/commands-workbench.test.ts > workbench commands > Open Settings (JSON) needs the data directory",
+      "status": "PASS"
+    },
+    {
+      "id": "src/app/commands-workbench.test.ts > workbench commands > the language command and the status-bar item share the error message",
+      "status": "PASS"
+    },
+    {
+      "id": "src/app/commands-workbench.test.ts > workbench commands > tooltips show the keymap's labels, per OS",
+      "status": "PASS"
+    },
+    {
+      "id": "src/app/commands/language-mode.test.ts > Change Language Mode\u2026 > lists Auto Detect, then every language by name with its extensions",
+      "status": "PASS"
+    },
+    {
+      "id": "src/app/commands/language-mode.test.ts > Change Language Mode\u2026 > Only now: the document only, no settings, nothing learned",
+      "status": "PASS"
+    },
+    {
+      "id": "src/app/commands/language-mode.test.ts > Change Language Mode\u2026 > Always for this file: the user settings without a workspace file, and a correction",
+      "status": "PASS"
+    },
+    {
+      "id": "src/app/commands/language-mode.test.ts > Change Language Mode\u2026 > All .txt files: the workspace file when one is open",
+      "status": "PASS"
+    },
+    {
+      "id": "src/app/commands/language-mode.test.ts > Change Language Mode\u2026 > a remembered choice equal to detection teaches nothing",
+      "status": "PASS"
+    },
+    {
+      "id": "src/app/commands/language-mode.test.ts > Change Language Mode\u2026 > Auto Detect drops the session choice and the file's entry; says when a pattern stays",
+      "status": "PASS"
+    },
+    {
+      "id": "src/app/commands/language-mode.test.ts > Change Language Mode\u2026 > cancelling either pick changes nothing",
+      "status": "PASS"
+    },
+    {
+      "id": "src/app/commands/language-mode.test.ts > Change Language Mode\u2026 > says when the settings cannot be saved",
+      "status": "PASS"
+    },
+    {
+      "id": "src/app/commands/languages.test.ts > Clear Language Detection Corrections\u2026 > says there is nothing to clear",
+      "status": "PASS"
+    },
+    {
+      "id": "src/app/commands/languages.test.ts > Clear Language Detection Corrections\u2026 > lists the languages with their counts and All languages, then confirms",
+      "status": "PASS"
+    },
+    {
+      "id": "src/app/commands/languages.test.ts > Clear Language Detection Corrections\u2026 > clears all languages",
+      "status": "PASS"
+    },
+    {
+      "id": "src/app/commands/languages.test.ts > Clear Language Detection Corrections\u2026 > keeps everything when cancelled at either question",
+      "status": "PASS"
+    },
+    {
+      "id": "src/app/commands/languages.test.ts > Clear Language Detection Corrections\u2026 > is a command, not runnable while a pick is open",
+      "status": "PASS"
+    },
+    {
+      "id": "src/app/commands/theme.test.ts > Color Theme\u2026 > lists the families, translated, the current one active; the user's marked",
+      "status": "PASS"
+    },
+    {
+      "id": "src/app/commands/theme.test.ts > Color Theme\u2026 > previews while moving, saves ui.theme on Enter",
+      "status": "PASS"
+    },
+    {
+      "id": "src/app/commands/theme.test.ts > Color Theme\u2026 > Esc restores the theme and saves nothing",
+      "status": "PASS"
+    },
+    {
+      "id": "src/app/commands/theme.test.ts > Color Theme\u2026 > says when the setting cannot be saved, keeping the theme for now",
+      "status": "PASS"
+    },
+    {
+      "id": "src/app/commands/theme.test.ts > Color Theme\u2026 > is a command, not runnable while a pick is open",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/languages/associations.test.ts > files.associations > prefers the file's own entry over its extension",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/languages/associations.test.ts > files.associations > takes the longest matching pattern and skips unknown languages",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/languages/associations.test.ts > files.associations > does not match a bare pattern name, other extensions or an untitled document",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/languages/associations.test.ts > files.associations > reads only string entries of an object",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/languages/associations.test.ts > files.associations > gives the pattern of a file's extension",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/languages/associations.test.ts > files.associations > holds the current value",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/languages/detect.test.ts > detectLanguage > has at least 150 cases",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/languages/detect.test.ts > detectLanguage > main.c \"\" -> c by extension",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/languages/detect.test.ts > detectLanguage > main.cpp \"\" -> cpp by extension",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/languages/detect.test.ts > detectLanguage > a.cc \"\" -> cpp by extension",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/languages/detect.test.ts > detectLanguage > a.hpp \"\" -> cpp by extension",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/languages/detect.test.ts > detectLanguage > Program.CS \"using System;\" -> csharp by heuristics",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/languages/detect.test.ts > detectLanguage > app.ts \"export const a = 1;\" -> typescript by heuristics",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/languages/detect.test.ts > detectLanguage > view.tsx \"\" -> tsx by heuristics",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/languages/detect.test.ts > detectLanguage > index.js \"\" -> javascript by extension",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/languages/detect.test.ts > detectLanguage > index.mjs \"\" -> javascript by extension",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/languages/detect.test.ts > detectLanguage > index.cjs \"\" -> javascript by extension",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/languages/detect.test.ts > detectLanguage > App.jsx \"\" -> javascript by extension",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/languages/detect.test.ts > detectLanguage > main.py \"\" -> python by extension",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/languages/detect.test.ts > detectLanguage > main.pyw \"\" -> python by extension",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/languages/detect.test.ts > detectLanguage > lib.rs \"fn main() {}\" -> rust by heuristics",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/languages/detect.test.ts > detectLanguage > main.go \"\" -> go by extension",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/languages/detect.test.ts > detectLanguage > Main.java \"\" -> java by extension",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/languages/detect.test.ts > detectLanguage > Main.kt \"\" -> kotlin by extension",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/languages/detect.test.ts > detectLanguage > build.gradle \"\" -> gradle by extension",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/languages/detect.test.ts > detectLanguage > a.swift \"\" -> swift by extension",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/languages/detect.test.ts > detectLanguage > a.rb \"\" -> ruby by extension",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/languages/detect.test.ts > detectLanguage > a.php \"<?php echo 1;\" -> php by heuristics",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/languages/detect.test.ts > detectLanguage > a.lua \"\" -> lua by extension",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/languages/detect.test.ts > detectLanguage > a.dart \"\" -> dart by extension",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/languages/detect.test.ts > detectLanguage > a.scala \"\" -> scala by extension",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/languages/detect.test.ts > detectLanguage > a.ex \"defmodule A do end\" -> elixir by heuristics",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/languages/detect.test.ts > detectLanguage > a.exs \"\" -> elixir by extension",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/languages/detect.test.ts > detectLanguage > a.erl \"\" -> erlang by extension",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/languages/detect.test.ts > detectLanguage > a.hs \"\" -> haskell by extension",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/languages/detect.test.ts > detectLanguage > a.ml \"let x = 1\" -> ocaml by fallback",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/languages/detect.test.ts > detectLanguage > a.clj \"\" -> clojure by extension",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/languages/detect.test.ts > detectLanguage > a.sh \"\" -> shell by extension",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/languages/detect.test.ts > detectLanguage > a.bash \"\" -> shell by extension",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/languages/detect.test.ts > detectLanguage > a.zsh \"\" -> shell by extension",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/languages/detect.test.ts > detectLanguage > a.fish \"\" -> fish by extension",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/languages/detect.test.ts > detectLanguage > a.ps1 \"\" -> powershell by extension",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/languages/detect.test.ts > detectLanguage > a.bat \"\" -> batchfile by extension",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/languages/detect.test.ts > detectLanguage > a.css \"\" -> css by extension",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/languages/detect.test.ts > detectLanguage > a.scss \"\" -> scss by extension",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/languages/detect.test.ts > detectLanguage > a.less \"\" -> less by extension",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/languages/detect.test.ts > detectLanguage > a.html \"\" -> html by heuristics",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/languages/detect.test.ts > detectLanguage > a.HTM \"\" -> html by extension",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/languages/detect.test.ts > detectLanguage > a.vue \"\" -> vue by extension",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/languages/detect.test.ts > detectLanguage > a.svelte \"\" -> svelte by extension",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/languages/detect.test.ts > detectLanguage > a.json \"{}\" -> json by heuristics",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/languages/detect.test.ts > detectLanguage > a.jsonc \"\" -> json-with-comments by extension",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/languages/detect.test.ts > detectLanguage > a.yaml \"a: 1\" -> yaml by heuristics",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/languages/detect.test.ts > detectLanguage > a.yml \"a: 1\" -> yaml by heuristics",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/languages/detect.test.ts > detectLanguage > a.toml \"\" -> toml by extension",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/languages/detect.test.ts > detectLanguage > a.ini \"\" -> ini by extension",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/languages/detect.test.ts > detectLanguage > a.xml \"<a/>\" -> xml by extension",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/languages/detect.test.ts > detectLanguage > a.svg \"\" -> svg by extension",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/languages/detect.test.ts > detectLanguage > a.md \"# Title\" -> markdown by heuristics",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/languages/detect.test.ts > detectLanguage > a.markdown \"\" -> markdown by extension",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/languages/detect.test.ts > detectLanguage > a.rst \"\" -> restructuredtext by extension",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/languages/detect.test.ts > detectLanguage > a.tex \"\" -> tex by extension",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/languages/detect.test.ts > detectLanguage > a.txt \"\" -> text by heuristics",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/languages/detect.test.ts > detectLanguage > a.csv \"\" -> csv by extension",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/languages/detect.test.ts > detectLanguage > a.sql \"SELECT 1;\" -> sql by heuristics",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/languages/detect.test.ts > detectLanguage > a.graphql \"\" -> graphql by extension",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/languages/detect.test.ts > detectLanguage > a.proto \"\" -> protocol-buffer by extension",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/languages/detect.test.ts > detectLanguage > a.dockerfile \"\" -> dockerfile by extension",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/languages/detect.test.ts > detectLanguage > a.tf \"\" -> hcl by extension",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/languages/detect.test.ts > detectLanguage > a.zig \"\" -> zig by extension",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/languages/detect.test.ts > detectLanguage > a.nim \"\" -> nim by extension",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/languages/detect.test.ts > detectLanguage > a.jl \"\" -> julia by extension",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/languages/detect.test.ts > detectLanguage > a.cmake \"\" -> cmake by extension",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/languages/detect.test.ts > detectLanguage > a.diff \"\" -> diff by extension",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/languages/detect.test.ts > detectLanguage > Dockerfile \"\" -> dockerfile by filename",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/languages/detect.test.ts > detectLanguage > Containerfile \"\" -> dockerfile by filename",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/languages/detect.test.ts > detectLanguage > Makefile \"\" -> makefile by filename",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/languages/detect.test.ts > detectLanguage > makefile \"\" -> makefile by filename",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/languages/detect.test.ts > detectLanguage > GNUmakefile \"\" -> makefile by filename",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/languages/detect.test.ts > detectLanguage > CMakeLists.txt \"\" -> cmake by filename",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/languages/detect.test.ts > detectLanguage > Gemfile \"\" -> ruby by filename",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/languages/detect.test.ts > detectLanguage > Rakefile \"\" -> ruby by filename",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/languages/detect.test.ts > detectLanguage > Jenkinsfile \"\" -> groovy by filename",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/languages/detect.test.ts > detectLanguage > .bashrc \"\" -> shell by filename",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/languages/detect.test.ts > detectLanguage > .zshrc \"\" -> shell by filename",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/languages/detect.test.ts > detectLanguage > .gitignore \"\" -> ignore-list by filename",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/languages/detect.test.ts > detectLanguage > .gitattributes \"\" -> git-attributes by filename",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/languages/detect.test.ts > detectLanguage > .editorconfig \"\" -> editorconfig by filename",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/languages/detect.test.ts > detectLanguage > tsconfig.json \"\" -> json-with-comments by filename",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/languages/detect.test.ts > detectLanguage > package.json \"{}\" -> json by heuristics",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/languages/detect.test.ts > detectLanguage > LICENSE \"\" -> text by filename",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/languages/detect.test.ts > detectLanguage > Cargo.lock \"\" -> toml by filename",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/languages/detect.test.ts > detectLanguage > go.mod \"\" -> go-module by filename",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/languages/detect.test.ts > detectLanguage > dir/sub/Dockerfile \"\" -> dockerfile by filename",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/languages/detect.test.ts > detectLanguage > C:\\work\\Makefile \"\" -> makefile by filename",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/languages/detect.test.ts > detectLanguage > DOCKERFILE \"\" -> dockerfile by filename",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/languages/detect.test.ts > detectLanguage > /home/u/src/main.rs \"\" -> rust by fallback",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/languages/detect.test.ts > detectLanguage > C:\\Users\\u\\app\\main.py \"\" -> python by extension",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/languages/detect.test.ts > detectLanguage > src/types.d.ts \"\" -> typescript by heuristics",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/languages/detect.test.ts > detectLanguage > a.tar.gz \"\" -> text by plain",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/languages/detect.test.ts > detectLanguage > archive.min.js \"\" -> javascript by extension",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/languages/detect.test.ts > detectLanguage > no-extension \"\" -> text by plain",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/languages/detect.test.ts > detectLanguage > trailing. \"\" -> text by plain",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/languages/detect.test.ts > detectLanguage >  \"\" -> text by plain",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/languages/detect.test.ts > detectLanguage > null \"\" -> text by plain",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/languages/detect.test.ts > detectLanguage > script \"#!/bin/sh\\necho hi\" -> shell by shebang",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/languages/detect.test.ts > detectLanguage > script \"#!/bin/bash\\n\" -> shell by shebang",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/languages/detect.test.ts > detectLanguage > script \"#!/usr/bin/env bash\\n\" -> shell by shebang",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/languages/detect.test.ts > detectLanguage > script \"#!/usr/bin/env python3\\n\" -> python by shebang",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/languages/detect.test.ts > detectLanguage > script \"#!/usr/bin/python3.11\\n\" -> python by shebang",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/languages/detect.test.ts > detectLanguage > script \"#!/usr/bin/env python2.7\\n\" -> python by shebang",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/languages/detect.test.ts > detectLanguage > script \"#!/usr/bin/env -S deno run\\n\" -> javascript by fallback",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/languages/detect.test.ts > detectLanguage > script \"#!/usr/bin/env node\\n\" -> javascript by fallback",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/languages/detect.test.ts > detectLanguage > script \"#!/usr/bin/env ruby\\n\" -> ruby by shebang",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/languages/detect.test.ts > detectLanguage > script \"#!/usr/bin/perl -w\\n\" -> perl by fallback",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/languages/detect.test.ts > detectLanguage > script \"#!/usr/bin/env PATH=/x:/y lua\\n\" -> lua by fallback",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/languages/detect.test.ts > detectLanguage > script \"#!/usr/bin/env -i FOO=1 php\\n\" -> php by shebang",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/languages/detect.test.ts > detectLanguage > script \"#! /usr/bin/env zsh\\n\" -> shell by shebang",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/languages/detect.test.ts > detectLanguage > script \"#!/usr/bin/env fish\\n\" -> fish by shebang",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/languages/detect.test.ts > detectLanguage > script \"#!/usr/bin/env Rscript\\n\" -> r by shebang",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/languages/detect.test.ts > detectLanguage > script \"#!/usr/bin/env awk -f\\n\" -> awk by shebang",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/languages/detect.test.ts > detectLanguage > script \"#!/usr/bin/tclsh\\n\" -> tcl by shebang",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/languages/detect.test.ts > detectLanguage > script \"#!/bin/sh\\nexec scala \\\"$0\\\" \\\"$@\\\"\\n!#\\n\" -> scala by shebang",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/languages/detect.test.ts > detectLanguage > script \"#!/usr/bin/env\\n\" -> text by plain",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/languages/detect.test.ts > detectLanguage > script \"#!/usr/bin/env unknown-tool\\n\" -> text by plain",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/languages/detect.test.ts > detectLanguage > script \"#!/usr/bin/osascript -l JavaScript\\n\" -> text by plain",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/languages/detect.test.ts > detectLanguage > script \"#!/usr/bin/osascript\\n\" -> applescript by shebang",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/languages/detect.test.ts > detectLanguage > x.sh \"#!/usr/bin/env python\\n\" -> shell by extension",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/languages/detect.test.ts > detectLanguage > x.pl \"#!/usr/bin/perl\\nuse strict;\" -> perl by shebang",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/languages/detect.test.ts > detectLanguage > x.t \"#!/usr/bin/env raku\\n\" -> raku by shebang",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/languages/detect.test.ts > detectLanguage > x.ts \"#!/usr/bin/env node\\nconsole.log(1)\" -> typescript by shebang",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/languages/detect.test.ts > detectLanguage > x.cgi \"#!/usr/bin/perl\\n\" -> perl by shebang",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/languages/detect.test.ts > detectLanguage > x.cgi \"#!/usr/bin/env python\\n\" -> python by shebang",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/languages/detect.test.ts > detectLanguage > a.h \"#include <stdio.h>\\nint main(void);\" -> c by heuristics",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/languages/detect.test.ts > detectLanguage > a.h \"#include <vector>\\nstd::vector<int> v;\" -> cpp by heuristics",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/languages/detect.test.ts > detectLanguage > a.h \"class Foo {\\npublic:\\n  int x;\\n};\" -> cpp by heuristics",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/languages/detect.test.ts > detectLanguage > a.h \"template <typename T> T id(T t);\" -> cpp by heuristics",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/languages/detect.test.ts > detectLanguage > a.h \"namespace app { int x; }\" -> cpp by heuristics",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/languages/detect.test.ts > detectLanguage > a.h \"@interface Foo : NSObject\\n@end\" -> objective-c by heuristics",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/languages/detect.test.ts > detectLanguage > a.h \"#import \\\"Foo.h\\\"\\n\" -> objective-c by heuristics",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/languages/detect.test.ts > detectLanguage > A.H \"#include <string>\\n\" -> cpp by heuristics",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/languages/detect.test.ts > detectLanguage > a.m \"@implementation Foo\\n@end\" -> objective-c by heuristics",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/languages/detect.test.ts > detectLanguage > a.m \"function y = f(x)\\n  y = x;\\nend\" -> matlab by heuristics",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/languages/detect.test.ts > detectLanguage > a.m \":- module foo.\\n:- interface.\" -> mercury by heuristics",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/languages/detect.test.ts > detectLanguage > a.pl \"use strict;\\nmy $x = 1;\" -> perl by heuristics",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/languages/detect.test.ts > detectLanguage > a.pl \"foo(X) :- bar(X).\\n\" -> prolog by heuristics",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/languages/detect.test.ts > detectLanguage > a.pl \"use v6;\\nsay 'hi';\" -> raku by heuristics",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/languages/detect.test.ts > detectLanguage > a.ts \"<?xml version=\\\"1.0\\\"?>\\n<TS version=\\\"2.1\\\">\" -> xml by heuristics",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/languages/detect.test.ts > detectLanguage > a.ts \"const x: number = 1;\" -> typescript by heuristics",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/languages/detect.test.ts > detectLanguage > a.md \"# Title\\n\\ntext\" -> markdown by heuristics",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/languages/detect.test.ts > detectLanguage > a.md \"(define_insn \\\"x\\\"\\n\" -> gcc-machine-description by heuristics",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/languages/detect.test.ts > detectLanguage > a.sql \"CREATE OR REPLACE FUNCTION f() RETURNS void AS $$\\nBEGIN\\nEND;\\n$$ LANGUAGE plpgsql;\" -> plpgsql by heuristics",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/languages/detect.test.ts > detectLanguage > a.sql \"SELECT * FROM t;\" -> sql by heuristics",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/languages/detect.test.ts > detectLanguage > a.r \"x <- c(1, 2)\\nlibrary(stats)\" -> r by heuristics",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/languages/detect.test.ts > detectLanguage > a.rs \"fn main() { println!(\\\"hi\\\"); }\" -> rust by heuristics",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/languages/detect.test.ts > detectLanguage > a.rs \"#pragma version(1)\\n#pragma rs java_package_name(x)\" -> renderscript by heuristics",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/languages/detect.test.ts > detectLanguage > a.fs \"open System\\nlet x = 1\" -> fsharp by heuristics",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/languages/detect.test.ts > detectLanguage > a.fs \"#version 330\\nvoid main() {}\" -> glsl by heuristics",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/languages/detect.test.ts > detectLanguage > a.cs \"using System;\\nnamespace A {}\" -> csharp by heuristics",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/languages/detect.test.ts > detectLanguage > a.php \"<?hh\\n\" -> hack by heuristics",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/languages/detect.test.ts > detectLanguage > a.php \"<?php\\necho 1;\" -> php by heuristics",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/languages/detect.test.ts > detectLanguage > a.json \"{\\\"swagger\\\": \\\"2.0\\\", \\\"info\\\": {}}\" -> oasv2-json by heuristics",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/languages/detect.test.ts > detectLanguage > a.json \"{\\\"openapi\\\": \\\"3.0.0\\\"}\" -> oasv3-json by heuristics",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/languages/detect.test.ts > detectLanguage > a.yml \"openapi: 3.0.0\\ninfo: {}\" -> oasv3-yaml by heuristics",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/languages/detect.test.ts > detectLanguage > a.v \"module top(input a);\\nendmodule\" -> verilog by heuristics",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/languages/detect.test.ts > detectLanguage > a.v \"Theorem t : True.\\nProof. trivial. Qed.\" -> rocq-prover by heuristics",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/languages/detect.test.ts > detectLanguage > a.sc \"import scala.io.Source\\nobject A\" -> scala by heuristics",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/languages/detect.test.ts > detectLanguage > a.l \"(defun f (x) x)\" -> common-lisp by heuristics",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/languages/detect.test.ts > detectLanguage > a.l \"<COMMENT>\\\"*/\\\" BEGIN(INITIAL);\\n\" -> lex by heuristics",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/languages/detect.test.ts > detectLanguage > a.d \"import std.stdio;\\nvoid main() {}\" -> d by heuristics",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/languages/detect.test.ts > detectLanguage > a.d \"foo.o: foo.c foo.h\\n\" -> makefile by heuristics",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/languages/detect.test.ts > detectLanguage > a.cls \"\\\\NeedsTeXFormat{LaTeX2e}\\n\\\\ProvidesClass{x}\" -> tex by heuristics",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/languages/detect.test.ts > detectLanguage > a.inc \"<?php\\n$x = 1;\" -> php by heuristics",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/languages/detect.test.ts > detectLanguage > a.st \"Object subclass: #Foo\\n\" -> smalltalk by heuristics",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/languages/detect.test.ts > detectLanguage > a.asc \"-----BEGIN PGP PUBLIC KEY BLOCK-----\\n\" -> public-key by heuristics",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/languages/detect.test.ts > detectLanguage > a.asc \"= Title\\n\\n== Section\\n\" -> asciidoc by heuristics",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/languages/detect.test.ts > detectLanguage > a.h \"\" -> c by heuristics",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/languages/detect.test.ts > detectLanguage > a.pl \"\" -> perl by fallback",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/languages/detect.test.ts > detectLanguage > a.m \"\" -> objective-c by fallback",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/languages/detect.test.ts > detectLanguage > a.inc \"\" -> cpp by fallback",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/languages/detect.test.ts > detectLanguage > a.v \"\" -> rocq-prover by fallback",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/languages/detect.test.ts > detectLanguage > hosts \"127.0.0.1 localhost\" -> hosts-file by fallback",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/languages/detect.test.ts > detectLanguage > .eslintrc \"{}\" -> json-with-comments by heuristics",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/languages/detect.test.ts > detectLanguage > null \"{\\\"a\\\": 1}\" -> json by sniff",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/languages/detect.test.ts > detectLanguage > null \"[1, 2, 3]\\n\" -> json by sniff",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/languages/detect.test.ts > detectLanguage > null \"\ufeff{}\" -> json by sniff",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/languages/detect.test.ts > detectLanguage > null \"{not json\" -> text by plain",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/languages/detect.test.ts > detectLanguage > null \"<?xml version=\\\"1.0\\\"?>\\n<a/>\" -> xml by sniff",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/languages/detect.test.ts > detectLanguage > null \"<!DOCTYPE html>\\n<html></html>\" -> html by sniff",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/languages/detect.test.ts > detectLanguage > null \"<html lang=\\\"en\\\">\" -> html by sniff",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/languages/detect.test.ts > detectLanguage > null \"---\\na: 1\\n\" -> yaml by sniff",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/languages/detect.test.ts > detectLanguage > null \"%YAML 1.2\\n---\\n\" -> yaml by sniff",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/languages/detect.test.ts > detectLanguage > untitled \"  {\\\"a\\\": [1]}  \" -> json by sniff",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/languages/detect.test.ts > detectLanguage > notes \"hello world\" -> text by plain",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/languages/detect.test.ts > detectLanguage > notes \"\" -> text by plain",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/languages/detect.test.ts > detectLanguage > override a.h \"#include <stdio.h>\" cpp -> cpp by override",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/languages/detect.test.ts > detectLanguage > override a.py \"\" rust -> rust by override",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/languages/detect.test.ts > detectLanguage > override null \"\" markdown -> markdown by override",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/languages/detect.test.ts > detectLanguage > override a.py \"\" no-such-language -> python by extension",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/languages/detect.test.ts > detectLanguage > override a.py \"\" null -> python by extension",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/languages/detect.test.ts > detectLanguage > lists the candidates the name allowed",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/languages/detect.test.ts > detectLanguage > reads only the first 50 KB for heuristics",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/languages/detect.test.ts > helpers > extensionsOf: longest first, lowercased, a leading dot is a name",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/languages/detect.test.ts > helpers > interpreterOf follows Linguist's shebang reading",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/languages/detect.test.ts > helpers > sniff needs the whole JSON to parse",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/languages/detect.test.ts > registry > comes from Linguist v9.8.2 with every language once",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/languages/detect.test.ts > registry > has a valid shape for every language",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/languages/detect.test.ts > registry > refers only to known languages and named patterns in its heuristics",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/languages/detect.test.ts > registry > compiles every translated pattern (450 Linguist patterns, none dropped)",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/languages/learning.test.ts > learningKey > src/a.h -> ",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/languages/learning.test.ts > learningKey > types.D.TS -> ",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/languages/learning.test.ts > learningKey > Makefile -> ",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/languages/learning.test.ts > learningKey > null -> #!/usr/bin/env python3 ",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/languages/learning.test.ts > learningKey >  -> hello",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/languages/learning.test.ts > words and distance > wordsOf keeps words of 2 to 64 characters, letters and digits, in order",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/languages/learning.test.ts > words and distance > editDistance counts swaps as one edit and stops above the limit",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/languages/learning.test.ts > parseMemory > drops a memory of another version or shape",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/languages/learning.test.ts > parseMemory > keeps valid entries and skips broken ones",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/languages/learning.test.ts > createLearning > records a correction: the choice for the key, the words and the next words",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/languages/learning.test.ts > createLearning > ignores a correction to the same or an unknown language",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/languages/learning.test.ts > createLearning > bounds the words per file, per word and per language",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/languages/learning.test.ts > createLearning > the learned step: the file's words decide among the user's choices for its kind",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/languages/learning.test.ts > createLearning > an unsure detection takes the user's usual choice for the kind of file",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/languages/learning.test.ts > createLearning > never replaces the user's override",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/languages/learning.test.ts > createLearning > off: nothing is used or recorded, the memory stays",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/languages/learning.test.ts > createLearning > suggest: words by prefix, those seen after the previous word first",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/languages/learning.test.ts > createLearning > nearest: known words at most 2 edits away, nearest first; none for a known word",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/languages/learning.test.ts > createLearning > counts and clears per language or all, and logs it",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/languages/learning.test.ts > createLearning > loads the saved memory once, and starts empty when it cannot be read",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/languages/learning.test.ts > createLearning > logs a failed write without throwing",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/outline/controller.test.ts > outline controller > builds only while shown, 300 ms after the last change",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/outline/controller.test.ts > outline controller > says why there is no outline: no editor, a large file, another language",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/outline/controller.test.ts > outline controller > waits for the language (no tree yet) and builds when the tree comes",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/outline/controller.test.ts > outline controller > follows the cursor at once and builds again for another document",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/outline/controller.test.ts > outline controller > text lines families build without a tree (TOML)",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/outline/controller.test.ts > jumpTo > selects the node with the cursor at its start and logs the kind",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/outline/controller.test.ts > outline commands > focus the outline, collapse it when shown, and toggle follow cursor",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/outline/model.test.ts > outline family > comes from the registry's mode, for every language of a family",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/outline/model.test.ts > JSON outline > shows keys with counts for objects and arrays, values for scalars, items by index",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/outline/model.test.ts > JSON outline > gives each node the range of its property or item",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/outline/model.test.ts > JSON outline > lists a top-level array's items and keeps the parts of broken text",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/outline/model.test.ts > JSON outline > makes repeated labels unique and stable ids",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/outline/model.test.ts > XML outline > shows elements with their id or name, namespaces as written, attributes first",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/outline/model.test.ts > XML outline > gives elements their whole range",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/outline/model.test.ts > HTML outline > labels elements tag#id.class without attribute nodes; script and style are leaves",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/outline/model.test.ts > HTML outline > works for Vue's template",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/outline/model.test.ts > YAML outline > shows mappings and sequences like JSON",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/outline/model.test.ts > YAML outline > gives one node per document when there are several",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/outline/model.test.ts > Markdown outline > nests headings by level, ATX and Setext",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/outline/model.test.ts > Markdown outline > covers each heading's section up to the next heading as high",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/outline/model.test.ts > TOML outline > shows tables, arrays of tables, dotted keys and keys, skipping multi-line values",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/outline/model.test.ts > TOML outline > widens a key over its multi-line value and a table over its keys",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/outline/model.test.ts > TOML outline > splits dotted names with quotes",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/outline/model.test.ts > INI and properties outline > shows sections with their keys and keys before any section",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/outline/model.test.ts > INI and properties outline > reads properties: =, : and space, continued lines, escapes and ! comments",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/outline/model.test.ts > outline helpers > stops at the node cap and says so",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/outline/model.test.ts > outline helpers > filters by label or detail, case ignored, keeping the parents",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/outline/model.test.ts > outline helpers > finds the path of nodes holding an offset",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/outline/model.test.ts > outline helpers > lists every id depth first",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/outline/model.test.ts > outline helpers > gives tree families nothing without a tree",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/outline/outline-view.svelte.test.ts > outline view > shows the top level expanded, with kind icons and details",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/outline/outline-view.svelte.test.ts > outline view > says why there is nothing to show",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/outline/outline-view.svelte.test.ts > outline view > jumps on click (focus stays) and on Enter (focus to the editor); the twisty only toggles",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/outline/outline-view.svelte.test.ts > outline view > filters by label or value, keeping parents; Escape clears",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/outline/outline-view.svelte.test.ts > outline view > follows the cursor: highlights the node and expands its parents; not when off",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/outline/outline-view.svelte.test.ts > outline view > collapses all, and starts again expanded for another document",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/outline/outline-view.svelte.test.ts > outline view > has a title with Collapse All and no collapse of its own",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/outline/outline-view.svelte.test.ts > outline view > says when the outline was cut",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/outline/rows.test.ts > outline rows > show children of expanded nodes only, or all when asked",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/outline/rows.test.ts > outline rows > open with the top level's expandable nodes expanded",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/outline/rows.test.ts > outline rows > move with the arrows, expand and collapse with Right and Left",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/outline/rows.test.ts > outline rows > jump with Enter (focus to the editor) and Space (focus stays)",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/outline/rows.test.ts > outline rows > find the next label starting with the typed text",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/terminal/color-text.test.ts > terminal.colorText > is on unless it is false",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/terminal/color-text.test.ts > terminal.colorText > changes every open terminal at once, and the next ones start with it",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/terminal/color-text.test.ts > terminal.colorText > a terminal opens all the same when the colors cannot start",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/terminal/commands.test.ts > terminal commands > Toggle Terminal shows and focuses it, or hides the panel when the terminal has the keyboard",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/terminal/commands.test.ts > terminal commands > Clear and Kill act on the view, and only once a terminal exists",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/terminal/commands.test.ts > terminal commands > Find shows the terminal and opens its find bar",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/terminal/highlight.test.ts > the typed command > ls",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/terminal/highlight.test.ts > the typed command > ls -la --color=auto src",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/terminal/highlight.test.ts > the typed command > git commit -m \"fix: 2 errors\" --no-verify && npm test",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/terminal/highlight.test.ts > the typed command > cat /etc/hosts | grep -n 127 > ~/out.txt; echo done",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/terminal/highlight.test.ts > the typed command > FOO=1 BAR=x make -j 8",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/terminal/highlight.test.ts > the typed command > ./run.sh src/main.rs",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/terminal/highlight.test.ts > the typed command > echo $HOME ${USER} $?",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/terminal/highlight.test.ts > the typed command > curl -s https://example.com/a?b=1 2>&1",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/terminal/highlight.test.ts > the typed command > ls # rm -rf / && x",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/terminal/highlight.test.ts > the typed command > echo a#b",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/terminal/highlight.test.ts > the typed command > git commit -m \"wip && ls",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/terminal/highlight.test.ts > the typed command > ",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/terminal/highlight.test.ts > the typed command >    ",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/terminal/highlight.test.ts > the output > src/lib/a.ts:42:7 - error TS2345: Argument of type \"string\" is not assignable",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/terminal/highlight.test.ts > the output > warning: unused variable at ./src/main.rs:10",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/terminal/highlight.test.ts > the output >  Tests  1183 passed (1183) in 12.5s",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/terminal/highlight.test.ts > the output > see https://example.com/report?id=7.",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/terminal/highlight.test.ts > the output > (https://example.com/a)",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/terminal/highlight.test.ts > the output > drwxr-xr-x. 2 semola 4096 Dec 16 14:29 docs",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/terminal/highlight.test.ts > the output > bash: foo: command not found",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/terminal/highlight.test.ts > the output > /usr/bin/env ~/x ../y/z.txt",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/terminal/highlight.test.ts > the output > it's fine, don't worry",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/terminal/highlight.test.ts > the output > v1.2.3 abc123 and 5/7 of 80%",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/terminal/highlight.test.ts > the output > errorless okay",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/terminal/highlight.test.ts > the output > plain words only",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/terminal/highlight.test.ts > the output > leaves very long lines alone, and is quick on lines made to be slow",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/terminal/highlight.test.ts > the output > gives parts in order that never overlap",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/terminal/keys.test.ts > terminal keys (owner: as VS Code) > copies with Ctrl+Shift+C on Linux and Windows, Cmd+C on macOS, only with a selection",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/terminal/keys.test.ts > terminal keys (owner: as VS Code) > pastes with Ctrl+Shift+V, Cmd+V on macOS",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/terminal/keys.test.ts > terminal keys (owner: as VS Code) > sends Ctrl+C, Ctrl+V, Ctrl+B and Ctrl+R to the shell",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/terminal/keys.test.ts > terminal keys (owner: as VS Code) > opens the terminal's find with Ctrl+F, Cmd+F on macOS",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/terminal/keys.test.ts > terminal keys (owner: as VS Code) > leaves the listed app commands to the app",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/terminal/keys.test.ts > terminal keys (owner: as VS Code) > gives every Cmd shortcut to the app on macOS",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/terminal/painter-defects.test.ts > where a command starts > is not what xterm answers by itself about the device",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/terminal/painter-defects.test.ts > where a command starts > is not what xterm answers by itself about the cursor's place",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/terminal/painter-defects.test.ts > where a command starts > is not what xterm answers by itself about a mode",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/terminal/painter-defects.test.ts > where a command starts > is not what xterm answers by itself about a setting",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/terminal/painter-defects.test.ts > where a command starts > is not the focus that xterm reports, nor the mouse",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/terminal/painter-defects.test.ts > where a command starts > is not the key that starts an ended shell again",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/terminal/painter-defects.test.ts > where a command starts > is after the prompt also when the typing began before it",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/terminal/painter-defects.test.ts > where a command starts > is right after \"\u65e5\u672c\" typed ahead",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/terminal/painter-defects.test.ts > where a command starts > is right after \"lss\" typed ahead",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/terminal/painter-defects.test.ts > where a command starts > is right after \"\\u001b[C\" typed ahead",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/terminal/painter-defects.test.ts > where a command starts > stays when Ctrl+D or Enter edit the line instead of ending it",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/terminal/painter-defects.test.ts > where a command starts > follows the prompt when Tab lists several answers",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/terminal/painter-defects.test.ts > where a command starts > follows the prompt when the terminal is cleared",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/terminal/painter-defects.test.ts > where a command starts > is forgotten on a reset",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/terminal/painter-defects.test.ts > where a command starts > is dropped when another text stands where the prompt was",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/terminal/painter-defects.test.ts > the colors of the program > win also when they come after the app's, and the app's come back",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/terminal/painter-defects.test.ts > the colors of the program > are also a background alone",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/terminal/painter-defects.test.ts > dimmed text > keeps the look that the program gave it",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/terminal/painter-defects.test.ts > the decorations > leave nothing in xterm when a wrapped command is painted at every key",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/terminal/painter-defects.test.ts > the decorations > leave nothing in xterm when the screen is erased",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/terminal/painter-defects.test.ts > the decorations > come back on the second row when the shell draws the same text again",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/terminal/painter-defects.test.ts > the decorations > stay right whatever the program and the user do",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/terminal/painter-defects.test.ts > the decorations > do not read a line as long as the scrollback",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/terminal/painter-defects.test.ts > the sixteen colors > do not take a nearly white color for a yellow",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/terminal/painter-defects.test.ts > the words > of a command: git commit -m \"fix issue # 4 now\" && npm test",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/terminal/painter-defects.test.ts > the words > of a command: ls # it's \"all\"",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/terminal/painter-defects.test.ts > the words > of a command: cat src/citt\u00e0/file.ts",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/terminal/painter-defects.test.ts > the words > of a command: echo it\\'s && ls -l # c",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/terminal/painter-defects.test.ts > the words > of a command: echo \\\"a \\\\\"b c\"",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/terminal/painter-defects.test.ts > the words > of a command: \\ls -l",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/terminal/painter-defects.test.ts > the words > of a command: dir \"C:\\my dir\\\" && type C:\\src\\a.ts .\\b\\c src\\d.ts",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/terminal/painter-defects.test.ts > the words > of a command: C:\\tools\\run.exe /x",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/terminal/painter-defects.test.ts > the words > of the output: /home/me/Universit\u00e0/a.txt",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/terminal/painter-defects.test.ts > the words > of the output: error in src/citt\u00e0/file.ts:3",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/terminal/painter-defects.test.ts > the words > of the output: ~/\u0414\u043e\u043a\u0443\u043c\u0435\u043d\u0442\u044b/\u00e0.md",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/terminal/painter-defects.test.ts > the words > of the output: C:\\src\\a.ts(3,5): error TS1: x",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/terminal/painter-defects.test.ts > the words > of the output:   --> src\\citt\u00e0\\main.rs:10:5",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/terminal/painter-defects.test.ts > the words > of the output: \\\\server\\dati\\a.txt",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/terminal/painter-defects.test.ts > the words > of the output: in \"C:\\my dir\\\" and \"b\"",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/terminal/painter-defects.test.ts > the words > of the output: one\\ntwo and \\d+",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/terminal/painter.test.ts > the painter > colors the output, and the typed command from where the typing started",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/terminal/painter.test.ts > the painter > never changes the text",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/terminal/painter.test.ts > the painter > leaves what the program colored or inverted",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/terminal/painter.test.ts > the painter > reads a wrapped line as one, and paints a part on each of its rows",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/terminal/painter.test.ts > the painter > finds the right cells after wide characters and accents",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/terminal/painter.test.ts > the painter > does not touch full-screen programs; the colors come back after them",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/terminal/painter.test.ts > the painter > paints only the lines in view, and those scrolled back to",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/terminal/painter.test.ts > the painter > paints less often while a long output runs past, and its end all the same",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/terminal/painter.test.ts > the painter > paints a line again only when it changed",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/terminal/painter.test.ts > the painter > the setting turns it off and on at once; new colors paint again",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/terminal/painter.test.ts > the painter > Ctrl+C ends a command; Ctrl+L keeps where it started",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/terminal/painter.test.ts > the painter > leaves nothing behind when disposed",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/terminal/root.test.ts > the terminal's working folder > is the folder holding the active document, the innermost one",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/terminal/root.test.ts > the terminal's working folder > is the first folder when the document is elsewhere or none is open",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/terminal/root.test.ts > the terminal's working folder > skips missing folders and is none without folders",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/terminal/root.test.ts > the terminal's working folder > matches Windows paths without case and with either separator",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/terminal/session.test.ts > terminal session > starts in the working folder at the screen's size and logs the open",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/terminal/session.test.ts > terminal session > writes output and acknowledges it once written; sends input and sizes",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/terminal/session.test.ts > terminal session > acknowledges output that came before the spawn returned",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/terminal/session.test.ts > terminal session > after the end shows the line, and the next key starts a new shell (owner's decision)",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/terminal/session.test.ts > terminal session > kill ends the shell through Rust; dispose kills and writes nothing more",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/terminal/session.test.ts > terminal session > shows why the shell could not start, and a key tries again",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/terminal/session.test.ts > terminal session > is ready once per shell, after it runs and has shown output, in either order",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/terminal/session.test.ts > a slow start (CR-003) > answers the console's question that came before the spawn returned",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/terminal/session.test.ts > a slow start (CR-003) > sends what was typed meanwhile, in order and once",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/terminal/session.test.ts > a slow start (CR-003) > sends the size only when it changed meanwhile",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/terminal/session.test.ts > a slow start (CR-003) > passes nothing on to the next shell after a failed start",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/terminal/session.test.ts > a slow start (CR-003) > sends nothing when the view is closed meanwhile",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/terminal/session.test.ts > a slow start (CR-003) > keeps the answers to an ended shell from starting the next one or reaching it",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/terminal/terminal-tabs.test.ts > TerminalTabs > shows a tab per terminal, with its folder and whether its shell has ended",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/terminal/terminal-tabs.test.ts > TerminalTabs > selects with a click, closes with \u00d7 and the middle button, opens with +",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/terminal/terminal-tabs.test.ts > TerminalTabs > moves the focus with the arrows, Home and End, and closes with Delete",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/terminal/terminal-tabs.test.ts > TerminalTabs > scrolls sideways with the mouse wheel when the tabs do not fit",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/terminal/terminal-tabs.test.ts > TerminalTabs > has a menu: right click, Shift+F10 or the Menu key",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/terminal/terminal-tabs.test.ts > TerminalTabs > renames with F2, a double click or the menu: Enter confirms, Esc and leaving do not",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/terminal/terminal-view.test.ts > TerminalView > loads xterm with its addons on mount and starts the shell in the folder",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/terminal/terminal-view.test.ts > TerminalView > shows output and sends typed text to the shell",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/terminal/terminal-view.test.ts > TerminalView > types the debug e2e line once, after the shell's first output",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/terminal/terminal-view.test.ts > TerminalView > keeps copy and paste keys from the shell and lets other keys through",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/terminal/terminal-view.test.ts > TerminalView > opens links through openUrl only for what web-links finds",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/terminal/terminal-view.test.ts > TerminalView > finds forward with Enter and backward with Shift+Enter; Escape closes",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/terminal/terminal-view.test.ts > TerminalView > follows the theme and disposes xterm when unmounted",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/terminal/terminals.test.ts > the open terminals > opens each after the others, active, with the lowest free number",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/terminal/terminals.test.ts > the open terminals > closing the active one selects its right neighbor, else the left one",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/terminal/terminals.test.ts > the open terminals > closing another one keeps the active one; unknown keys change nothing",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/terminal/terminals.test.ts > the open terminals > remembers which shells have ended",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/terminal/terminals.test.ts > names and moving between terminals (CR-001, THINK r3 6 and 7) > names one, at most 40 characters; an empty name gives back the number",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/terminal/terminals.test.ts > names and moving between terminals (CR-001, THINK r3 6 and 7) > steps to the next and previous one, wrapping around",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/terminal/terminals.test.ts > names and moving between terminals (CR-001, THINK r3 6 and 7) > uses the file tabs' keys inside the terminal, held down too",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/terminal/terminals.test.ts > the terminal tabs' commands > New Terminal is always there, Close Terminal Tab once one is open",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/terminal/terminals.test.ts > the terminal tabs' commands > New Terminal's key works from inside the terminal",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/terminal/terminals.test.ts > the terminal tabs' commands > brings back the tabs of the last time; one waits until it is shown",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/terminal/terminals.test.ts > the terminal tabs' commands > a wrong place of the active one is the first",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/terminal/theme.test.ts > terminal colors > take the panel, accent and selection tokens and the scheme's ANSI set",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/terminal/theme.test.ts > terminal colors > fall back to readable colors when a token is missing",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/terminal/theme.test.ts > terminal colors > have all sixteen ANSI colors in both sets",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/terminal/theme.test.ts > the sixteen colors from the palette and the theme (CR-002, THINK r5 1) > takes the nearest hue, whatever the color is used for",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/terminal/theme.test.ts > the sixteen colors from the palette and the theme (CR-002, THINK r5 1) > prefers the palette to the theme, and uses a color once",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/terminal/theme.test.ts > the sixteen colors from the palette and the theme (CR-002, THINK r5 1) > keeps every color near its hue, or the fixed one",
+      "status": "PASS"
+    },
+    {
+      "id": "src/lib/terminal/theme.test.ts > the sixteen colors from the palette and the theme (CR-002, THINK r5 1) > reads hues, and none from grays or other notations",
+      "status": "PASS"
+    },
+    {
+      "id": "verify",
+      "status": "PASS"
+    }
+  ]
+}

@@ -1,0 +1,251 @@
+{
+  "project": "arena-matteo_semola-code",
+  "branch": "env/dev",
+  "reasons": [
+    {
+      "reason": "A development tool, not part of the app: its paths and commands are chosen by us or by our CI, never by whoever uses the app.",
+      "decided_by": "owner",
+      "date": "2026-12-31",
+      "findings": [
+        {
+          "key": "AaKi_Ete-fpHnCRk7ffL",
+          "rule": "pythonsecurity:S8707",
+          "file": "WORKFLOW_HANDOFFS/m0-activity-log/rehash/rehash.py"
+        },
+        {
+          "key": "AaKi_EuU-fpHnCRk7ffp",
+          "rule": "pythonsecurity:S8705",
+          "file": "scripts/ci/check_reviewed_files.py"
+        },
+        {
+          "key": "AaKi_EuW-fpHnCRk7ffq",
+          "rule": "pythonsecurity:S8705",
+          "file": "scripts/ci/validate_changed_handoffs.py"
+        },
+        {
+          "key": "AaKi_Eud-fpHnCRk7ffw",
+          "rule": "pythonsecurity:S8707",
+          "file": "scripts/e2e/explorer.py"
+        },
+        {
+          "key": "AaKi_Eud-fpHnCRk7ffx",
+          "rule": "pythonsecurity:S8707",
+          "file": "scripts/e2e/explorer.py"
+        },
+        {
+          "key": "AaKi_Eud-fpHnCRk7ffy",
+          "rule": "pythonsecurity:S8707",
+          "file": "scripts/e2e/explorer.py"
+        },
+        {
+          "key": "AaKi_Eud-fpHnCRk7ffz",
+          "rule": "pythonsecurity:S8707",
+          "file": "scripts/e2e/explorer.py"
+        },
+        {
+          "key": "AaKi_Eud-fpHnCRk7ff0",
+          "rule": "pythonsecurity:S8707",
+          "file": "scripts/e2e/explorer.py"
+        },
+        {
+          "key": "AaKi_Eub-fpHnCRk7ffu",
+          "rule": "pythonsecurity:S8707",
+          "file": "scripts/e2e/terminal.py"
+        },
+        {
+          "key": "AaKi_Eub-fpHnCRk7fft",
+          "rule": "pythonsecurity:S8707",
+          "file": "scripts/e2e/terminal.py"
+        },
+        {
+          "key": "AaKi_Eub-fpHnCRk7ffv",
+          "rule": "pythonsecurity:S8707",
+          "file": "scripts/e2e/terminal.py"
+        },
+        {
+          "key": "AaKi_EuP-fpHnCRk7ffn",
+          "rule": "pythonsecurity:S8707",
+          "file": "scripts/languages/samples_check.py"
+        },
+        {
+          "key": "AaKi_Euk-fpHnCRk7ff5",
+          "rule": "pythonsecurity:S8707",
+          "file": "scripts/perf/check.py"
+        },
+        {
+          "key": "AaKi_Euk-fpHnCRk7ff4",
+          "rule": "pythonsecurity:S8707",
+          "file": "scripts/perf/check.py"
+        },
+        {
+          "key": "AaKi_Euj-fpHnCRk7ff2",
+          "rule": "pythonsecurity:S8707",
+          "file": "scripts/perf/large_file.py"
+        },
+        {
+          "key": "AaKi_Euj-fpHnCRk7ff3",
+          "rule": "pythonsecurity:S8707",
+          "file": "scripts/perf/large_file.py"
+        },
+        {
+          "key": "AaKi_Eug-fpHnCRk7ff1",
+          "rule": "pythonsecurity:S8707",
+          "file": "scripts/perf/measure.py"
+        },
+        {
+          "key": "AaKi_EuJ-fpHnCRk7ffh",
+          "rule": "pythonsecurity:S8707",
+          "file": "scripts/release/package.py"
+        },
+        {
+          "key": "AaKi_EuJ-fpHnCRk7ffi",
+          "rule": "pythonsecurity:S8707",
+          "file": "scripts/release/package.py"
+        },
+        {
+          "key": "AaKi_EuJ-fpHnCRk7ffg",
+          "rule": "pythonsecurity:S2083",
+          "file": "scripts/release/package.py"
+        },
+        {
+          "key": "AaKi_EuJ-fpHnCRk7ffm",
+          "rule": "pythonsecurity:S8707",
+          "file": "scripts/release/package.py"
+        },
+        {
+          "key": "AaKi_EuJ-fpHnCRk7ffj",
+          "rule": "pythonsecurity:S8707",
+          "file": "scripts/release/package.py"
+        },
+        {
+          "key": "AaKi_EuJ-fpHnCRk7ffk",
+          "rule": "pythonsecurity:S8707",
+          "file": "scripts/release/package.py"
+        },
+        {
+          "key": "AaKi_EuJ-fpHnCRk7ffl",
+          "rule": "pythonsecurity:S8707",
+          "file": "scripts/release/package.py"
+        },
+        {
+          "key": "AaKi_EuH-fpHnCRk7fff",
+          "rule": "pythonsecurity:S8705",
+          "file": "scripts/release/smoke.py"
+        },
+        {
+          "key": "AaKi_EuH-fpHnCRk7ffe",
+          "rule": "pythonsecurity:S8705",
+          "file": "scripts/release/smoke.py"
+        },
+        {
+          "key": "AaKi_Etn-fpHnCRk7ffO",
+          "rule": "pythonsecurity:S8707",
+          "file": "skills/agent-workflow/validate_handoff.py"
+        },
+        {
+          "key": "AaKi_Etn-fpHnCRk7ffN",
+          "rule": "pythonsecurity:S6549",
+          "file": "skills/agent-workflow/validate_handoff.py"
+        },
+        {
+          "key": "AaKi_Etn-fpHnCRk7ffP",
+          "rule": "pythonsecurity:S8707",
+          "file": "skills/agent-workflow/validate_handoff.py"
+        },
+        {
+          "key": "AaKi_EuA-fpHnCRk7ffX",
+          "rule": "pythonsecurity:S6549",
+          "file": "skills/independent-review/check_review.py"
+        }
+      ]
+    },
+    {
+      "reason": "False alarm: the condition serves the type checker, or a library that may be missing.",
+      "decided_by": "owner",
+      "date": "2026-12-31",
+      "findings": [
+        {
+          "key": "AaKi_Et6-fpHnCRk7ffW",
+          "rule": "pythonbugs:S2583",
+          "file": "skills/agent-workflow/hooks/workflow_guard.py"
+        },
+        {
+          "key": "AaKi_Etn-fpHnCRk7ffM",
+          "rule": "pythonbugs:S2583",
+          "file": "skills/agent-workflow/validate_handoff.py"
+        }
+      ]
+    },
+    {
+      "reason": "One read of date and size after the save of a large file, a tiny operation that does not hold up the others.",
+      "decided_by": "owner",
+      "date": "2026-12-31",
+      "findings": [
+        {
+          "key": "AaKi_EtX-fpHnCRk7ffK",
+          "rule": "rust:S7493",
+          "file": "src-tauri/src/gateway/files.rs"
+        }
+      ]
+    },
+    {
+      "reason": "The order by code unit is wanted: it must be the same on every computer, whatever its language.",
+      "decided_by": "owner",
+      "date": "2026-12-31",
+      "findings": [
+        {
+          "key": "AaKi_EuY-fpHnCRk7ffs",
+          "rule": "javascript:S2871",
+          "file": "scripts/arch/check-layers.mjs"
+        },
+        {
+          "key": "AaKi_Esy-fpHnCRk7ffD",
+          "rule": "typescript:S2871",
+          "file": "src/app/watch.ts"
+        },
+        {
+          "key": "AaKi_Esv-fpHnCRk7ffB",
+          "rule": "typescript:S2871",
+          "file": "src/lib/contributions/index.ts"
+        },
+        {
+          "key": "AaKi_Esv-fpHnCRk7ffC",
+          "rule": "typescript:S2871",
+          "file": "src/lib/contributions/index.ts"
+        },
+        {
+          "key": "AaKi_EsD-fpHnCRk7fe1",
+          "rule": "typescript:S2871",
+          "file": "src/lib/editor/palettes.ts"
+        },
+        {
+          "key": "AaKi_EsD-fpHnCRk7fe2",
+          "rule": "typescript:S2871",
+          "file": "src/lib/editor/palettes.ts"
+        }
+      ]
+    },
+    {
+      "reason": "The usual permissions of the system, or those the file already had.",
+      "decided_by": "owner",
+      "date": "2026-12-31",
+      "findings": [
+        {
+          "key": "AaKi_Ets-fpHnCRk7ffQ",
+          "rule": "python:S2612",
+          "file": "skills/agent-workflow/wflib/common.py"
+        },
+        {
+          "key": "AaKi_Etw-fpHnCRk7ffR",
+          "rule": "python:S2612",
+          "file": "skills/agent-workflow/wflib/inst_fs.py"
+        },
+        {
+          "key": "AaKi_Et1-fpHnCRk7ffS",
+          "rule": "python:S2612",
+          "file": "skills/agent-workflow/workflow_state.py"
+        }
+      ]
+    }
+  ]
+}

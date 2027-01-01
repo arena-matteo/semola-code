@@ -1,0 +1,20 @@
+{
+  "schema": 1,
+  "task_id": "sonarqube-promotion-check",
+  "plan_path": "WORKFLOW_HANDOFFS/sonarqube-promotion-check/plan.r1.approved.json",
+  "plan_sha256": "8e918caf59fee8db697e41833e7bf6ecdfbd31165a2e9adefe1368e58d677d74",
+  "step_id": "S4",
+  "criterion_ref": "AC4",
+  "command": "gh run view \"$(gh run list --branch chore/sonarqube-promotion-check --workflow CI --event pull_request --commit \"$(git rev-parse HEAD)\" --limit 1 --json databaseId --jq '.[0].databaseId')\" --log-failed | grep -qE '^sonarqube.*the last analysis of env/dev is of'",
+  "cwd": ".",
+  "started_at": "2027-01-01T15:07:57Z",
+  "duration_seconds": 3.401,
+  "exit_code": 0,
+  "timed_out": false,
+  "output_tail": "git: error: couldn't create cache file '/var/folders/gg/cynrysk1335b1hpjmq0681qc0000gn/T/xcrun_db-lefl53he' (errno=Operation not permitted)\ngit: error: couldn't create cache file '/var/folders/gg/cynrysk1335b1hpjmq0681qc0000gn/T/xcrun_db-QYvQoB76' (errno=Operation not permitted)\n",
+  "output_sha256": "b7997dba4bbdf6f9ba49c065cf80ccb4ed4fdd3cbcbccc62557277f8203d1936",
+  "match": {
+    "exit_code": 0
+  },
+  "match_result": true
+}

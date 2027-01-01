@@ -9,6 +9,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- Text conversions (m1-text-conversions, TX-01, TX-02, TX-03).
+  - Commands Base64 Encode, Base64 URL-safe Encode, Base64 Decode, URL Encode and URL Decode, on each selection or on the whole document, undone in one step; an error changes nothing and says where it is.
+  - Decoded bytes that are not text are shown in hexadecimal and can be opened as hex in a new tab or, after a warning, saved as a file.
+  - The editor has its own menu (right click, Shift+F10 or the menu key) with Cut, Copy, Paste, Select All and the conversions.
+  - New settings `convert.output`, `convert.base64Padding` and `convert.base64Strict`; log event `convert.run`, without the text.
+  - The line ending of the back-end command `write_file` is optional: without one the text is written as it is and does not go to the content log.
 - The app as it was left (m1-remember-session, UI-02).
   - The window opens with the size, the place and the maximized state it had, never larger than its screen nor on a screen that is not connected (under Wayland the place is the system's choice).
   - The terminals come back with name, order and folder, each with a new shell that starts when its tab is shown; the epoch converter with its fields, unit and zone.
@@ -233,10 +239,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - CI also runs the method's own tests in the `handoffs` job;
   - every task pull request gets an independent review, recorded with the task and checked by `skills/independent-review/check_review.py`; from 2.2.1 an important finding cannot be accepted as it is, and `check_review.py pending` must find nothing before a promotion is merged into `main`;
   - the CI job `reviewed-files` fails when a pull request into `env/dev` would merge a file in a form that its review did not read (`scripts/ci/check_reviewed_files.py`);
+  - the CI job `sonarqube` fails when a promotion to `main` would bring a commit that SonarQube Cloud has not analysed, whose quality gate is not `OK`, or with an open finding that has no written reason (`scripts/ci/check_sonarqube.py`, `scripts/ci/sonarqube_reasons.json`);
   - hotfixes from `main` are suspended: an urgent fix goes through `env/dev` and a promotion too (reasons in `CONTRIBUTING.md`, Branches).
 
 ### Fixed
 
+- Very long lines are read in a time that follows their length, not its square (m1-language-registry, CR-001): in the recognition of the language from a `#!` line, in the outline of TOML, INI and Markdown and in the name of a user theme. The Markdown parser of the editor, a library, is still slow on a heading of that kind. The outline also shows INI and TOML keys whose line holds the separator U+2028. CI and release install npm packages without running their scripts, and Python packages only as wheels.
 - The terminal takes its new width at once when the side bar appears, instead of shrinking for a quarter of a second and filling the log with `ResizeObserver loop` errors (m1-terminal-panel CR-001).
 - A terminal no longer loses what is typed, or its new size, while its shell is starting (m1-terminal-panel CR-003). On Windows, when the app was slow to start, the lost input could be the answer the console waits for before showing anything. A shell that ends right after asking the terminal something no longer starts again by itself.
 - On macOS and Linux, ending a terminal or closing the app now also ends a shell that ignores the hang-up (m1-terminal-backend CR-001): it has half a second to end by itself, then it is ended by force; before, it stayed alive in the background and the panel waited for its end. Programs started from the shell are not forced, so one left running on purpose, such as with `nohup`, stays.

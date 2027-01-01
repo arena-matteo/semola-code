@@ -265,6 +265,14 @@ fn contract_every_command_answers_with_its_declared_type() {
         json!({ "path": b, "text": "beta\n", "encoding": "UTF-8", "bom": false, "eol": "lf" }),
     );
     assert_eq!(saved.size, 5);
+    // m1-text-conversions: bytes, one character each, written as they are.
+    let bin = h.file("b.bin", "");
+    let saved: semola_files::WriteResult = h.ok(
+        "write_file",
+        json!({ "path": bin, "text": "‰P\r\n\r", "encoding": "windows-1252", "bom": false, "eol": null }),
+    );
+    assert_eq!(saved.size, 5);
+    assert_eq!(std::fs::read(&bin).unwrap(), b"\x89P\r\n\r");
     let id: u64 = h.ok(
         "write_begin",
         json!({ "path": b, "encoding": "UTF-8", "bom": false, "eol": "crlf" }),

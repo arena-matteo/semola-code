@@ -317,6 +317,13 @@ function yamlItems(ctx: Ctx, seq: SyntaxNodeLike, ids: Ids): OutlineNode[] {
 
 const HEADING = /^(?:ATXHeading([1-6])|SetextHeading([12]))$/;
 
+/** A heading without the `#` that close it, which come after a space. */
+function withoutClosing(label: string): string {
+  let end = label.length;
+  while (label[end - 1] === "#") end--;
+  return end < label.length && /\s/.test(label[end - 1] ?? "") ? label.slice(0, end).trim() : label;
+}
+
 /** Headings nested by level; each covers its section, up to the next heading as high. */
 function markdownHeadings(ctx: Ctx, doc: SyntaxNodeLike): OutlineNode[] {
   const found: { level: number; label: string; from: number; to: number }[] = [];
@@ -326,10 +333,7 @@ function markdownHeadings(ctx: Ctx, doc: SyntaxNodeLike): OutlineNode[] {
     const level = Number(m[1] ?? m[2]);
     const raw = slice(ctx, c);
     const label = c.name.startsWith("ATX")
-      ? raw
-          .replace(/^\s*#{1,6}\s*/, "")
-          .replace(/\s+#+\s*$/, "")
-          .trim()
+      ? withoutClosing(raw.replace(/^\s*#{1,6}\s*/, "").trim())
       : (raw.split("\n")[0] ?? "").trim();
     found.push({ level, label: label || "#".repeat(level), from: c.from, to: c.to });
   }

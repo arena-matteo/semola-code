@@ -82,6 +82,27 @@ export function writeFile(
   return call("write_file", { path, text, ...options });
 }
 
+/** The characters of windows-1252 for the bytes 80 to 9F; every other byte is its own code. */
+const HIGH = "€\u0081‚ƒ„…†‡ˆ‰Š‹Œ\u008dŽ\u008f\u0090‘’“”•–—˜™š›œ\u009džŸ";
+
+/** One character for each byte, those that Rust writes back as the same bytes. */
+export function bytesAsText(bytes: Uint8Array): string {
+  const parts: string[] = [];
+  for (let i = 0; i < bytes.length; i += 8192) {
+    const codes = Array.from(bytes.subarray(i, i + 8192), (b) =>
+      b >= 0x80 && b < 0xa0 ? HIGH.charCodeAt(b - 0x80) : b,
+    );
+    parts.push(String.fromCharCode(...codes));
+  }
+  return parts.join("");
+}
+
+/** Writes bytes that are not text (m1-text-conversions): no line ending is touched. */
+export function writeBytes(path: string, bytes: Uint8Array): Promise<WriteResult> {
+  const options = { encoding: "windows-1252", bom: false, eol: null };
+  return call("write_file", { path, text: bytesAsText(bytes), ...options });
+}
+
 /** The Open dialog; the picked file's path, or null if cancelled. */
 export function pickOpenFile(title?: string): Promise<string | null> {
   return call("pick_open_file", { title });

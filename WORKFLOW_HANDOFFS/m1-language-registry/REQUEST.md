@@ -42,3 +42,11 @@ Owner's decisions on the learning (2026-12-12):
 ## Owner (2026-12-12, before approving r3)
 
 > aggiungo una altra cosa. la feature precedentemente esposta, di auto fill, servirà pure a titolo di auto correttore in base al linguaggio riconosciuto e quello selezionato dall'utente. cosicché ci siano meno possibilità di commettere errori. Anche per questo fai che sia un predisporre il progetto per ora. Integra questo e riproponi l'approvazione del piano (specifico che questa feature, di auto fill e auto correzione deve essere attivabile e disattivabile dal config dell'applicazione) grazie
+
+## CR-001 (2026-12-31): the points SonarQube is right about
+
+Asked for a second exception to the SonarQube rule for the promotion, the owner refused it:
+
+> nono passiamo anche da sonarqube come da prassi. fai tutti i pasaggi necessari per portare su main
+
+Shown the list, 42 points with a written reason and 9 to correct, the owner approved the reasons: "ok".

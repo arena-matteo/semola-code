@@ -119,7 +119,7 @@
 </script>
 
 <!-- svelte-ignore a11y_no_static_element_interactions -->
-<div class="backdrop" onmousedown={onclose}></div>
+<div class="backdrop" onmousedown={(e) => (e.preventDefault(), onclose())}></div>
 <div class="palette" role="dialog" aria-label={t("palette.label")}>
   <input
     bind:this={input}

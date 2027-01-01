@@ -14,7 +14,8 @@ import { hasEditor, type Handlers, type WorkbenchContext } from "./context";
 export function familyLabel(family: ThemeFamily): string {
   if (!family.user) return t(`theme.family.${family.id}`);
   const name = (family.variants.light ?? family.variants.dark)?.name ?? family.id;
-  return name.replace(/\s+(light|dark)$/i, "") || family.id;
+  const variant = /\s(?:light|dark)$/i.exec(name);
+  return (variant ? name.slice(0, variant.index).trimEnd() : name) || family.id;
 }
 
 export function themeItems(families: readonly ThemeFamily[]): QuickPickItem[] {

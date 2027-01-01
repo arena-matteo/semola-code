@@ -1,0 +1,7 @@
+Trial pull request 99 into main, never merged, closed after the run. Run 53155099511 on 66a3c56251b0c5ae1431584be9f405f992864465.
+Every other job green. The job sonarqube waited 10 minutes and failed:
+
+2027-01-01T14:57:05.3965750Z Waiting: the last analysis of env/dev is of 5f700e4df9c7b48dd9e66c869713060625370415, not of 66a3c56251b0c5ae1431584be9f405f992864465
+...
+2027-01-01T15:07:05.3480327Z BLOCKED: the last analysis of env/dev is of 5f700e4df9c7b48dd9e66c869713060625370415, not of 66a3c56251b0c5ae1431584be9f405f992864465
+2027-01-01T15:07:05.3601842Z ##[error]Process completed with exit code 2.
