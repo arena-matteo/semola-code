@@ -312,7 +312,8 @@ fn missing_folders(path: &Path) -> std::collections::HashMap<String, String> {
 /// file), written relative to the file's folder when possible, or a folder that the file
 /// already lists and that does not exist now (a disconnected drive), written as it was
 /// (owner decision, plan r2).
-pub fn write_workspace(scope: &Scope, path: &Path, json: &Value) -> Result<(), IpcError> {
+/// Returns the object as it can be read from the file now.
+pub fn write_workspace(scope: &Scope, path: &Path, json: &Value) -> Result<Value, IpcError> {
     let path = scope.check(path)?;
     let missing = missing_folders(&path);
     let mut object: Map<String, Value> = json
@@ -358,7 +359,8 @@ pub fn write_workspace(scope: &Scope, path: &Path, json: &Value) -> Result<(), I
     let mut text = serde_json::to_string_pretty(&Value::Object(object))
         .map_err(|e| IpcError::new(IpcErrorCode::Internal, e.to_string()))?;
     text.push('\n');
-    atomic_write(&path, text.as_bytes()).map_err(|e| IpcError::from_io(&e, &path))
+    atomic_write(&path, text.as_bytes()).map_err(|e| IpcError::from_io(&e, &path))?;
+    serde_json::from_str(&text).map_err(|e| IpcError::new(IpcErrorCode::Internal, e.to_string()))
 }
 
 #[cfg(test)]

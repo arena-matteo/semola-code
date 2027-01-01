@@ -696,5 +696,6 @@
   "explorer.start.openFile": "Open File…",
   "explorer.start.newFile": "New File",
   "explorer.start.commands": "All Commands…",
+  "workspace.error.changed": "The workspace file changed on the disk and the app has not read the change: {path}. Nothing was saved over it. Choose the file again with Open Workspace…",
   "workspace.error.newFolder": "The workspace file now lists a folder it did not have when you opened it: {path}. To open it too, choose the file again with Open Workspace…"
 }

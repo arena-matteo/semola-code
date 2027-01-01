@@ -31,6 +31,8 @@ pub struct Scope {
     /// The workspace files the user chose: only these open, since each one adds root folders. With
     /// each, the folders it may open (m1-page-limits): see [`Scope::choose_workspace`].
     workspaces: Mutex<HashMap<PathBuf, Vec<PathBuf>>>,
+    /// The workspace files the user chose to write, until they are written.
+    targets: Mutex<HashSet<PathBuf>>,
 }
 
 /// Joins a path written in a workspace file (relative to the file's folder, `/` or `\`) to that
@@ -48,18 +50,54 @@ pub fn resolve_folder(base: &Path, written: &str) -> PathBuf {
     }
 }
 
-/// The folders a workspace file lists now, canonical when they exist; None when it cannot be read.
+/// The folders a workspace file lists now ([`place_of`]); None when it is not a workspace file, with
+/// the rules of `parse_workspace`.
 fn listed_folders(file: &Path) -> Option<Vec<PathBuf>> {
     let text = fs::read_to_string(file).ok()?;
     let json: Value = serde_json::from_str(&strip_jsonc(&text)).ok()?;
     let base = file.parent().unwrap_or(Path::new(""));
-    let list = json.get("folders").and_then(Value::as_array);
-    let paths = list.into_iter().flatten().filter_map(|f| f.get("path"));
+    let Some(list) = json.as_object()?.get("folders") else {
+        return Some(Vec::new());
+    };
+    let paths = list.as_array()?.iter().filter_map(|f| f.get("path"));
     let listed = paths
         .filter_map(Value::as_str)
-        .map(|written| resolve_folder(base, written))
-        .map(|folder| fs::canonicalize(&folder).unwrap_or(folder));
+        .map(|written| place_of(&resolve_folder(base, written)));
     Some(listed.collect())
+}
+
+/// Where a path leads: canonical, and when it does not exist, the part that does and the rest as it
+/// is written. So a folder that is away has, in most cases, the name it will have when it is back.
+pub fn place_of(path: &Path) -> PathBuf {
+    // Longer than a system takes, and as many links as it follows.
+    const LONGEST: usize = 32_767;
+    const LINKS: usize = 40;
+    let mut path = path.to_path_buf();
+    for _ in 0..LINKS {
+        if path.as_os_str().len() > LONGEST {
+            break;
+        }
+        let there = |step: &&Path| fs::symlink_metadata(step).is_ok();
+        let Some(step) = path.ancestors().find(there) else {
+            break;
+        };
+        let rest = path.strip_prefix(step).unwrap_or(Path::new(""));
+        // `join` with nothing would add a separator.
+        let with_rest = |place: PathBuf| match rest.as_os_str().is_empty() {
+            true => place,
+            false => place.join(rest),
+        };
+        if let Ok(place) = fs::canonicalize(step) {
+            return with_rest(place);
+        }
+        // A link that leads to something that is away.
+        let (Ok(target), Some(parent)) = (fs::read_link(step), step.parent()) else {
+            break;
+        };
+        let target = with_rest(parent.join(target));
+        path = target;
+    }
+    path
 }
 
 /// Canonical form of `path`. A file that does not exist yet (a Save target) is its canonical
@@ -93,6 +131,7 @@ impl Scope {
             picked: Mutex::new(HashSet::new()),
             roots: Mutex::new(Vec::new()),
             workspaces: Mutex::new(HashMap::new()),
+            targets: Mutex::new(HashSet::new()),
         }
     }
 
@@ -207,6 +246,14 @@ impl Scope {
     /// open nothing more than before, until it is written.
     pub fn choose_workspace_target(&self, canonical: &Path) {
         self.add_listed(canonical, []);
+        let mut targets = self.targets.lock().unwrap_or_else(|e| e.into_inner());
+        targets.insert(canonical.to_path_buf());
+    }
+
+    /// Whether the user chose the file to be written, and so to lose what it holds; once.
+    pub fn take_target(&self, canonical: &Path) -> bool {
+        let mut targets = self.targets.lock().unwrap_or_else(|e| e.into_inner());
+        targets.remove(canonical)
     }
 
     /// The folders a chosen workspace file may open from now on: those it was just written with.
@@ -442,9 +489,11 @@ mod tests {
         assert!(scope.listed(&new).is_empty());
         assert!(scope.check_workspace(&new).is_ok());
         // Chosen while it is broken: it keeps what it could open.
-        fs::write(&file, "{").unwrap();
-        scope.choose_workspace(&file);
-        assert_eq!(scope.listed(&file), [base.parent().unwrap()]);
+        for broken in ["{", "[]", r#"{"folders": {"path": "a"}}"#] {
+            fs::write(&file, broken).unwrap();
+            scope.choose_workspace(&file);
+            assert_eq!(scope.listed(&file), [base.parent().unwrap()], "{broken}");
+        }
     }
 
     #[test]
@@ -457,10 +506,36 @@ mod tests {
         scope.choose_workspace_target(&file);
         assert!(scope.check_workspace(&file).is_ok());
         assert!(scope.listed(&file).is_empty());
+        assert_eq!(
+            [scope.take_target(&file), scope.take_target(&file)],
+            [true, false]
+        );
         // The open file, written again: what it may open stays, until it is written.
         scope.set_listed(&file, vec![base.join("a")]);
         scope.choose_workspace_target(&file);
         assert_eq!(scope.listed(&file), [base.join("a")]);
+    }
+
+    #[test]
+    fn a_place_that_is_away_has_the_name_it_will_have() {
+        let tmp = TempDir::new("scope-place");
+        let base = canonical(tmp.path()).unwrap();
+        fs::create_dir(base.join("w")).unwrap();
+        for path in ["x/y", "w/../x/y", "w/./../x/y"] {
+            assert_eq!(place_of(&base.join(path)), base.join("x/y"), "{path}");
+        }
+        assert_eq!(place_of(&base.join("w/..")), base);
+        let long = base.join("a/".repeat(100_000));
+        assert_eq!(place_of(&long), long);
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::symlink;
+            symlink("x", base.join("link")).unwrap();
+            symlink(base.join("two"), base.join("one")).unwrap();
+            symlink(base.join("one"), base.join("two")).unwrap();
+            assert_eq!(place_of(&base.join("link/y")), base.join("x/y"));
+            assert!(place_of(&base.join("one")).starts_with(&base));
+        }
     }
 
     #[test]

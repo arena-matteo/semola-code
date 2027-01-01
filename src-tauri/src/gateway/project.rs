@@ -3,7 +3,8 @@
 
 use super::app::StartupWorkspace;
 use semola_core::ipc_error::{IpcError, IpcErrorCode};
-use semola_core::scope::{canonical, Scope};
+use semola_core::jsonc::strip_jsonc;
+use semola_core::scope::{canonical, place_of, Scope};
 use semola_core::startup::StartupPaths;
 use semola_core::{logging, Session};
 use semola_workspace::recent::{
@@ -39,6 +40,9 @@ struct Open {
     /// By workspace file: held while it is written, and while what was just read of it takes its
     /// place. A file that waits for a drive does not hold the others.
     files: HashMap<PathBuf, Arc<Mutex<()>>>,
+    /// By workspace file: what the app last read from it or wrote in it. A file that holds something
+    /// else has an edit that the app does not know: it is not written over.
+    seen: HashMap<PathBuf, Value>,
 }
 
 /// A workspace file that is being opened: see [`OpenProject::begin`].
@@ -67,6 +71,27 @@ impl OpenProject {
     fn is_current(&self, opening: Opening) -> bool {
         let open = self.lock();
         (open.turn, open.asked) == (opening.turn, opening.asked)
+    }
+
+    fn saw(&self, file: &Path, holds: Value) {
+        self.lock().seen.insert(file.into(), holds);
+    }
+
+    /// Refuses to write over an edit that the app has not read (m1-page-limits).
+    fn check_seen(&self, file: &Path) -> Result<(), IpcError> {
+        let Some(seen) = self.lock().seen.get(file).cloned() else {
+            return Ok(());
+        };
+        let text = match std::fs::read_to_string(file) {
+            Ok(text) => text,
+            Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Ok(()),
+            Err(e) => return Err(IpcError::from_io(&e, file)),
+        };
+        if serde_json::from_str::<Value>(&strip_jsonc(&text)).is_ok_and(|now| now == seen) {
+            return Ok(());
+        }
+        let why = "the workspace file changed on the disk and was not read";
+        Err(IpcError::new(IpcErrorCode::Exists, why).with_path(file))
     }
 
     /// Which project is open, for a save that ends later: [`Self::save_file`].
@@ -103,6 +128,8 @@ impl OpenProject {
         let mut before = text()?;
         while self.is_current(opening) {
             let workspace = read()?;
+            // Its drive may be slow: asked before anything is held.
+            let remembered = workspace.remembered(&scope.listed(Path::new(&workspace.path)));
             let _writing = one.lock().unwrap_or_else(|e| e.into_inner());
             let now = text()?;
             if now != before {
@@ -117,10 +144,10 @@ impl OpenProject {
             if open.project.file.as_ref() != Some(&workspace.path) {
                 open.turn += 1;
             }
-            let now = workspace.remembered(&scope.listed(Path::new(&workspace.path)));
             scope.clear_roots();
             workspace.grant(scope);
-            Self::apply(open, data_dir, |project| *project = now);
+            open.seen.insert(file.into(), workspace.raw.clone());
+            Self::apply(open, data_dir, |project| *project = remembered);
             return Ok(Some(workspace));
         }
         Ok(None)
@@ -275,6 +302,9 @@ pub fn project_at_start(
 ) -> StartupWorkspace {
     if startup.workspace.is_some() || !startup.folders.is_empty() {
         if named.workspace.is_some() || !named.folders.is_empty() {
+            if let Some(workspace) = &named.workspace {
+                open.saw(Path::new(&workspace.path), workspace.raw.clone());
+            }
             open.replace(data_dir, |project| {
                 if let Some(workspace) = &named.workspace {
                     *project = Project::of_workspace(workspace);
@@ -323,6 +353,10 @@ pub fn project_at_start(
             return named;
         }
         found.grant(scope);
+        if let Some(workspace) = &found.workspace {
+            let file = PathBuf::from(&workspace.path);
+            now.seen.insert(file, workspace.raw.clone());
+        }
         now.project = found.project.clone();
         now.ids = found.ids.clone();
         // A folder came back under another name, or has a mark only now.
@@ -385,6 +419,20 @@ fn written_with(
     (saved, listed)
 }
 
+/// The folders the file on the disk lists and `json` does not.
+fn folders_removed(file: &Path, json: &Value) -> Vec<PathBuf> {
+    let text = std::fs::read_to_string(file).unwrap_or_default();
+    let old = serde_json::from_str(&strip_jsonc(&text)).unwrap_or_default();
+    let places = |json: &Value| -> Vec<PathBuf> {
+        let folders = project_written(file, json).folders;
+        folders.iter().map(|f| place_of(Path::new(f))).collect()
+    };
+    let stay = places(json);
+    let mut listed = places(&old);
+    listed.retain(|folder| !stay.contains(folder));
+    listed
+}
+
 /// Writes a workspace file the user chose; returns its path as the disk gives it.
 pub fn save_workspace_file(
     data_dir: &Path,
@@ -396,16 +444,23 @@ pub fn save_workspace_file(
 ) -> Result<String, IpcError> {
     let mut file = scope.check_workspace(path)?;
     open.save_file(data_dir, turn, &file.clone(), || {
+        // Chosen in the dialog, the user confirmed to replace it.
+        if !scope.take_target(&file) {
+            open.check_seen(&file)?;
+        }
         // Asked before the write: a folder removed while it lasts is in the file all the same.
         let roots = scope.roots();
-        semola_workspace::write_workspace(scope, &file, json)?;
-        let before = scope.listed(&file);
+        let removed = folders_removed(&file, json);
+        let holds = semola_workspace::write_workspace(scope, &file, json)?;
+        let mut before = scope.listed(&file);
+        before.retain(|folder| !removed.contains(folder));
         // Now that it exists, the disk may write its name in another form.
         if let Ok(written) = std::fs::canonicalize(&file) {
             file = written;
         }
         let (saved, listed) = written_with(&file, json, &roots, &before);
         scope.set_listed(&file, listed);
+        open.saw(&file, holds);
         Ok(saved)
     })?;
     Ok(file.display().to_string())
@@ -947,6 +1002,7 @@ mod tests {
         // A missing folder that someone wrote in the file is kept by a save, and never opens.
         write(&["a", "b", "later"]);
         let later = Path::new(&a).with_file_name("later").display().to_string();
+        read().unwrap();
         save(&[&a, &b, &later]).unwrap();
         start.folder("later");
         refused("later");
@@ -1025,6 +1081,86 @@ mod tests {
         {
             std::os::unix::fs::symlink(&x, start.user.path().join("link")).unwrap();
             goes_away_and_comes_back(&start, "../link", &x);
+        }
+    }
+
+    #[test]
+    fn a_folder_that_was_away_at_the_choice_opens_when_it_is_back() {
+        let start = Start::new("reopen-away-first");
+        let data = start.data.path();
+        let w = start.folder("w");
+        let file = Path::new(&w).join("p.semola-workspace");
+        let mut names = vec!["../x"];
+        #[cfg(unix)]
+        {
+            std::os::unix::fs::symlink("x", start.user.path().join("link")).unwrap();
+            names.push("../link");
+        }
+        for written in names {
+            let text = json!({ "folders": [{ "path": "." }, { "path": written }] });
+            std::fs::write(&file, text.to_string()).unwrap();
+            let (scope, open, _) = start.launch(vec![file.clone()]);
+            let x = start.folder("x");
+            let read = open_workspace_file(data, &scope, &open, open.begin(), &file).unwrap();
+            assert!(read.unwrap().folders[1].exists, "{written}");
+            assert!(start.launch(vec![]).2.error.is_none());
+            std::fs::remove_dir(x).unwrap();
+        }
+    }
+
+    #[test]
+    fn a_missing_folder_that_is_removed_is_not_the_files_any_more() {
+        let start = Start::new("reopen-away-removed");
+        let data = start.data.path();
+        let file = start.user.path().join("p.semola-workspace");
+        let text = r#"{"folders": [{"path": "x"}, {"path": "y"}]}"#;
+        std::fs::write(&file, text).unwrap();
+        let (scope, open, shown) = start.launch(vec![file.clone()]);
+        let x = shown.workspace.unwrap().folders[0].path.clone();
+        // One that nobody knows is there too: the others that are away stay, and not this one.
+        let other = Path::new(&x).with_file_name("other").display().to_string();
+        let list = json!({ "folders": [{ "path": x }, { "path": other }] });
+        let both = text.replace("]}", r#", {"path": "other"}]}"#);
+        std::fs::write(&file, both).unwrap();
+        let read = || open_workspace_file(data, &scope, &open, open.begin(), &file);
+        read().unwrap();
+        save_workspace_file(data, &scope, &open, open.turn(), &file, &list).unwrap();
+        start.folder("y");
+        std::fs::write(&file, text).unwrap();
+        assert_eq!(read().unwrap_err().code, IpcErrorCode::OutOfScope);
+        assert!(start.launch(vec![]).2.error.is_some());
+    }
+
+    #[test]
+    fn a_save_never_writes_over_an_edit_that_was_not_read() {
+        let start = Start::new("save-seen");
+        let data = start.data.path();
+        let a = start.folder("a");
+        let file = start.user.path().join("w.semola-workspace");
+        let text = r#"{"folders": [{"path": "a"}], "n": 0.1} // mine"#;
+        std::fs::write(&file, text).unwrap();
+        let list = |n: f64| json!({ "folders": [{ "path": a }], "n": n });
+        for named in [vec![file.clone()], vec![]] {
+            let (scope, open, _) = start.launch(named);
+            let save = |n| save_workspace_file(data, &scope, &open, open.turn(), &file, &list(n));
+            // As it was read, then as it was written.
+            save(0.123_456_789_012_345_67).unwrap();
+            save(0.3).unwrap();
+            for edit in [r#"{"folders": [{"path": "a"}], "mine": 1}"#, "{"] {
+                std::fs::write(&file, edit).unwrap();
+                let error = save(1.0).unwrap_err();
+                assert_eq!(error.code, IpcErrorCode::Exists);
+                assert_eq!(std::fs::read_to_string(&file).unwrap(), edit);
+            }
+            // Chosen in the dialog to be replaced; then written by another program, and read.
+            scope.choose_workspace_target(&canonical(&file).unwrap());
+            save(2.0).unwrap();
+            std::fs::write(&file, text).unwrap();
+            assert!(save(3.0).is_err());
+            open_workspace_file(data, &scope, &open, open.begin(), &file).unwrap();
+            save(3.0).unwrap();
+            std::fs::remove_file(&file).unwrap();
+            save(4.0).unwrap();
         }
     }
 

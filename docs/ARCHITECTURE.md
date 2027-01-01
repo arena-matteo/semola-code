@@ -247,7 +247,7 @@ Since A4 the commands, default keys, settings and texts are **contributions**:
 
 What the page may do is decided outside it (m1-page-limits; for users, [SECURITY.md](../SECURITY.md#what-the-page-may-do)):
 
-- **Where it may go:** `gateway::page` allows the app's own address (and the development server under `tauri dev`) and refuses navigation, new windows and downloads. Links open in the system browser, through `open_url`. WebView2 sends the request of a navigation before it asks: on Windows its name resolver leads nowhere but to the app (`WEBVIEW2_ARGS`).
+- **Where it may go:** `gateway::page` allows the app's own address (and the development server under `tauri dev`) and refuses navigation, new windows and downloads. Links open in the system browser, through `open_url`. WebView2 sends the request of a navigation before it asks: on Windows it is started with a name resolver that leads nowhere (`webview2_args`), and with a data folder that goes with its options.
 - **Content policy** (`tauri.conf.json`) and **permissions** (`capabilities/default.json`): both lists are written again in a test, so loosening one is a visible choice. No group such as `core:default`.
 - **Trusted Types:** only Svelte's own policy, `svelte-trusted-html`, may make HTML. A library that needs another one is to be discussed first. A webview that does not know the rule ignores it.
 - **ESLint** refuses `{@html}`, `innerHTML`, `srcdoc` and the other usual ways to make HTML from text, `eval` and `new Function` in `src`. It reads names: it is a reminder, not a barrier.

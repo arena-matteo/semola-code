@@ -32,11 +32,30 @@ fn refused(what: &str) {
 
 /// What WebView2 is started with. It sends the request of a navigation before it asks whether to
 /// refuse it, so a refused address would still be reached, with what it says: here no name and no
-/// address leads anywhere, except the ones of this computer that serve the app. The first option is
-/// the one wry gives when there are no others. The same in every build: two that share the data of
-/// the webview must agree.
-const WEBVIEW2_ARGS: &str = "--disable-features=msWebOOUI,msPdfOOUI,msSmartScreenProtection \
-    --host-resolver-rules=\"MAP * ~NOTFOUND , EXCLUDE localhost , EXCLUDE *.localhost\"";
+/// address leads anywhere, nor through a proxy. The app's own pages need no network. The first option
+/// is the one wry gives when there are no others.
+pub fn webview2_args(dev_server: bool) -> String {
+    let only = if dev_server {
+        " , EXCLUDE localhost"
+    } else {
+        ""
+    };
+    format!(
+        "--disable-features=msWebOOUI,msPdfOOUI,msSmartScreenProtection --no-proxy-server \
+         --host-resolver-rules=\"MAP * ~NOTFOUND{only}\""
+    )
+}
+
+/// The folder of WebView2's data, in the local data of the app. Two programs with other options
+/// cannot share it, and the second would have no window: to be changed when the options change.
+#[cfg(any(windows, test))]
+pub fn webview2_folder(dev_server: bool) -> &'static str {
+    if dev_server {
+        "webview2-1-dev"
+    } else {
+        "webview2-1"
+    }
+}
 
 /// Keeps the window of `builder` on the app.
 pub fn keep_on_app<'a, R: Runtime, M: Manager<R>>(
@@ -44,7 +63,7 @@ pub fn keep_on_app<'a, R: Runtime, M: Manager<R>>(
     dev_server: Option<Url>,
 ) -> WebviewWindowBuilder<'a, R, M> {
     builder
-        .additional_browser_args(WEBVIEW2_ARGS)
+        .additional_browser_args(&webview2_args(dev_server.is_some()))
         .on_navigation(move |url| {
             let allowed = is_app_page(url, cfg!(windows), dev_server.as_ref());
             if !allowed {
@@ -156,6 +175,15 @@ mod tests {
         ] {
             assert!(!shown(other), "{other}");
         }
+    }
+
+    #[test]
+    fn windows_has_no_network_but_the_development_server() {
+        let (release, dev) = (webview2_args(false), webview2_args(true));
+        assert!(release.ends_with("--host-resolver-rules=\"MAP * ~NOTFOUND\""));
+        assert!(dev.ends_with("\"MAP * ~NOTFOUND , EXCLUDE localhost\""));
+        // Options that differ need a folder each.
+        assert_ne!(webview2_folder(false), webview2_folder(true));
     }
 
     #[test]

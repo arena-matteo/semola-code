@@ -109,8 +109,6 @@ export function createWorkspaceStore(
   let project = 0;
   /** The open file as the user wrote it was refused, until it is read or written again. */
   let refused: { file: string; error: string } | null = null;
-  /** The open file is being read again after an edit: what is open may be old. */
-  let reading: Promise<unknown> | null = null;
   const isOpen = () => current().file !== null || current().folders.length > 0;
 
   function fail(error: unknown): WorkspaceOutcome {
@@ -145,10 +143,6 @@ export function createWorkspaceStore(
     return true;
   }
 
-  async function settled() {
-    while (reading) await reading;
-  }
-
   function serialize(includeMissing = true): Record<string, unknown> {
     const s = current();
     return {
@@ -164,15 +158,18 @@ export function createWorkspaceStore(
     const before = current().file;
     const same = file === before;
     if (!chosen && unread()) return "failed";
-    const replaced = refused;
     const saved = project;
     let written: string;
     try {
       written = await io.saveWorkspace(file, serialize(same));
     } catch (e) {
-      return fail(e);
+      // Rust does not write over an edit that was not read (m1-page-limits).
+      if (!isIpcError(e) || e.code !== "Exists") return fail(e);
+      const error = t("workspace.error.changed", { path: file });
+      store.update((s) => ({ ...s, error }));
+      return "failed";
     }
-    if (refused === replaced && refused?.file === file) refused = null;
+    if (refused?.file === file) refused = null;
     // Meanwhile another project was opened, or this one was saved elsewhere: the file is written,
     // and is not the open one.
     if (project !== saved || current().file !== before) return "done";
@@ -245,7 +242,6 @@ export function createWorkspaceStore(
     dismissError: () => store.update((s) => ({ ...s, error: null })),
 
     async addFolder() {
-      if (reading) await settled();
       if (unread()) return "failed";
       let path: string | null;
       try {
@@ -255,7 +251,6 @@ export function createWorkspaceStore(
       }
       if (path === null) return "cancelled";
       // The file may have been edited while the dialog was open.
-      if (reading) await settled();
       if (unread()) return "failed";
       const known = current().folders.find((f) => samePath(f.path, path));
       if (known?.exists) return "exists";
@@ -268,7 +263,16 @@ export function createWorkspaceStore(
         }));
         // Saved also when the file lists it already: so Rust knows that the user chose it.
         const file = current().file;
-        return file ? saveTo(file) : "done";
+        if (!file) return "done";
+        const outcome = await saveTo(file);
+        // Not saved: still missing, or to choose it again would do nothing.
+        if (outcome === "failed" && current().file === file) {
+          store.update((s) => ({
+            ...s,
+            folders: s.folders.map((f) => (samePath(f.path, path) ? { ...f, exists: false } : f)),
+          }));
+        }
+        return outcome;
       }
       if (!isOpen()) project++;
       store.update((s) => ({
@@ -281,7 +285,6 @@ export function createWorkspaceStore(
     },
 
     async removeFolder(path) {
-      if (reading) await settled();
       if (unread()) return "failed";
       if (!current().folders.some((f) => samePath(f.path, path))) return "cancelled";
       const from = project;
@@ -353,14 +356,12 @@ export function createWorkspaceStore(
     },
 
     async save() {
-      if (reading) await settled();
       if (unread()) return "failed";
       const file = current().file;
       return file ? saveTo(file) : "cancelled";
     },
 
     async updateSetting(key, value) {
-      if (reading) await settled();
       if (unread()) return "failed";
       const file = current().file;
       if (!file) return "cancelled";
@@ -397,10 +398,7 @@ export function createWorkspaceStore(
     async reloadIfOpen(path) {
       const file = current().file;
       if (!file || !samePath(file, path)) return false;
-      const read = openPath(file, "reload");
-      reading = read;
-      await read;
-      if (reading === read) reading = null;
+      await openPath(file, "reload");
       return true;
     },
 

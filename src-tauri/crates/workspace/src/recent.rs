@@ -7,7 +7,7 @@ use crate::renamed::{find_renamed, folder_id, FolderIds};
 use crate::{parse_workspace, resolve_folder, Workspace};
 use semola_core::fsutil::atomic_write;
 use semola_core::ipc_error::{IpcError, IpcErrorCode};
-use semola_core::scope::{Scope, RECENT_FILE};
+use semola_core::scope::{place_of, Scope, RECENT_FILE};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use std::fs;
@@ -113,17 +113,22 @@ impl Workspace {
 }
 
 /// Of the folders a file lists, those that are `known` as the user's. A missing one that is not
-/// recognised may be one of theirs written in another way (a link, other letters), and its drive is
-/// needed to tell: then all of theirs that are away stay. Nothing opens by that, and each one is
-/// asked about again when it is there.
+/// recognised may be one of theirs written in another way (with other letters), and its drive is
+/// needed to tell: then all of theirs that are away stay.
 pub fn of_the_user(folders: impl Iterator<Item = PathBuf>, known: &[PathBuf]) -> Vec<String> {
     let (mut kept, mut unsure) = (Vec::new(), false);
     for folder in folders {
-        let there = fs::canonicalize(&folder);
-        unsure |= there.is_err() && !known.contains(&folder);
-        let place = there.unwrap_or(folder);
-        if is_known(known, &place) && !kept.contains(&place) {
-            kept.push(place);
+        // Known by the name it is written with: it keeps it.
+        let place = match known.contains(&folder) {
+            true => folder.clone(),
+            false => place_of(&folder),
+        };
+        if is_known(known, &place) {
+            if !kept.contains(&place) {
+                kept.push(place);
+            }
+        } else {
+            unsure |= fs::canonicalize(&folder).is_err();
         }
     }
     if unsure {

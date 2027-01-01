@@ -696,5 +696,6 @@
   "explorer.start.openFile": "Apri file…",
   "explorer.start.newFile": "Nuovo file",
   "explorer.start.commands": "Tutti i comandi…",
+  "workspace.error.changed": "Il file workspace è cambiato sul disco e l'app non ha letto la modifica: {path}. Non è stato sovrascritto. Scegli di nuovo il file con Apri workspace…",
   "workspace.error.newFolder": "Il file workspace ora indica una cartella che non aveva quando l'hai aperto: {path}. Per aprire anche quella, scegli di nuovo il file con Apri workspace…"
 }

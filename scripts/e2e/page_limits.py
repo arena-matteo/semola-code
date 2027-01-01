@@ -43,7 +43,8 @@ DOORS = [
     "plugin:dialog|open", "window", "end",
 ]
 # What Rust may call each of them: on Linux a download is refused as the navigation it starts with.
-BY_RUST = {"download": ["download", "navigation"], "navigation": ["navigation"]}
+BY_RUST = {"download": ["download", "navigation"], "navigation": ["navigation"],
+           "local navigation": ["navigation"]}
 
 
 class Listener:

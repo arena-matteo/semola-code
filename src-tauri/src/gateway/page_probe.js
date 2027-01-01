@@ -83,5 +83,8 @@ void (async () => {
   await log("navigation", "asked");
   location.href = `${server}/navigation`;
   await wait(1500);
+  await log("local navigation", "asked");
+  location.href = `${server.replace("127.0.0.1", "localhost")}/local`;
+  await wait(1500);
   await log("end", "refused", "the page is still here");
 })();
