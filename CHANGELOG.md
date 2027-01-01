@@ -9,6 +9,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- Text conversions (m1-text-conversions, TX-01, TX-02, TX-03).
+  - Commands Base64 Encode, Base64 URL-safe Encode, Base64 Decode, URL Encode and URL Decode, on each selection or on the whole document, undone in one step; an error changes nothing and says where it is.
+  - Decoded bytes that are not text are shown in hexadecimal and can be opened as hex in a new tab or, after a warning, saved as a file.
+  - The editor has its own menu (right click, Shift+F10 or the menu key) with Cut, Copy, Paste, Select All and the conversions.
+  - New settings `convert.output`, `convert.base64Padding` and `convert.base64Strict`; log event `convert.run`, without the text.
+  - The line ending of the back-end command `write_file` is optional: without one the text is written as it is and does not go to the content log.
 - The app as it was left (m1-remember-session, UI-02).
   - The window opens with the size, the place and the maximized state it had, never larger than its screen nor on a screen that is not connected (under Wayland the place is the system's choice).
   - The terminals come back with name, order and folder, each with a new shell that starts when its tab is shown; the epoch converter with its fields, unit and zone.
