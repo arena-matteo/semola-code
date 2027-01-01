@@ -70,6 +70,9 @@ const resolve = (layers: Layers, language: string | null = null) =>
 describe("schema.json", () => {
   it("holds the settings in use, each default valid against its own rules", () => {
     expect(Object.keys(SCHEMA.settings).sort()).toEqual([
+      "convert.base64Padding",
+      "convert.base64Strict",
+      "convert.output",
       "editor.autocomplete",
       "editor.learnedSuggestions",
       "editor.syntaxPalette",
@@ -113,6 +116,9 @@ describe("schema.json", () => {
       "files.maxFileSizeMB": 256,
       "editor.autocomplete": true,
       "editor.learnedSuggestions": true,
+      "convert.output": "replace",
+      "convert.base64Padding": true,
+      "convert.base64Strict": false,
       "explorer.showHiddenFiles": true,
       "explorer.colorNames": true,
       "zenity.prompt": "ask",
@@ -140,6 +146,9 @@ describe("schema.json", () => {
       "files.maxFileSizeMB": 256,
       "editor.autocomplete": true,
       "editor.learnedSuggestions": true,
+      "convert.output": "replace",
+      "convert.base64Padding": true,
+      "convert.base64Strict": false,
       "explorer.showHiddenFiles": true,
       "explorer.colorNames": true,
       "zenity.prompt": "ask",

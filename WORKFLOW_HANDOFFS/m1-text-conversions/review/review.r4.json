@@ -1,0 +1,111 @@
+{
+  "record_version": "1.1",
+  "task_id": "m1-text-conversions",
+  "round": 4,
+  "created_at": "2026-12-31T17:36:48Z",
+  "plan": {
+    "path": "WORKFLOW_HANDOFFS/m1-text-conversions/plan.r2.approved.json",
+    "from_revision": 1
+  },
+  "reviewer": {
+    "kind": "tool",
+    "name": "/code-review high with the round files as explicit targets (Claude Code skill, forked context apart from the session that wrote the work)"
+  },
+  "compared": "The files listed and their difference from env/dev, against plan r2, THINK.md and THINK.r2.md; the corrections of round 3 first",
+  "limits": [
+    "The app was not run by the reviewer.",
+    "The behaviour of the webviews of macOS and Windows was judged from the sources of CodeMirror and from what is known of them."
+  ],
+  "files": [],
+  "excluded": [],
+  "findings": [
+    {
+      "id": "F1",
+      "severity": "important",
+      "origin": "pre-existing",
+      "status": "fixed",
+      "path": "src/lib/editor/CodeEditor.svelte",
+      "summary": "On macOS, Ctrl+click inside a selection opens the menu but the selection is lost when the button is released: a conversion then takes the whole document.",
+      "check": "src/app/convert-workbench.test.ts: on macOS Ctrl+click never reaches CodeMirror, elsewhere it does"
+    },
+    {
+      "id": "F2",
+      "severity": "important",
+      "origin": "pre-existing",
+      "status": "fixed",
+      "path": "src/app/commands/editor-menu.ts",
+      "summary": "Paste from the menu does not do what the key does with several cursors or after a copy of whole lines.",
+      "check": "src/app/convert-workbench.test.ts: pastes as the key does: one line for each cursor"
+    },
+    {
+      "id": "F3",
+      "severity": "important",
+      "origin": "pre-existing",
+      "status": "fixed",
+      "path": "src/app/commands/editor-menu.ts",
+      "summary": "Paste from the menu deletes the selected text when the clipboard holds no text.",
+      "check": "src/app/convert-workbench.test.ts: leaves the selection when the clipboard has no text"
+    },
+    {
+      "id": "F4",
+      "severity": "important",
+      "origin": "pre-existing",
+      "status": "fixed",
+      "path": "src/lib/editor/CodeEditor.svelte",
+      "summary": "On Windows the menu key can open the menu of the webview on top of the new one, when the key is released.",
+      "check": "src/app/convert-workbench.test.ts: the menu key of Windows does not open the menu of the webview over it"
+    },
+    {
+      "id": "F5",
+      "severity": "important",
+      "origin": "pre-existing",
+      "status": "fixed",
+      "path": "src/lib/ui/ContextMenu.svelte",
+      "summary": "After a click outside the menu of the editor the editor can stay without the focus, and what is typed is lost.",
+      "check": "src/app/convert-workbench.test.ts: closes when another tab is shown, and with a click outside that keeps the focus"
+    },
+    {
+      "id": "F6",
+      "severity": "important",
+      "origin": "pre-existing",
+      "status": "fixed",
+      "path": "src/app/Workbench.svelte",
+      "summary": "The menu of the editor stays open when a shortcut changes the tab, and its entries then act on the other document.",
+      "check": "src/app/convert-workbench.test.ts: closes when another tab is shown, and with a click outside that keeps the focus"
+    },
+    {
+      "id": "F7",
+      "severity": "important",
+      "origin": "pre-existing",
+      "status": "fixed",
+      "path": "src/app/QuestionDialog.svelte",
+      "summary": "After a click outside the question about the bytes, or outside the warning, the editor can stay without the focus, and what is typed is lost.",
+      "check": "src/app/backdrops.test.ts: a press outside closes it and does not move the focus"
+    },
+    {
+      "id": "F8",
+      "severity": "important",
+      "origin": "pre-existing",
+      "status": "open",
+      "path": "src/app/Workbench.svelte",
+      "summary": "While the question about the bytes is open a shortcut still changes the tab behind it, and what is typed goes into the other file."
+    },
+    {
+      "id": "F9",
+      "severity": "important",
+      "origin": "pre-existing",
+      "status": "open",
+      "path": "src/app/Workbench.svelte",
+      "summary": "A second question takes the place of an open one, which is never answered, and the editor is left without the focus."
+    },
+    {
+      "id": "F10",
+      "severity": "important",
+      "origin": "pre-existing",
+      "status": "open",
+      "path": "src/app/commands/convert.ts",
+      "summary": "Decoded bytes with a NUL enter the document as text, with their CR changed, and cannot be saved as they are."
+    }
+  ],
+  "acceptance": null
+}

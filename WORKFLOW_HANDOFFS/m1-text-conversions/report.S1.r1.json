@@ -1,0 +1,164 @@
+{
+  "schema_version": "2.0",
+  "task_id": "m1-text-conversions",
+  "handoff_id": "m1-text-conversions.report.S1.r1",
+  "revision": 1,
+  "created_at": "2026-12-31T17:08:32Z",
+  "stage": "report",
+  "producer": "Executor",
+  "consumer": "User",
+  "predecessor": {
+    "path": "WORKFLOW_HANDOFFS/m1-text-conversions/plan.r1.approved.json",
+    "handoff_id": "m1-text-conversions.plan.r1.approved",
+    "revision": 1,
+    "sha256": "1bf7cf9dd7d1f1f96322749baa9c41a4121422c0ba24a1f09eac293d470f8b4c"
+  },
+  "intent": {
+    "objective": "Five Convert commands, in the palette and in a context menu of the editor, that turn the selection or the whole document into Base64 or URL encoding and back, as one undoable edit or in a new tab; bytes that are not text can be saved as a file after a warning.",
+    "task_class": "substantial"
+  },
+  "scope": {
+    "allowed_paths": [
+      "src",
+      "README.md",
+      "CHANGELOG.md",
+      "docs/ARCHITECTURE.md",
+      "docs/FEATURES.md",
+      "docs/ROADMAP.md",
+      "WORKFLOW_HANDOFFS/m1-text-conversions"
+    ],
+    "exclusions": [
+      "Hex, case, escapes, quoted-printable, hashes, Base32 (m2-text-conversions-extra)",
+      "New dependencies",
+      "Changes of the Rust side and of the IPC contract",
+      "docs/architecture/layers.json and the CI workflow",
+      "Promotion to main"
+    ],
+    "constraints": [
+      "Text to bytes and back always through UTF-8; never btoa or atob",
+      "An error never changes the text",
+      "One command is one step of undo, also with several selections",
+      "Bytes that are not UTF-8 never enter the document; they are saved only after a warning whose default is Cancel, through the existing dialog and write_file",
+      "The converted text never goes to the activity log",
+      "EN and IT texts, reference catalogs updated",
+      "Existing tests stay unchanged, except the reference catalogs and the counts",
+      "Merge only after green CI on the three systems, SonarQube green, the review and the owner's check",
+      "No-reply identity only"
+    ]
+  },
+  "context": {
+    "facts": [],
+    "assumptions": [],
+    "blocking_unknowns": []
+  },
+  "artifacts": [
+    {
+      "id": "PLAN",
+      "path": "WORKFLOW_HANDOFFS/m1-text-conversions/plan.r1.approved.json",
+      "purpose": "Approved plan executed by this report",
+      "sha256": "1bf7cf9dd7d1f1f96322749baa9c41a4121422c0ba24a1f09eac293d470f8b4c"
+    }
+  ],
+  "acceptance_criteria": [
+    {
+      "id": "AC1",
+      "condition": "THINK 1, 2, 6-8: the codec with the RFC 4648 section 10 vectors, both alphabets, padding on and off, strict refusals, accents and emoji there and back, lone surrogate, wrong % sequences, bytes that are not UTF-8; npm run verify passes.",
+      "verification": {
+        "kind": "command",
+        "instruction": "RUST_TEST_THREADS=1 npm run verify",
+        "expected_result": "exit 0",
+        "match": {
+          "exit_code": 0
+        }
+      }
+    },
+    {
+      "id": "AC2",
+      "condition": "THINK 3-5, 7, 11-14: commands, settings and context menu, tested in the mounted workbench: selection, several selections, whole document, one undo, error without a change, new tab, line endings, large and read-only files, the menu by mouse and by keys, clipboard refused; npm run verify passes.",
+      "verification": {
+        "kind": "command",
+        "instruction": "RUST_TEST_THREADS=1 npm run verify",
+        "expected_result": "exit 0",
+        "match": {
+          "exit_code": 0
+        }
+      }
+    },
+    {
+      "id": "AC3",
+      "condition": "THINK 9, 10: the question with the hex, the warning with Cancel focused, the save through the existing dialog and command with all the 256 byte values, cancelled at each point without a file written; README, CHANGELOG, FEATURES, ARCHITECTURE and ROADMAP; npm run verify passes.",
+      "verification": {
+        "kind": "command",
+        "instruction": "RUST_TEST_THREADS=1 npm run verify",
+        "expected_result": "exit 0",
+        "match": {
+          "exit_code": 0
+        }
+      }
+    },
+    {
+      "id": "AC4",
+      "condition": "THINK 15: the independent review is recorded and passes, with the findings of SonarQube on the draft pull request settled.",
+      "verification": {
+        "kind": "command",
+        "instruction": ".venv/bin/python skills/independent-review/check_review.py check m1-text-conversions",
+        "expected_result": "exit 0: every file reviewed in its present form, no important finding open",
+        "match": {
+          "exit_code": 0
+        }
+      }
+    },
+    {
+      "id": "AC5",
+      "condition": "THINK \"Owner's check\": the owner answers every point, recorded in evidence/S5.owner.txt; what the owner asks to correct is corrected and reviewed.",
+      "verification": {
+        "kind": "command",
+        "instruction": "test -s WORKFLOW_HANDOFFS/m1-text-conversions/evidence/S5.owner.txt && .venv/bin/python skills/independent-review/check_review.py check m1-text-conversions",
+        "expected_result": "exit 0: the answers are recorded and every file is still as reviewed",
+        "match": {
+          "exit_code": 0
+        }
+      }
+    },
+    {
+      "id": "AC6",
+      "condition": "PR into env/dev, every job and SonarQube green on the last commit, review closed after the last report, squash-merge.",
+      "verification": {
+        "kind": "command",
+        "instruction": "git fetch -q origin && .venv/bin/python scripts/ci/check_reviewed_files.py origin/env/dev && test \"$(gh run list --branch feat/m1-text-conversions --workflow CI --event pull_request --limit 1 --json headSha,conclusion --jq '.[0].headSha + \" \" + .[0].conclusion')\" = \"$(git rev-parse HEAD) success\" && test \"$(gh api \"repos/arena-matteo/semola-code/commits/$(git rev-parse HEAD)/check-runs\" --jq '.check_runs[] | select(.app.slug == \"sonarqubecloud\") | .conclusion')\" = success",
+        "expected_result": "exit 0: the files to merge are the reviewed ones, and the CI and SonarQube are green on the present commit",
+        "match": {
+          "exit_code": 0
+        }
+      }
+    }
+  ],
+  "approval": {
+    "status": "pending",
+    "evidence": null
+  },
+  "payload": {
+    "plan_ref": "PLAN",
+    "step_id": "S1",
+    "status": "PASS",
+    "correction_cycles": 0,
+    "changed_paths": [
+      "WORKFLOW_HANDOFFS/m1-text-conversions/evidence/S1.AC1.r1.json",
+      "src/lib/editor/convert.test.ts",
+      "src/lib/editor/convert.ts"
+    ],
+    "results": [
+      {
+        "criterion_ref": "AC1",
+        "status": "PASS",
+        "evidence": "exit_code=0; output_sha256=bd7ad7d15a971dc99ba1cb62ea70ea60172cc1e3b24fca20bb01aef875fa683d",
+        "evidence_ref": {
+          "path": "WORKFLOW_HANDOFFS/m1-text-conversions/evidence/S1.AC1.r1.json",
+          "sha256": "2cb7cec701a2f469d212ec8937cd72382a3e893b38d46d8049cbe1d78028df7d"
+        }
+      }
+    ],
+    "next_step": null
+  },
+  "next_action": "Human reviews the report; the next step starts only on an explicit go-ahead."
+}

@@ -26,7 +26,16 @@
     ...menu.querySelectorAll<HTMLElement>('[role="menuitem"]:not([aria-disabled="true"])'),
   ];
 
-  onMount(() => enabled()[0]?.focus());
+  /** Moved in when the menu would end outside the window. */
+  let place = $state<{ x: number; y: number } | null>(null);
+
+  onMount(() => {
+    const { width, height } = menu.getBoundingClientRect();
+    const inside = (at: number, size: number, room: number) =>
+      Math.max(0, Math.min(at, room - size - 4));
+    place = { x: inside(x, width, innerWidth), y: inside(y, height, innerHeight) };
+    enabled()[0]?.focus();
+  });
 
   function run(item: MenuItem) {
     if (item.disabled) return;
@@ -52,7 +61,7 @@
 <!-- svelte-ignore a11y_no_static_element_interactions -->
 <div
   class="backdrop"
-  onmousedown={onclose}
+  onmousedown={(e) => (e.preventDefault(), onclose())}
   oncontextmenu={(e) => (e.preventDefault(), onclose())}
 ></div>
 <ul
@@ -60,8 +69,9 @@
   role="menu"
   aria-label={label}
   bind:this={menu}
-  style:left="{x}px"
-  style:top="{y}px"
+  oncontextmenu={(e) => e.preventDefault()}
+  style:left="{place?.x ?? x}px"
+  style:top="{place?.y ?? y}px"
   {onkeydown}
 >
   {#each items as item (item.id)}

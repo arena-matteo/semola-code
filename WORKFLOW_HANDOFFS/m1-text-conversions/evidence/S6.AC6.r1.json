@@ -1,0 +1,20 @@
+{
+  "schema": 1,
+  "task_id": "m1-text-conversions",
+  "plan_path": "WORKFLOW_HANDOFFS/m1-text-conversions/plan.r2.approved.json",
+  "plan_sha256": "8874f90f78c5ea36b4056bee08f77f591eeee91f9cec5f9f0805c53258ffdf7c",
+  "step_id": "S6",
+  "criterion_ref": "AC6",
+  "command": "git fetch -q origin && .venv/bin/python scripts/ci/check_reviewed_files.py origin/env/dev && test \"$(gh run list --branch feat/m1-text-conversions --workflow CI --event pull_request --limit 1 --json headSha,conclusion --jq '.[0].headSha + \" \" + .[0].conclusion')\" = \"$(git rev-parse HEAD) success\" && test \"$(gh api \"repos/arena-matteo/semola-code/commits/$(git rev-parse HEAD)/check-runs\" --jq '.check_runs[] | select(.app.slug == \"sonarqubecloud\") | .conclusion')\" = success",
+  "cwd": ".",
+  "started_at": "2027-01-01T14:49:14Z",
+  "duration_seconds": 4.96,
+  "exit_code": 0,
+  "timed_out": false,
+  "output_tail": "git: error: couldn't create cache file '/var/folders/gg/cynrysk1335b1hpjmq0681qc0000gn/T/xcrun_db-ir3RxDqF' (errno=Operation not permitted)\ngit: error: couldn't create cache file '/var/folders/gg/cynrysk1335b1hpjmq0681qc0000gn/T/xcrun_db-Ag5wcFSL' (errno=Operation not permitted)\n37 changed file(s) outside the task records; reviews: WORKFLOW_HANDOFFS/m1-text-conversions/review\nEvery file is as reviewed.\ngit: error: couldn't create cache file '/var/folders/gg/cynrysk1335b1hpjmq0681qc0000gn/T/xcrun_db-zpxnMEsp' (errno=Operation not permitted)\ngit: error: couldn't create cache file '/var/folders/gg/cynrysk1335b1hpjmq0681qc0000gn/T/xcrun_db-j7N3mk3T' (errno=Operation not permitted)\ngit: error: couldn't create cache file '/var/folders/gg/cynrysk1335b1hpjmq0681qc0000gn/T/xcrun_db-jbrvdlCE' (errno=Operation not permitted)\ngit: error: couldn't create cache file '/var/folders/gg/cynrysk1335b1hpjmq0681qc0000gn/T/xcrun_db-fC8z5FgV' (errno=Operation not permitted)\n",
+  "output_sha256": "7ae0bc920d747cfd7a9adc67e9a033a2c7041167effc565d571d2cb4e2aaeed3",
+  "match": {
+    "exit_code": 0
+  },
+  "match_result": true
+}

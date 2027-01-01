@@ -18,7 +18,7 @@ export interface Commands {
   read_file: { args: { path: string; encoding?: string; limits?: Limits }; result: ReadResult };
   read_file_chunk: { args: { id: number }; result: Chunk };
   close_large_read: { args: { id: number }; result: void };
-  write_file: { args: { path: string; text: string; encoding: string; bom: boolean; eol: Eol }; result: WriteResult };
+  write_file: { args: { path: string; text: string; encoding: string; bom: boolean; eol: Eol | null }; result: WriteResult };
   write_begin: { args: { path: string; encoding: string; bom: boolean; eol: Eol }; result: number };
   write_chunk: { args: { id: number; text: string }; result: void };
   write_commit: { args: { id: number }; result: WriteResult };
