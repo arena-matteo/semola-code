@@ -54,6 +54,9 @@ belong in `agents/`, `instructions/` and `skills/`.
     before the merge, `.venv/bin/python skills/independent-review/check_review.py pending` must exit 0 on the head
     commit of that PR, with nothing uncommitted (again if `env/dev` moves). No hotfixes from `main` for now: an
     urgent fix takes the same path (why, and what if one is needed: Branches in `CONTRIBUTING.md`);
+    `.venv/bin/python scripts/ci/check_sonarqube.py <full sha of origin/env/dev>` must exit 0 too (CI job
+    `sonarqube`): gate `OK` on that exact commit and a reason, decided by the owner, for every open finding
+    (`scripts/ci/sonarqube_reasons.json`; a real defect is fixed, never excused);
     every file is merged in the form that the review read (CI job `reviewed-files`, repeated by hand right before
     the merge: Branches in `CONTRIBUTING.md`); no direct pushes to either (`.githooks/pre-push`).
   - Every task, fix or change PR gets a code review before the merge (`/code-review` or an equivalent

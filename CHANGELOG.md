@@ -233,6 +233,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - CI also runs the method's own tests in the `handoffs` job;
   - every task pull request gets an independent review, recorded with the task and checked by `skills/independent-review/check_review.py`; from 2.2.1 an important finding cannot be accepted as it is, and `check_review.py pending` must find nothing before a promotion is merged into `main`;
   - the CI job `reviewed-files` fails when a pull request into `env/dev` would merge a file in a form that its review did not read (`scripts/ci/check_reviewed_files.py`);
+  - the CI job `sonarqube` fails when a promotion to `main` would bring a commit that SonarQube Cloud has not analysed, whose quality gate is not `OK`, or with an open finding that has no written reason (`scripts/ci/check_sonarqube.py`, `scripts/ci/sonarqube_reasons.json`);
   - hotfixes from `main` are suspended: an urgent fix goes through `env/dev` and a promotion too (reasons in `CONTRIBUTING.md`, Branches).
 
 ### Fixed
