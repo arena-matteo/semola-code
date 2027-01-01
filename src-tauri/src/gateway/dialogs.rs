@@ -45,7 +45,7 @@ pub async fn pick_folder<R: Runtime>(
         return Ok(None);
     };
     let path = root.display().to_string();
-    open.change(&state.data_dir.path, |project| project.add_folder(&path));
+    open.choose_folder(&state.data_dir.path, &state.scope, &root);
     open.note_folders(&state.data_dir.path, std::slice::from_ref(&path));
     logging::log_event(
         "explorer.root",

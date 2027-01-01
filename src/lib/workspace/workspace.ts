@@ -107,8 +107,6 @@ export function createWorkspaceStore(
   const store = writable<WorkspaceState>({ ...EMPTY });
   const current = () => get(store);
   let project = 0;
-  /** The open file as the user wrote it was refused, until it is read or written again. */
-  let refused: { file: string; error: string } | null = null;
   /** How many times a file was applied: what was there before is not to be put back after it. */
   let applied = 0;
   /** The files being read, which may not be what is open. */
@@ -127,7 +125,6 @@ export function createWorkspaceStore(
   function apply(file: WorkspaceFile) {
     if (file.path !== current().file) project++;
     applied++;
-    refused = null;
     store.set({
       file: file.path,
       folders: file.folders,
@@ -137,18 +134,10 @@ export function createWorkspaceStore(
     applySettings(file.settings);
   }
 
-  /**
-   * True, with the message shown, when the open file was written by hand and is being read, or could
-   * not be applied: saving what is open would delete what the user wrote.
-   */
-  function unread(): boolean {
-    const { file } = current();
-    if (file === null) return false;
-    const known = refused?.file === file ? refused.error : null;
-    if (known === null && !reading.includes(file)) return false;
-    const error = known ?? t("workspace.error.changed", { path: file });
-    store.update((s) => ({ ...s, error }));
-    return true;
+  /** The file holds an edit that is not in what is open: nothing was written over it. */
+  function changedOnDisk(file: string): WorkspaceOutcome {
+    store.update((s) => ({ ...s, error: t("workspace.error.changed", { path: file }) }));
+    return "failed";
   }
 
   function serialize(includeMissing = true): Record<string, unknown> {
@@ -165,19 +154,16 @@ export function createWorkspaceStore(
   async function saveTo(file: string, chosen = false): Promise<WorkspaceOutcome> {
     const before = current().file;
     const same = file === before;
-    if (!chosen && unread()) return "failed";
+    // Rust may have read an edit that has not arrived here yet.
+    if (!chosen && reading.includes(file)) return changedOnDisk(file);
     const saved = project;
     let written: string;
     try {
       written = await io.saveWorkspace(file, serialize(same));
     } catch (e) {
       // Rust does not write over an edit that was not read (m1-page-limits).
-      if (!isIpcError(e) || e.code !== "Exists") return fail(e);
-      const error = t("workspace.error.changed", { path: file });
-      store.update((s) => ({ ...s, error }));
-      return "failed";
+      return isIpcError(e) && e.code === "Exists" ? changedOnDisk(file) : fail(e);
     }
-    if (refused?.file === file) refused = null;
     // Meanwhile another project was opened, or this one was saved elsewhere: the file is written,
     // and is not the open one.
     if (project !== saved || current().file !== before) return "done";
@@ -197,6 +183,7 @@ export function createWorkspaceStore(
     source: "dialog" | "reload" = "dialog",
   ): Promise<WorkspaceOutcome> {
     const again = path === current().file;
+    const was = applied;
     if (again) reading.push(path);
     try {
       const opened = await io.openWorkspace(path, source);
@@ -206,11 +193,12 @@ export function createWorkspaceStore(
     } catch (e) {
       // Rust opens only the folders listed when the user chose the file (m1-page-limits).
       if (source !== "reload") return fail(e);
+      // A later reading succeeded: this was wrong with an earlier text.
+      if (applied !== was) return "cancelled";
       const error =
         isIpcError(e) && e.code === "OutOfScope" && e.path
           ? t("workspace.error.newFolder", { path: e.path })
           : describeIpcError(e);
-      refused = { file: path, error };
       store.update((s) => ({ ...s, error }));
       return "failed";
     } finally {
@@ -254,7 +242,6 @@ export function createWorkspaceStore(
     dismissError: () => store.update((s) => ({ ...s, error: null })),
 
     async addFolder() {
-      if (unread()) return "failed";
       let path: string | null;
       try {
         path = await io.pickFolder(t("workspace.dialog.addFolder"));
@@ -262,8 +249,6 @@ export function createWorkspaceStore(
         return fail(e);
       }
       if (path === null) return "cancelled";
-      // The file may have been edited while the dialog was open.
-      if (unread()) return "failed";
       const known = current().folders.find((f) => samePath(f.path, path));
       if (known?.exists) return "exists";
       if (known) {
@@ -273,19 +258,7 @@ export function createWorkspaceStore(
           folders: s.folders.map((f) => (f === known ? { ...f, exists: true } : f)),
           error: null,
         }));
-        // Saved also when the file lists it already: so Rust knows that the user chose it.
-        const file = current().file;
-        if (!file) return "done";
-        const was = applied;
-        const outcome = await saveTo(file);
-        // Not saved: still missing, or to choose it again would do nothing.
-        if (outcome === "failed" && current().file === file && applied === was) {
-          store.update((s) => ({
-            ...s,
-            folders: s.folders.map((f) => (samePath(f.path, path) ? { ...f, exists: false } : f)),
-          }));
-        }
-        return outcome;
+        return "done";
       }
       if (!isOpen()) project++;
       store.update((s) => ({
@@ -298,7 +271,6 @@ export function createWorkspaceStore(
     },
 
     async removeFolder(path) {
-      if (unread()) return "failed";
       if (!current().folders.some((f) => samePath(f.path, path))) return "cancelled";
       const from = project;
       try {
@@ -369,13 +341,11 @@ export function createWorkspaceStore(
     },
 
     async save() {
-      if (unread()) return "failed";
       const file = current().file;
       return file ? saveTo(file) : "cancelled";
     },
 
     async updateSetting(key, value) {
-      if (unread()) return "failed";
       const file = current().file;
       if (!file) return "cancelled";
       const before = current().raw;

@@ -139,6 +139,21 @@ impl OpenProject {
         Self::apply(self.lock(), data_dir, change);
     }
 
+    /// A folder the user chose in its dialog joins the project. A workspace file may open it from now
+    /// on, also if it lists it already, or cannot be saved.
+    pub fn choose_folder(&self, data_dir: &Path, scope: &Scope, folder: &Path) {
+        let path = folder.display().to_string();
+        self.change(data_dir, |project| match &project.file {
+            None => project.add_folder(&path),
+            Some(file) => {
+                scope.add_listed(Path::new(file), [folder.to_path_buf()]);
+                if !project.folders.contains(&path) {
+                    project.folders.push(path);
+                }
+            }
+        });
+    }
+
     /// As [`Self::change`], when another project takes the place of the open one.
     pub fn replace(&self, data_dir: &Path, change: impl FnOnce(&mut Project)) {
         let mut open = self.lock();
@@ -150,23 +165,6 @@ impl OpenProject {
     /// too late. Its folders may be on a slow drive: if the file is written while they are looked
     /// for, it is read again.
     pub fn open_file(
-        &self,
-        data_dir: &Path,
-        scope: &Scope,
-        opening: Opening,
-        file: &Path,
-        read: impl FnMut() -> Result<Workspace, IpcError>,
-        text: impl FnMut() -> Result<String, IpcError>,
-    ) -> Result<Option<Workspace>, IpcError> {
-        let opened = self.open_read(data_dir, scope, opening, file, read, text);
-        // What is wrong with a text that was asked again since is not said: it may be right by now.
-        match opened {
-            Err(_) if !self.is_current(opening) => Ok(None),
-            opened => opened,
-        }
-    }
-
-    fn open_read(
         &self,
         data_dir: &Path,
         scope: &Scope,
@@ -1196,39 +1194,33 @@ mod tests {
     }
 
     #[test]
-    fn a_file_that_cannot_be_read_says_nothing_once_it_was_asked_again() {
-        let start = Start::new("reload-overtaken");
+    fn a_folder_chosen_in_its_dialog_is_the_users_before_any_save() {
+        let start = Start::new("choose-folder");
         let data = start.data.path();
-        let file = Path::new("/w.semola-workspace");
-        let (scope, open) = (Scope::new(data), OpenProject::default());
-        let failed = || Err(IpcError::new(IpcErrorCode::OutOfScope, "no"));
-        let text = || Ok(String::new());
-        for late in [false, true] {
-            // Of the file, and of its text.
-            for in_text in [false, true] {
-                let first = open.begin();
-                let again = || {
-                    if late {
-                        open.begin();
-                    }
-                };
-                let result = if in_text {
-                    let text = || {
-                        again();
-                        failed().map(|_: Workspace| String::new())
-                    };
-                    open.open_file(data, &scope, first, file, failed, text)
-                } else {
-                    let read = || {
-                        again();
-                        failed()
-                    };
-                    open.open_file(data, &scope, first, file, read, text)
-                };
-                assert_eq!(result.is_err(), !late);
-                assert!(late == matches!(result, Ok(None)));
-            }
+        let file = start.user.path().join("w.semola-workspace");
+        std::fs::write(&file, r#"{"folders": []}"#).unwrap();
+        let (scope, open, _) = start.launch(vec![file.clone()]);
+        // Written by hand when they did not exist: shown, and of nobody.
+        std::fs::write(&file, r#"{"folders": [{"path": "x"}, {"path": "y"}]}"#).unwrap();
+        let read = || open_workspace_file(data, &scope, &open, open.begin(), &file);
+        read().unwrap();
+        for name in ["x", "y"] {
+            let folder = PathBuf::from(start.folder(name));
+            assert_eq!(read().unwrap_err().code, IpcErrorCode::OutOfScope);
+            assert!(start.launch(vec![]).2.error.is_some());
+            scope.add_root(&folder).unwrap();
+            open.choose_folder(data, &scope, &folder);
+            open.choose_folder(data, &scope, &folder);
         }
+        assert_eq!(read().unwrap().unwrap().folders.len(), 2);
+        assert!(start.launch(vec![]).2.error.is_none());
+        // Without a file it joins the project.
+        let (scope, open) = (Scope::new(data), OpenProject::default());
+        open.choose_folder(data, &scope, Path::new("/a"));
+        let Remembered::Project(last) = start.remembered() else {
+            panic!("nothing is remembered");
+        };
+        assert_eq!((last.file, last.folders), (None, vec!["/a".to_string()]));
     }
 
     #[test]

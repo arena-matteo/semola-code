@@ -189,13 +189,12 @@ describe("workspace store", () => {
     // The values these were given may be of before the edit: refused, not kept waiting.
     await expect(ws.updateSetting("a", 1)).resolves.toBe("failed");
     await expect(ws.addFolder()).resolves.toBe("failed");
-    await expect(ws.removeFolder("/lib")).resolves.toBe("failed");
+    await expect(ws.save()).resolves.toBe("failed");
     expect(ws.state().error).toContain(file.path);
     expect(names()).not.toContain("saveWorkspace");
-    expect(names()).not.toContain("removeRoot");
     read();
     await again;
-    expect(ws.state().error).toBeNull();
+    expect(ws.state()).toMatchObject({ error: null, folders: file.folders, raw: file.raw });
     await expect(ws.updateSetting("a", 1)).resolves.toBe("done");
     // Another project is not held by a file that does not answer.
     void ws.reloadIfOpen(file.path);
@@ -203,32 +202,40 @@ describe("workspace store", () => {
     await expect(ws.addFolder()).resolves.toBe("done");
   });
 
+  it("the failure of an earlier reading is not said after a later one succeeded", async () => {
+    const { io } = fakeIpc();
+    const ws = createWorkspaceStore({ ipc: io });
+    await ws.openPath(file.path);
+    let fail: () => void = () => {};
+    io.openWorkspace = () =>
+      new Promise((_, reject) => (fail = () => reject({ code: "Io", message: "x" })));
+    const first = ws.reloadIfOpen(file.path);
+    io.openWorkspace = () => Promise.resolve(file);
+    await ws.reloadIfOpen(file.path);
+    fail();
+    await first;
+    expect(ws.state().error).toBeNull();
+    // One that failed does not stop the saves: Rust knows what the file holds.
+    io.openWorkspace = () => Promise.reject({ code: "Io", message: "x" });
+    await ws.reloadIfOpen(file.path);
+    expect(ws.state().error).not.toBeNull();
+    await expect(ws.updateSetting("a", 1)).resolves.toBe("done");
+  });
+
   it("a save refused after the file was read again puts nothing of before back", async () => {
-    const edited = {
-      ...file,
-      folders: file.folders.map((f) => ({ ...f, exists: true })),
-      raw: { ...(file.raw as object), mine: 1 },
-    };
-    const { io } = fakeIpc({ pickFolder: () => Promise.resolve("/gone") });
-    for (const act of ["addFolder", "updateSetting"] as const) {
-      const ws = createWorkspaceStore({ ipc: io });
-      io.openWorkspace = () => Promise.resolve(file);
-      await ws.openPath(file.path);
-      let refuse: () => void = () => {};
-      io.saveWorkspace = () =>
-        new Promise((_, reject) => (refuse = () => reject({ code: "Exists", message: "x" })));
-      const saving = act === "addFolder" ? ws.addFolder() : ws.updateSetting("a", 1);
-      await vi.waitFor(() =>
-        expect(ws.state().folders.at(-1)!.exists || act !== "addFolder").toBe(true),
-      );
-      await Promise.resolve();
-      io.openWorkspace = () => Promise.resolve(edited);
-      await ws.reloadIfOpen(file.path);
-      refuse();
-      await expect(saving).resolves.toBe("failed");
-      expect(ws.state().raw).toEqual(edited.raw);
-      expect(ws.state().folders).toEqual(edited.folders);
-    }
+    const edited = { ...file, raw: { ...(file.raw as object), mine: 1 } };
+    const { io } = fakeIpc();
+    const ws = createWorkspaceStore({ ipc: io });
+    await ws.openPath(file.path);
+    let refuse: () => void = () => {};
+    io.saveWorkspace = () =>
+      new Promise((_, reject) => (refuse = () => reject({ code: "Exists", message: "x" })));
+    const saving = ws.updateSetting("a", 1);
+    io.openWorkspace = () => Promise.resolve(edited);
+    await ws.reloadIfOpen(file.path);
+    refuse();
+    await expect(saving).resolves.toBe("failed");
+    expect(ws.state().raw).toEqual(edited.raw);
   });
 
   it("says that a file changed on the disk was not saved over", async () => {
@@ -242,60 +249,13 @@ describe("workspace store", () => {
     expect(calls.map(([name]) => name)).not.toContain("saveWorkspace");
   });
 
-  it("a missing folder chosen with Add Folder is saved, so it is the user's", async () => {
-    const { io, calls } = fakeIpc({ pickFolder: () => Promise.resolve("/gone") });
+  it("a missing folder chosen with Add Folder opens, also if the file cannot be saved", async () => {
+    const { io } = fakeIpc({ pickFolder: () => Promise.resolve("/gone") });
+    io.saveWorkspace = () => Promise.reject({ code: "OutOfScope", message: "x" });
     const ws = createWorkspaceStore({ ipc: io });
     await ws.openPath(file.path);
     await expect(ws.addFolder()).resolves.toBe("done");
-    expect(calls.at(-1)![0]).toBe("saveWorkspace");
     expect(ws.state().folders.at(-1)).toMatchObject({ path: "/gone", exists: true });
-    // Not saved: it can be chosen again.
-    await ws.openPath(file.path);
-    const save = io.saveWorkspace;
-    io.saveWorkspace = () => Promise.reject({ code: "Io", message: "x" });
-    await expect(ws.addFolder()).resolves.toBe("failed");
-    expect(ws.state().folders.at(-1)).toMatchObject({ path: "/gone", exists: false });
-    io.saveWorkspace = save;
-    await expect(ws.addFolder()).resolves.toBe("done");
-  });
-
-  it("nothing is saved over a file written by hand that could not be read", async () => {
-    const { io, names } = fakeIpc();
-    const ws = createWorkspaceStore({ ipc: io });
-    await ws.openPath(file.path);
-    const read = io.openWorkspace;
-    for (const error of [
-      { code: "OutOfScope", message: "no", path: "/w/b" },
-      { code: "Io", message: "invalid workspace file: x", path: file.path },
-    ]) {
-      io.openWorkspace = () => Promise.reject(error);
-      await ws.reloadIfOpen(file.path);
-      const shown = ws.state().error;
-      for (const act of [
-        () => ws.addFolder(),
-        () => ws.removeFolder("/lib"),
-        () => ws.updateSetting("a", 1),
-        () => ws.save(),
-      ]) {
-        ws.dismissError();
-        await expect(act()).resolves.toBe("failed");
-        expect(ws.state().error).toBe(shown);
-      }
-      expect(ws.state().folders).toEqual(file.folders);
-      expect(names()).not.toContain("saveWorkspace");
-      expect(names()).not.toContain("removeRoot");
-      expect(names()).not.toContain("pickFolder");
-    }
-    // Read again, by itself or chosen in its dialog: as before.
-    io.openWorkspace = read;
-    await ws.open();
-    await expect(ws.addFolder()).resolves.toBe("done");
-    expect(names()).toContain("saveWorkspace");
-    // Save As is asked to the user, who may replace that file or leave it.
-    io.openWorkspace = () => Promise.reject({ code: "Io", message: "x" });
-    await ws.reloadIfOpen(file.path);
-    await expect(ws.saveAs()).resolves.toBe("done");
-    await expect(ws.save()).resolves.toBe("done");
   });
 
   it("applies the command line's workspace and folders, once each", () => {
