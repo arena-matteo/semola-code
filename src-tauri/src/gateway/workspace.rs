@@ -212,7 +212,7 @@ pub async fn close_workspace(
     state: State<'_, Session>,
     open: State<'_, OpenProject>,
 ) -> Result<(), IpcError> {
-    open.replace(&state.data_dir.path, |project| {
+    open.replace(&state.data_dir.path, open.next_choice(), |project| {
         state.scope.clear_roots();
         *project = Project::default();
     });

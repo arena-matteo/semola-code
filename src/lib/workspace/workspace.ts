@@ -193,7 +193,8 @@ export function createWorkspaceStore(
     if (path === current().file) reading = mine;
     try {
       const opened = await io.openWorkspace(path, source);
-      if (opened === null) return "cancelled";
+      // Another project may be open here before the answer about the one of before arrives.
+      if (opened === null || (source === "reload" && project !== from)) return "cancelled";
       apply(opened);
       return "done";
     } catch (e) {

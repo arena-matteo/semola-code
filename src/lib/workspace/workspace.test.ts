@@ -279,6 +279,20 @@ describe("workspace store", () => {
     expect(ws.state().file).toBe(file.path);
   });
 
+  it("the file read again does not take the place of the one opened meanwhile", async () => {
+    const { io } = fakeIpc();
+    const ws = createWorkspaceStore({ ipc: io });
+    await ws.openPath(file.path);
+    let answer: () => void = () => {};
+    io.openWorkspace = () => new Promise((resolve) => (answer = () => resolve(file)));
+    const reload = ws.reloadIfOpen(file.path);
+    io.openWorkspace = (path) => Promise.resolve({ ...file, path });
+    await ws.openPath("/w/other.semola-workspace");
+    answer();
+    await reload;
+    expect(ws.state().file).toBe("/w/other.semola-workspace");
+  });
+
   it("a file that Rust drops, as something else was opened since, changes nothing", async () => {
     const { io } = fakeIpc();
     const ws = createWorkspaceStore({ ipc: io });

@@ -235,14 +235,25 @@ impl Scope {
         self.choose_workspace_listing(canonical, listed_folders);
     }
 
-    /// `list` may wait for a drive: a folder that the user chooses meanwhile stays.
+    /// `list` may wait for a drive: a folder that the user chooses meanwhile stays, and the file is
+    /// listed again if it was written.
     fn choose_workspace_listing(
         &self,
         canonical: &Path,
-        list: impl FnOnce(&Path) -> Option<Vec<PathBuf>>,
+        mut list: impl FnMut(&Path) -> Option<Vec<PathBuf>>,
     ) {
         let before = self.listed(canonical);
-        match list(canonical) {
+        let text = || fs::read(canonical).ok();
+        let mut read = text();
+        let listed = loop {
+            let listed = list(canonical);
+            let now = text();
+            if now == read {
+                break listed;
+            }
+            read = now;
+        };
+        match listed {
             Some(listed) => self.set_listed_since(canonical, &before, listed),
             None => self.add_listed(canonical, []),
         }
@@ -513,6 +524,14 @@ mod tests {
             listed
         });
         assert_eq!(scope.listed(&file), [base.parent().unwrap(), &d]);
+        // Chosen just before, and written in the file while its folders are looked for.
+        scope.choose_workspace_listing(&file, |file| {
+            let listed = listed_folders(file);
+            fs::write(file, r#"{"folders": [{"path": ".."}, {"path": "d"}]}"#).unwrap();
+            listed
+        });
+        assert_eq!(scope.listed(&file), [base.parent().unwrap(), &d]);
+        fs::write(&file, r#"{"folders": [{"path": ".."}]}"#).unwrap();
         // Chosen again: what it lists now. One that is not there yet lists nothing.
         scope.choose_workspace(&file);
         assert_eq!(scope.listed(&file), [base.parent().unwrap()]);

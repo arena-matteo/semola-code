@@ -37,10 +37,12 @@ struct Open {
     turn: u64,
     /// How many times the user chose what to open.
     choices: u64,
-    /// Which of them counts: the last one. A workspace file asked for before it does not open.
+    /// The last of them that could be followed: a workspace file chosen before it does not open.
     asked: u64,
-    /// By workspace file picked in its dialog and not opened yet: when the user picked it.
-    picked: HashMap<PathBuf, Opening>,
+    /// How many times the open file was asked to be read again: the last one counts.
+    again: u64,
+    /// By workspace file picked in its dialog and not opened yet: which choice it was.
+    picked: HashMap<PathBuf, u64>,
     /// By workspace file: held while it is written, and while what was just read of it takes its
     /// place. A file that waits for a drive does not hold the others.
     files: HashMap<PathBuf, Arc<Mutex<()>>>,
@@ -67,6 +69,23 @@ impl Open {
         now.filter(|f| !was.folders.contains(f)).cloned().collect()
     }
 
+    fn next_choice(&mut self) -> u64 {
+        self.choices += 1;
+        self.choices
+    }
+
+    /// The choice `at` is followed: those made before it are not, any more.
+    fn follow(&mut self, at: u64) {
+        self.asked = self.asked.max(at);
+    }
+
+    fn is_current(&self, opening: Opening) -> bool {
+        match opening {
+            Opening::Choice(at) => at >= self.asked,
+            Opening::Again { turn, again } => (turn, again) == (self.turn, self.again),
+        }
+    }
+
     fn has_read(&mut self, file: &Path, holds: &Value) {
         if self.seen.get(file).is_some_and(|seen| seen.holds == *holds) {
             return;
@@ -82,13 +101,18 @@ impl Open {
 pub struct Turn {
     turn: u64,
     reads: u64,
+    /// Which choice it is, when it gives the project another file.
+    at: u64,
 }
 
-/// A workspace file that is being opened: see [`OpenProject::begin`].
+/// A workspace file that is being opened, when it is read.
 #[derive(Clone, Copy)]
-pub struct Opening {
-    turn: u64,
-    asked: u64,
+pub enum Opening {
+    /// The user chose it, unless by then a later choice was followed.
+    Choice(u64),
+    /// The open one is read after an edit, unless by then another project is open or it was asked
+    /// again. It is not a choice: a file chosen before it opens all the same.
+    Again { turn: u64, again: u64 },
 }
 
 impl OpenProject {
@@ -96,48 +120,46 @@ impl OpenProject {
         self.0.lock().unwrap_or_else(|e| e.into_inner())
     }
 
-    /// The user asks for a workspace file. It opens when it is read, unless by then another project
-    /// is open or another file was asked for.
+    /// The user asks for a workspace file now.
     pub fn begin(&self) -> Opening {
         let mut open = self.lock();
-        open.choices += 1;
-        open.asked = open.choices;
-        Opening {
-            turn: open.turn,
-            asked: open.asked,
-        }
+        let at = open.next_choice();
+        open.follow(at);
+        Opening::Choice(at)
     }
 
-    /// The time of a choice just made in a dialog, which counts only if it can be opened.
+    /// The number of a choice, taken as soon as its dialog closes: what follows may wait for a drive,
+    /// and only the order of the choices counts. It is followed when it can be opened.
     pub fn next_choice(&self) -> u64 {
-        let mut open = self.lock();
-        open.choices += 1;
-        open.choices
+        self.lock().next_choice()
     }
 
-    /// The file picked at `opening` may be opened now: the folders it lists were looked for meanwhile.
-    pub fn picked(&self, file: &Path, opening: Opening) {
+    /// The file picked at `at` was found, and may be opened now.
+    pub fn picked(&self, file: &Path, at: u64) {
         let mut open = self.lock();
-        let last = open.picked.entry(file.into()).or_insert(opening);
-        if last.asked < opening.asked {
-            *last = opening;
-        }
+        open.follow(at);
+        let last = open.picked.entry(file.into()).or_insert(at);
+        *last = at.max(*last);
     }
 
-    /// Since when `file` is asked for: since its dialog, if it was picked there; else, and to read the
-    /// open one again (`reload`), since now.
+    /// The opening of `file`: since its dialog, if it was picked there. `reload`: the open one is read
+    /// again.
     pub fn opening(&self, file: &Path, reload: bool) -> Opening {
-        let picked = if reload {
-            None
-        } else {
-            self.lock().picked.remove(file)
-        };
-        picked.unwrap_or_else(|| self.begin())
+        let mut open = self.lock();
+        if reload {
+            open.again += 1;
+            return Opening::Again {
+                turn: open.turn,
+                again: open.again,
+            };
+        }
+        let picked = open.picked.remove(file);
+        drop(open);
+        picked.map_or_else(|| self.begin(), Opening::Choice)
     }
 
     fn is_current(&self, opening: Opening) -> bool {
-        let open = self.lock();
-        (open.turn, open.asked) == (opening.turn, opening.asked)
+        self.lock().is_current(opening)
     }
 
     /// What the app has just written in the file.
@@ -170,8 +192,12 @@ impl OpenProject {
 
     /// Which project is open, for a save that ends later: [`Self::save_file`].
     pub fn turn(&self) -> Turn {
-        let Open { turn, reads, .. } = *self.lock();
-        Turn { turn, reads }
+        let mut open = self.lock();
+        Turn {
+            turn: open.turn,
+            reads: open.reads,
+            at: open.next_choice(),
+        }
     }
 
     /// Changes the open project and remembers it, if it is another one. `change` must not touch
@@ -187,7 +213,7 @@ impl OpenProject {
         let path = folder.display().to_string();
         let mut open = self.lock();
         if open.project.file.is_none() && !open.project.folders.contains(&path) {
-            open.asked = open.asked.max(at);
+            open.follow(at);
         }
         Self::apply(open, data_dir, |project| match &project.file {
             None => project.add_folder(&path),
@@ -200,9 +226,11 @@ impl OpenProject {
         });
     }
 
-    /// As [`Self::change`], when another project takes the place of the open one.
-    pub fn replace(&self, data_dir: &Path, change: impl FnOnce(&mut Project)) {
+    /// As [`Self::change`], when another project, chosen `at` [`Self::next_choice`], takes the place of
+    /// the open one.
+    pub fn replace(&self, data_dir: &Path, at: u64, change: impl FnOnce(&mut Project)) {
         let mut open = self.lock();
+        open.follow(at);
         open.turn += 1;
         Self::apply(open, data_dir, change);
     }
@@ -233,7 +261,7 @@ impl OpenProject {
                 continue;
             }
             let mut open = self.lock();
-            if (open.turn, open.asked) != (opening.turn, opening.asked) {
+            if !open.is_current(opening) {
                 break;
             }
             // Read again after an edit it is the same project, also for a Save As that is ending.
@@ -276,6 +304,7 @@ impl OpenProject {
             if open.turn != turn.turn {
                 return Ok(());
             }
+            open.follow(turn.at);
             open.turn += 1;
         }
         Self::apply(open, data_dir, |project| *project = saved);
@@ -286,6 +315,8 @@ impl OpenProject {
     /// `recent.json`, for the next start.
     pub fn start_over(&self, scope: &Scope) {
         let mut open = self.lock();
+        let now = open.next_choice();
+        open.follow(now);
         open.turn += 1;
         open.touched = true;
         open.project = Project::default();
@@ -411,7 +442,8 @@ pub fn project_at_start(
                 let file = Path::new(&workspace.path);
                 open.lock().has_read(file, &workspace.raw);
             }
-            open.replace(data_dir, |project| {
+            // Before all that the user chooses in the window.
+            open.replace(data_dir, 0, |project| {
                 if let Some(workspace) = &named.workspace {
                     // The disk was asked when the file was chosen: the user may already be acting.
                     let listed = scope.listed(Path::new(&workspace.path));
@@ -590,6 +622,7 @@ pub fn replace_with_folder(
     scope: &Scope,
     open: &OpenProject,
     folder: &Path,
+    at: u64,
 ) -> Result<String, IpcError> {
     let root = canonical(folder)?;
     let meta = std::fs::metadata(&root).map_err(|e| IpcError::from_io(&e, &root))?;
@@ -597,7 +630,7 @@ pub fn replace_with_folder(
         return Err(IpcError::new(IpcErrorCode::InvalidName, "not a folder").with_path(&root));
     }
     let path = root.display().to_string();
-    open.replace(data_dir, |project| {
+    open.replace(data_dir, at, |project| {
         scope.clear_roots();
         scope.add_resolved_root(root);
         *project = Project::default();
@@ -619,7 +652,8 @@ pub async fn open_folder<R: Runtime>(
     let Some(picked) = semola_dialogs::choose_folder(&window, title)? else {
         return Ok(None);
     };
-    let path = replace_with_folder(&state.data_dir.path, &state.scope, &open, &picked)?;
+    let at = open.next_choice();
+    let path = replace_with_folder(&state.data_dir.path, &state.scope, &open, &picked, at)?;
     logging::log_event(
         "explorer.root",
         json!({"action": "open", "path": path, "source": "dialog"}),
@@ -674,17 +708,23 @@ mod tests {
         let (scope, open, shown) = start.launch(vec![]);
         assert_eq!(shown, StartupWorkspace::default());
         let data = start.data.path();
-        replace_with_folder(data, &scope, &open, Path::new(&a)).unwrap();
+        replace_with_folder(data, &scope, &open, Path::new(&a), open.next_choice()).unwrap();
         assert_eq!(scope.roots(), [PathBuf::from(&a)]);
         let (scope, open, shown) = start.launch(vec![]);
         assert_eq!(shown.folders, std::slice::from_ref(&a));
         assert!(shown.missing.is_none() && shown.error.is_none());
         assert_eq!(scope.roots(), [PathBuf::from(&a)]);
         // Another folder takes its place, a wrong one does not.
-        let wrong = replace_with_folder(data, &scope, &open, &start.user.path().join("gone"));
+        let wrong = replace_with_folder(
+            data,
+            &scope,
+            &open,
+            &start.user.path().join("gone"),
+            open.next_choice(),
+        );
         assert_eq!(wrong.unwrap_err().code, IpcErrorCode::NotFound);
         assert_eq!(scope.roots(), [PathBuf::from(&a)]);
-        replace_with_folder(data, &scope, &open, Path::new(&b)).unwrap();
+        replace_with_folder(data, &scope, &open, Path::new(&b), open.next_choice()).unwrap();
         assert_eq!(scope.roots(), [PathBuf::from(&b)]);
         let (_, open, shown) = start.launch(vec![]);
         assert_eq!(shown.folders, [b]);
@@ -776,7 +816,7 @@ mod tests {
         let open = OpenProject::default();
         // The user is quicker than the drive of the last project.
         std::fs::copy(data.join("recent.json"), data.join("kept.json")).unwrap();
-        replace_with_folder(data, &scope, &open, Path::new(&b)).unwrap();
+        replace_with_folder(data, &scope, &open, Path::new(&b), open.next_choice()).unwrap();
         std::fs::copy(data.join("kept.json"), data.join("recent.json")).unwrap();
         let paths = StartupPaths::default();
         let shown = project_at_start(data, &scope, &open, &paths, StartupWorkspace::default());
@@ -822,7 +862,7 @@ mod tests {
         save(turn, of("w", &[&a]));
         assert_eq!(start.remembered(), Remembered::Project(of("second", &[&a])));
         let turn = open.turn();
-        replace_with_folder(data, &scope, &open, Path::new(&b)).unwrap();
+        replace_with_folder(data, &scope, &open, Path::new(&b), open.next_choice()).unwrap();
         save(turn, of("second", &[&a]));
         let now = Project {
             file: None,
@@ -876,7 +916,7 @@ mod tests {
         assert!(ready(second).is_some());
         // A folder opened meanwhile stays.
         let late = open_slowly(&start, &scope, &open, |_| {
-            replace_with_folder(data, &scope, &open, Path::new(&b)).unwrap();
+            replace_with_folder(data, &scope, &open, Path::new(&b), open.next_choice()).unwrap();
         });
         assert_eq!(late.unwrap(), None);
         assert_eq!(scope.roots(), [PathBuf::from(&b)]);
@@ -986,14 +1026,14 @@ mod tests {
             opened.unwrap().is_some()
         };
         // Picked while the last project is still looked for: it comes first, and the file opens.
-        let first = open.begin();
+        let first = open.next_choice();
         let paths = sort_startup_paths(vec![]);
         let shown = project_at_start(data, &scope, &open, &paths, StartupWorkspace::default());
         assert_eq!(shown.folders, [last]);
         open.picked(&a, first);
         assert!(opens(&a));
         // A second one is picked while the first waits, and is given first.
-        let (first, second) = (open.begin(), open.begin());
+        let (first, second) = (open.next_choice(), open.next_choice());
         open.picked(&b, second);
         let opening = open.opening(&b, false);
         open.picked(&a, first);
@@ -1002,17 +1042,42 @@ mod tests {
             .unwrap()
             .is_some());
         // The same file picked twice: the later time counts.
-        let (first, second) = (open.begin(), open.begin());
+        let (first, second) = (open.next_choice(), open.next_choice());
         open.picked(&a, second);
         open.picked(&a, first);
         assert!(opens(&a));
         // A reading of the open file does not use up what was picked.
-        open.picked(&b, open.begin());
-        open.opening(&b, true);
+        open.picked(&b, open.next_choice());
+        let again = open.opening(&b, true);
         assert!(open.lock().picked.contains_key(&b));
+        // Nor does it stop it, and the open file is read until the other one opens.
+        assert!(open.is_current(again) && opens(&b) && !open.is_current(again));
+        // What was chosen before and is ready after: a folder, a Save As.
+        let (at, turn, later) = (open.next_choice(), open.turn(), open.next_choice());
+        replace_with_folder(data, &scope, &open, Path::new(&z), at).unwrap();
+        let now = Turn {
+            turn: open.turn().turn,
+            ..turn
+        };
+        let written = || Ok(project_written(&b, &json!({ "folders": [] })));
+        open.save_file(data, now, &b, written).unwrap();
+        open.picked(&a, later);
+        assert!(opens(&a));
+        // Chosen after, they stay.
+        for save in [false, true] {
+            let first = open.next_choice();
+            if save {
+                open.save_file(data, open.turn(), &b, written).unwrap();
+            } else {
+                let at = open.next_choice();
+                replace_with_folder(data, &scope, &open, Path::new(&z), at).unwrap();
+            }
+            open.picked(&a, first);
+            assert!(!opens(&a), "{save}");
+        }
         // A folder added to a project without a file stays.
         open.start_over(&scope);
-        let first = open.begin();
+        let first = open.next_choice();
         open.choose_folder(data, &scope, Path::new(&z), open.next_choice());
         open.picked(&a, first);
         assert!(!opens(&a));
@@ -1020,7 +1085,7 @@ mod tests {
         // Also when it waited for its drive; but a file picked after it opens, and so does one picked
         // before a folder that could not be opened.
         open.start_over(&scope);
-        let (at, later) = (open.next_choice(), open.begin());
+        let (at, later) = (open.next_choice(), open.next_choice());
         open.choose_folder(data, &scope, Path::new(&z), at);
         open.picked(&a, later);
         open.next_choice();
@@ -1200,7 +1265,7 @@ mod tests {
         // A folder open now, or that was removed from the file, is not this file's.
         write(&["a"]);
         scope.choose_workspace(&canonical(&file).unwrap());
-        replace_with_folder(data, &scope, &open, Path::new(&b)).unwrap();
+        replace_with_folder(data, &scope, &open, Path::new(&b), open.next_choice()).unwrap();
         write(&["a", "b"]);
         refused("b");
         write(&["a"]);

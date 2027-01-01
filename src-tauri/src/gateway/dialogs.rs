@@ -67,7 +67,7 @@ pub async fn pick_workspace_file<R: Runtime>(
     filter_name: Option<String>,
     suggested_name: Option<String>,
 ) -> Result<Option<String>, IpcError> {
-    let mut opening = None;
+    let mut at = 0;
     let picked = dialog::pick_workspace_file(
         &window,
         &state.scope,
@@ -75,10 +75,10 @@ pub async fn pick_workspace_file<R: Runtime>(
         title,
         filter_name,
         suggested_name,
-        || opening = (!save).then(|| open.begin()),
+        || at = open.next_choice(),
     )?;
-    if let (Some(file), Some(opening)) = (&picked, opening) {
-        open.picked(std::path::Path::new(file), opening);
+    if let Some(file) = picked.as_ref().filter(|_| !save) {
+        open.picked(std::path::Path::new(file), at);
     }
     Ok(picked)
 }
