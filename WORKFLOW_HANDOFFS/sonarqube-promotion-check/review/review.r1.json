@@ -1,0 +1,80 @@
+{
+  "record_version": "1.1",
+  "task_id": "sonarqube-promotion-check",
+  "round": 1,
+  "created_at": "2027-01-01T15:08:12Z",
+  "plan": {
+    "path": "WORKFLOW_HANDOFFS/sonarqube-promotion-check/plan.r1.approved.json",
+    "from_revision": 1
+  },
+  "reviewer": {
+    "kind": "tool",
+    "name": "/code-review high with the round files as explicit targets (Claude Code skill, forked context apart from the session that wrote the work)"
+  },
+  "compared": "The files listed, all given to the reviewer as explicit targets, and their difference from env/dev, against THINK.r1.md",
+  "limits": [
+    "The order in which SonarQube Cloud lists an analysis and its findings could not be seen from outside: the call that says it asks for an account."
+  ],
+  "files": [
+    {
+      "path": ".github/workflows/ci.yml",
+      "sha256": "3400773836a79be5bbace4006ac679ddb45716048fb92560e3e0ef5a8b7a07de"
+    },
+    {
+      "path": "CHANGELOG.md",
+      "sha256": "cacf82ab71fdb5670302d008ab3e5b9b8549078387ee513a7de3f7833f383901"
+    },
+    {
+      "path": "CONTRIBUTING.md",
+      "sha256": "72f7a52ef78706bb2419e311ad868b5db0842b9fc9ed36c570d84f2299b7c28e"
+    },
+    {
+      "path": "README.md",
+      "sha256": "b1413224d9bfb82e8a51d1157d57bbfd642b29b84599908c78e6058f053fa119"
+    },
+    {
+      "path": "project-context.md",
+      "sha256": "6790385156c845fd5ac4795edc2847870a0b16adc43538f1681ddc4ba9458c8c"
+    },
+    {
+      "path": "scripts/ci/check_sonarqube.py",
+      "sha256": "ad463308b45e647bb12a5bbb3ee1d313819cb915c6b410ca35ed1d52ae1c6df1"
+    },
+    {
+      "path": "scripts/ci/sonarqube_reasons.json",
+      "sha256": "ce634423ae6c08a29cf49331d4c8e4a336b50a39420d507a195f2f0bcfcb0ae5"
+    },
+    {
+      "path": "scripts/ci/test_check_sonarqube.py",
+      "sha256": "927fe45d9e24b98225c525c45c73f3cd14338b0b97f600fdfc71a0e17627df4a"
+    }
+  ],
+  "excluded": [],
+  "findings": [
+    {
+      "id": "F1",
+      "severity": "important",
+      "origin": "pre-existing",
+      "status": "open",
+      "path": "scripts/ci/check_sonarqube.py",
+      "summary": "An answer of SonarQube cut short or malformed ends the check with a traceback and exit code 1, which means that something has no reason, and ends the wait too."
+    },
+    {
+      "id": "F2",
+      "severity": "important",
+      "origin": "pre-existing",
+      "status": "open",
+      "path": "scripts/ci/check_sonarqube.py",
+      "summary": "Run by hand, the check reads the reasons of the working folder and not of the commit to promote: a reason not merged yet would count."
+    },
+    {
+      "id": "F3",
+      "severity": "important",
+      "origin": "pre-existing",
+      "status": "open",
+      "path": "scripts/ci/check_sonarqube.py",
+      "summary": "The findings are read as soon as the analysis is listed, and SonarQube may still give those of the analysis before: the check could pass with a new finding open."
+    }
+  ],
+  "acceptance": null
+}

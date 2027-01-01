@@ -1,0 +1,48 @@
+{
+  "record_version": "1.1",
+  "task_id": "sonarqube-promotion-check",
+  "round": 3,
+  "created_at": "2027-01-01T15:17:22Z",
+  "plan": {
+    "path": "WORKFLOW_HANDOFFS/sonarqube-promotion-check/plan.r1.approved.json",
+    "from_revision": 1
+  },
+  "reviewer": {
+    "kind": "tool",
+    "name": "/code-review high with the round files as explicit targets (Claude Code skill, forked context apart from the session that wrote the work)"
+  },
+  "compared": "The files listed, given to the reviewer as explicit targets, and their difference from env/dev, against THINK.r1.md; the correction of F3 first. F3 is not closed: one finding can take the place of another and leave the count as it was.",
+  "limits": [
+    "The order in which SonarQube Cloud lists an analysis and its findings could not be seen from outside: the call that says it asks for an account."
+  ],
+  "files": [
+    {
+      "path": "scripts/ci/check_sonarqube.py",
+      "sha256": "6b5b8cc8f1cb49946cac165fcc9783635b9c20f39f9cb0135fe77f28b6042f58"
+    },
+    {
+      "path": "scripts/ci/test_check_sonarqube.py",
+      "sha256": "e6860d4679c808c00b706bf085971428bc80345b998f3db70ec61b42cb344381"
+    }
+  ],
+  "excluded": [],
+  "findings": [
+    {
+      "id": "F3",
+      "severity": "important",
+      "origin": "pre-existing",
+      "status": "open",
+      "path": "scripts/ci/check_sonarqube.py",
+      "summary": "The findings are read as soon as the analysis is listed, and SonarQube may still give those of the analysis before: the check could pass with a new finding open."
+    },
+    {
+      "id": "F4",
+      "severity": "minor",
+      "origin": "pre-existing",
+      "status": "open",
+      "path": "CONTRIBUTING.md",
+      "summary": "The job prints the place of open findings in a public log, while rule 7 wants security problems described only in general terms; SonarQube already shows the same to everyone."
+    }
+  ],
+  "acceptance": null
+}

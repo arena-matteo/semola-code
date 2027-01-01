@@ -1,0 +1,20 @@
+{
+  "schema": 1,
+  "task_id": "sonarqube-promotion-check",
+  "plan_path": "WORKFLOW_HANDOFFS/sonarqube-promotion-check/plan.r1.approved.json",
+  "plan_sha256": "8e918caf59fee8db697e41833e7bf6ecdfbd31165a2e9adefe1368e58d677d74",
+  "step_id": "S2",
+  "criterion_ref": "AC2",
+  "command": "for f in CONTRIBUTING.md README.md project-context.md CHANGELOG.md; do grep -qF 'check_sonarqube.py' $f || exit 1; done && npx prettier --check scripts/ci/sonarqube_reasons.json",
+  "cwd": ".",
+  "started_at": "2027-01-01T14:56:17Z",
+  "duration_seconds": 1.444,
+  "exit_code": 0,
+  "timed_out": false,
+  "output_tail": "Checking formatting...\nAll matched files use Prettier code style!\n",
+  "output_sha256": "17aa973d3f004560237d9a95171210b0671deff23d61628eecf7322ff5938f20",
+  "match": {
+    "exit_code": 0
+  },
+  "match_result": true
+}

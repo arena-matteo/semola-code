@@ -1,0 +1,58 @@
+{
+  "record_version": "1.1",
+  "task_id": "sonarqube-promotion-check",
+  "round": 5,
+  "created_at": "2027-01-01T15:31:18Z",
+  "plan": {
+    "path": "WORKFLOW_HANDOFFS/sonarqube-promotion-check/plan.r1.approved.json",
+    "from_revision": 1
+  },
+  "reviewer": {
+    "kind": "tool",
+    "name": "/code-review high with the round files as explicit targets (Claude Code skill, forked context apart from the session that wrote the work)"
+  },
+  "compared": "The files listed, all given to the reviewer as explicit targets, with the workflow file, and their difference from env/dev, against THINK.r1.md; the correction of F3 first",
+  "limits": [
+    "The order in which SonarQube Cloud lists an analysis and its findings could not be seen from outside: the call that says it asks for an account."
+  ],
+  "files": [
+    {
+      "path": "scripts/ci/check_sonarqube.py",
+      "sha256": "b7a4e58438670194379035b2399c154ec4cb336f98b7a0f4e61e02f4d297308e"
+    },
+    {
+      "path": "scripts/ci/test_check_sonarqube.py",
+      "sha256": "3c927110ec2ccc4f18f1c43dd610f702345e84e13dc4b88c0775481ddacb668e"
+    }
+  ],
+  "excluded": [],
+  "findings": [
+    {
+      "id": "F3",
+      "severity": "important",
+      "origin": "pre-existing",
+      "status": "fixed",
+      "path": "scripts/ci/check_sonarqube.py",
+      "summary": "The findings are read as soon as the analysis is listed, and SonarQube may still give those of the analysis before: the check could pass with a new finding open.",
+      "check": "scripts/ci/test_check_sonarqube.py: test_sees_findings_listed_after_their_analysis, test_always_leaves_the_analysis_the_time_to_list_its_findings, test_blocked_when_the_list_never_matches_the_analysis"
+    },
+    {
+      "id": "F4",
+      "severity": "minor",
+      "origin": "pre-existing",
+      "status": "open",
+      "path": "CONTRIBUTING.md",
+      "summary": "The job prints the place of open findings in a public log, while rule 7 wants security problems described only in general terms; SonarQube already shows the same to everyone."
+    },
+    {
+      "id": "F5",
+      "severity": "important",
+      "origin": "correction",
+      "from": "F3",
+      "status": "open",
+      "path": "scripts/ci/check_sonarqube.py",
+      "summary": "While the list of the findings settles, one failed call or a list that changes from one page to the next ends the check at once, instead of another reading."
+    }
+  ],
+  "acceptance": null
+}
