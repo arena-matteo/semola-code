@@ -21,8 +21,6 @@ import check_sonarqube as cs  # noqa: E402
 PROJECT = "owner_app"
 NOW = "a" * 40
 BEFORE = "b" * 40
-OLD, RECENT = "2027-01-01T10:00:00+0000", "2027-01-01T11:50:00+0000"
-NOON = 1798804800.0  # 2027-01-01 12:00 UTC
 
 
 def issue(key: str, file: str = "src/a.ts", rule: str = "typescript:S1", **more: object) -> dict:
@@ -62,7 +60,6 @@ class CheckSonarqubeTest(unittest.TestCase):
         self.gate = "OK"
         self.issues: list[dict] = []
         self.hotspots: list[dict] = []
-        self.date = OLD
         self.instead: dict[str, object] = {}  # an answer, an error or a function of the query
         self.calls: list[tuple[str, dict[str, str]]] = []
         self.clock = 0.0
@@ -71,7 +68,6 @@ class CheckSonarqubeTest(unittest.TestCase):
             ("urllib.request.urlopen", self.urlopen),
             ("check_sonarqube.reasons_of", lambda commit: self.reasons),
             ("time.monotonic", lambda: self.clock),
-            ("time.time", lambda: NOON + self.clock),
             ("time.sleep", self.sleep),
         ]:
             patch = mock.patch(target, new)
@@ -100,8 +96,7 @@ class CheckSonarqubeTest(unittest.TestCase):
     def usual(self, name: str, query: dict[str, str]) -> object:
         if name == "project_analyses/search":
             revision = self.revisions.pop(0) if len(self.revisions) > 1 else self.revisions[0]
-            analysis = {"key": f"analysis of {revision}", "revision": revision, "date": self.date}
-            return {"analyses": [analysis]}
+            return {"analyses": [{"key": f"analysis of {revision}", "revision": revision}]}
         if name == "qualitygates/project_status":
             self.assertEqual(query["analysisId"], f"analysis of {NOW}")
             return {"projectStatus": {"status": self.gate}}
@@ -257,27 +252,22 @@ class CheckSonarqubeTest(unittest.TestCase):
             with self.subTest(len(old)):
                 self.clock = 0.0
                 self.write([self.reason("closed")])
-                self.late(old, [issue("new")], after=90)
+                self.late(old, [issue("new")], after=150)
                 code, out = self.run_check()
                 self.assertEqual(code, 1, out)
                 self.assertIn("1 open, 1 without a reason", out)
 
-    def test_leaves_a_recent_analysis_the_time_to_list_its_findings(self) -> None:
+    def test_always_leaves_the_analysis_the_time_to_list_its_findings(self) -> None:
         # One finding in the place of another of the same kind: the counts cannot tell.
         self.write([self.reason("closed")])
-        for args, date in (((NOW,), RECENT), ((NOW, "--wait", "600"), OLD)):
+        for args, revisions in (((NOW,), [NOW]), ((NOW, "--wait", "600"), [BEFORE, NOW])):
             with self.subTest(args):
                 self.clock = 0.0
-                self.date = date
-                self.revisions = [NOW] if date == RECENT else [BEFORE, NOW]
+                self.revisions = revisions
                 self.late([issue("closed")], [issue("new")], after=100)
                 code, out = self.run_check(*args)
                 self.assertEqual(code, 1, out)
                 self.assertIn("typescript:S1 new", out)
-
-    def test_an_old_analysis_is_read_at_once(self) -> None:
-        self.run_check()
-        self.assertEqual(self.clock, 0)
 
     def test_blocked_when_the_list_never_matches_the_analysis(self) -> None:
         for old in ([], [issue("k1", type="VULNERABILITY")]):
@@ -312,9 +302,8 @@ class CheckSonarqubeTest(unittest.TestCase):
                     self.assert_blocked(f"no usable answer from SonarQube to {name}")
 
     def test_blocked_by_an_answer_in_another_form(self) -> None:
-        no_date = {"analyses": [{"key": "k", "revision": NOW, "date": "yesterday"}]}
         cases = {
-            "project_analyses/search": [[], {"analyses": [{"key": "k"}]}, {"analyses": "x"}, no_date],
+            "project_analyses/search": [[], {"analyses": [{"key": "k"}]}, {"analyses": "x"}],
             "qualitygates/project_status": [{}, {"projectStatus": {"status": None}}],
             "issues/search": [
                 {"issues": []},

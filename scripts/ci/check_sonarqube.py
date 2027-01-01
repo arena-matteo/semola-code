@@ -15,8 +15,8 @@ A reason whose finding is no longer open is printed as a note, to be removed.
 
 --wait looks for the analysis of COMMIT for up to SECONDS, because it ends a few minutes after a push.
 The project is public: no token is used, and only its name, its branch and the id of its analysis are
-sent. SonarQube may list an analysis a moment before its findings. So a recent analysis is left alone for
-two minutes, and then the findings must be as many as it counted, kind by kind.
+sent. SonarQube may list an analysis a moment before its findings. So the check always leaves two minutes
+between the two, and then the findings must be as many as the analysis counted, kind by kind.
 
 By hand, right before the merge of a promotion:
 git fetch origin && check_sonarqube.py "$(git rev-parse origin/env/dev)"
@@ -56,7 +56,6 @@ TIMEOUT = 30
 PAUSE = 15
 READINGS = 8
 SETTLE = 120
-RECENT = 900
 COMMIT = re.compile(r"[0-9a-f]{40}")
 
 
@@ -106,44 +105,23 @@ def take(value: Any, kind: type, *names: str | int) -> Any:
     return value
 
 
-class Analysis(NamedTuple):
-    key: str
-    revision: str
-    date: str
-
-
-def last_analysis(project: str, branch: str) -> Analysis:
-    """The last analysis of the branch: its id, the commit it read and when it was asked for."""
+def last_analysis(project: str, branch: str) -> tuple[str, str]:
+    """The id of the last analysis of the branch and the commit it read."""
     answer = fetch("project_analyses/search", {"project": project, "branch": branch, "ps": "1"})
     if not take(answer, list, "analyses"):
         raise Blocked(f"{branch} was never analysed")
-    return Analysis(*(take(answer, str, "analyses", 0, name) for name in Analysis._fields))
-
-
-def age(date: str) -> float:
-    """The seconds since a date given by SonarQube."""
-    try:
-        return time.time() - datetime.datetime.strptime(date, "%Y-%m-%dT%H:%M:%S%z").timestamp()
-    except ValueError as error:
-        raise Blocked(f"SonarQube answered in a form not expected: {error}") from error
+    return take(answer, str, "analyses", 0, "key"), take(answer, str, "analyses", 0, "revision")
 
 
 def wait_for(project: str, branch: str, commit: str, seconds: float) -> str:
-    """The id of the analysis of `commit`, the last one of the branch; waits for it up to `seconds`.
-
-    One that came while waiting, or asked for a short time ago, gets the time to list its findings.
-    """
+    """The id of the analysis of `commit`, the last one of the branch; waits for it up to `seconds`."""
     end = time.monotonic() + seconds
-    waited = False
     while True:
         try:
-            analysis = last_analysis(project, branch)
-            if analysis.revision == commit:
-                if waited or age(analysis.date) < RECENT:
-                    print(f"The analysis is recent: {SETTLE} seconds for its findings", flush=True)
-                    time.sleep(SETTLE)
-                return analysis.key
-            problem = f"the last analysis of {branch} is of {analysis.revision}, not of {commit}"
+            key, revision = last_analysis(project, branch)
+            if revision == commit:
+                return key
+            problem = f"the last analysis of {branch} is of {revision}, not of {commit}"
         except Blocked as error:
             problem = str(error)
         left = end - time.monotonic()
@@ -151,7 +129,6 @@ def wait_for(project: str, branch: str, commit: str, seconds: float) -> str:
             raise Blocked(problem)
         print(f"Waiting: {problem}", flush=True)
         time.sleep(min(PAUSE, left))
-        waited = True
 
 
 def pages(path: str, query: dict[str, str], name: str) -> list[Any]:
@@ -203,7 +180,12 @@ def counted(project: str, branch: str) -> Counter[str]:
 
 
 def settled_findings(project: str, branch: str) -> list[Open]:
-    """The open findings, once they are as many as the analysis counted, kind by kind."""
+    """The open findings, once they are as many as the analysis counted, kind by kind.
+
+    The pause comes first, always: nothing says how long ago the analysis was listed.
+    """
+    print(f"Analysis found; {SETTLE} seconds for its findings to be listed", flush=True)
+    time.sleep(SETTLE)
     for reading in range(READINGS):
         if reading:
             time.sleep(PAUSE)
@@ -276,7 +258,7 @@ def check(commit: str, seconds: float) -> int:
         fetch("qualitygates/project_status", {"analysisId": analysis}), str, "projectStatus", "status"
     )
     found = settled_findings(project, branch)
-    if last_analysis(project, branch).key != analysis:
+    if last_analysis(project, branch)[0] != analysis:
         raise Blocked(f"a new analysis of {branch} came while this one was read: run the check again")
 
     bare = [o for o in found if covered.get(o.finding.key) != o.finding]
