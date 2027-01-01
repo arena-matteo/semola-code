@@ -1,0 +1,666 @@
+{
+  "record_version": "1.1",
+  "task_id": "m1-page-limits",
+  "round": 15,
+  "created_at": "2027-01-01T20:09:21Z",
+  "plan": {
+    "path": "WORKFLOW_HANDOFFS/m1-page-limits/plan.r1.approved.json",
+    "from_revision": 1
+  },
+  "reviewer": {
+    "kind": "tool",
+    "name": "/code-review high with the round files as explicit targets (Claude Code skill, forked context apart from the session that wrote the work)"
+  },
+  "compared": "The files listed, whole, the corrections of the round before and the whole difference from env/dev (fe75d56), against plan r1 and THINK.md",
+  "limits": [
+    "The app was not run by the reviewer.",
+    "WebView2 and WebKitGTK were judged from what is known of them; F16 was found by the CI on Windows, not by the reviewer."
+  ],
+  "files": [
+    {
+      "path": "src-tauri/src/gateway/project.rs",
+      "sha256": "acb69e0a7764bac5cb3596096f6b6e5c658a5565194ed51e6a13add3d7c61e9e"
+    }
+  ],
+  "excluded": [],
+  "findings": [
+    {
+      "id": "F1",
+      "severity": "important",
+      "origin": "pre-existing",
+      "status": "fixed",
+      "path": "src-tauri/crates/dialogs/src/lib.rs",
+      "summary": "Save Workspace As over an existing file lets that file open every folder it listed before, although the user only chose where to write.",
+      "check": "scope.rs a_file_chosen_to_be_written_opens_nothing_of_what_it_listed; dialogs dialog_a_workspace_file_to_write_opens_none_of_its_folders"
+    },
+    {
+      "id": "F2",
+      "severity": "important",
+      "origin": "pre-existing",
+      "status": "fixed",
+      "path": "src-tauri/crates/workspace/src/recent.rs",
+      "summary": "A folder that is missing now is taken for a new one when the file writes it as ../x, through a link or in another form, and is dropped from the remembered project.",
+      "check": "gateway/project.rs a_folder_that_goes_away_and_comes_back_is_still_the_users"
+    },
+    {
+      "id": "F3",
+      "severity": "important",
+      "origin": "pre-existing",
+      "status": "fixed",
+      "path": "src/lib/workspace/workspace.ts",
+      "summary": "After a refused reload, the next Add Folder, Remove Folder or workspace setting deletes what the user wrote by hand in the workspace file.",
+      "check": "gateway/project.rs a_save_never_writes_over_an_edit_that_was_not_read"
+    },
+    {
+      "id": "F4",
+      "severity": "important",
+      "origin": "pre-existing",
+      "status": "fixed",
+      "path": "src-tauri/src/gateway/project.rs",
+      "summary": "A folder removed while the workspace file is being written is in the file and not in what is remembered: the next start refuses the whole project.",
+      "check": "gateway/project.rs a_file_is_remembered_with_the_folders_it_was_written_with"
+    },
+    {
+      "id": "F5",
+      "severity": "minor",
+      "origin": "pre-existing",
+      "status": "fixed",
+      "path": "src-tauri/crates/workspace/src/recent.rs",
+      "summary": "A workspace file chosen earlier can take any folder open now, also of another project, and keep it after the user closes that folder.",
+      "check": "gateway/project.rs a_workspace_file_that_changed_opens_only_the_folders_of_the_user"
+    },
+    {
+      "id": "F6",
+      "severity": "minor",
+      "origin": "pre-existing",
+      "status": "fixed",
+      "path": "SECURITY.md",
+      "summary": "The document names only the terminal as what is left: links opened in the browser without a click, and channels such as WebRTC, are not named.",
+      "check": "SECURITY.md, What the page may do: both are under What is left"
+    },
+    {
+      "id": "F7",
+      "severity": "minor",
+      "origin": "pre-existing",
+      "status": "fixed",
+      "path": "SECURITY.md",
+      "summary": "That dependencies are installed without running their scripts is true only for the npm packages in CI and releases.",
+      "check": "SECURITY.md, What the page may do: the sentence says so, and that the build scripts of the Rust crates run"
+    },
+    {
+      "id": "F8",
+      "severity": "minor",
+      "origin": "pre-existing",
+      "status": "fixed",
+      "path": "eslint.config.js",
+      "summary": "The lint rules miss the Svelte shorthand innerHTML, setHTMLUnsafe and setAttribute with srcdoc.",
+      "check": "eslint run on a temporary sample with each form: every one reported; ARCHITECTURE.md calls the rules a reminder, not a barrier"
+    },
+    {
+      "id": "F9",
+      "severity": "important",
+      "origin": "correction",
+      "status": "fixed",
+      "path": "src-tauri/src/gateway/project.rs",
+      "summary": "A folder that is away is still forgotten, and the project refused at the next start, when the file spells it differently from its canonical path.",
+      "from": "F2",
+      "check": "gateway/project.rs a_folder_that_goes_away_and_comes_back_is_still_the_users: also with other letters and through a link"
+    },
+    {
+      "id": "F10",
+      "severity": "important",
+      "origin": "correction",
+      "status": "fixed",
+      "path": "src/lib/workspace/workspace.ts",
+      "summary": "A folder shown as missing and then chosen with Add Folder is not saved, and is refused afterwards as one the user never added.",
+      "from": "F5",
+      "check": "gateway/project.rs a_folder_chosen_in_its_dialog_is_the_users_before_any_save"
+    },
+    {
+      "id": "F11",
+      "severity": "important",
+      "origin": "correction",
+      "status": "fixed",
+      "path": "src/lib/workspace/workspace.ts",
+      "summary": "Text written by hand can still be deleted when the reload has not answered yet.",
+      "from": "F3",
+      "check": "gateway/project.rs a_save_never_writes_over_an_edit_that_was_not_read"
+    },
+    {
+      "id": "F12",
+      "severity": "important",
+      "origin": "correction",
+      "status": "fixed",
+      "path": "src-tauri/crates/core/src/scope.rs",
+      "summary": "An unchanged file is refused when a drive goes away and a folder above the last one is spelled differently from the disk.",
+      "from": "F2",
+      "check": "gateway/project.rs a_folder_that_goes_away_and_comes_back_is_still_the_users; a missing folder is never refused, a_workspace_file_that_changed_opens_only_the_folders_of_the_user"
+    },
+    {
+      "id": "F13",
+      "severity": "important",
+      "origin": "correction",
+      "status": "fixed",
+      "path": "src-tauri/crates/core/src/scope.rs",
+      "summary": "A very long folder path in a workspace file makes place_through call itself without a limit.",
+      "from": "F2",
+      "check": "The function is removed: git grep place_of finds nothing"
+    },
+    {
+      "id": "F14",
+      "severity": "important",
+      "origin": "correction",
+      "status": "fixed",
+      "path": "src-tauri/crates/core/src/scope.rs",
+      "summary": "A workspace file picked while it is broken forgets its folders, and once repaired is refused.",
+      "from": "F5",
+      "check": "scope.rs a_chosen_workspace_file_keeps_the_folders_it_listed_then, the last part"
+    },
+    {
+      "id": "F15",
+      "severity": "important",
+      "origin": "correction",
+      "status": "fixed",
+      "path": "src/lib/workspace/workspace.ts",
+      "summary": "Add Folder and Remove Folder show nothing after a refused reload when the Explorer is not on the screen.",
+      "from": "F3",
+      "check": "src/app/commands/explorer.test.ts say why they failed"
+    },
+    {
+      "id": "F16",
+      "severity": "important",
+      "origin": "pre-existing",
+      "status": "fixed",
+      "path": "src-tauri/src/gateway/page.rs",
+      "summary": "On Windows the request of a refused navigation is sent before the app refuses it.",
+      "check": "scripts/e2e/page_limits.py on Windows in the CI: nothing left the app"
+    },
+    {
+      "id": "F17",
+      "severity": "important",
+      "origin": "correction",
+      "status": "fixed",
+      "path": "src-tauri/src/gateway/page.rs",
+      "summary": "On Windows the new version opens no window while an older one runs: WebView2 refuses the same data folder with other options.",
+      "from": "F16",
+      "check": "gateway/page.rs windows_has_no_network_but_the_development_server: a folder that goes with the options"
+    },
+    {
+      "id": "F18",
+      "severity": "important",
+      "origin": "correction",
+      "status": "fixed",
+      "path": "src-tauri/src/gateway/project.rs",
+      "summary": "The project state is locked while a slow drive is asked what to remember.",
+      "from": "F12",
+      "check": "open_file asks it before the lock: read in the code; gateway/project.rs a_save_that_waits_for_a_drive_does_not_hold_another_file"
+    },
+    {
+      "id": "F19",
+      "severity": "important",
+      "origin": "correction",
+      "status": "fixed",
+      "path": "src/lib/workspace/workspace.ts",
+      "summary": "Add Folder, Remove Folder and workspace settings can wait for ever for a file that is being read, also in another project.",
+      "from": "F11",
+      "check": "The wait is removed; gateway/project.rs a_save_never_writes_over_an_edit_that_was_not_read"
+    },
+    {
+      "id": "F20",
+      "severity": "important",
+      "origin": "correction",
+      "status": "fixed",
+      "path": "src-tauri/src/gateway/page.rs",
+      "summary": "On Windows a refused navigation still reaches a server of this computer named localhost.",
+      "from": "F16",
+      "check": "gateway/page.rs windows_has_no_network_but_the_development_server; page_limits.py, local navigation, on Windows in the CI"
+    },
+    {
+      "id": "F21",
+      "severity": "important",
+      "origin": "pre-existing",
+      "status": "fixed",
+      "path": "src-tauri/crates/core/src/scope.rs",
+      "summary": "A folder written through a link that is away when the file is chosen is refused when it comes back.",
+      "check": "gateway/project.rs a_folder_that_was_away_at_the_choice_opens_when_it_is_back"
+    },
+    {
+      "id": "F22",
+      "severity": "important",
+      "origin": "correction",
+      "status": "fixed",
+      "path": "src-tauri/crates/core/src/scope.rs",
+      "summary": "A workspace file picked while it has the wrong shape still forgets its folders.",
+      "from": "F14",
+      "check": "scope.rs a_chosen_workspace_file_keeps_the_folders_it_listed_then, each broken form"
+    },
+    {
+      "id": "F23",
+      "severity": "important",
+      "origin": "correction",
+      "status": "fixed",
+      "path": "src/lib/workspace/workspace.ts",
+      "summary": "Text written by hand can still be deleted when its reload is overtaken by another file.",
+      "from": "F11",
+      "check": "gateway/project.rs a_save_never_writes_over_an_edit_that_was_not_read"
+    },
+    {
+      "id": "F24",
+      "severity": "important",
+      "origin": "correction",
+      "status": "fixed",
+      "path": "src/lib/workspace/workspace.ts",
+      "summary": "Change Language Mode can delete associations just written by hand, computed before the wait.",
+      "from": "F11",
+      "check": "The wait is removed; gateway/project.rs a_save_never_writes_over_an_edit_that_was_not_read"
+    },
+    {
+      "id": "F25",
+      "severity": "important",
+      "origin": "correction",
+      "status": "fixed",
+      "path": "src/lib/workspace/workspace.ts",
+      "summary": "Remove Folder can still save over a hand edit that is being read.",
+      "from": "F11",
+      "check": "gateway/project.rs a_save_never_writes_over_an_edit_that_was_not_read"
+    },
+    {
+      "id": "F26",
+      "severity": "important",
+      "origin": "correction",
+      "status": "fixed",
+      "path": "src/lib/workspace/workspace.ts",
+      "summary": "When the save after Add Folder fails, choosing the missing folder again does nothing and says nothing.",
+      "from": "F10",
+      "check": "gateway/project.rs a_folder_chosen_in_its_dialog_is_the_users_before_any_save"
+    },
+    {
+      "id": "F27",
+      "severity": "minor",
+      "origin": "correction",
+      "status": "fixed",
+      "path": "src-tauri/crates/workspace/src/recent.rs",
+      "summary": "A missing folder that the user removed can stay allowed for the file when another one is not recognised.",
+      "from": "F12",
+      "check": "gateway/project.rs a_missing_folder_that_is_removed_is_not_the_files_any_more"
+    },
+    {
+      "id": "F28",
+      "severity": "important",
+      "origin": "correction",
+      "status": "fixed",
+      "path": "src-tauri/src/gateway/project.rs",
+      "summary": "A hand edit saved while a workspace save looks for its folders on a slow drive is still deleted.",
+      "from": "F23",
+      "check": "crates/workspace lib.rs a_file_is_checked_first_and_when_only_the_write_is_left"
+    },
+    {
+      "id": "F29",
+      "severity": "important",
+      "origin": "correction",
+      "status": "fixed",
+      "path": "src-tauri/src/gateway/project.rs",
+      "summary": "A save made from what the page had before can still overwrite a hand edit that Rust has just read.",
+      "from": "F24",
+      "check": "workspace.test.ts what is open is not saved while its file is read again"
+    },
+    {
+      "id": "F30",
+      "severity": "important",
+      "origin": "correction",
+      "status": "fixed",
+      "path": "src-tauri/src/gateway/project.rs",
+      "summary": "A folder written through a link that is away when the file is named on the command line is refused when it comes back.",
+      "from": "F21",
+      "check": "gateway/project.rs a_folder_that_was_away_at_the_choice_opens_when_it_is_back: a start in between"
+    },
+    {
+      "id": "F31",
+      "severity": "important",
+      "origin": "correction",
+      "status": "fixed",
+      "path": "src/app/commands/files.ts",
+      "summary": "After the workspace file is saved by closing its tab, every later workspace save is refused.",
+      "from": "F23",
+      "check": "src/lib/editor/tabs.test.ts: the Save asked when a tab closes is told, a failed one is not"
+    },
+    {
+      "id": "F32",
+      "severity": "important",
+      "origin": "correction",
+      "status": "fixed",
+      "path": "src/app/commands/language-mode.ts",
+      "summary": "Change Language Mode does not say why the workspace file was not saved, nor what to do.",
+      "from": "F23",
+      "check": "src/app/commands/languages.test.ts says why the workspace file was not saved"
+    },
+    {
+      "id": "F33",
+      "severity": "important",
+      "origin": "correction",
+      "status": "fixed",
+      "path": "src/lib/workspace/workspace.ts",
+      "summary": "A workspace that the user has just left can open again by itself: its reload waits for the saves before it is asked.",
+      "from": "F29",
+      "check": "The wait is removed; gateway/project.rs a_save_never_writes_over_an_edit_that_was_not_read: asked before an edit was read"
+    },
+    {
+      "id": "F34",
+      "severity": "important",
+      "origin": "correction",
+      "status": "fixed",
+      "path": "src/lib/workspace/workspace.ts",
+      "summary": "A save that never ends blocks the reloads and the saves of every other workspace.",
+      "from": "F29",
+      "check": "workspace.test.ts what is open is not saved while its file is read again: the last part"
+    },
+    {
+      "id": "F35",
+      "severity": "important",
+      "origin": "correction",
+      "status": "fixed",
+      "path": "src-tauri/src/gateway/project.rs",
+      "summary": "A folder opened while the app starts can be replaced by the workspace named on the command line.",
+      "from": "F30",
+      "check": "The disk is not asked any more at that point: read in the code, project_at_start"
+    },
+    {
+      "id": "F36",
+      "severity": "important",
+      "origin": "correction",
+      "status": "fixed",
+      "path": "src-tauri/crates/workspace/src/lib.rs",
+      "summary": "After a change made outside the app, a save can be refused with a wrong reason and no advice.",
+      "from": "F28",
+      "check": "crates/workspace lib.rs a_file_is_checked_first_and_when_only_the_write_is_left"
+    },
+    {
+      "id": "F37",
+      "severity": "important",
+      "origin": "correction",
+      "status": "fixed",
+      "path": "src/lib/workspace/workspace.ts",
+      "summary": "A refused save puts back what was open before the file was read again, and the next save deletes the hand edit.",
+      "from": "F33",
+      "check": "workspace.test.ts a save refused after the file was read again puts nothing of before back"
+    },
+    {
+      "id": "F38",
+      "severity": "important",
+      "origin": "correction",
+      "status": "fixed",
+      "path": "src-tauri/src/gateway/project.rs",
+      "summary": "A workspace file chosen while the app starts is dropped when the one of the command line is ready.",
+      "from": "F35",
+      "check": "The disk is not asked any more at that point: read in the code, project_at_start"
+    },
+    {
+      "id": "F39",
+      "severity": "important",
+      "origin": "correction",
+      "status": "fixed",
+      "path": "src-tauri/src/gateway/project.rs",
+      "summary": "A folder added while the app starts disappears when the workspace file of the command line is ready.",
+      "from": "F35",
+      "check": "The disk is not asked any more at that point: read in the code, project_at_start"
+    },
+    {
+      "id": "F40",
+      "severity": "important",
+      "origin": "correction",
+      "status": "fixed",
+      "path": "src/lib/workspace/workspace.ts",
+      "summary": "The failure of an earlier reload, arrived after a later one that succeeded, blocks the saves of the file.",
+      "from": "F33",
+      "check": "workspace.test.ts the failure of an earlier reading is not said after a later one succeeded"
+    },
+    {
+      "id": "F41",
+      "severity": "important",
+      "origin": "correction",
+      "status": "fixed",
+      "path": "src/lib/workspace/workspace.ts",
+      "summary": "A missing folder that is back cannot be opened with Add Folder when the workspace file cannot be saved.",
+      "from": "F26",
+      "check": "gateway/project.rs a_folder_chosen_in_its_dialog_is_the_users_before_any_save; workspace.test.ts a missing folder chosen with Add Folder opens, also if the file cannot be saved"
+    },
+    {
+      "id": "F42",
+      "severity": "important",
+      "origin": "correction",
+      "status": "fixed",
+      "path": "src-tauri/src/gateway/project.rs",
+      "summary": "A chosen workspace file that cannot be opened fails with no message when another one was asked for meanwhile.",
+      "from": "F40",
+      "check": "The silence is removed from open_file: read in the code"
+    },
+    {
+      "id": "F43",
+      "severity": "important",
+      "origin": "correction",
+      "status": "fixed",
+      "path": "src/lib/workspace/workspace.ts",
+      "summary": "Add Folder, Remove Folder and settings can stay blocked with a reason that is no longer true.",
+      "from": "F3",
+      "check": "workspace.test.ts the failure of an earlier reading is not said after a later one succeeded: the last part"
+    },
+    {
+      "id": "F44",
+      "severity": "important",
+      "origin": "correction",
+      "status": "fixed",
+      "path": "src-tauri/src/gateway/project.rs",
+      "summary": "An old reload that fails while the path is looked up can still block the saves.",
+      "from": "F40",
+      "check": "workspace.test.ts the failure of an earlier reading is not said after a later one succeeded"
+    },
+    {
+      "id": "F45",
+      "severity": "important",
+      "origin": "correction",
+      "status": "fixed",
+      "path": "src/lib/workspace/workspace.ts",
+      "summary": "The failure of a reading appears in the project opened after it, or in the place of a later reason.",
+      "from": "F42",
+      "check": "workspace.test.ts the failure of an earlier reading is not said after a later one succeeded: the middle part"
+    },
+    {
+      "id": "F46",
+      "severity": "important",
+      "origin": "correction",
+      "status": "fixed",
+      "path": "src/lib/workspace/workspace.ts",
+      "summary": "A folder added or removed while the file is read again changes on the screen and then goes back by itself.",
+      "from": "F43",
+      "check": "workspace.test.ts what is open is not saved while its file is read again; gateway/project.rs a_folder_chosen_in_its_dialog_is_the_users_before_any_save: chosen while the file is read"
+    },
+    {
+      "id": "F47",
+      "severity": "important",
+      "origin": "correction",
+      "status": "fixed",
+      "path": "src/lib/workspace/workspace.ts",
+      "summary": "Saves stay refused after the file was read, as long as an older reading has not ended.",
+      "from": "F43",
+      "check": "workspace.test.ts what is open is not saved while its file is read again: the last part"
+    },
+    {
+      "id": "F48",
+      "severity": "important",
+      "origin": "correction",
+      "status": "fixed",
+      "path": "src/lib/workspace/workspace.ts",
+      "summary": "The answer of an older reading lifts the block while a newer one is still running.",
+      "from": "F47",
+      "check": "workspace.test.ts the answer of an older reading does not end the last one"
+    },
+    {
+      "id": "F49",
+      "severity": "important",
+      "origin": "correction",
+      "status": "fixed",
+      "path": "src/lib/workspace/workspace.ts",
+      "summary": "A folder removed while a reading starts disappears and then comes back by itself.",
+      "from": "F46",
+      "check": "workspace.test.ts a folder removed while the file is read again leaves, or stays as the file says"
+    },
+    {
+      "id": "F50",
+      "severity": "important",
+      "origin": "correction",
+      "status": "fixed",
+      "path": "src-tauri/src/gateway/project.rs",
+      "summary": "A folder chosen while the file is read is forgotten when the file writes it in another way.",
+      "from": "F46",
+      "check": "gateway/project.rs a_folder_chosen_in_its_dialog_is_the_users_before_any_save: chosen while it is read"
+    },
+    {
+      "id": "F51",
+      "severity": "important",
+      "origin": "correction",
+      "status": "fixed",
+      "path": "src-tauri/src/gateway/project.rs",
+      "summary": "A missing folder chosen while the workspace file is saved is forgotten as the user's.",
+      "from": "F41",
+      "check": "gateway/project.rs a_folder_chosen_in_its_dialog_is_the_users_before_any_save: chosen while it is written; scope.rs a_chosen_workspace_file_keeps_the_folders_it_listed_then: written, while the user chose another one"
+    },
+    {
+      "id": "F52",
+      "severity": "important",
+      "origin": "correction",
+      "status": "fixed",
+      "path": "src-tauri/crates/core/src/scope.rs",
+      "summary": "A workspace picked with Open Workspace can replace what the user opened after it, when one of its folders is on a slow drive.",
+      "from": "F5",
+      "check": "workspace.test.ts a file picked before something else was opened does not take its place"
+    },
+    {
+      "id": "F53",
+      "severity": "important",
+      "origin": "correction",
+      "status": "fixed",
+      "path": "src-tauri/src/gateway/project.rs",
+      "summary": "A folder chosen while the workspace file is being saved still loses its permission.",
+      "from": "F51",
+      "check": "gateway/project.rs a_folder_chosen_while_a_save_waits_keeps_its_permission"
+    },
+    {
+      "id": "F54",
+      "severity": "important",
+      "origin": "correction",
+      "status": "fixed",
+      "path": "src/lib/workspace/workspace.ts",
+      "summary": "Remove Folder can wait without an end and without a message.",
+      "from": "F49",
+      "check": "workspace.test.ts a folder removed while the file is read again leaves, or stays as the file says: told at once"
+    },
+    {
+      "id": "F55",
+      "severity": "important",
+      "origin": "pre-existing",
+      "status": "fixed",
+      "path": "src-tauri/crates/workspace/src/recent.rs",
+      "summary": "A missing folder written with a separator at the end can open another folder later, through a link of that name.",
+      "check": "gateway/project.rs a_link_that_takes_the_place_of_a_missing_folder_never_opens"
+    },
+    {
+      "id": "F56",
+      "severity": "important",
+      "origin": "correction",
+      "status": "fixed",
+      "path": "src/lib/workspace/workspace.ts",
+      "summary": "A workspace file picked with Open Workspace is ignored, with no message, when the last project arrives while its dialog is open.",
+      "from": "F52",
+      "check": "workspace.test.ts a file picked while the last project was still looked for opens; gateway/project.rs the_last_workspace_picked_opens_also_when_an_earlier_one_waited_for_its_folders"
+    },
+    {
+      "id": "F57",
+      "severity": "important",
+      "origin": "correction",
+      "status": "fixed",
+      "path": "src/lib/workspace/workspace.ts",
+      "summary": "A workspace picked first can still replace a second one picked while the first waits for a slow drive.",
+      "from": "F52",
+      "check": "gateway/project.rs the_last_workspace_picked_opens_also_when_an_earlier_one_waited_for_its_folders"
+    },
+    {
+      "id": "F58",
+      "severity": "important",
+      "origin": "correction",
+      "status": "fixed",
+      "path": "src-tauri/src/gateway/project.rs",
+      "summary": "A workspace picked after Add Folder is dropped with no message when the added folder is on a slow drive.",
+      "from": "F57",
+      "check": "gateway/project.rs the_last_workspace_picked_opens_also_when_an_earlier_one_waited_for_its_folders: the last part"
+    },
+    {
+      "id": "F59",
+      "severity": "important",
+      "origin": "correction",
+      "status": "fixed",
+      "path": "src-tauri/crates/core/src/scope.rs",
+      "summary": "A folder just added is refused when the open workspace file was being picked again at that moment.",
+      "from": "F53",
+      "check": "scope.rs a_chosen_workspace_file_keeps_the_folders_it_listed_then: chosen again, while the user chose another folder"
+    },
+    {
+      "id": "F60",
+      "severity": "important",
+      "origin": "correction",
+      "status": "fixed",
+      "path": "src-tauri/crates/core/src/scope.rs",
+      "summary": "A folder added just before the open workspace is picked again is refused, if its save was still waiting.",
+      "from": "F59",
+      "check": "scope.rs a_chosen_workspace_file_keeps_the_folders_it_listed_then: chosen just before, and written in the file while its folders are looked for"
+    },
+    {
+      "id": "F61",
+      "severity": "important",
+      "origin": "correction",
+      "status": "fixed",
+      "path": "src-tauri/src/gateway/project.rs",
+      "summary": "A workspace picked after Open Folder or Save Workspace As is dropped with no message when the earlier choice is ready later.",
+      "from": "F58",
+      "check": "gateway/project.rs the_last_workspace_picked_opens_also_when_an_earlier_one_waited_for_its_folders: what was chosen before and is ready after"
+    },
+    {
+      "id": "F62",
+      "severity": "important",
+      "origin": "correction",
+      "status": "fixed",
+      "path": "src-tauri/src/gateway/dialogs.rs",
+      "summary": "A workspace file that cannot be opened after it is picked cancels the one picked before it.",
+      "from": "F57",
+      "check": "gateway/project.rs the_last_workspace_picked_opens_also_when_an_earlier_one_waited_for_its_folders: a choice that could not be opened"
+    },
+    {
+      "id": "F63",
+      "severity": "important",
+      "origin": "correction",
+      "status": "fixed",
+      "path": "src-tauri/src/gateway/project.rs",
+      "summary": "The window can show the folder of Open Folder while Rust has the workspace picked after it, when both end within milliseconds.",
+      "from": "F61",
+      "check": "gateway/project.rs the_last_workspace_picked_opens_also_when_an_earlier_one_waited_for_its_folders: the window is not told of the folder"
+    },
+    {
+      "id": "F64",
+      "severity": "important",
+      "origin": "correction",
+      "status": "fixed",
+      "path": "src-tauri/src/gateway/project.rs",
+      "summary": "A workspace file saved in the editor just as another project opens can leave the window on the new project and Rust on the old one.",
+      "from": "F61",
+      "check": "gateway/project.rs the_last_workspace_picked_opens_also_when_an_earlier_one_waited_for_its_folders: nor does a file come back"
+    }
+  ],
+  "acceptance": null,
+  "approach_change": {
+    "summary": "The window does not follow the order of the answers: Rust says what is open. An answer about a project that is not the open one any more is empty, and a file is read again only while it is the open one in Rust. The owner chose to correct these two, rather than to look for the folders of a workspace only when it opens.",
+    "approved_by": "the owner",
+    "findings": [
+      "F63",
+      "F64"
+    ]
+  }
+}

@@ -1,0 +1,5 @@
+Correction cycles of step S4.
+
+The report says 5, the highest number its schema takes. The review took 15 rounds: rounds 1 to 14 each led to a correction (64 findings in all, every one fixed with a test or a check named in the record), and round 15 found nothing important.
+From round 3 each correction also changed the approach, as rule 1 of skills/independent-review asks: see approach_change in review/review.r3.json to review.r15.json.
+Checks on commit 8b5f5aa: npm run verify exit 0 and the trial on the real app 22 of 22, on macOS; SonarQube gate OK, no open issue on the pull request.
