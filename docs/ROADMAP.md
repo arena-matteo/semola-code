@@ -1026,6 +1026,24 @@ Narrowest verification: npm run verify
 HIGH-risk triggers: none expected
 ```
 
+#### T74 `m1-page-limits` — Limits for hostile code in the page
+
+Risk: **HIGH-risk candidate — security limits; CI configuration**. Features: — (enabling task). Expected plan size: 6 steps. Branch: `feat/m1-page-limits`. Added on 2027-01-01, asked by the owner on 2026-12-31, before the MVP.
+
+```text
+TASK REQUEST — paste into Promptizer
+Slug: m1-page-limits
+Intent: The page cannot leave the app, turn text into code or use permissions it does not need; an open workspace file cannot add folders the user did not choose; the documents say what is left.
+Task class: substantial
+Context: m1-layout-persistence, m1-terminal-panel, m0-tauri-scaffold. Project rules: project-context.md. Audit trail: WORKFLOW_HANDOFFS/m1-page-limits/.
+Constraints: No new dependency; no change of the IPC contract; test code only in debug builds. Plan ≤ 6 atomic steps, one Conventional Commit per step on branch feat/m1-page-limits, no-reply identity only, manual handoffs, human approval of the exact plan revision before any edit.
+Expected evidence: Rust and Vitest tests; a script that tries each limit on the real app, on the three systems; owner's check.
+Out of scope: The terminal in a page of its own (a study for after the MVP). Fixes to delivered work go through skills/change-assurance/SKILL.md, not this task.
+Depends on: m1-layout-persistence, m1-terminal-panel
+Narrowest verification: npm run verify && python3 scripts/e2e/page_limits.py -- src-tauri/target/debug/semola-code
+HIGH-risk triggers: security; CI configuration
+```
+
 #### T35 `m1-mvp-release` — MVP hardening and v0.1.0 draft release
 
 Risk: **HIGH-risk candidate — release step**. Features: — (enabling task). Expected plan size: 4 steps. Branch: `chore/m1-mvp-release`.
@@ -1039,7 +1057,7 @@ Context: Milestone M1 demo script and acceptance criteria in docs/ROADMAP.md. Pr
 Constraints: Defects found here go through change-assurance on the owning task; this task only records, tags and drafts. Plan ≤ 6 atomic steps, one Conventional Commit per step on branch chore/m1-mvp-release, no-reply identity only, manual handoffs, human approval of the exact plan revision before any edit.
 Expected evidence: Regression output on 3 OS; perf table; demo checklist ticked by the owner; draft release URL.
 Out of scope: New features. Fixes to delivered work go through skills/change-assurance/SKILL.md, not this task.
-Depends on: m1-settings-ui, m1-title-bar, m1-syntax-palettes, m1-editing-essentials, m1-large-file-mode, m1-file-watching, m1-terminal-panel, m1-outline-json-xml, m1-suggest-save-format, m1-epoch-converter, m1-autocomplete-basic, m1-layout-persistence, m1-remember-session, m1-text-conversions, m1-log-access, m1-file-icons
+Depends on: m1-settings-ui, m1-title-bar, m1-syntax-palettes, m1-editing-essentials, m1-large-file-mode, m1-file-watching, m1-terminal-panel, m1-outline-json-xml, m1-suggest-save-format, m1-epoch-converter, m1-autocomplete-basic, m1-layout-persistence, m1-remember-session, m1-text-conversions, m1-page-limits, m1-log-access, m1-file-icons
 Narrowest verification: npm run verify && npm run test:e2e && npm run perf:check (PROPOSED; real command per project-context.md after M0)
 HIGH-risk triggers: release step
 ```
@@ -1768,6 +1786,7 @@ HIGH-risk triggers: credentials; network access; new dependencies (HTTP client o
 | `m1-layout-persistence` | file-system writes |
 | `m1-remember-session` | file-system writes; IPC contract change |
 | `m1-text-conversions` | file-system writes (save decoded bytes as a file); IPC contract change (optional line ending of `write_file`) |
+| `m1-page-limits` | security (content policy, permissions, path scope); CI configuration |
 | `m1-mvp-release` | release step |
 | `m2-formatter-core` | new dependencies (jsonc-parser) |
 | `m2-formatter-prettier` | new dependencies (prettier) |

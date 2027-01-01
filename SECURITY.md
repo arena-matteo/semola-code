@@ -24,6 +24,14 @@ You will get an acknowledgement on a best-effort basis. Fixes go through the nor
 | latest release and `main` | yes |
 | older pre-releases | no: update to the latest release |
 
+## What the page may do
+
+The interface runs in a web view, with the content of the app only. It reaches the files the user chose, the open folders and the app's data directory, and the integrated terminal.
+
+- **Refused:** scripts and connections other than the app's own, `eval`, frames, workers and forms; leaving the app, new windows and downloads; every system permission that the interface does not use. Where the web view knows Trusted Types, HTML made from text is refused too.
+- **Workspace files** open only the folders they listed when the user chose them, and those the user added since.
+- **What is left:** the terminal runs commands with the rights of the user, and what is typed in it comes from the page. These limits make it hard for hostile code to get into the page; they do not contain code that is already there. A terminal kept apart from the rest of the page is a study for after the MVP. Dependencies are part of the app: their versions are exact and they are installed without running their scripts.
+
 ## Scope
 
 In scope: the editor (front end and Tauri back end), the integrated terminal and process spawning, file-system access, the build and release scripts and workflows of this repository, and the workflow tooling shipped in it.

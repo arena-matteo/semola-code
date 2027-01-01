@@ -137,6 +137,22 @@ jobs:
         timeout-minutes: 5
         run: python scripts/e2e/terminal.py --input -- src-tauri/target/debug/semola-code.exe
 
+      # m1-page-limits (THINK decision 6): the page tries what it must not be able to do.
+      - name: Limits of the page (Linux, Xvfb)
+        if: runner.os == 'Linux'
+        timeout-minutes: 5
+        run: xvfb-run -a python3 scripts/e2e/page_limits.py -- src-tauri/target/debug/semola-code
+
+      - name: Limits of the page (macOS)
+        if: runner.os == 'macOS'
+        timeout-minutes: 5
+        run: python3 scripts/e2e/page_limits.py -- src-tauri/target/debug/semola-code
+
+      - name: Limits of the page (Windows)
+        if: runner.os == 'Windows'
+        timeout-minutes: 5
+        run: python scripts/e2e/page_limits.py -- src-tauri/target/debug/semola-code.exe
+
   msrv:
     name: msrv
     runs-on: ubuntu-22.04

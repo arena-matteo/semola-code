@@ -55,6 +55,39 @@ pub fn keep_on_app<'a, R: Runtime, M: Manager<R>>(
         })
 }
 
+/// Debug builds only, for `scripts/e2e/page_limits.py`: the address of its local server. The page then
+/// tries what it must not be able to do (`page_probe.js`) and logs each result.
+#[cfg(debug_assertions)]
+pub const E2E_PAGE_LIMITS: &str = "SEMOLA_E2E_PAGE_LIMITS";
+
+#[cfg(debug_assertions)]
+pub fn try_the_doors<'a, R: Runtime, M: Manager<R>>(
+    builder: WebviewWindowBuilder<'a, R, M>,
+    server: Option<String>,
+) -> WebviewWindowBuilder<'a, R, M> {
+    let port = server.as_deref().and_then(local_port);
+    let Some(port) = port else {
+        return builder;
+    };
+    let script = include_str!("page_probe.js").replace("__SERVER__", &local_server(port));
+    builder.on_page_load(move |window, payload| {
+        if payload.event() == tauri::webview::PageLoadEvent::Finished {
+            let _ = window.eval(&script);
+        }
+    })
+}
+
+#[cfg(debug_assertions)]
+fn local_server(port: u16) -> String {
+    format!("http://127.0.0.1:{port}")
+}
+
+/// The port of a server of this computer; nothing else is put in the script.
+#[cfg(debug_assertions)]
+fn local_port(server: &str) -> Option<u16> {
+    server.strip_prefix("http://127.0.0.1:")?.parse().ok()
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -110,6 +143,20 @@ mod tests {
             "http://user:secret@localhost:1420/",
         ] {
             assert!(!shown(other), "{other}");
+        }
+    }
+
+    #[test]
+    fn the_probe_takes_only_a_server_of_this_computer() {
+        assert_eq!(local_port("http://127.0.0.1:8123"), Some(8123));
+        for other in [
+            "",
+            "http://127.0.0.1",
+            "http://127.0.0.1:8123/",
+            "http://127.0.0.1:1\";x",
+            "http://example.com:80",
+        ] {
+            assert_eq!(local_port(other), None, "{other}");
         }
     }
 

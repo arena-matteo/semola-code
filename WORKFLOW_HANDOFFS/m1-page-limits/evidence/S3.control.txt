@@ -1,0 +1,23 @@
+Counter-trial, 2027-01-01, macOS: the same script on a debug build with the content policy, the permissions and the navigation of env/dev (fe75d56), in a temporary worktree. The script finds what this task closes.
+PASS  eval is refused  ([{"door": "eval", "result": "refused", "detail": "EvalError: Refused to evaluate a string as JavaScript because 'unsafe-eval' or 'trusted-types-eval' is not an allowe
+FAIL  html is refused  ([{"door": "html", "result": "open", "detail": ""}])
+PASS  script is refused  ([{"door": "script", "result": "refused", "detail": "script-src-elem"}])
+PASS  fetch is refused  ([{"door": "fetch", "result": "refused", "detail": "connect-src"}])
+PASS  socket is refused  ([{"door": "socket", "result": "refused", "detail": "connect-src"}])
+PASS  image is refused  ([{"door": "image", "result": "refused", "detail": "img-src"}])
+PASS  frame is refused  ([{"door": "frame", "result": "refused", "detail": "frame-src"}])
+PASS  worker is refused  ([{"door": "worker", "result": "refused", "detail": "worker-src"}])
+FAIL  form is refused  ([])
+FAIL  plugin:event|emit is refused  ([])
+FAIL  plugin:path|resolve_directory is refused  ([])
+FAIL  plugin:menu|create_default is refused  ([])
+FAIL  plugin:window|set_title is refused  ([])
+FAIL  plugin:webview|create_webview_window is refused  ([])
+FAIL  plugin:opener|open_path is refused  ([])
+FAIL  plugin:dialog|open is refused  ([])
+FAIL  window is refused  ([])
+FAIL  end is refused  ([])
+FAIL  Rust refused the navigation  (page.refused)
+FAIL  Rust refused the download  (page.refused)
+FAIL  nothing left the app  (["/form?"])
+page limits e2e: 7 passed, 14 failed

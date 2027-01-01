@@ -82,6 +82,9 @@ fn create_main_window(app: &tauri::App, data_dir: &std::path::Path) -> tauri::Re
     }
     let dev_server = app.config().build.dev_url.clone();
     let builder = gateway::page::keep_on_app(builder, dev_server.filter(|_| tauri::is_dev()));
+    #[cfg(debug_assertions)]
+    let builder =
+        gateway::page::try_the_doors(builder, std::env::var(gateway::page::E2E_PAGE_LIMITS).ok());
     let window = builder.build()?;
     if let Some(state) = hidden {
         gateway::window::show(&window, state)?;

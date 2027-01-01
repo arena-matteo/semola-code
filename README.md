@@ -43,6 +43,8 @@ npm run build       # build the front end into dist/
 
 `python3 scripts/e2e/explorer.py -- src-tauri/target/debug/semola-code` checks the explorer end to end on a generated fixture (two folders, hidden files, links, a workspace file) by reading the app's log; CI runs it on Ubuntu under Xvfb.
 
+`python3 scripts/e2e/page_limits.py -- src-tauri/target/debug/semola-code` checks the limits of the page: the debug build tries to leave the app, to run code made from text and to use permissions it does not have, and every attempt must be refused. CI runs it on the three systems.
+
 `python3 scripts/e2e/terminal.py --input -- src-tauri/target/debug/semola-code` checks the terminal end to end: it starts the debug build on a workspace folder with the full log on, has the terminal run `echo e2e"-term-"ok`, and passes when the shell started in that folder and its answer is in the terminal's log. `--input` gives the line through `SEMOLA_E2E_TERMINAL_INPUT`, which only debug builds read (the app then shows the terminal at start and types it once); `--keys` (Linux, needs `xdotool`, under Xvfb) presses Ctrl+\` and types it as a user would. CI runs both on Ubuntu and `--input` on Windows and macOS.
 
 Single gates: `npm run check:layers`, `npm run lint`, `npm run format:check`, `npm run typecheck`,
@@ -435,7 +437,7 @@ All of Linguist's rules (450 Ruby patterns) are translated to JavaScript, none d
 - Saving is atomic: the new text goes to a temporary file that then replaces the old one, and the file's permissions are kept.
 
 **Access and safety.**
-- The Open and Save dialogs are opened by the Rust side. The app reads and writes only the files picked there during the session, the folders in the explorer (added from a dialog, a workspace file you open, the command line or the last project), plus its data directory. The file that names the last project (`recent.json`) is written and read by the Rust side alone, unless you pick it yourself in a dialog. A workspace file is opened only if you chose it: in its dialog, on the command line, or as the last project. The web view has no file-system or dialog permission.
+- The Open and Save dialogs are opened by the Rust side. The app reads and writes only the files picked there during the session, the folders in the explorer (added from a dialog, a workspace file you open, the command line or the last project), plus its data directory. The file that names the last project (`recent.json`) is written and read by the Rust side alone, unless you pick it yourself in a dialog. A workspace file is opened only if you chose it: in its dialog, on the command line, or as the last project. The web view has no file-system or dialog permission, and cannot leave the app: no other site, window or download opens in it ([what the page may do](SECURITY.md#what-the-page-may-do)).
 - Closing the window with unsaved changes asks first (Discard / Cancel); the message names the file, or says how many files have unsaved changes. Saving from that question is not available yet.
 
 **Dialogs on Linux.** The Open, Save and folder dialogs go through the desktop portal (`xdg-desktop-portal`), so KDE shows its own dialogs and GNOME its own. Without a portal they fall back to `zenity`. The two questions (save a tab's changes, discard on window close) are shown by `zenity`, which is **recommended**: install it with the system's package manager (for example `sudo dnf install zenity`, `sudo apt install zenity`, `sudo zypper install zenity`, `sudo pacman -S zenity`). Without it:
@@ -495,7 +497,7 @@ The **Explorer** view of the side bar (Ctrl/Cmd+Shift+E) shows the folders of th
 - **Open Workspace…** replaces the folders with the file's; **Save Workspace As…** writes the current folders to a new file; **Close Workspace** empties the explorer. Tabs stay open.
 - Paths are written relative to the file when they can be. Keys the app does not know are kept.
 - While a workspace file is open, adding or removing a folder saves it at once. A folder listed in the file that does not exist now is kept in it, dimmed in the explorer.
-- `settings` is the [workspace level](#settings) of the settings. Saving the open workspace file in the editor applies it again.
+- `settings` is the [workspace level](#settings) of the settings. Saving the open workspace file in the editor applies it again. If you wrote a new folder in it by hand, the app asks you to choose the file again with Open Workspace…; Add Folder needs no such step.
 
 **Log events.** `app.args {files, folders, workspace}`, `explorer.root {action, path, source}`, `explorer.list {path, entries, skipped, ms}`, `explorer.open {preview, outcome}`, `explorer.create {path, kind, outcome, folders, warnings, code}`, `workspace.open {path, folders, missing, settings, source}`, `workspace.save {folders}`, `workspace.close`, `workspace.reopen {outcome, file, folders, missing}`, `state.read {outcome}`, `state.write {section}`, `layout.restore {outcome}` (these four without paths), `watch.set {roots, files, ignored, polled, exclude}`, `watch.change {created, modified, removed, rescan}`, `watch.fallback {path, error}`, `doc.reload {reason, outcome}`, `doc.externalChange {dirty, large, choice}` and `doc.deleted {dirty}`.
 
