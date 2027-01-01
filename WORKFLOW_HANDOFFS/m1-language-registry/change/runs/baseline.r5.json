@@ -1,9 +1,9 @@
 {
-  "phase": "post",
+  "phase": "baseline",
   "suite_id": "slow-lines",
   "command": "bash WORKFLOW_HANDOFFS/m1-language-registry/change/checks/run_suite.r5.sh",
-  "executed_at": "2027-01-01T15:08:40Z",
-  "workspace_ref": "2dc625a7c165998c9b339cba8432674a1373d4a6",
+  "executed_at": "2027-01-01T15:19:00Z",
+  "workspace_ref": "979509b15501c94f301cc5300f4a6b5ab79eafe1",
   "tests": [
     {
       "id": "src/app/commands-workbench.test.ts > workbench commands > registers every catalog command, and removes them on unmount",
