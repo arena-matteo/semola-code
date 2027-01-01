@@ -65,8 +65,6 @@ export function createFileActions(ctx: WorkbenchContext, saveFormat?: SaveFormat
     if (outcome === "saved" && isSettingsPath(path)) {
       (ctx.settings() ?? activeSettingsStore())?.load().catch(() => undefined);
     }
-    // So does a hand edit of the open workspace file (m1-explorer-multiroot).
-    if (outcome === "saved" && isWorkspaceFile(path)) void readAgain(path);
     ctx.editor()?.focus();
   }
 
@@ -77,6 +75,11 @@ export function createFileActions(ctx: WorkbenchContext, saveFormat?: SaveFormat
     const { error } = workspace.state();
     if (error) ctx.say(error, true);
   }
+
+  // A hand edit of the open workspace file applies at once (m1-explorer-multiroot).
+  ctx.documents.setOnSaved((path) => {
+    if (isWorkspaceFile(path)) void readAgain(path);
+  });
 
   return { openSettingsFile, newUntitledFile, openFile, canSave, saveFile };
 }

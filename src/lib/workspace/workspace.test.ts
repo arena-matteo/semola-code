@@ -179,6 +179,41 @@ describe("workspace store", () => {
     expect(ws.state().error).toContain("Apri workspace…");
   });
 
+  it("what is open is not saved while its file is read again, nor read before a save ends", async () => {
+    const { io, names } = fakeIpc();
+    const ws = createWorkspaceStore({ ipc: io });
+    await ws.openPath(file.path);
+    const order: string[] = [];
+    let saved: () => void = () => {};
+    let read: () => void = () => {};
+    io.saveWorkspace = (path) => {
+      order.push("save");
+      return new Promise((resolve) => (saved = () => resolve(path)));
+    };
+    io.openWorkspace = () => {
+      order.push("read");
+      return new Promise((resolve) => (read = () => resolve(file)));
+    };
+    const first = ws.save();
+    const again = ws.reloadIfOpen(file.path);
+    // The values these were given may be of before the edit: refused, not kept waiting.
+    await expect(ws.updateSetting("a", 1)).resolves.toBe("failed");
+    await expect(ws.addFolder()).resolves.toBe("failed");
+    await expect(ws.removeFolder("/lib")).resolves.toBe("failed");
+    expect(ws.state().error).toContain(file.path);
+    expect(names()).not.toContain("removeRoot");
+    expect(order).toEqual(["save"]);
+    saved();
+    await first;
+    await vi.waitFor(() => expect(order).toEqual(["save", "read"]));
+    read();
+    await again;
+    expect(ws.state().error).toBeNull();
+    const last = ws.updateSetting("a", 1);
+    saved();
+    await expect(last).resolves.toBe("done");
+  });
+
   it("says that a file changed on the disk was not saved over", async () => {
     const { io, calls } = fakeIpc();
     const ws = createWorkspaceStore({ ipc: io });

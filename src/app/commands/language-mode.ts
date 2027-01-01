@@ -61,6 +61,10 @@ export function createChangeLanguageMode(ctx: WorkbenchContext, deps: LanguageMo
     return toAssociations(settings()?.get(ASSOCIATIONS_SETTING));
   }
 
+  /** Why it was not saved: of the workspace file, what the Explorer shows. */
+  const notSaved = () =>
+    (hasWorkspaceFile() && ctx.workspace.state().error) || t("languageMode.saveFailed");
+
   /** Writes files.associations to the workspace file or the user settings; false on failure. */
   async function writeAssociations(next: Associations): Promise<boolean> {
     const value = Object.keys(next).length > 0 ? next : undefined;
@@ -87,7 +91,7 @@ export function createChangeLanguageMode(ctx: WorkbenchContext, deps: LanguageMo
     if (path !== "" && path in own) {
       const rest = Object.fromEntries(Object.entries(own).filter(([key]) => key !== path));
       if (!(await writeAssociations(rest))) {
-        ctx.say(t("languageMode.saveFailed"), true);
+        ctx.say(notSaved(), true);
         return;
       }
     }
@@ -163,7 +167,7 @@ export function createChangeLanguageMode(ctx: WorkbenchContext, deps: LanguageMo
     } else {
       const key = scope === "file" ? doc.path : pattern!;
       if (!(await writeAssociations({ ...writableAssociations(), [key]: picked }))) {
-        ctx.say(t("languageMode.saveFailed"), true);
+        ctx.say(notSaved(), true);
         ctx.editor()?.focus();
         return;
       }

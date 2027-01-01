@@ -305,9 +305,11 @@ pub fn project_at_start(
             if let Some(workspace) = &named.workspace {
                 open.saw(Path::new(&workspace.path), workspace.raw.clone());
             }
+            let workspace = named.workspace.as_ref();
+            let file = workspace.map(|w| w.remembered(&scope.listed(Path::new(&w.path))));
             open.replace(data_dir, |project| {
-                if let Some(workspace) = &named.workspace {
-                    *project = Project::of_workspace(workspace);
+                if let Some(file) = file {
+                    *project = file;
                 }
                 for folder in &named.folders {
                     project.add_folder(folder);
@@ -445,13 +447,18 @@ pub fn save_workspace_file(
     let mut file = scope.check_workspace(path)?;
     open.save_file(data_dir, turn, &file.clone(), || {
         // Chosen in the dialog, the user confirmed to replace it.
-        if !scope.take_target(&file) {
-            open.check_seen(&file)?;
-        }
+        let chosen = scope.take_target(&file);
+        let check = || {
+            if chosen {
+                Ok(())
+            } else {
+                open.check_seen(&file)
+            }
+        };
         // Asked before the write: a folder removed while it lasts is in the file all the same.
         let roots = scope.roots();
         let removed = folders_removed(&file, json);
-        let holds = semola_workspace::write_workspace(scope, &file, json)?;
+        let holds = semola_workspace::write_workspace_if(scope, &file, json, check)?;
         let mut before = scope.listed(&file);
         before.retain(|folder| !removed.contains(folder));
         // Now that it exists, the disk may write its name in another form.
@@ -1090,17 +1097,15 @@ mod tests {
         let data = start.data.path();
         let w = start.folder("w");
         let file = Path::new(&w).join("p.semola-workspace");
-        let mut names = vec!["../x"];
         #[cfg(unix)]
-        {
-            std::os::unix::fs::symlink("x", start.user.path().join("link")).unwrap();
-            names.push("../link");
-        }
-        for written in names {
+        std::os::unix::fs::symlink("x", start.user.path().join("link")).unwrap();
+        let names = ["../x", "../link"];
+        for written in &names[..if cfg!(unix) { 2 } else { 1 }] {
             let text = json!({ "folders": [{ "path": "." }, { "path": written }] });
             std::fs::write(&file, text.to_string()).unwrap();
             let (scope, open, _) = start.launch(vec![file.clone()]);
             let x = start.folder("x");
+            assert!(start.launch(vec![]).2.error.is_none(), "{written}");
             let read = open_workspace_file(data, &scope, &open, open.begin(), &file).unwrap();
             assert!(read.unwrap().folders[1].exists, "{written}");
             assert!(start.launch(vec![]).2.error.is_none());

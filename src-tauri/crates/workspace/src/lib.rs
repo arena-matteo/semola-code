@@ -314,6 +314,17 @@ fn missing_folders(path: &Path) -> std::collections::HashMap<String, String> {
 /// (owner decision, plan r2).
 /// Returns the object as it can be read from the file now.
 pub fn write_workspace(scope: &Scope, path: &Path, json: &Value) -> Result<Value, IpcError> {
+    write_workspace_if(scope, path, json, || Ok(()))
+}
+
+/// As [`write_workspace`], if `check` agrees: it is asked last, when only the write is left. Its
+/// folders may be on a slow drive, and the file may change while they are looked for.
+pub fn write_workspace_if(
+    scope: &Scope,
+    path: &Path,
+    json: &Value,
+    check: impl FnOnce() -> Result<(), IpcError>,
+) -> Result<Value, IpcError> {
     let path = scope.check(path)?;
     let missing = missing_folders(&path);
     let mut object: Map<String, Value> = json
@@ -359,6 +370,7 @@ pub fn write_workspace(scope: &Scope, path: &Path, json: &Value) -> Result<Value
     let mut text = serde_json::to_string_pretty(&Value::Object(object))
         .map_err(|e| IpcError::new(IpcErrorCode::Internal, e.to_string()))?;
     text.push('\n');
+    check()?;
     atomic_write(&path, text.as_bytes()).map_err(|e| IpcError::from_io(&e, &path))?;
     serde_json::from_str(&text).map_err(|e| IpcError::new(IpcErrorCode::Internal, e.to_string()))
 }
@@ -387,6 +399,26 @@ mod tests {
     fn touch(path: &Path) {
         fs::create_dir_all(path.parent().unwrap()).unwrap();
         fs::write(path, "x").unwrap();
+    }
+
+    #[test]
+    fn a_file_is_checked_when_only_the_write_is_left() {
+        let tmp = TempDir::new("ws-check");
+        let file = tmp.path().join("w.semola-workspace");
+        fs::write(&file, "{}").unwrap();
+        let file = canonical(&file).unwrap();
+        let scope = Scope::new(&tmp.path().join("data"));
+        scope.keep(&file);
+        let refuse = || Err(invalid(&file, "no"));
+        // A folder that may not be listed is said first: every folder was looked for before.
+        let list = serde_json::json!({ "folders": [{ "path": "/" }] });
+        let error = write_workspace_if(&scope, &file, &list, refuse).unwrap_err();
+        assert_ne!(error.message, "no");
+        let plain = serde_json::json!({ "a": 1 });
+        let error = write_workspace_if(&scope, &file, &plain, refuse).unwrap_err();
+        assert_eq!(error.message, "no");
+        assert_eq!(fs::read_to_string(&file).unwrap(), "{}");
+        assert_eq!(write_workspace(&scope, &file, &plain).unwrap(), plain);
     }
 
     #[test]

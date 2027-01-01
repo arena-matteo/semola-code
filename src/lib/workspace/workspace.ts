@@ -109,6 +109,9 @@ export function createWorkspaceStore(
   let project = 0;
   /** The open file as the user wrote it was refused, until it is read or written again. */
   let refused: { file: string; error: string } | null = null;
+  /** The saves that have not ended; and the files being read, which may not be what is open. */
+  let saving: Promise<unknown> = Promise.resolve();
+  const reading: string[] = [];
   const isOpen = () => current().file !== null || current().folders.length > 0;
 
   function fail(error: unknown): WorkspaceOutcome {
@@ -133,12 +136,15 @@ export function createWorkspaceStore(
   }
 
   /**
-   * True, with the message shown again, when the open file was written by hand and could not be
-   * applied: saving what is open would delete what the user wrote.
+   * True, with the message shown, when the open file was written by hand and is being read, or could
+   * not be applied: saving what is open would delete what the user wrote.
    */
   function unread(): boolean {
-    if (refused === null || refused.file !== current().file) return false;
-    const { error } = refused;
+    const { file } = current();
+    if (file === null) return false;
+    const known = refused?.file === file ? refused.error : null;
+    if (known === null && !reading.includes(file)) return false;
+    const error = known ?? t("workspace.error.changed", { path: file });
     store.update((s) => ({ ...s, error }));
     return true;
   }
@@ -161,7 +167,9 @@ export function createWorkspaceStore(
     const saved = project;
     let written: string;
     try {
-      written = await io.saveWorkspace(file, serialize(same));
+      const save = io.saveWorkspace(file, serialize(same));
+      saving = Promise.allSettled([saving, save]);
+      written = await save;
     } catch (e) {
       // Rust does not write over an edit that was not read (m1-page-limits).
       if (!isIpcError(e) || e.code !== "Exists") return fail(e);
@@ -188,7 +196,11 @@ export function createWorkspaceStore(
     path: string,
     source: "dialog" | "reload" = "dialog",
   ): Promise<WorkspaceOutcome> {
+    // Read after the saves of what was open: one that ends later would seem to know this text.
+    const again = path === current().file;
+    if (again) reading.push(path);
     try {
+      if (again) await saving;
       const opened = await io.openWorkspace(path, source);
       if (opened === null) return "cancelled";
       apply(opened);
@@ -203,6 +215,8 @@ export function createWorkspaceStore(
       refused = { file: path, error };
       store.update((s) => ({ ...s, error }));
       return "failed";
+    } finally {
+      if (again) reading.splice(reading.indexOf(path), 1);
     }
   }
 
