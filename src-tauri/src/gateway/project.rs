@@ -37,6 +37,8 @@ struct Open {
     turn: u64,
     /// The workspace files asked for: the last one wins.
     asked: u64,
+    /// By workspace file picked in its dialog and not opened yet: when the user picked it.
+    picked: HashMap<PathBuf, Opening>,
     /// By workspace file: held while it is written, and while what was just read of it takes its
     /// place. A file that waits for a drive does not hold the others.
     files: HashMap<PathBuf, Arc<Mutex<()>>>,
@@ -103,6 +105,26 @@ impl OpenProject {
         }
     }
 
+    /// The file picked at `opening` may be opened now: the folders it lists were looked for meanwhile.
+    pub fn picked(&self, file: &Path, opening: Opening) {
+        let mut open = self.lock();
+        let last = open.picked.entry(file.into()).or_insert(opening);
+        if last.asked < opening.asked {
+            *last = opening;
+        }
+    }
+
+    /// Since when `file` is asked for: since its dialog, if it was picked there; else, and to read the
+    /// open one again (`reload`), since now.
+    pub fn opening(&self, file: &Path, reload: bool) -> Opening {
+        let picked = if reload {
+            None
+        } else {
+            self.lock().picked.remove(file)
+        };
+        picked.unwrap_or_else(|| self.begin())
+    }
+
     fn is_current(&self, opening: Opening) -> bool {
         let open = self.lock();
         (open.turn, open.asked) == (opening.turn, opening.asked)
@@ -149,10 +171,15 @@ impl OpenProject {
     }
 
     /// A folder the user chose in its dialog joins the project. A workspace file may open it from now
-    /// on, also if it lists it already, or cannot be saved.
+    /// on, also if it lists it already, or cannot be saved. Without a file, where only the window has
+    /// it, a workspace file asked for before does not take its place.
     pub fn choose_folder(&self, data_dir: &Path, scope: &Scope, folder: &Path) {
         let path = folder.display().to_string();
-        self.change(data_dir, |project| match &project.file {
+        let mut open = self.lock();
+        if open.project.file.is_none() && !open.project.folders.contains(&path) {
+            open.asked += 1;
+        }
+        Self::apply(open, data_dir, |project| match &project.file {
             None => project.add_folder(&path),
             Some(file) => {
                 scope.add_listed(Path::new(file), [folder.to_path_buf()]);
@@ -923,6 +950,63 @@ mod tests {
         let shown = project_at_start(data, &scope, &open, &paths, StartupWorkspace::default());
         assert_eq!(shown.folders, std::slice::from_ref(&a));
         assert!(open.is_current(asked));
+    }
+
+    #[test]
+    fn the_last_workspace_picked_opens_also_when_an_earlier_one_waited_for_its_folders() {
+        let start = Start::new("picked");
+        let data = start.data.path();
+        let (last, z) = (start.folder("last"), start.folder("z"));
+        start.launch(vec![PathBuf::from(&last)]);
+        let (scope, open) = (Scope::new(data), OpenProject::default());
+        let [a, b] = ["a", "b"].map(|name| {
+            let file = start
+                .user
+                .path()
+                .join(name)
+                .with_extension("semola-workspace");
+            std::fs::write(&file, r#"{"folders": []}"#).unwrap();
+            let file = canonical(&file).unwrap();
+            scope.choose_workspace(&file);
+            file
+        });
+        let opens = |file: &Path| {
+            let opening = open.opening(file, false);
+            let opened = open_workspace_file(data, &scope, &open, opening, file);
+            opened.unwrap().is_some()
+        };
+        // Picked while the last project is still looked for: it comes first, and the file opens.
+        let first = open.begin();
+        let paths = sort_startup_paths(vec![]);
+        let shown = project_at_start(data, &scope, &open, &paths, StartupWorkspace::default());
+        assert_eq!(shown.folders, [last]);
+        open.picked(&a, first);
+        assert!(opens(&a));
+        // A second one is picked while the first waits, and is given first.
+        let (first, second) = (open.begin(), open.begin());
+        open.picked(&b, second);
+        let opening = open.opening(&b, false);
+        open.picked(&a, first);
+        assert!(!opens(&a));
+        assert!(open_workspace_file(data, &scope, &open, opening, &b)
+            .unwrap()
+            .is_some());
+        // The same file picked twice: the later time counts.
+        let (first, second) = (open.begin(), open.begin());
+        open.picked(&a, second);
+        open.picked(&a, first);
+        assert!(opens(&a));
+        // A reading of the open file does not use up what was picked.
+        open.picked(&b, open.begin());
+        open.opening(&b, true);
+        assert!(open.lock().picked.contains_key(&b));
+        // A folder added to a project without a file stays.
+        open.start_over(&scope);
+        let first = open.begin();
+        open.choose_folder(data, &scope, Path::new(&z));
+        open.picked(&a, first);
+        assert!(!opens(&a));
+        assert_eq!(open.lock().project.folders, [z]);
     }
 
     #[test]

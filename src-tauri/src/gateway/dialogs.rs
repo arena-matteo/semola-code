@@ -59,19 +59,26 @@ pub async fn pick_folder<R: Runtime>(
 pub async fn pick_workspace_file<R: Runtime>(
     window: WebviewWindow<R>,
     state: State<'_, Session>,
+    open: State<'_, OpenProject>,
     save: bool,
     title: Option<String>,
     filter_name: Option<String>,
     suggested_name: Option<String>,
 ) -> Result<Option<String>, IpcError> {
-    dialog::pick_workspace_file(
+    let mut opening = None;
+    let picked = dialog::pick_workspace_file(
         &window,
         &state.scope,
         save,
         title,
         filter_name,
         suggested_name,
-    )
+        || opening = (!save).then(|| open.begin()),
+    )?;
+    if let (Some(file), Some(opening)) = (&picked, opening) {
+        open.picked(std::path::Path::new(file), opening);
+    }
+    Ok(picked)
 }
 
 /// Asks whether to save a document's changes before its tab closes: Save, Don't Save or Cancel.

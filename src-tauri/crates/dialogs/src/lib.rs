@@ -179,7 +179,8 @@ pub fn choose_folder<R: Runtime>(
 }
 
 /// Shows the Open or Save dialog for a workspace file (`.semola-workspace`); the file joins the
-/// scope. `save` picks a target, else an existing file.
+/// scope. `save` picks a target, else an existing file. `chosen` is called as soon as the user chose
+/// one: what follows asks the disk, and may wait.
 pub fn pick_workspace_file<R: Runtime>(
     window: &WebviewWindow<R>,
     scope: &Scope,
@@ -187,6 +188,7 @@ pub fn pick_workspace_file<R: Runtime>(
     title: Option<String>,
     filter_name: Option<String>,
     suggested_name: Option<String>,
+    chosen: impl FnOnce(),
 ) -> Result<Option<String>, IpcError> {
     let mut dialog = window.dialog().file().set_parent(window).add_filter(
         filter_name.unwrap_or_else(|| "Semola Code workspace".into()),
@@ -203,6 +205,9 @@ pub fn pick_workspace_file<R: Runtime>(
     } else {
         dialog.blocking_pick_file()
     };
+    if picked.is_some() {
+        chosen();
+    }
     register_workspace(scope, picked_path(picked)?, save)
 }
 

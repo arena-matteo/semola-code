@@ -266,18 +266,27 @@ describe("workspace store", () => {
     }
   });
 
-  it("a file picked before something else was opened does not take its place", async () => {
-    const { io, names } = fakeIpc();
+  it("a file picked while the last project was still looked for opens", async () => {
+    const { io } = fakeIpc();
     const ws = createWorkspaceStore({ ipc: io });
     let picked: () => void = () => {};
     io.pickWorkspaceFile = () => new Promise((resolve) => (picked = () => resolve(file.path)));
     const opening = ws.open();
-    io.openFolder = () => Promise.resolve("/b");
-    await expect(ws.openFolder()).resolves.toBe("done");
+    ws.applyStartup({ folders: ["/last"], files: [], workspace: null, error: null } as never);
+    expect(ws.state().folders).toHaveLength(1);
     picked();
-    await expect(opening).resolves.toBe("cancelled");
-    expect(names()).not.toContain("openWorkspace");
-    expect(ws.state().file).toBeNull();
+    await expect(opening).resolves.toBe("done");
+    expect(ws.state().file).toBe(file.path);
+  });
+
+  it("a file that Rust drops, as something else was opened since, changes nothing", async () => {
+    const { io } = fakeIpc();
+    const ws = createWorkspaceStore({ ipc: io });
+    io.openFolder = () => Promise.resolve("/b");
+    await ws.openFolder();
+    io.openWorkspace = () => Promise.resolve(null);
+    await expect(ws.open()).resolves.toBe("cancelled");
+    expect(ws.state()).toMatchObject({ file: null, error: null, folders: [{ path: "/b" }] });
   });
 
   it("the failure of an earlier reading is not said after a later one succeeded", async () => {

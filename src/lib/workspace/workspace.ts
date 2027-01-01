@@ -331,7 +331,6 @@ export function createWorkspaceStore(
     },
 
     async open() {
-      const from = project;
       let path: string | null;
       try {
         path = await io.pickWorkspaceFile({
@@ -342,8 +341,8 @@ export function createWorkspaceStore(
       } catch (e) {
         return fail(e);
       }
-      // Its folders are looked for before it is given: the user may have opened something else.
-      return path === null || project !== from ? "cancelled" : openPath(path);
+      // Rust knows when it was picked, and drops it if the user opened something else since.
+      return path === null ? "cancelled" : openPath(path);
     },
 
     openPath,

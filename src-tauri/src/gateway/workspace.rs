@@ -119,7 +119,10 @@ pub async fn open_workspace<R: Runtime>(
     path: String,
     source: Option<String>,
 ) -> Result<Option<semola_workspace::Workspace>, IpcError> {
-    let opening = app.state::<OpenProject>().begin();
+    let reload = source.as_deref() == Some("reload");
+    let opening = app
+        .state::<OpenProject>()
+        .opening(std::path::Path::new(&path), reload);
     let opened = on_its_own_thread(move || {
         let (state, open) = (app.state::<Session>(), app.state::<OpenProject>());
         let file = std::path::Path::new(&path);
