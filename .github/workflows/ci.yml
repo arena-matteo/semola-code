@@ -310,7 +310,7 @@ jobs:
     name: sonarqube
     if: github.event_name == 'pull_request' && github.base_ref == 'main'
     runs-on: ubuntu-22.04
-    timeout-minutes: 15
+    timeout-minutes: 20
     steps:
       # The merge commit with its parents: the reasons are read from the head of the pull request.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1

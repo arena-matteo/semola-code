@@ -21,6 +21,8 @@ import check_sonarqube as cs  # noqa: E402
 PROJECT = "owner_app"
 NOW = "a" * 40
 BEFORE = "b" * 40
+OLD, RECENT = "2027-01-01T10:00:00+0000", "2027-01-01T11:50:00+0000"
+NOON = 1798804800.0  # 2027-01-01 12:00 UTC
 
 
 def issue(key: str, file: str = "src/a.ts", rule: str = "typescript:S1", **more: object) -> dict:
@@ -60,7 +62,7 @@ class CheckSonarqubeTest(unittest.TestCase):
         self.gate = "OK"
         self.issues: list[dict] = []
         self.hotspots: list[dict] = []
-        self.counted: int | None = None  # by the analysis; None: as many as there are
+        self.date = OLD
         self.instead: dict[str, object] = {}  # an answer, an error or a function of the query
         self.calls: list[tuple[str, dict[str, str]]] = []
         self.clock = 0.0
@@ -69,6 +71,7 @@ class CheckSonarqubeTest(unittest.TestCase):
             ("urllib.request.urlopen", self.urlopen),
             ("check_sonarqube.reasons_of", lambda commit: self.reasons),
             ("time.monotonic", lambda: self.clock),
+            ("time.time", lambda: NOON + self.clock),
             ("time.sleep", self.sleep),
         ]:
             patch = mock.patch(target, new)
@@ -97,14 +100,19 @@ class CheckSonarqubeTest(unittest.TestCase):
     def usual(self, name: str, query: dict[str, str]) -> object:
         if name == "project_analyses/search":
             revision = self.revisions.pop(0) if len(self.revisions) > 1 else self.revisions[0]
-            return {"analyses": [{"key": f"analysis of {revision}", "revision": revision}]}
+            analysis = {"key": f"analysis of {revision}", "revision": revision, "date": self.date}
+            return {"analyses": [analysis]}
         if name == "qualitygates/project_status":
             self.assertEqual(query["analysisId"], f"analysis of {NOW}")
             return {"projectStatus": {"status": self.gate}}
         if name == "measures/component":
             self.assertEqual((query["component"], query["branch"]), (PROJECT, "env/dev"))
-            issues = len(self.issues) if self.counted is None else self.counted
-            counts = {"bugs": issues, "vulnerabilities": 0, "security_hotspots": len(self.hotspots)}
+            bugs = sum(i["type"] == "BUG" for i in self.issues)
+            counts = {
+                "bugs": bugs,
+                "vulnerabilities": len(self.issues) - bugs,
+                "security_hotspots": len(self.hotspots),
+            }
             measures = [{"metric": metric, "value": str(count)} for metric, count in counts.items()]
             return {"component": {"measures": measures}}
         kind, found = ("issues", self.issues) if name == "issues/search" else ("hotspots", self.hotspots)
@@ -210,7 +218,7 @@ class CheckSonarqubeTest(unittest.TestCase):
         self.assertEqual(code, 1, out)
         self.assertIn("5 open, 5 without a reason", out)
         asked = [q["p"] for name, q in self.calls if name == "issues/search"]
-        self.assertEqual(asked, ["1", "2", "3"] * 2)  # read twice
+        self.assertEqual(asked, ["1", "2", "3"])
 
     # ------------------------------------------------------------ cannot be judged
 
@@ -222,7 +230,7 @@ class CheckSonarqubeTest(unittest.TestCase):
         self.revisions = [BEFORE, BEFORE, NOW]
         code, out = self.run_check(NOW, "--wait", "600")
         self.assertEqual(code, 0, out)
-        self.assertEqual(self.clock, 2 * cs.PAUSE + cs.PAUSE)  # the last one between the two readings
+        self.assertEqual(self.clock, 2 * cs.PAUSE + cs.SETTLE)
 
     def test_stops_waiting(self) -> None:
         self.revisions = [BEFORE]
@@ -234,43 +242,48 @@ class CheckSonarqubeTest(unittest.TestCase):
         self.assert_blocked("no connection", NOW, "--wait", "40")
         self.assertEqual(self.clock, 40)
 
-    def late(self, *readings: int) -> None:
-        """Each reading of the issues gives as many as said; the last number stays."""
-        left = list(readings)
+    def late(self, old: list[dict], new: list[dict], after: float) -> None:
+        """The list of the issues is still the old one until `after` seconds; the analysis counts the new."""
+        self.issues = new
 
         def answer(_query: dict[str, str]) -> object:
-            count = left.pop(0) if len(left) > 1 else left[0]
-            return {"paging": {"total": count}, "issues": [issue(f"k{n}") for n in range(count)]}
+            found = new if self.clock >= after else old
+            return {"paging": {"total": len(found)}, "issues": found}
 
         self.instead["issues/search"] = answer
 
-    def test_sees_findings_listed_a_moment_after_their_analysis(self) -> None:
-        self.counted = 1
-        for readings in ((0, 1), (0, 0, 1), (0, 0, 0, 0, 1)):
-            with self.subTest(readings):
-                self.late(*readings)
+    def test_sees_findings_listed_after_their_analysis(self) -> None:
+        for old in ([], [issue("closed", type="VULNERABILITY")]):
+            with self.subTest(len(old)):
+                self.clock = 0.0
+                self.write([self.reason("closed")])
+                self.late(old, [issue("new")], after=90)
                 code, out = self.run_check()
                 self.assertEqual(code, 1, out)
                 self.assertIn("1 open, 1 without a reason", out)
 
-    def test_two_readings_must_be_the_same_also_with_the_right_count(self) -> None:
-        pages = [[issue("closed")], [issue("new")]]
-        self.counted = 1
+    def test_leaves_a_recent_analysis_the_time_to_list_its_findings(self) -> None:
+        # One finding in the place of another of the same kind: the counts cannot tell.
         self.write([self.reason("closed")])
-        self.instead["issues/search"] = lambda _query: {
-            "paging": {"total": 1},
-            "issues": pages.pop(0) if len(pages) > 1 else pages[0],
-        }
-        code, out = self.run_check()
-        self.assertEqual(code, 1, out)
-        self.assertIn("typescript:S1 new", out)
+        for args, date in (((NOW,), RECENT), ((NOW, "--wait", "600"), OLD)):
+            with self.subTest(args):
+                self.clock = 0.0
+                self.date = date
+                self.revisions = [NOW] if date == RECENT else [BEFORE, NOW]
+                self.late([issue("closed")], [issue("new")], after=100)
+                code, out = self.run_check(*args)
+                self.assertEqual(code, 1, out)
+                self.assertIn("typescript:S1 new", out)
+
+    def test_an_old_analysis_is_read_at_once(self) -> None:
+        self.run_check()
+        self.assertEqual(self.clock, 0)
 
     def test_blocked_when_the_list_never_matches_the_analysis(self) -> None:
-        self.counted = 1
-        self.assert_blocked("the analysis of env/dev counted 1 findings and the list has 0")
-        self.counted = None
-        self.late(*range(20))
-        self.assert_blocked("or it keeps changing")
+        for old in ([], [issue("k1", type="VULNERABILITY")]):
+            with self.subTest(len(old)):
+                self.late(old, [issue("k1")], after=100_000)
+                self.assert_blocked(f"the analysis of env/dev counted 1 findings, the list has {len(old)}")
 
     def test_blocked_when_a_new_analysis_comes_meanwhile(self) -> None:
         self.revisions = [NOW, BEFORE]
@@ -299,8 +312,9 @@ class CheckSonarqubeTest(unittest.TestCase):
                     self.assert_blocked(f"no usable answer from SonarQube to {name}")
 
     def test_blocked_by_an_answer_in_another_form(self) -> None:
+        no_date = {"analyses": [{"key": "k", "revision": NOW, "date": "yesterday"}]}
         cases = {
-            "project_analyses/search": [[], {"analyses": [{"key": "k"}]}, {"analyses": "x"}],
+            "project_analyses/search": [[], {"analyses": [{"key": "k"}]}, {"analyses": "x"}, no_date],
             "qualitygates/project_status": [{}, {"projectStatus": {"status": None}}],
             "issues/search": [
                 {"issues": []},

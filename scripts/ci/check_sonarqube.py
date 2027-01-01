@@ -15,8 +15,8 @@ A reason whose finding is no longer open is printed as a note, to be removed.
 
 --wait looks for the analysis of COMMIT for up to SECONDS, because it ends a few minutes after a push.
 The project is public: no token is used, and only its name, its branch and the id of its analysis are
-sent. SonarQube may list an analysis a moment before its findings, so these are read until they are
-as many as the analysis counted, and the same in two readings some seconds apart.
+sent. SonarQube may list an analysis a moment before its findings. So a recent analysis is left alone for
+two minutes, and then the findings must be as many as it counted, kind by kind.
 
 By hand, right before the merge of a promotion:
 git fetch origin && check_sonarqube.py "$(git rev-parse origin/env/dev)"
@@ -25,7 +25,8 @@ Exit codes: 0 the commit can be promoted as far as SonarQube knows, 1 the gate i
 has no reason, 2 nothing can be judged (another commit was analysed, no answer, an answer in a form not
 expected, findings that do not match the analysis, a reasons file that cannot be read).
 
-Not noticed: what SonarQube does not know, a finding closed by hand in its site, and the code smells,
+Not noticed: a finding that takes the place of another of the same kind, if the list is still the old one
+after those two minutes, what SonarQube does not know, a finding closed by hand in its site, and the code smells,
 which are not blocking.
 """
 
@@ -43,6 +44,7 @@ import time
 import urllib.error
 import urllib.parse
 import urllib.request
+from collections import Counter
 from pathlib import Path
 from typing import Any, NamedTuple
 
@@ -53,6 +55,8 @@ PAGE = 500
 TIMEOUT = 30
 PAUSE = 15
 READINGS = 8
+SETTLE = 120
+RECENT = 900
 COMMIT = re.compile(r"[0-9a-f]{40}")
 
 
@@ -102,23 +106,44 @@ def take(value: Any, kind: type, *names: str | int) -> Any:
     return value
 
 
-def last_analysis(project: str, branch: str) -> tuple[str, str]:
-    """The id of the last analysis of the branch and the commit it read."""
+class Analysis(NamedTuple):
+    key: str
+    revision: str
+    date: str
+
+
+def last_analysis(project: str, branch: str) -> Analysis:
+    """The last analysis of the branch: its id, the commit it read and when it was asked for."""
     answer = fetch("project_analyses/search", {"project": project, "branch": branch, "ps": "1"})
     if not take(answer, list, "analyses"):
         raise Blocked(f"{branch} was never analysed")
-    return take(answer, str, "analyses", 0, "key"), take(answer, str, "analyses", 0, "revision")
+    return Analysis(*(take(answer, str, "analyses", 0, name) for name in Analysis._fields))
+
+
+def age(date: str) -> float:
+    """The seconds since a date given by SonarQube."""
+    try:
+        return time.time() - datetime.datetime.strptime(date, "%Y-%m-%dT%H:%M:%S%z").timestamp()
+    except ValueError as error:
+        raise Blocked(f"SonarQube answered in a form not expected: {error}") from error
 
 
 def wait_for(project: str, branch: str, commit: str, seconds: float) -> str:
-    """The id of the analysis of `commit`, the last one of the branch; waits for it up to `seconds`."""
+    """The id of the analysis of `commit`, the last one of the branch; waits for it up to `seconds`.
+
+    One that came while waiting, or asked for a short time ago, gets the time to list its findings.
+    """
     end = time.monotonic() + seconds
+    waited = False
     while True:
         try:
-            key, revision = last_analysis(project, branch)
-            if revision == commit:
-                return key
-            problem = f"the last analysis of {branch} is of {revision}, not of {commit}"
+            analysis = last_analysis(project, branch)
+            if analysis.revision == commit:
+                if waited or age(analysis.date) < RECENT:
+                    print(f"The analysis is recent: {SETTLE} seconds for its findings", flush=True)
+                    time.sleep(SETTLE)
+                return analysis.key
+            problem = f"the last analysis of {branch} is of {analysis.revision}, not of {commit}"
         except Blocked as error:
             problem = str(error)
         left = end - time.monotonic()
@@ -126,6 +151,7 @@ def wait_for(project: str, branch: str, commit: str, seconds: float) -> str:
             raise Blocked(problem)
         print(f"Waiting: {problem}", flush=True)
         time.sleep(min(PAUSE, left))
+        waited = True
 
 
 def pages(path: str, query: dict[str, str], name: str) -> list[Any]:
@@ -165,29 +191,28 @@ def open_findings(project: str, branch: str) -> list[Open]:
     return sorted(out, key=lambda o: (o.finding.file, o.line or 0, o.finding.key))
 
 
-def counted(project: str, branch: str) -> int:
-    """How many findings the last analysis counted: a figure of the analysis itself, not of the list."""
-    metrics = {"bugs", "vulnerabilities", "security_hotspots"}
-    query = {"component": project, "branch": branch, "metricKeys": ",".join(sorted(metrics))}
+def counted(project: str, branch: str) -> Counter[str]:
+    """How many findings of each kind the last analysis counted: figures of its own, not of the list."""
+    kinds = {"bugs": "bug", "vulnerabilities": "vulnerability", "security_hotspots": "hotspot"}
+    query = {"component": project, "branch": branch, "metricKeys": ",".join(kinds)}
     measures = take(fetch("measures/component", query), list, "component", "measures")
     values = {take(m, str, "metric"): take(m, str, "value") for m in measures}
-    if values.keys() != metrics or not all(v.isdecimal() for v in values.values()):
+    if values.keys() != kinds.keys() or not all(v.isdecimal() for v in values.values()):
         raise Blocked(f"SonarQube answered in a form not expected: the counts are {values}")
-    return sum(int(v) for v in values.values())
+    return Counter({kinds[metric]: int(value) for metric, value in values.items()})
 
 
 def settled_findings(project: str, branch: str) -> list[Open]:
-    """The open findings, once they are as many as counted and two readings in a row are the same."""
-    found = open_findings(project, branch)
-    for _ in range(READINGS - 1):
-        time.sleep(PAUSE)
-        before, found = found, open_findings(project, branch)
-        count = counted(project, branch)
-        if found == before and len(found) == count:
+    """The open findings, once they are as many as the analysis counted, kind by kind."""
+    for reading in range(READINGS):
+        if reading:
+            time.sleep(PAUSE)
+        found, count = open_findings(project, branch), counted(project, branch)
+        if Counter(o.kind for o in found) == count:
             return found
     raise Blocked(
-        f"the analysis of {branch} counted {count} findings and the list has {len(found)},"
-        " or it keeps changing: run the check again"
+        f"the analysis of {branch} counted {count.total()} findings, the list has {len(found)}"
+        " or they are of other kinds: run the check again"
     )
 
 
@@ -251,7 +276,7 @@ def check(commit: str, seconds: float) -> int:
         fetch("qualitygates/project_status", {"analysisId": analysis}), str, "projectStatus", "status"
     )
     found = settled_findings(project, branch)
-    if last_analysis(project, branch)[0] != analysis:
+    if last_analysis(project, branch).key != analysis:
         raise Blocked(f"a new analysis of {branch} came while this one was read: run the check again")
 
     bare = [o for o in found if covered.get(o.finding.key) != o.finding]
