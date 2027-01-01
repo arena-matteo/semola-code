@@ -1,0 +1,47 @@
+Old and new form of each expression: same result on every line made of up to 6 or 7 pieces, then the time on long lines.
+env 597871 lines, 0 different
+table 137257 lines, 0 different
+array 55987 lines, 0 different
+comment 19531 lines, 0 different
+continues 1093 lines, 0 different
+heading 55987 lines, 0 different
+theme 19531 lines, 0 different
+new forms, 100,000 characters
+   env = 100001 0.1 ms
+   env a= 100000 0.1 ms
+   env words 100000 6.3 ms
+   env -- 100000 0.1 ms
+   table 100003 0.4 ms
+   table end 100004 0.4 ms
+   array 100004 0.4 ms
+   comment 100002 0.2 ms
+   comment # 100001 0.2 ms
+   continues 100001 0.1 ms
+   heading 100004 0.1 ms
+   heading # 100005 0.1 ms
+   theme 100002 0.1 ms
+toml key 960800 lines, 0 different
+ini key 960800 lines, 0 different
+   old ini "a  " "x x" 304 16.8 ms
+   old ini "a  " "x x" 604 122.5 ms
+   old ini "a  " "x x" 1204 936.4 ms
+   toml "a= " "x x" 100005 0.4 ms
+   toml "a  " "x x" 100004 1.0 ms
+   toml "a  " "  \\" 100002 0.7 ms
+   toml "a.a" "a.!" 100001 5.5 ms
+   toml "\"a\"" "a\"a" 100000 0.3 ms
+   toml "   " "  !" 100001 0.5 ms
+   toml "a\\a" "\\a\\" 100002 0.0 ms
+   toml "aaa" "aa\\" 100001 0.4 ms
+   toml "a  " "   " 100001 0.6 ms
+   toml "a\\ " "\\ \\" 100002 0.0 ms
+   ini "a= " "x x" 100005 0.4 ms
+   ini "a  " "x x" 100004 0.5 ms
+   ini "a  " "  \\" 100002 0.7 ms
+   ini "a.a" "a.!" 100001 1.5 ms
+   ini "\"a\"" "a\"a" 100000 0.7 ms
+   ini "   " "  !" 100001 0.1 ms
+   ini "a\\a" "\\a\\" 100002 1.0 ms
+   ini "aaa" "aa\\" 100001 1.9 ms
+   ini "a  " "   " 100001 0.6 ms
+   ini "a\\ " "\\ \\" 100002 1.0 ms
